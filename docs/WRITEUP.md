@@ -83,18 +83,18 @@ repo, and the per-system work is zero.
   through DawDreamer; the sound effects come from Ableton's Core Library samples. An HTML film engine draws every
   frame as a pure function of time, and ffmpeg encodes them.
 
-## Results (one real run, 25 Nov, 18:30 IST)
+## Results (one real run, 26 Nov, 18:00 IST)
 
 `demo_check`, in the film's order, every card approved automatically:
 
 | Beat | Time | Notes |
 |---|---|---|
-| Connect | 25.3 s | 23 endpoints discovered; Synapse's two builds took 0.75 s and 0.65 s |
-| Ask | 13.4 s | 7 tool calls; correct shortfall (Anika's brake job, one pair of pads short) |
-| Unlock + order | 15.0 s | rebuild 0.76 s; ten pairs ordered from Madison |
-| Four hand-backs + Compose | 78.3 s | texting and job status unlocked on the first (0.43 s, 0.41 s); Barnaby offered a single step after the repeats; Synapse Custom composed it in 27 s; Tom's bike handed back with it; all four customers texted and jobs marked ready |
-| Build + answer | 95.6 s | endpoint, service and 4 tests written in 64 s; the shop's 19 tests plus the builder's 4 pass; explained, approved, merged, restarted, rediscovered; exact answer (Dev 31 h against 20) |
-| Act | 14.8 s | unlocked `assign`; both wheel builds moved to Priya; Dev down to 19.5 h |
+| Connect | 26.9 s | 23 endpoints discovered; Synapse's cold first build took 9.1 s, then 0.36 s |
+| Ask | 13.2 s | correct shortfall (Anika's brake job, one pair of pads short) |
+| Unlock + order | 15.4 s | rebuild 0.33 s; ten pairs ordered from Madison (order no. 3, £65) |
+| Four hand-backs + Compose | 98.7 s | texting and job status unlocked on the first (0.33 s, 0.34 s); Barnaby offered a single step after the repeats; Synapse Custom composed it in 45 s from three of the shop's own functions (look up the job, text the customer, mark it ready); Tom's bike handed back with it; all four customers texted and jobs marked ready |
+| Build + answer | 94.6 s | endpoint, service and 4 tests written in 62 s (3 files, +100 lines); the shop's 19 tests plus the builder's 4 pass (23); explained, approved, merged, restarted, rediscovered; exact answer (Dev 31 h against 20) |
+| Act | 20.7 s | unlocked `assign` (0.36 s); both wheel builds moved to Priya; Dev down to 19.5 h |
 | Speech | | 26 lines said, none in the machine's words |
 
 The Build answer is exact because of a rule we learned the hard way: early on, Barnaby added up the hours himself from

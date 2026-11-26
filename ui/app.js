@@ -11,7 +11,27 @@
    his work and the cards interleave in time order (each new element gets a CSS order stamp, so the work stays in #trace
    and the cards in #cards); his work batched into collapsed plain-words lines, one live line with his animated mark and a
    timer while he works; a quiet inspector of what he can do and has been given; a composer with Hold to talk as its
-   primary control; the bell-and-bow-tie mark; light and dark. Marked APP3 below. */
+   primary control; the bell-and-bow-tie mark; light and dark. Marked APP3 below.
+
+   APP3 shows what he does as objects (round 4, the UI push of 26 Nov): choice cards headed by his question (a key, an
+   order, a text, a change, a shortcut, a new piece), each turning into a receipt or one kept line once answered; the
+   build as a live plan that ticks off; results as stickers (hours against capacity, the jobs due, a small table);
+   labelled waits; the request pinned above its answer.
+
+   Modes: ?present (or ?present=full) is the full-frame capture layout: no top bar, the side panel closed, sized for
+   1280×720 CSS at 1.5× or 2×. ?present=compact is the small window on the 2009 desktop (about 460×580 CSS). ?panel=1
+   keeps the side panel open in either. ?film is the deterministic replay for film captures: it loads mock.js, plays
+   nothing by itself, freezes every timer, hides the cursor and exposes window.barnabyFilm:
+     await barnabyFilm.ready                      the fixture (?fixture=<url>) is loaded
+     barnabyFilm.events()                         [{id, type, ts, turn, summary}] of the fixture
+     await barnabyFilm.seek(id, {open: ['a3']})   replay to event id (inclusive) and freeze; `open` keeps cards open
+     await barnabyFilm.play(id)                   play in compressed time until event id, then freeze
+     barnabyFilm.answer('a3', true, 'voice')      answer an open card (click by default)
+     barnabyFilm.hover('Give him the key', {card: 'a3'}), press(name), release()   → the button's box {x, y, …}
+     barnabyFilm.scroll(px | 'top' | 'bottom' | selector), panel(true), sheet(true), listen(true)
+     barnabyFilm.clock('16:16'), today('yesterday'), elapsed(41), timer('1:28'), phase(seconds)
+     barnabyFilm.type('#connect-form [name=name]', 'quo'), box(name), await barnabyFilm.done()
+   (the same list, with what each is for, is in DESIGN.md under "Film mode"). */
 (() => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -23,16 +43,29 @@
   const APP3 = SKIN === 'app3';
   const APP = SKIN === 'app' || APP3;
   const COPY = { signpost: { trace: 'Where he went' }, ticket: { trace: 'Work done' } }[SKIN] || { trace: 'What he did' };
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FILM = params.has('film');
+  const PRESENT = params.has('present') ? (params.get('present') === 'compact' ? 'compact' : 'full') : '';
+  const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const reduceMotion = FILM || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (APP3) {
+    if (PRESENT) document.body.classList.add('present', 'present-' + PRESENT);
+    if (PRESENT && !params.has('panel')) document.body.classList.add('insp-closed');
+    if (FILM) document.body.classList.add('film');
+    if (TOUCH) document.body.classList.add('touch');
+  }
 
   const S = { systems: [], calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), busy: false,
-    now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null };
+    now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null,
+    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today' };
   const messages = $('#messages'), trace = $('#trace'), cards = $('#cards');
   const convo = messages.parentElement;
   const scroller = APP3 ? $('main') : convo;          // APP3: one scrolling column holds the words, the work and the cards
   let seq = 0;                                         // APP3: time order across the three lists
   const stamp = n => { if (APP3 && n) n.style.order = n.classList.contains('pending') ? '2147483000' : String(++seq * 10); return n; };
   S.wall = Date.now();
+  // the moment the display is at: the last event's time plus the wall time since, or, frozen (film), a set moment
+  const nowMs = () => S.frozen ? S.now + S.offset : S.now + (Date.now() - S.wall);
+  const stopwatch = sec => { sec = Math.max(0, Math.floor(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
 
   // ── status ──
   const STATUS = HUMAN
@@ -50,8 +83,8 @@
 
   // ── conversation ──
   const two = n => String(n).padStart(2, '0');
-  const clock = () => { const d = new Date(S.now); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
-  function settle() { if (HUMAN) scroller.scrollTop = scroller.scrollHeight; else messages.scrollTop = messages.scrollHeight; }
+  const clock = () => { if (S.clockText) return S.clockText; const d = new Date(S.now); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+  function settle() { if (HUMAN) scroller.scrollTop = scroller.scrollHeight; else messages.scrollTop = messages.scrollHeight; if (APP3) updatePin(); }
   function addMsg(kind, who, text) {
     if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
     if (APP3) closeBatch();
@@ -127,6 +160,7 @@
     const b = S.batch; S.batch = null; document.body.classList.remove('working');
     if (!b) return;
     b.live = false; b.end = S.now; b.li.classList.remove('live'); renderBatch(b);
+    if (APP3) { const st = stickerFor(b); if (st) { trace.append(st); stamp(st); } }   // what he found, as an object
   }
   function summarise(says) {                       // "Looked at repair job 4471", "… 4475" -> "Looked at 2 repair jobs"
     const items = [];
@@ -142,13 +176,21 @@
       out.push(v && v === verb ? w.slice(v.length + 1) : out.length ? lowerFirst(w) : w);
       verb = v;
     }
+    const join = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0] || '';
+    if (APP3 && out.length > 2 && join(out).length > 64) {      // keep it to one short line: what fits, then how many other
+      const looked = /^Looked/.test(out[0]);
+      let k = out.length - 1;
+      while (k > 1 && join(out.slice(0, k).concat(['x other look-ups'])).length > 64) k--;
+      const rest = out.length - k;
+      return join(out.slice(0, k).concat([`${rest} other ${looked ? 'look-up' : 'step'}${rest === 1 ? '' : 's'}`]));
+    }
     if (out.length > 3) out = out.slice(0, 2).concat([`${out.length - 2} more`]);
-    return out.length > 1 ? `${out.slice(0, -1).join(', ')} and ${out[out.length - 1]}` : out[0] || '';
+    return join(out);
   }
   function renderBatch(b) {
     b.steps.sort((x, y) => x.style.order - y.style.order);
     const say = x => (x.querySelector('.say') || {}).textContent || '';
-    const consent = x => x.classList.contains('ask') || /^(Asked you|Asked to make|You said|Key given|Made it one step|Allowed by)/.test(say(x));
+    const consent = x => x.classList.contains('ask') || x.dataset.carded || /^(Asked you|Asked to make|You said|Key given|Made it one step|Allowed by)/.test(say(x));
     const work = b.steps.filter(x => !consent(x));
     b.li.classList.toggle('ask-only', !work.length);            // the card and the kept yes or no already say it
     const says = (work.length ? work : b.steps).map(say).filter(Boolean);
@@ -156,13 +198,15 @@
     const failedN = b.steps.filter(x => x.classList.contains('err')).length;
     b.li.querySelector('.act-text').textContent = b.live && now ? now.querySelector('.say').textContent
       : summarise(says) + (failedN ? `, ${failedN} didn’t work` : '');
-    const sec = ((b.live ? S.now : b.end) - b.start) / 1000 + (b.live ? (Date.now() - S.wall) / 1000 : 0);
-    b.li.querySelector('.act-time').textContent = fmtDur(sec);
+    const sec = ((b.live ? nowMs() : b.end) - b.start) / 1000;
+    b.li.querySelector('.act-time').textContent = b.live ? (S.timerText || stopwatch(sec)) : fmtDur(sec);
   }
-  if (APP3) setInterval(() => {                    // the live line's timer runs between events
+  function tick() {                                // the live line's timer (and the plan's) between events
     if (S.batch && S.batch.live && S.batch.li.isConnected) renderBatch(S.batch);
-    if (thinkingRow && thinkingRow.isConnected) { const t = thinkingRow.querySelector('.act-time'); if (t) t.textContent = fmtDur((S.now - (S.turnAt || S.now)) / 1000 + (Date.now() - S.wall) / 1000); }
-  }, 1000);
+    if (thinkingRow && thinkingRow.isConnected) { const t = thinkingRow.querySelector('.act-time'); if (t) t.textContent = S.timerText || stopwatch((nowMs() - (S.turnAt || S.now)) / 1000); }
+    if (S.plan && S.plan.live) renderPlan(S.plan);
+  }
+  if (APP3) setInterval(() => { if (!S.frozen) tick(); }, 1000);
 
   // ── trace ──
   const sysColour = name => name || 'barnaby';
@@ -226,7 +270,11 @@
   const NOW = { Looked: 'Looking', Gave: 'Giving', Added: 'Adding', Booked: 'Booking', Changed: 'Changing', Marked: 'Marking',
     Raised: 'Raising', Cancelled: 'Cancelling', Ordered: 'Ordering', Sent: 'Sending', Set: 'Setting', Made: 'Making',
     Moved: 'Moving', Updated: 'Updating', Created: 'Creating', Removed: 'Removing', Deleted: 'Deleting', Recorded: 'Recording',
-    Assigned: 'Assigning', Used: 'Using', Checked: 'Checking' };
+    Assigned: 'Assigning', Used: 'Using', Checked: 'Checking', Texted: 'Texting', Emailed: 'Emailing', Notified: 'Notifying',
+    Handed: 'Handing', Read: 'Reading', Ran: 'Running', Wrote: 'Writing', Joined: 'Joining', Found: 'Finding', Opened: 'Opening',
+    Started: 'Starting', Restarted: 'Restarting', Finished: 'Finishing', Placed: 'Placing', Asked: 'Asking', Gave: 'Giving',
+    Connected: 'Connecting', Fitted: 'Fitting', Paid: 'Paying', Received: 'Receiving', Adjusted: 'Adjusting', Raised: 'Raising',
+    Took: 'Taking', Showed: 'Showing', Fetched: 'Fetching', Searched: 'Searching', Listed: 'Listing' };
   const doingNow = line => String(line || '').replace(/^\w+/, w => NOW[w] || w);
   const lowerFirst = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
   const upperFirst = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -249,7 +297,9 @@
   const sentence = desc => String(desc || '').replace(/\s*\([^)]*\)/g, '').replace(/,?\s*e\.g\..*$/, '').split(/\.\s|\.$/)[0].trim();
   const VERB = { find: 'Looked for', search: 'Looked for', give: 'Gave', add: 'Added', book: 'Booked', change: 'Changed',
     mark: 'Marked', raise: 'Raised', cancel: 'Cancelled', order: 'Ordered', send: 'Sent', set: 'Set', make: 'Made', move: 'Moved',
-    update: 'Updated', create: 'Created', remove: 'Removed', delete: 'Deleted', record: 'Recorded', assign: 'Assigned' };
+    update: 'Updated', create: 'Created', remove: 'Removed', delete: 'Deleted', record: 'Recorded', assign: 'Assigned',
+    text: 'Texted', email: 'Emailed', notify: 'Notified', hand: 'Handed', pay: 'Paid', receive: 'Received', adjust: 'Adjusted',
+    place: 'Placed', list: 'Listed', show: 'Showed', fetch: 'Fetched' };
   function plainCall(d, ep) {
     const input = d.input || {}, used = new Set();
     const skill = /-k\d+$/.test(d.system || '');
@@ -264,6 +314,13 @@
     let line;
     if (skill) line = `Used “${what}”`;
     else {
+      // "Text or email a customer" with channel sms -> "Texted a customer"; "… email" -> "Emailed a customer"
+      const either = /^(\w+) or (\w+) (.+)$/.exec(what);
+      if (either && VERB[either[1].toLowerCase()] && VERB[either[2].toLowerCase()]) {
+        const ch = String(input.channel || '').toLowerCase();
+        const pick = /mail/.test(ch) && /mail/i.test(either[2]) ? either[2] : either[1];
+        what = `${pick} ${either[3]}`; used.add('channel');
+      }
       const first = (what.split(' ')[0] || '').toLowerCase();
       line = VERB[first] && !/^\w+ or /.test(what) ? VERB[first] + what.slice(first.length)
         : ep && !ep.read_only ? upperFirst(what) : 'Looked at ' + lowerFirst(what);
@@ -341,9 +398,10 @@
   const KIND_ICON = { unlock: 'key', compose: 'passage', build: 'room', call: 'pen' };
   function bringIntoView(node) {
     const c = scroller.getBoundingClientRect(), r = node.getBoundingClientRect();
-    let delta = r.bottom - c.bottom + 24;                                  // show its foot (the buttons)…
-    if (r.top - delta < c.top + 24) delta = r.top - c.top - 24;            // …unless that would hide its head
-    if (delta > 0) scroller.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
+    const top = c.top + 24 + (APP3 && S.turnLive ? pin.firstChild.offsetHeight : 0);   // APP3: below the pinned request
+    let delta = Math.max(0, r.bottom - c.bottom + 24);                     // show its foot (the buttons)…
+    if (r.top - delta < top) delta = r.top - top;                          // …unless that would hide its head (APP3: even scrolling up)
+    if (delta > 0 || (APP3 && delta < 0)) scroller.scrollBy({ top: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
   // Cards lead with the household's words: the plain title and summary (detail). The endpoint, the arguments,
   // the test line (technical) and the diff sit folded underneath.
@@ -407,6 +465,7 @@
     return `${files} file${files === 1 ? '' : 's'}, ${added} line${added === 1 ? '' : 's'} added, ${removed ? removed + ' removed' : 'nothing removed'}`;
   }
   function showCardApp(a) {
+    if (APP3) return showChoiceCard(a);
     const f = cardFacts(a);
     let rows = f.rows, lede = '';
     if (rows.length && /^(What it does|Why|)$/.test(rows[0][0])) { lede = rows[0][1]; rows = rows.slice(1); }
@@ -470,6 +529,534 @@
     await fetch(`/api/approvals/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approved, via: 'click' }) });
   }
 
+  // ══ APP3: what he does, as objects ══
+  // A choice card is headed by his question, names the exact thing, and says what a yes does. Its category (from the
+  // approval's `category`, or worked out from its kind and arguments) picks the tile, the tier line, the body and the verb.
+  const CATS = {
+    key: { icon: 'key', tier: 'A new key', verb: 'give him the key', hint: 'A new key needs a click, not a spoken yes.' },
+    shortcut: { icon: 'passage', tier: 'A shortcut', verb: 'make it one step', hint: 'A new step like this needs a click, not a spoken yes.' },
+    build: { icon: 'room', tier: 'A new piece for the system', verb: 'add it', hint: 'A change like this needs a click, not a spoken yes.' },
+    message: { icon: 'msg', tier: 'A text to a customer', verb: 'send it' },
+    order: { icon: 'box', tier: 'An order to a supplier', verb: 'place the order' },
+    record: { icon: 'pen', tier: 'A change to your records', verb: 'go ahead' },
+  };
+  S.cards = {}; S.cardCall = {}; S.callCard = {}; S.build = null; S.plan = null; S.owner = '';
+  function techArgs(a) {                              // the arguments a write card carries in its technical record
+    const t = String(a.technical || ''), n = t.indexOf('\n{'), i = n >= 0 ? n + 1 : t.startsWith('{') ? 0 : -1;   // the JSON starts a line (a path may hold {braces})
+    if (i < 0) return null;
+    try { return JSON.parse(t.slice(i)); } catch (_) { return null; }
+  }
+  const factOf = (a, name) => { const r = (a.facts || []).find(f => f && String(f[0]).toLowerCase() === name.toLowerCase()); return r ? r[1] : ''; };
+  const titleParts = a => { const t = String(a.title || ''), i = t.indexOf(': '); return i > 0 ? [t.slice(0, i), t.slice(i + 2)] : [t, '']; };
+  function category(a) {
+    if (CATS[a.category]) return a.category;
+    if (a.kind === 'unlock') return 'key';
+    if (a.kind === 'compose') return 'shortcut';
+    if (a.kind === 'build' || a.tier === 'build') return 'build';
+    const args = techArgs(a) || {};
+    if (typeof args.message === 'string' || factOf(a, 'Message')) return 'message';
+    if (factOf(a, 'Item') || /^POST\b[^\n]*\borders?\b/i.test(a.technical || '') || /^Order\b/.test(a.title || '')) return 'order';
+    return 'record';
+  }
+  const nameOnly = s => String(s || '').split(/\s*(?:<|·|\(|,\s*\d)/)[0].trim();
+  function recipient(a) {
+    const to = factOf(a, 'To'); if (to) return to;
+    const thing = titleParts(a)[1];
+    return thing ? thing.split(/,\s*[“"]/)[0].trim() : '';
+  }
+  const messageText = a => factOf(a, 'Message') || (techArgs(a) || {}).message || '';
+  function supplierOf(a) {
+    const f = factOf(a, 'From'); if (f) return f;
+    const m = /\bfrom ([A-Z][\w&'.-]*(?: [A-Z][\w&'.-]*)*)/.exec(a.detail || '');
+    return m ? m[1] : '';
+  }
+  function currency() {                              // the system's currency, as a symbol ("£"), from /api/state
+    const c = (S.systems[0] || {}).currency || '';
+    if (!c || !/^[A-Z]{3}$/.test(c)) return c;
+    try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: c }).formatToParts(0).find(p => p.type === 'currency').value; } catch (_) { return ''; }
+  }
+  const money = v => { v = String(v || '').trim(); return /^[\d.,]+$/.test(v) && currency() ? currency() + v : v; };
+  function costOf(a) {                               // "£65.00 (£6.50 each)" or "6.50 each, 65.00 in all" -> {total, each}
+    const c = factOf(a, 'Cost'); if (!c) return null;
+    let m = /^\s*(\S+)\s*\((.+?)\)\s*$/.exec(c);
+    if (m) return { total: money(m[1]), each: /\p{Sc}/u.test(m[2]) ? m[2] : m[2].replace(/([\d.,]+)/, x => money(x)) };
+    m = /([\d.,]+)\s*each,\s*([\d.,]+)\s*in all/.exec(c);
+    if (m) return { total: money(m[2]), each: `${money(m[1])} each` };
+    return { total: money(c), each: '' };
+  }
+  const itemOf = a => factOf(a, 'Item') || titleParts(a)[1] || a.title || '';
+  function askOf(a, cat) {                           // his question, first person; the backend's `ask` when it sends one
+    if (a.ask) return a.ask;
+    const [action, thing] = titleParts(a), t = String(a.title || '');
+    if (cat === 'key') return /^Let Barnaby /.test(t) ? `May I ${t.slice(12)}?` : `May I have the key to ${lowerFirst(t)}?`;
+    if (cat === 'build') return /^Add /.test(t) ? `May I ${lowerFirst(t)}?` : t;
+    if (cat === 'shortcut') return `May I make you a shortcut: ${lowerFirst(t)}?`;
+    if (cat === 'message') { const to = nameOnly(recipient(a)); return to ? `May I text ${to}?` : 'May I send this text?'; }
+    if (cat === 'order') { const s = supplierOf(a); return `May I order ${itemOf(a)}${s ? ' from ' + s : ''}?`; }
+    return `May I ${lowerFirst(action)}${thing ? ': ' + thing : ''}?`;
+  }
+  const opensOf = a => (Array.isArray(a.opens) ? a.opens : a.opens ? [a.opens] : []);
+  function thingOf(a, cat) {                         // the exact thing, for the kept line and the receipt
+    if (cat === 'key') return opensOf(a).length ? listText(opensOf(a)) : lowerFirst(String(a.title || '').replace(/^Let Barnaby /, ''));
+    if (a.thing) return a.thing;
+    if (a.ask && !/^May I /.test(a.ask)) return a.ask.replace(/\?$/, '');
+    if (cat === 'message') return nameOnly(recipient(a));
+    if (cat === 'order') { const s = supplierOf(a); return itemOf(a) + (s ? ' from ' + s : ''); }
+    const [action, thing] = titleParts(a);
+    return thing ? `${action}: ${thing}` : action;
+  }
+  function tierLine(a, cat) {
+    if (cat === 'message' && /mail/i.test(String((techArgs(a) || {}).channel || ''))) return 'An email to a customer';
+    return CATS[cat].tier;
+  }
+  const verbLabel = (a, cat) => { const v = a.verb || CATS[cat].verb; return cat === 'key' ? upperFirst(v) : `Yes, ${v}`; };
+  // what a key opens and what stays locked: from the approval (opens, stays_locked), else from the system's own list
+  function endpointOfCard(a) {
+    const m = /^(GET|POST|PUT|PATCH|DELETE) (\S+)/.exec(a.technical || ''); if (!m) return null;
+    const key = `${m[1]} ${m[2]}`;
+    for (const s of S.systems) { const e = s.endpoints.find(x => x.key === key); if (e) return { sys: s, ep: e }; }
+    return { sys: null, ep: { key, method: m[1], path: m[2] } };
+  }
+  const areaOf = path => (String(path || '').split('/').filter(x => x && x !== 'api' && !x.startsWith('{'))[0] || '');
+  function staysLocked(a) {
+    if (Array.isArray(a.stays_locked)) return a.stays_locked;
+    const f = endpointOfCard(a); if (!f || !f.sys) return [];
+    const area = areaOf(f.ep.path);
+    return f.sys.endpoints.filter(e => e.key !== f.ep.key && !e.exposed && !e.read_only && areaOf(e.path) === area)
+      .map(e => lowerFirst(sentence(e.description) || e.tool.replace(/_/g, ' '))).slice(0, 3);
+  }
+  function plainTool(tool) {                         // a step of a shortcut, as a person would name it
+    const ep = S.systems.flatMap(s => s.endpoints).find(e => e.tool === tool);
+    if (!ep) return upperFirst(String(tool || '').replace(/^.*__/, '').replace(/_/g, ' '));
+    let w = clause(ep.description) || ep.tool.replace(/_/g, ' ');
+    const either = /^(\w+) or (\w+) (.+)$/.exec(w); if (either) w = `${either[1]} ${either[3]}`;
+    w = w.replace(/^One /, 'Look up the ').replace(/^(\w+) an? /, '$1 the ');
+    if (ep.read_only && !/^(Look|Find|Search|List|Show)/i.test(w)) w = 'Look up ' + lowerFirst(w);
+    return upperFirst(w);
+  }
+  function chainNodes(list) {
+    const ol = el('ol', 'chain'); ol.setAttribute('aria-label', 'The steps it joins');
+    list.forEach((t, n) => { const li = el('li', 'node'); li.append(el('span', 'w', plainTool(t))); li.setAttribute('aria-label', `Step ${n + 1}: ${plainTool(t)}`); ol.append(li); });
+    return ol;
+  }
+  function checksOf(text, card) {                    // "Theo's 19 checks still pass, and so do the 5 new ones."
+    const b = S.build || {}, c = (card && card.checks) || b.checks || {}, t = b.tested || {};
+    const m = /(?:([A-Z][\w-]*)['’]s )?(\d+) checks? still pass(?:es)?,? and so do(?:es)? the (\d+) new/.exec(text || b.summary || '');
+    const who = (m && m[1]) || S.owner || '';
+    let theirs = c.theirs ?? t.theirs ?? (b.baseline && b.baseline.total || null) ?? (m ? +m[2] : null);
+    let add = c.new ?? t.new ?? (m ? +m[3] : null);
+    const p = /(\d+) passed/.exec(t.result || '');
+    let total = c.total ?? t.total ?? (theirs != null && add != null ? theirs + add : p ? +p[1] : null);
+    let passed = c.passed ?? (t.total != null && t.failed != null ? t.total - t.failed : null) ?? (p ? +p[1] : total);
+    if (total == null) return null;
+    return { total, passed: passed ?? total, theirs, add, who };
+  }
+  function tally(ch, onCopy) {
+    const ok = ch.passed === ch.total;
+    const d = el('div', 'tally' + (ok ? ' ok' : ' bad'));
+    const big = el('div', 'tally-big'); big.append(icon(ok ? 'done' : 'warn'), el('b', '', `${ch.passed} of ${ch.total} checks pass`));
+    const parts = [];
+    if (ch.theirs != null && ch.add != null) parts.push(`${ch.who ? ch.who + '’s' : 'Its own'} ${ch.theirs} and ${ch.add} new`);
+    if (onCopy) parts.push(parts.length ? 'run on a copy' : 'Run on a copy');
+    d.append(big); if (parts.length) d.append(el('span', 'tally-sub', parts.join(', ')));
+    return d;
+  }
+  function diffFiles(diff) {
+    const out = []; let cur = null;
+    for (const l of String(diff || '').split('\n')) {
+      if (l.startsWith('diff --git')) { cur = { path: l.replace(/^diff --git a\/(\S+).*$/, '$1'), added: 0, removed: 0 }; out.push(cur); }
+      else if (cur && l.startsWith('+') && !l.startsWith('+++')) cur.added++;
+      else if (cur && l.startsWith('-') && !l.startsWith('---')) cur.removed++;
+    }
+    return out;
+  }
+  function filesList(files) {
+    const ul = el('ul', 'file-list');
+    for (const f of files) {
+      const li = el('li'); li.append(techName(f.path), el('span', 'n-add', `+${f.added}`));
+      if (f.removed) li.append(el('span', 'n-del', `−${f.removed}`));
+      ul.append(li);
+    }
+    return ul;
+  }
+  function factRows(rows) {                          // [label, value (text or node), class, icon]
+    const dl = el('dl', 'facts');
+    for (const [k, v, cls, ico] of rows) {
+      if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue;
+      const r = el('div', 'fact' + (cls ? ' ' + cls : ''));
+      const dt = el('dt'); if (ico) dt.append(icon(ico)); dt.append(document.createTextNode(k));
+      const dd = el('dd'); dd.append(typeof v === 'string' ? document.createTextNode(v) : v);
+      r.append(dt, dd); dl.append(r);
+    }
+    return dl;
+  }
+  const listText = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '');
+  function buildFacts(a) {                           // the four fixed lines of barnaby/build.py explain
+    const lines = String(a.detail || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const fx = /^It (?:only )?reads (.+?),? and changes (.+?)\.?$/.exec(lines[1] || '');
+    return { does: lines[0] || '', reads: fx ? upperFirst(fx[1]) + '.' : '', changes: fx ? upperFirst(fx[2]) + '.' : (lines[1] || ''),
+      checks: lines[2] || '', undo: lines[3] ? upperFirst(lines[3].replace(/^If you change your mind,\s*/i, '')) : '' };
+  }
+
+  function showChoiceCard(a) {
+    const cat = category(a), C = CATS[cat], ask = askOf(a, cat);
+    S.cards[a.id] = { a, cat };
+    const card = el('section', `card choice cat-${cat} k-${a.kind || 'call'}`); card.id = 'card-' + a.id; card.dataset.cat = cat;
+    card.setAttribute('aria-label', ask);
+    const head = el('div', 'head'), tile = el('span', 'tile'); tile.append(icon(C.icon));
+    const hd = el('div', 'hd'); hd.append(el('h3', 'title ask', ask), el('span', 'kind-line', tierLine(a, cat)));
+    head.append(tile, hd); card.append(head);
+    const body = el('div', 'body');
+    if (cat === 'key') {
+      if (a.detail) body.append(el('p', 'lede', a.detail));
+      const f = endpointOfCard(a), opens = opensOf(a).length ? opensOf(a) : [thingOf(a, cat)];
+      const writes = f && f.ep.method && f.ep.method !== 'GET';
+      body.append(factRows([['Opens', upperFirst(listText(opens)), 'opens', 'can'], ['Stays locked', upperFirst(listText(staysLocked(a))), 'locked', 'lock'],
+        ['Each time', writes || opensOf(a).length ? 'I’ll still ask you first.' : '', 'each', 'key']]));
+    } else if (cat === 'message') {
+      const sms = el('div', 'sms'), to = recipient(a), text = messageText(a);
+      const top = el('div', 'sms-to'); top.append(el('span', 'k', 'To'), el('b', '', nameOnly(to) || 'the customer'));
+      const extra = to.slice(nameOnly(to).length).replace(/^\s*[<·(,]\s*|[>)]\s*$/g, '').trim(); if (extra) top.append(el('span', 'num', extra));
+      sms.append(top, el('p', 'sms-bubble', text || plainAsk(a.detail || a.title)));
+      const job = (techArgs(a) || {}).job_id; if (job) sms.append(el('span', 'sms-meta', `About job ${job}`));
+      body.append(sms);
+    } else if (cat === 'order') {
+      const cost = costOf(a), slip = el('div', 'slip');
+      slip.append(factRows([['Item', itemOf(a)], ['From', supplierOf(a)]]));
+      if (cost) { const t = el('div', 'slip-total'); t.append(el('span', 'k', 'Cost'), el('b', 'v', cost.total), el('span', 'each', cost.each)); slip.append(t); }
+      body.append(slip);
+    } else if (cat === 'shortcut') {
+      if (a.detail) body.append(el('p', 'lede', a.detail));
+      const chain = (Array.isArray(a.chain) && a.chain.length ? a.chain : S.composeChain || S.lastChain || []);
+      if (chain.length > 1) body.append(chainNodes(chain));
+      body.append(factRows([['Each time', 'I’ll still ask you first.', 'each', 'key']]));
+    } else if (cat === 'build') {
+      const f = buildFacts(a);
+      if (f.does) body.append(el('p', 'lede', f.does));
+      const ch = checksOf(f.checks, a); if (ch) body.append(tally(ch, true));
+      body.append(factRows([['What it reads', f.reads], ['What it changes', f.changes], ['If you change your mind', f.undo]].concat(ch ? [] : [['Checks', f.checks, 'checks']])));
+    } else {
+      const rows = (a.facts || []).filter(r => r && r[1]).map(r => [r[0], money(r[1])]);
+      if (rows.length) body.append(factRows(rows));
+      if (Array.isArray(a.chain) && a.chain.length > 1) body.append(chainNodes(a.chain));
+    }
+    card.append(body);
+    if (a.diff) {
+      const files = (Array.isArray(a.files) && a.files.length && a.files) || (S.build && S.build.files) || diffFiles(a.diff);
+      const fb = el('div', 'change-body'); fb.append(renderDiff(a.diff));
+      const d = fold('change', '', fb), sum = d.querySelector('summary'), lab = el('span', 'lab', 'See the change');
+      const m = el('span', 'meta'); const add = files.reduce((n, x) => n + x.added, 0), del = files.reduce((n, x) => n + x.removed, 0);
+      m.append(el('span', '', `${files.length} file${files.length === 1 ? '' : 's'}`), el('span', 'n-add', `+${add}`), el('span', 'n-del', `−${del}`));
+      m.setAttribute('aria-label', `${files.length} files, ${add} lines added, ${del ? del + ' removed' : 'nothing removed'}`);
+      sum.append(lab, m);
+      d.addEventListener('toggle', () => { lab.textContent = d.open ? 'Hide the change' : 'See the change'; if (d.open) bringIntoView(card); });
+      card.append(d);
+    }
+    if (a.technical) card.append(fold('technical', 'Technical detail', el('div', 'technical-body', a.technical)));
+    const actions = el('div', 'actions');
+    const yes = el('button', 'primary', verbLabel(a, cat)), no = el('button', 'secondary', 'Not now');
+    yes.type = no.type = 'button';
+    yes.onclick = () => decide(a.id, true); no.onclick = () => decide(a.id, false);
+    actions.append(el('span', 'hint', a.voice_ok ? 'Or just say “yes”.' : C.hint || 'A change like this needs a click, not a spoken yes.'), no, yes);
+    card.append(actions);
+    closeBatch();
+    cards.append(card); stamp(card);
+    announce(`${ask} ${a.voice_ok ? 'Say yes, or' : ''} choose ${verbLabel(a, cat)} or Not now.`);
+    bringIntoView(card);
+  }
+
+  // once answered, a card becomes one kept line (a key, a text, a change, a shortcut, any "not now"),
+  // or a receipt (an order, a new piece): the decision and what it did, in the place the question was asked
+  function settleCard(id, yes, via) {
+    const info = S.cards[id], card = document.getElementById('card-' + id);
+    if (!info || !card) return false;
+    const { a, cat } = info;
+    let out;
+    if (yes && cat === 'build') out = buildReceipt(a, via);
+    else if (yes && cat === 'order') out = orderReceipt(a, via);
+    else out = keptLine(a, cat, yes, via);
+    out.style.order = card.style.order;
+    card.remove(); (out.tagName === 'LI' ? messages : cards).append(out);
+    return true;
+  }
+  function stampTime(n) { const t = el('span', 'stamp', clock()); t.dataset.ts = S.now; n.append(t); return t; }
+  function keptLine(a, cat, yes, via) {
+    const li = el('li', `msg decision kept ${yes ? 'yes' : 'no'} cat-${cat}`); li.dataset.who = 'You'; li.dataset.turn = S.turn;
+    const text = el('div', 'text'), thing = thingOf(a, cat);
+    let said = yes ? 'You said yes' : 'Not now', what = thing;
+    if (yes && cat === 'key') said = 'Key given';
+    if (yes && cat === 'message') { said = `Sent to ${nameOnly(recipient(a)) || 'the customer'}`; what = messageText(a) ? `“${messageText(a)}”` : ''; }
+    if (yes && cat === 'shortcut') { said = 'You said yes to a shortcut'; what = a.title || thing; }
+    if (!yes && cat === 'message') what = `the text to ${nameOnly(recipient(a)) || 'the customer'}`;
+    const w0 = (/^([A-Z][a-z]+)/.exec(what || '') || [])[1] || '';     // a verb or a gerund reads on after the colon in lower case
+    if (w0 && !(yes && /^(message|shortcut)$/.test(cat)) && (VERB[w0.toLowerCase()] || /ing$/.test(w0))) what = lowerFirst(what);
+    text.append(el('b', 'said', said)); if (what) text.append(el('span', 'sep', ': '), el('span', 'thing', what));
+    if (via === 'voice') text.append(el('span', 'via', ' (by voice)'));
+    li.append(text); stampTime(li);
+    return li;
+  }
+  function receiptShell(cat, title, sub, a) {
+    const r = el('section', `receipt cat-${cat}`); r.id = 'card-' + a.id; r.dataset.cat = cat;
+    const head = el('div', 'head'), tile = el('span', 'tile'); tile.append(icon(CATS[cat].icon), icon('done', 'badge'));
+    const hd = el('div', 'hd'); hd.append(el('h3', 'title', title), el('span', 'kind-line', sub));
+    head.append(tile, hd); r.append(head);
+    const right = el('div', 'r-right'); head.append(right); stampTime(right);
+    r.setAttribute('aria-label', title);
+    return r;
+  }
+  const viaText = via => (via === 'voice' ? 'with your spoken yes' : 'with your click');
+  function orderReceipt(a, via) {
+    const cost = costOf(a), item = itemOf(a), from = supplierOf(a);
+    const r = receiptShell('order', 'Placing the order', `${upperFirst(viaText(via))}`, a);
+    if (cost) { const t = el('b', 'big', cost.total); r.querySelector('.r-right').prepend(t); }
+    r.append(factRows([['Item', item], ['From', from, 'from'], ['Each', cost && cost.each ? cost.each.replace(/\s*each$/, '') : '']]));
+    S.cards[a.id].receipt = r;
+    const call = S.cardCall[a.id], row = call && S.calls.get(call);
+    if (row && row._data) fillOrder(a.id, row._data);
+    return r;
+  }
+  function fillOrder(id, data) {                     // the order's own record: its number, its supplier, its state
+    const info = S.cards[id]; if (!info || !info.receipt) return;
+    const r = info.receipt, d = data && (data.order || data.purchase_order || data);
+    if (!d || d.ok === false) { r.querySelector('.title').textContent = 'The order didn’t go through'; r.classList.add('failed'); return; }
+    const no = d.purchase_order_id ?? d.order_id ?? d.po_id ?? d.id;
+    r.querySelector('.title').textContent = no != null ? `Order no. ${no} placed` : 'Order placed';
+    const from = r.querySelector('.fact.from dd'); if (d.supplier && from && !from.textContent) from.textContent = d.supplier;
+    if (d.supplier && !r.querySelector('.fact.from')) r.querySelector('.facts').append(factRows([['From', d.supplier, 'from']]).firstChild);
+  }
+  function buildReceipt(a, via) {
+    const b = S.build || (S.build = {}), f = buildFacts(a), name = b.name || S.built || '';
+    const r = receiptShell('build', `Adding it to ${b.title || 'the system'}`, upperFirst(`${name ? name + ', ' : ''}${viaText(via)}`), a);
+    const ch = checksOf(f.checks, a); if (ch) r.append(tally(ch, false));
+    const files = (Array.isArray(a.files) && a.files) || b.files || diffFiles(a.diff);
+    r.append(factRows([['Reads', f.reads], ['Changes', f.changes], ['Files', files.length ? filesList(files) : '', 'files'],
+      ['To undo', undoLine(), 'undo']]));
+    b.receipt = r;
+    return r;
+  }
+  function undoLine() {                              // no undo in the app: say how whoever looks after the code reverts it
+    const b = S.build || {}, c = b.commit, span = el('span');
+    const msg = c && c.message ? String(c.message).split('\n')[0].replace(/\s*\(written by Barnaby, approved\)$/, '') : b.method ? `Add ${b.method} ${b.path}` : '';
+    span.append('Revert ', c ? 'commit ' : 'Barnaby’s commit');
+    if (c) span.append(el('code', 'sha', c.short || String(c.sha || '').slice(0, 7)));
+    if (msg) span.append(` “${msg}”`);
+    return span;
+  }
+
+  // ── the build (and a connection) as a live plan that ticks off ──
+  const BUILD_STEPS = () => {
+    const who = S.owner ? `${S.owner}’s` : 'its own';
+    return [['copy', 'Make a copy', 'Making a copy'], ['baseline', `Run ${who} checks on the copy`, `Running ${who} checks on the copy`],
+      ['read', 'Read how it stores things', 'Reading how it stores things'], ['write', 'Write the new piece', 'Writing the new piece'],
+      ['test', 'Write new checks', 'Writing new checks'], ['check', 'Run every check', 'Running every check'],
+      ['yes', 'Wait for your yes', 'Waiting for your yes'], ['add', 'Add it and restart', 'Adding it and restarting'],
+      ['find', 'Find it again', 'Finding it again']];
+  };
+  const CONNECT_STEPS = [['start', 'Start it', 'Starting it'], ['read', 'Read its code', 'Reading its code'],
+    ['open', 'Open what only looks things up', 'Opening what only looks things up']];
+  function makePlan(kind, title, steps) {
+    closeBatch();
+    const li = el('li', `plan live plan-${kind}`);
+    const head = el('button', 'plan-head'); head.type = 'button'; head.setAttribute('aria-expanded', 'true');
+    const t = el('span', 'plan-title'); t.append(el('b', 'plan-name', title), el('span', 'plan-now', ''));
+    const side = el('span', 'plan-side'); side.append(el('span', 'plan-time', ''), el('span', 'plan-step', ''));
+    head.append(markSVG(true), t, side, icon('chev', 'plan-chev'));
+    const bar = el('div', 'plan-bar'); bar.setAttribute('aria-hidden', 'true');
+    const ol = el('ol', 'plan-steps');
+    const rows = steps.map(([key, label, doing]) => {
+      const r = el('li', 'ps todo'); r.append(el('span', 'ps-mark'), el('span', 'ps-label', label), el('span', 'ps-sub', ''), el('span', 'ps-time', ''));
+      ol.append(r); bar.append(el('i')); return { key, label, doing, li: r, state: 'todo', t0: null, t1: null, sub: '' };
+    });
+    li.append(head, bar, ol);
+    const p = { kind, li, rows, t0: nowMs(), live: true, open: true, phase: -1, files: { read: [], write: [], test: [] }, builds: 0 };
+    head.onclick = () => planOpen(p, !p.open);
+    trace.append(li); stamp(li);
+    S.plan = p; document.body.classList.add('planning');
+    renderPlan(p);
+    return p;
+  }
+  function planOpen(p, open) {
+    p.open = open; p.li.classList.toggle('shut', !open); p.li.querySelector('.plan-head').setAttribute('aria-expanded', String(open));
+  }
+  function planStep(p, key, state, sub) {
+    const n = p.rows.findIndex(r => r.key === key); if (n < 0) return;
+    const now = nowMs();
+    if (state === 'doing') p.rows.forEach((r, k) => {          // a checklist goes forward: what came before is done
+      if (k < n && (r.state === 'todo' || r.state === 'doing')) { if (r.t0 == null) r.t0 = now; r.t1 = now; r.state = 'done'; }
+    });
+    const r = p.rows[n];
+    if (state === 'doing' && r.state !== 'doing') r.t0 = now;
+    if (state !== 'doing' && state !== 'todo') { if (r.t0 == null) r.t0 = now; r.t1 = now; }
+    r.state = state; if (sub != null) r.sub = sub;
+    renderPlan(p);
+  }
+  const PS_ICON = { done: 'done', err: 'warn', no: 'no', skip: 'no', todo: 'dot', doing: 'doing' };
+  function renderPlan(p) {
+    const cur = p.rows.findIndex(r => r.state === 'doing' || r.state === 'err');
+    p.rows.forEach((r, k) => {
+      r.li.className = 'ps ' + r.state;
+      const m = r.li.querySelector('.ps-mark');
+      if (m.dataset.s !== r.state) { m.textContent = ''; m.append(icon(PS_ICON[r.state] || 'dot')); m.dataset.s = r.state; }
+      r.li.querySelector('.ps-label').textContent = r.state === 'doing' ? r.doing : r.label;
+      r.li.querySelector('.ps-sub').textContent = r.sub || '';
+      r.li.querySelector('.ps-time').textContent = r.state === 'doing' ? stopwatch((nowMs() - r.t0) / 1000)
+        : r.t1 != null && r.t0 != null && r.t1 - r.t0 >= 1000 ? fmtDur((r.t1 - r.t0) / 1000) : '';
+      p.li.querySelector('.plan-bar').children[k].className = r.state;
+    });
+    const row = p.rows[cur];
+    p.li.querySelector('.plan-now').textContent = p.live ? (row ? (row.state === 'err' ? row.label : row.doing) : '') : p.doneText || '';
+    p.li.querySelector('.plan-step').textContent = p.live && row ? `Step ${cur + 1} of ${p.rows.length}` : `${p.rows.filter(r => r.state === 'done').length} of ${p.rows.length} steps`;
+    p.li.querySelector('.plan-time').textContent = p.live ? (S.timerText || stopwatch((nowMs() - p.t0) / 1000)) : fmtDur(((p.t1 || nowMs()) - p.t0) / 1000);
+  }
+  function finishPlan(p, text, name) {
+    if (!p || !p.live) return;
+    p.rows.forEach(r => { if (r.state === 'doing') { r.state = 'done'; r.t1 = nowMs(); } });
+    p.live = false; p.t1 = nowMs(); p.doneText = text;
+    if (name) p.li.querySelector('.plan-name').textContent = name;
+    p.li.classList.remove('live'); document.body.classList.remove('planning');
+    renderPlan(p);
+  }
+  function buildPhase(d) {
+    if (d.phase) return d.phase;
+    const t = String(d.target || '');
+    if (/\bpytest\b(?!\.)|npm (run )?test|go test|cargo test|unittest/.test(t)) return 'check';
+    if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(d.tool)) return /(^|[\\/])tests?[\\/]|(^|[\\/])test_[^\\/]*$|_test\.\w+$|\.test\.\w+$/.test(t) ? 'test' : 'write';
+    return 'read';
+  }
+  const base = p => String(p).split(/[\\/]/).pop();
+  const fileSub = list => { const u = [...new Set(list)]; return u.length > 3 ? `${u.slice(0, 2).join(', ')} and ${u.length - 2} more files` : u.join(', '); };
+  function planBuildStep(p, d) {
+    const phase = buildPhase(d), t = String(d.target || '');
+    const order = ['read', 'write', 'test'], n = order.indexOf(phase);
+    if (phase === 'read') { if (/README|NOTES|\.md\b/i.test(t)) p.notes = true; else if (d.tool === 'Read') p.files.read.push(base(t)); }
+    if (phase === 'write' || phase === 'test') p.files[phase].push(t.replace(/\\/g, '/'));
+    if (phase === 'check') p.checkRuns = (p.checkRuns || 0) + 1;
+    if (n > p.phase) { p.phase = n; planStep(p, phase, 'doing'); }
+    const readSub = [p.notes ? `${S.owner ? S.owner + '’s' : 'the'} notes` : '', fileSub(p.files.read)].filter(Boolean).join(', ');
+    p.rows.find(r => r.key === 'read').sub = readSub;
+    p.rows.find(r => r.key === 'write').sub = fileSub(p.files.write.map(base));
+    p.rows.find(r => r.key === 'test').sub = fileSub(p.files.test.map(base));
+    renderPlan(p);
+  }
+
+  // ── results as objects: hours against capacity, the jobs due (the short one flagged), else a small table ──
+  function parsePreview(preview) {                    // a whole preview (a short write result) is still JSON
+    try {
+      const j = JSON.parse(preview), parts = (Array.isArray(j) ? j : [j]).map(x => (x && x.text != null ? JSON.parse(x.text) : x));
+      return parts.length === 1 ? parts[0] : parts;
+    } catch (_) { return null; }
+  }
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  function listIn(data) {                            // the list a result carries: itself, or its first list of records
+    if (Array.isArray(data)) return data.filter(isObj).length === data.length && data.length ? data : null;
+    if (isObj(data)) for (const v of Object.values(data)) if (Array.isArray(v) && v.length && v.every(isObj)) return v;
+    return null;
+  }
+  const num = v => (typeof v === 'number' ? v : v != null && v !== '' && !isNaN(+v) ? +v : null);
+  function workloadOf(data) {
+    const list = listIn(data); if (!list) return null;
+    const k = o => Object.keys(o);
+    const capK = k(list[0]).find(x => /capacity/i.test(x)), hrsK = k(list[0]).find(x => /workload|booked/i.test(x) && num(list[0][x]) != null);
+    const nameK = ['mechanic', 'name', 'who', 'person'].find(x => typeof list[0][x] === 'string');
+    if (!capK || !hrsK || !nameK) return null;
+    return { rows: list.map(o => ({ name: o[nameK], hours: num(o[hrsK]) || 0, cap: num(o[capK]) || 0 })),
+      from: data.week_start, to: data.week_end };
+  }
+  const half = h => { const w = Math.floor(h), f = Math.round((h - w) * 4) / 4; return `${w || (f ? '' : '0')}${f === .5 ? '½' : f === .25 ? '¼' : f === .75 ? '¾' : ''}`; };
+  function workloadSticker(w) {
+    const box = el('li', 'sticker workload');
+    const title = w.from && w.to ? `Booked this week, ${plainDay(w.from)} to ${plainDay(w.to)}` : 'Booked this week';
+    box.append(el('h4', 'st-title', title));
+    const max = Math.max(...w.rows.map(r => Math.max(r.hours, r.cap)), 1);
+    const ul = el('ul', 'bars');
+    for (const r of w.rows) {
+      const over = r.hours - r.cap;
+      const li = el('li', 'bar-row' + (over > 0 ? ' over' : ''));
+      const track = el('span', 'track'); track.style.width = `${100 * r.cap / max}%`;
+      const fill = el('span', 'fill'); fill.style.width = `${100 * Math.min(r.hours, r.cap) / max}%`;
+      const bar = el('span', 'bar'); bar.append(track, fill);
+      if (over > 0) { const o = el('span', 'overflow'); o.style.left = `${100 * r.cap / max}%`; o.style.width = `${100 * over / max}%`; bar.append(o); }
+      const cap = el('span', 'cap'); cap.style.left = `${100 * r.cap / max}%`; bar.append(cap);
+      const label = el('span', 'hrs'); label.append(el('b', '', `${half(r.hours)} h`), ` of ${half(r.cap)}`);
+      if (over > 0) label.append(', ', el('b', 'over-by', `${half(over)} h over`));
+      li.append(el('span', 'who', r.name), bar, label);
+      li.setAttribute('aria-label', `${r.name}: ${r.hours} hours of ${r.cap}${over > 0 ? `, ${over} over` : ''}`);
+      ul.append(li);
+    }
+    box.append(ul);
+    return box;
+  }
+  function jobsOf(data) {
+    const list = isObj(data) && data.job_id != null && !data.job ? [data] : listIn(data);
+    return list && list.every(o => (o.job_id != null || o.id != null) && (o.work || o.customer)) ? list : null;
+  }
+  function jobsSticker(list, items) {
+    const short = {};                                 // job -> what it's short of, from the job records he read after
+    for (const it of items) {
+      const d = it.data; if (!isObj(d) || !isObj(d.job) || !Array.isArray(d.parts)) continue;
+      const lack = d.parts.filter(p => num(p.qty_needed) != null && num(p.in_stock) != null && num(p.qty_needed) > num(p.in_stock));
+      if (lack.length) short[d.job.job_id] = lack.map(p => `needs ${p.qty_needed} ${lowerFirst(p.name)}, only ${p.in_stock} in stock`).join('; ');
+    }
+    for (const j of list) if (j.short || j.flag) short[j.job_id ?? j.id] = j.short || j.flag;
+    const box = el('li', 'sticker jobs');
+    const day = list[0].due_date ? plainDay(list[0].due_date) : '';
+    const h = el('h4', 'st-title', day ? `Due ${day}` : 'Repair jobs'); h.append(el('span', 'st-count', `${list.length} job${list.length === 1 ? '' : 's'}`));
+    box.append(h);
+    const ul = el('ul', 'rows');
+    for (const j of list.slice(0, 8)) {
+      const id = j.job_id ?? j.id, flag = short[id];
+      const li = el('li', 'row' + (flag ? ' flagged' : ''));
+      const main = el('span', 'main'); main.append(el('b', '', j.work || j.customer || ''), el('span', 'who', j.customer && j.bike ? `${j.customer}’s ${j.bike}` : j.customer || j.bike || ''));
+      if (flag) { const f = el('span', 'flag'); f.append(icon('warn'), el('span', '', upperFirst(flag))); main.append(f); }
+      li.append(el('span', 'no', String(id)), main, el('span', 'mech', j.mechanic || ''), el('span', 'hrs', num(j.estimate_hours) != null ? `${half(num(j.estimate_hours))} h` : ''));
+      ul.append(li);
+    }
+    box.append(ul);
+    if (list.length > 8) box.append(el('p', 'st-more', `and ${list.length - 8} more`));
+    return box;
+  }
+  const humanKey = k => upperFirst(String(k).replace(/_id$/, ' no.').replace(/_/g, ' '));
+  function tableSticker(list, title) {
+    const scal = v => v == null || typeof v !== 'object';
+    const keys = Object.keys(list[0]).filter(k => list.every(o => scal(o[k])) && !/^(ok|notes?|description)$/i.test(k));
+    const prefer = ['name', 'work', 'customer', 'mechanic', 'stock', 'in_stock', 'reorder_level', 'status', 'supplier', 'amount', 'due_date'];
+    const cols = prefer.filter(k => keys.includes(k)).concat(keys.filter(k => !prefer.includes(k) && !/(^|_)(id|sku|phone|email)$/.test(k))).slice(0, 4);
+    if (cols.length < 2) return null;
+    const box = el('li', 'sticker table');
+    box.append(el('h4', 'st-title', title || 'What he found'));
+    const t = el('table'); const hr = el('tr'); cols.forEach(c => hr.append(el('th', '', humanKey(c))));
+    const thead = el('thead'); thead.append(hr); t.append(thead);
+    const tb = el('tbody');
+    for (const o of list.slice(0, 6)) { const tr = el('tr'); cols.forEach(c => tr.append(el('td', num(o[c]) != null && typeof o[c] !== 'string' ? 'n' : '', o[c] == null ? '' : /date|day/.test(c) ? plainDay(o[c]) : String(o[c])))); tb.append(tr); }
+    t.append(tb); box.append(t);
+    if (list.length > 6) box.append(el('p', 'st-more', `and ${list.length - 6} more`));
+    return box;
+  }
+  function stickerFor(b) {                            // one sticker per batch of work: the result that answers the question
+    const items = b.steps.filter(r => r._data != null && !r.classList.contains('carded')).map(r => ({ data: r._data, line: r.dataset.line || '' }));
+    if (!items.length) return null;
+    for (const it of items) { const w = workloadOf(it.data); if (w) return workloadSticker(w); }
+    const jobs = items.find(it => jobsOf(it.data)); if (jobs) return jobsSticker(jobsOf(jobs.data), items);
+    for (const it of items) { const l = listIn(it.data); if (l && l.length > 1) { const s = tableSticker(l, it.line.replace(/^Looked at /, '').replace(/^\w/, c => c.toUpperCase())); if (s) return s; } }
+    return null;
+  }
+
+  // ── the request, pinned above its answer while the turn runs ──
+  const pin = el('div', 'pin'); pin.setAttribute('aria-hidden', 'true');
+  const pinIn = el('div', 'pin-in'); pinIn.append(el('span', 'pin-k', 'You asked'), el('span', 'pin-q', '')); pin.append(pinIn);
+  if (APP3) { scroller.prepend(pin); scroller.addEventListener('scroll', () => requestAnimationFrame(updatePin), { passive: true }); }
+  function updatePin() {
+    const u = S.turnLive && S.askLi && S.askLi.isConnected ? S.askLi : null;
+    let on = false;
+    if (u) { const c = scroller.getBoundingClientRect(), r = u.getBoundingClientRect(); on = r.bottom < c.top + 12; }
+    document.body.classList.toggle('pinned', on);
+  }
+
+  // ── a quiet voice for screen readers: a card that wants an answer, and his answers; not every step ──
+  const announcer = el('div', 'sr-only'); announcer.setAttribute('aria-live', 'polite'); announcer.id = 'announce';
+  if (APP3) document.body.append(announcer);
+  function announce(text) { if (APP3) { announcer.textContent = ''; setTimeout(() => (announcer.textContent = text), 30); } }
+
   // ── systems ──
   let stateAsked = 0;
   async function refreshState() {
@@ -483,12 +1070,18 @@
   function renderChips() {
     const box = $('#systems-chips'); box.textContent = '';
     if (APP) document.body.classList.toggle('no-system', !S.systems.length);
+    const chipEl = cls => {                         // APP3: the chip is a button that opens "What he can do"
+      if (!APP3) return el('div', cls);
+      const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog');
+      b.setAttribute('aria-expanded', String(!$('#map').hidden)); b.setAttribute('aria-controls', 'map');
+      return b;
+    };
     if (HUMAN && !S.systems.length) {
-      const chip = el('div', 'sys-chip none'); chip.append(el('b', '', 'No system yet'), el('span', '', 'Point him at one to begin'));
+      const chip = chipEl('sys-chip none'); chip.append(el('b', '', 'No system yet'), el('span', '', 'Point him at one to begin'));
       box.append(chip);
     }
     for (const s of S.systems) {
-      const chip = el('div', 'sys-chip');
+      const chip = chipEl('sys-chip');
       const n = s.endpoints.length, x = s.exposed.length;
       if (HUMAN) {
         chip.append(el('b', '', upperFirst(s.title || s.name)), el('span', '', APP ? `He can use ${x} of its ${n} things` : `he can use ${x} of ${n} things`));
@@ -507,7 +1100,7 @@
     body.append(legend);
     for (const s of S.systems) {
       const sec = el('div', 'sys');
-      sec.append(el('h3', '', s.title), el('div', 'sub', `${s.name} · ${s.repo} · ${s.running ? 'running' : 'not running'}`));
+      sec.append(el('h3', '', s.title), el('div', 'sub', `${s.name}, ${s.repo}, ${s.running ? 'running' : 'not running'}`));
       const eps = el('div', 'eps');
       for (const e of s.endpoints) {
         const c = el('span', 'ep' + (e.exposed ? ' exposed' : '') + (e.denied ? ' denied' : '') + (S.fresh.has(e.key) ? ' fresh' : ''), e.key);
@@ -563,7 +1156,7 @@
           const fresh = S.fresh.has(e.key), keyed = APP && S.keyed.has(e.key);   // APP: a key given today is not a new piece
           const li = el('li', `ab ${state}${fresh ? ' new' : ''}`);
           li.append(icon(APP && (keyed || (state === 'use' && !fresh)) ? 'can' : fresh ? 'room' : state), el('span', 'what', upperFirst(sentence(e.description) || e.tool.replace(/_/g, ' '))));
-          if (APP) li.append(el('span', fresh ? 'today' : 'state', keyed ? 'Key given today' : fresh ? 'Added today' : { use: 'Can use', key: 'Asks first', shut: 'Kept shut' }[state]));
+          if (APP) li.append(el('span', fresh ? 'today' : 'state', keyed ? `Key given ${S.todayWord}` : fresh ? `Added ${S.todayWord}` : { use: 'Can use', key: 'Asks first', shut: 'Kept shut' }[state]));
           else if (fresh) li.append(el('span', 'today', 'today'));
           li.append(APP ? techName(e.key) : el('code', 'tech', e.key));
           li.title = e.description || '';
@@ -578,7 +1171,7 @@
           const fresh = S.fresh.has('skill:' + k.tool);
           const li = el('li', `ab use${fresh ? ' new' : ''}`);
           li.append(icon('passage'), el('span', 'what', S.skillNames[k.tool] || k.name || upperFirst(k.tool.replace(/_/g, ' '))));
-          if (APP) li.append(el('span', fresh ? 'today' : 'state', fresh ? 'Added today' : 'Can use'));
+          if (APP) li.append(el('span', fresh ? 'today' : 'state', fresh ? `Added ${S.todayWord}` : 'Can use'));
           else if (fresh) li.append(el('span', 'today', 'today'));
           li.append(APP ? techName(k.tool) : el('code', 'tech', k.tool));
           ul.append(li);
@@ -609,8 +1202,8 @@
         const ep = endpointFor(d.system, d.tool);
         const skill = /-k\d+$/.test(d.system || '');     // a composed skill's own server, e.g. shop-k1
         const tier = !d.system || d.system === 'barnaby' ? (d.tool === 'build' ? 'build' : 'grow') : (ep && ep.read_only ? 'read' : 'write');
-        const label = d.system === 'barnaby' || !d.system ? `<b>Barnaby</b> · ${esc(d.tool)}`
-          : skill ? `<b>${esc(d.system.replace(/-k\d+$/, ''))}</b> · ✦ ${esc(d.tool)}` : `<b>${esc(d.system)}</b> · ${esc(d.tool)}`;
+        const label = d.system === 'barnaby' || !d.system ? `<b>Barnaby</b> ${esc(d.tool)}`
+          : skill ? `<b>${esc(d.system.replace(/-k\d+$/, ''))}</b> ✦ ${esc(d.tool)}` : `<b>${esc(d.system)}</b> ${esc(d.tool)}`;
         const args = Object.keys(d.input || {}).length ? JSON.stringify(d.input) : (ep ? ep.key : '');
         const row = traceRow(tier + ' pending', label, args, tier);
         S.calls.set(d.id, row); showThinking(); break;
@@ -626,71 +1219,97 @@
         const c = document.getElementById('card-' + d.id); if (c) c.remove(); break;
       }
       case 'growth.unlock.proposed':
-        traceRow('grow', `<b>Unlock</b> · ${esc(d.endpoint)}`, d.reason, 'proposed'); setStatus('growing'); break;
+        traceRow('grow', `<b>Unlock</b> ${esc(d.endpoint)}`, d.reason, 'proposed'); setStatus('growing'); break;
       case 'growth.unlock.done':
-        S.fresh.add(d.endpoint); traceRow('grow ok', `<b>Unlocked</b> · ${esc(d.tool)}`, `Synapse rebuilt the server in ${d.seconds}s`, 'live'); refreshState(); break;
+        S.fresh.add(d.endpoint); traceRow('grow ok', `<b>Unlocked</b> ${esc(d.tool)}`, `Synapse rebuilt the server in ${d.seconds}s`, 'live'); refreshState(); break;
       case 'growth.compose.proposed':
-        traceRow('grow', '<b>Compose</b> · a new skill', d.description, 'proposed'); setStatus('growing', 'composing'); break;
+        traceRow('grow', '<b>Compose</b> a new skill', d.description, 'proposed'); setStatus('growing', 'composing'); break;
       case 'growth.compose.done':
         S.fresh.add('skill:' + d.tool);
-        traceRow('grow ok', `<b>Composed</b> · ${esc(d.tool)}`, `Synapse Custom mode, ${d.seconds}s`, 'live'); refreshState(); break;
+        traceRow('grow ok', `<b>Composed</b> ${esc(d.tool)}`, `Synapse Custom mode, ${d.seconds}s`, 'live'); refreshState(); break;
       case 'growth.build.started':
-        traceRow('build', `<b>Build</b> · ${esc(d.method)} ${esc(d.path)}`, d.spec, 'writing'); setStatus('growing', 'writing code'); break;
+        traceRow('build', `<b>Build</b> ${esc(d.method)} ${esc(d.path)}`, d.spec, 'writing'); setStatus('growing', 'writing code'); break;
       case 'growth.build.step':
-        traceRow('build ok', `<b>builder</b> · ${esc(d.tool)}`, String(d.target || '').replace(/[A-Za-z]:[\\/][^"' ]*?worktree-[^\\/"' ]+[\\/]/g, ''), ''); break;
+        traceRow('build ok', `<b>builder</b> ${esc(d.tool)}`, String(d.target || '').replace(/[A-Za-z]:[\\/][^"' ]*?worktree-[^\\/"' ]+[\\/]/g, ''), ''); break;
       case 'growth.build.tested': traceRow('build ' + (d.passed ? 'ok' : 'err'), '<b>tests</b>', d.result, d.passed ? 'pass' : 'fail'); break;
       case 'growth.build.merged': traceRow('build ok', '<b>merged</b>', d.branch, 'landed'); break;
       case 'growth.build.done':
         (d.endpoints || []).forEach(k => S.fresh.add(k));
-        traceRow('build ok', `<b>New tool</b> · ${esc((d.tools || []).join(', '))}`, (d.endpoints || []).join(', '), 'live'); refreshState(); break;
-      case 'synapse.built': traceRow('synapse ok', `<b>Synapse</b> · built ${esc(d.system)}`, `${d.exposed} tools from ${d.discovered} endpoints, ${d.seconds}s`, ''); break;
-      case 'system.connecting': traceRow('synapse pending', `<b>Connecting</b> · ${esc(d.title)}`, d.repo, 'scanning'); break;
+        traceRow('build ok', `<b>New tool</b> ${esc((d.tools || []).join(', '))}`, (d.endpoints || []).join(', '), 'live'); refreshState(); break;
+      case 'synapse.built': traceRow('synapse ok', `<b>Synapse</b> built ${esc(d.system)}`, `${d.exposed} tools from ${d.discovered} endpoints, ${d.seconds}s`, ''); break;
+      case 'system.connecting': traceRow('synapse pending', `<b>Connecting</b> ${esc(d.title)}`, d.repo, 'scanning'); break;
       case 'system.connected':
         addMsg('note', 'Synapse', `${d.title}: ${d.discovered} endpoints discovered, ${d.exposed.length} read-only tools exposed to start.`);
         refreshState(); break;
-      case 'system.reloaded': traceRow('synapse ok', `<b>Reconnected</b> · ${esc(d.system)}`, 'new tools are live', ''); break;
-      case 'turn.result': $('#trace-meta').textContent = `last turn ${(d.ms / 1000).toFixed(1)}s · ${d.turns} model turns`; break;
+      case 'system.reloaded': traceRow('synapse ok', `<b>Reconnected</b> ${esc(d.system)}`, 'new tools are live', ''); break;
+      case 'turn.result': $('#trace-meta').textContent = `last turn ${(d.ms / 1000).toFixed(1)}s, ${d.turns} model turns`; break;
       case 'turn.end': setStatus(null); if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; } break;
       case 'log': if (d.level === 'error') addMsg('error note', 'Error', d.text); break;
     }
   }
 
   // The same events, told the way a person would: where he went, what he asked, what you said.
-  // synapse.*, system.reloaded/started/restarted and turn.result are the developer's record and stay out of it.
+  // synapse.*, system.reloaded/started/restarted and turn.result are the developer's record and stay out of it;
+  // APP3 turns synapse.* and system.restarted into labelled waits (a named wait with a timer, never dead air), and the
+  // build and a connection into live plans.
+  const sysTitle = name => { const s = S.systems.find(x => x.name === name); return s ? s.title || s.name : 'the system'; };
+  function learnOwner(text) {                       // whose system it is, from his own words ("the one Theo wrote")
+    if (S.owner) return;
+    const m = /\b([A-Z][a-z]+)(?:'|’)s (?:notes|checks|code|system|tests)\b|\b([A-Z][a-z]+) (?:wrote|built|left)\b/.exec(text || '');
+    const who = m && (m[1] || m[2]);
+    if (who && !/^(Barnaby|I|The|It|He|She|They|You)$/.test(who)) S.owner = who;
+  }
   function household(ev) {
     const d = ev.data;
+    const plan = APP3 && S.plan && S.plan.live ? S.plan : null;
     switch (ev.type) {
       case 'turn.start': {
         S.turn = d.turn; S.lastSaid = ''; S.group = null; S.doing = ''; S.turnAt = S.now;
         messages.querySelectorAll('.msg:not(.past)').forEach(n => n.classList.add('past'));
         trace.querySelectorAll('li:not(.past)').forEach(n => n.classList.add('past'));
+        if (APP3) {
+          S.turnTools = [];
+          trace.querySelectorAll('.plan').forEach(n => n.classList.add('shut'));
+          cards.querySelectorAll('.receipt:not(.past)').forEach(n => n.classList.add('past'));
+        }
         const own = !d.text.startsWith('[Barnaby system]');
-        if (own) addMsg('user', 'You', d.text);
+        const li = own ? addMsg('user', 'You', d.text) : null;
+        if (APP3) { S.turnLive = true; S.askLi = li; pin.querySelector('.pin-q').textContent = own ? d.text : ''; }
         const sep = el('li', 'turn-sep');
         if (APP) sep.append(el('span', 'q', own ? d.text : 'Getting started'), el('span', 'when', clock()));
-        else sep.append(el('span', 'no', `No. ${d.turn} · ${clock()}`), el('span', 'q', own ? d.text : 'Getting started'));
+        else sep.append(el('span', 'no', `No. ${d.turn}, ${clock()}`), el('span', 'q', own ? d.text : 'Getting started'));
         trace.append(sep); stamp(sep);
-        setStatus('thinking'); showThinking(); break;
+        setStatus('thinking'); showThinking();
+        if (APP3) updatePin();
+        break;
       }
       case 'say':
         if (d.text !== S.lastSaid) addMsg('barnaby', 'Barnaby', d.text);
+        if (APP3) { learnOwner(d.text); if (d.final !== false && d.text !== S.lastSaid) announce(d.text); }
         S.lastSaid = d.text;
         setStatus('speaking'); break;
       case 'tool.call': {
         if (!d.system || d.system === 'barnaby') {         // unlock, compose and build appear as their own steps
-          if (d.tool === 'capabilities') S.calls.set(d.id, stepRow('doing', 'Checked what the system can do', '', `barnaby · capabilities ${JSON.stringify(d.input || {})}`, 'plan'));
-          else if (d.tool === 'connect') S.calls.set(d.id, stepRow('doing', 'Connecting a system', '', `barnaby · connect ${JSON.stringify(d.input || {})}`, 'plan'));
+          if (d.tool === 'capabilities') S.calls.set(d.id, stepRow('doing', 'Checked what the system can do', '', `barnaby capabilities ${JSON.stringify(d.input || {})}`, 'plan'));
+          else if (d.tool === 'connect') S.calls.set(d.id, stepRow('doing', 'Connecting a system', '', `barnaby connect ${JSON.stringify(d.input || {})}`, 'plan'));
           showThinking(); break;
         }
         const ep = endpointFor(d.system, d.tool);
         const p = plainCall(d, ep);
         const row = stepRow('doing', APP ? doingNow(p.line) : p.line, p.sub,
-          `${d.system} · ${d.tool}${ep ? ' · ' + ep.key : ''}\n${JSON.stringify(d.input || {})}`, ep && !ep.read_only ? 'pen' : 'look');
+          `${d.system} ${d.tool}${ep ? '\n' + ep.key : ''}\n${JSON.stringify(d.input || {})}`, ep && !ep.read_only ? 'pen' : 'look');
         row.dataset.sub = p.sub; row.dataset.line = p.line; S.lastCall = row;
+        if (APP3) { row.dataset.tool = d.tool; S.lastCallId = d.id; if (!/-k\d+$/.test(d.system)) (S.turnTools = S.turnTools || []).push(d.tool); }
         S.calls.set(d.id, row); setStatus('thinking', doingNow(p.line)); showThinking(); break;
       }
       case 'tool.result': {
         const row = S.calls.get(d.id); if (!row) break;
+        if (APP3) {
+          row._data = d.data !== undefined ? d.data : null;
+          const aid = S.callCard[d.id];
+          if (aid && S.cards[aid] && S.cards[aid].receipt) fillOrder(aid, d.data !== undefined ? d.data : parsePreview(d.preview));
+          if (aid) setStatus('thinking', 'Thinking');
+        }
         const why = d.ok ? failed(d.preview) : (previewText(d.preview) || 'It didn’t work');
         setStep(row, why ? 'err' : 'done', APP ? row.dataset.line : null, why ? why.slice(0, 120) : row.dataset.sub || '');
         addTech(row, '→ ' + previewText(d.preview).slice(0, 1600)); break;
@@ -699,29 +1318,47 @@
         if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
         if (APP3) S.titles[d.id] = d.tier === 'write' && d.detail ? plainAsk(d.detail) : d.title;
         if (!APP3) showCard(d);                       // APP3: the ask joins his work first, then the card closes it
+        const buildCard = APP3 && (d.kind === 'build' || d.tier === 'build');
         if ((d.kind === 'unlock' || d.kind === 'compose') && S.pendingGrow) { S.rows[d.id] = S.pendingGrow; S.pendingGrow = null; }
-        else {
+        else if (!buildCard || !plan) {
           S.rows[d.id] = stepRow('ask', `Asked you: ${S.titles[d.id] || d.title}`, '', null, KIND_ICON[d.kind] || 'pen');
           const call = S.lastCall;                     // APP: the order or the change waits under the yes it needs
           if (APP && call && call.classList.contains('doing') && call.nextElementSibling === S.rows[d.id]) {
             trace.insertBefore(S.rows[d.id], call);
-            if (APP3) { const o = call.style.order; call.style.order = S.rows[d.id].style.order; S.rows[d.id].style.order = o; }
+            if (APP3) {
+              const o = call.style.order; call.style.order = S.rows[d.id].style.order; S.rows[d.id].style.order = o;
+              call.dataset.carded = '1'; S.cardCall[d.id] = S.lastCallId; S.callCard[S.lastCallId] = d.id;   // the card stands for it
+            }
             if (d.detail) { call.dataset.sub = S.titles[d.id]; setStep(call, 'doing', null, S.titles[d.id]); }
           }
         }
+        if (buildCard && plan) { planStep(plan, 'yes', 'doing'); planOpen(plan, false); }
         if (APP3) showCard(d);
         setStatus('growing'); break;
       }
       case 'approval.resolved': case 'approval.auto': {
-        const c = document.getElementById('card-' + d.id); if (c) c.remove();
-        const title = S.titles[d.id] || d.title || '';
         const yes = ev.type === 'approval.auto' || !!d.approved;
         const said = ev.type === 'approval.auto' ? 'Allowed by your settings' : yes ? 'You said yes' : 'You said not now';
-        if (title) {
-          const li = addMsg('decision ' + (yes ? 'yes' : 'no'), 'You', '');
-          li.querySelector('.text').append(el('b', 'said', said), el('span', 'sep', ': '), title);
-          const b = APP3 && S.rows[d.id] && BATCHES[S.rows[d.id].dataset.b];   // APP3: the yes sits before the work it allowed
-          if (b && !b.li.classList.contains('ask-only')) li.style.order = String(Number(b.li.style.order) - 5);
+        const title = S.titles[d.id] || d.title || '';
+        const info = APP3 ? S.cards[d.id] : null;
+        if (info && settleCard(d.id, yes, d.via)) {          // APP3: the card becomes its receipt or its kept line
+          const cat = info.cat;
+          if (cat === 'build' && plan) {
+            if (yes) { planStep(plan, 'yes', 'done', d.via === 'voice' ? 'You said yes aloud' : 'You said yes'); planStep(plan, 'add', 'doing'); }
+            else { planStep(plan, 'yes', 'no', 'You said not now'); plan.rows.slice(-2).forEach(r => { r.state = 'skip'; }); finishPlan(plan, 'Not added: you said not now'); }
+          }
+          if (cat === 'key' && yes) S.keyPending = d.id;
+          setStatus('thinking', !yes ? 'Carrying on' : { build: 'Adding it to the system', key: 'Fitting the new key', shortcut: 'Joining the steps into one',
+            message: 'Sending the text', order: 'Placing the order' }[cat] || 'Going ahead');
+          if (!(cat === 'build' && yes)) showThinking();
+        } else {
+          const c = document.getElementById('card-' + d.id); if (c) c.remove();
+          if (title) {
+            const li = addMsg('decision ' + (yes ? 'yes' : 'no'), 'You', '');
+            li.querySelector('.text').append(el('b', 'said', said), el('span', 'sep', ': '), title);
+            const b = APP3 && S.rows[d.id] && BATCHES[S.rows[d.id].dataset.b];   // APP3: the yes sits before the work it allowed
+            if (b && !b.li.classList.contains('ask-only')) li.style.order = String(Number(b.li.style.order) - 5);
+          }
         }
         const row = S.rows[d.id];
         if (row) setStep(row, yes ? 'done' : 'no', `${said}: ${title}`, '');
@@ -733,7 +1370,7 @@
         S.grow['row:' + d.endpoint] = S.pendingGrow;
         setStatus('growing'); break;
       case 'growth.unlock.done': {
-        S.fresh.add(d.endpoint); S.keyed.add(d.endpoint);
+        S.fresh.add(d.endpoint); S.keyed.add(d.endpoint); S.keyPending = null;
         const row = S.grow['row:' + d.endpoint], ability = S.grow[d.endpoint] || d.tool;
         if (row) { setStep(row, 'done', `Key given: ${ability}`, '', 'key'); addTech(row, `unlocked ${d.endpoint} as ${d.tool} (${d.seconds}s)`); }
         else stepRow('done', `Key given: ${ability}`, '', `unlocked ${d.endpoint}`, 'key');
@@ -741,6 +1378,7 @@
       }
       case 'growth.compose.proposed':
         S.grow.compose = d.name || 'one step';
+        if (Array.isArray(d.chain)) S.composeChain = d.chain;
         S.pendingGrow = S.grow.composeRow = stepRow('ask', `Asked to make it one step: ${S.grow.compose}`, '', d.description, 'passage');
         setStatus('growing', 'Waiting for your say-so'); break;
       case 'growth.compose.done': {
@@ -748,13 +1386,32 @@
         S.skillNames[d.tool] = d.name || S.grow.compose || upperFirst(d.tool.replace(/_/g, ' '));
         const row = S.grow.composeRow;
         if (row) { setStep(row, 'done', `Made it one step: ${S.skillNames[d.tool]}`, '', 'passage'); addTech(row, `composed ${d.tool} (${d.seconds}s)`); }
+        if (APP3 && S.waitRow) { setStep(S.waitRow, 'done', 'Joined the steps into one', d.seconds ? `in ${fmtDur(d.seconds)}` : ''); S.waitRow = null; }
         refreshState(); break;
       }
       case 'growth.build.started':
+        if (APP3) {
+          S.build = { method: d.method, path: d.path, branch: d.branch, title: sysTitle(d.system), t0: S.now };
+          const p = makePlan('build', 'Making the missing piece', BUILD_STEPS());
+          p.li.querySelector('.plan-name').after(el('span', 'plan-copy', `on a copy of ${S.build.title}`));
+          planStep(p, 'copy', 'done', 'Yours stays as it is'); planStep(p, 'baseline', 'doing');
+          setStatus('thinking', 'Making the missing piece, on a copy'); break;
+        }
         S.buildRow = stepRow('done', 'Started on the missing piece', '', `${d.method} ${d.path}\n${d.spec}`, 'room');
         S.checksRow = null;
         setStatus('thinking', 'Writing the missing piece'); break;
+      case 'growth.build.baseline':
+        if (plan) {
+          if (S.build) S.build.baseline = d;
+          const n = d.total ? d.total - (d.failed || 0) : null;
+          planStep(plan, 'baseline', d.passed === false || d.failed ? 'err' : 'done', n != null ? `${n} of ${d.total} pass` : '');
+          const r = plan.rows[1]; if (d.seconds) r.t0 = r.t1 - d.seconds * 1000;
+          renderPlan(plan);
+        }
+        break;
       case 'growth.build.step': {
+        if (plan) { planBuildStep(plan, d); const now = plan.rows.find(r => r.state === 'doing'); setStatus('thinking', now ? now.doing : 'Making the missing piece'); break; }
+        if (APP3) break;
         const label = buildLabel(d.tool, String(d.target || ''));
         const tech = `${d.tool}: ${worktree(d.target)}`;
         if (S.group && S.group.label === label) {
@@ -768,6 +1425,14 @@
         setStatus('thinking', ING[label] || label); break;
       }
       case 'growth.build.tested': {          // may arrive after the write-up, so the checks row is kept by name
+        if (plan) {
+          if (S.build) S.build.tested = d;
+          const ch = checksOf();
+          planStep(plan, 'check', d.passed ? 'done' : 'err', ch ? `${ch.passed} of ${ch.total} pass` : d.passed ? 'They pass' : 'Some didn’t pass');
+          if (!d.passed) finishPlan(plan, 'Stopped: some checks didn’t pass');
+          break;
+        }
+        if (APP3) break;
         const m = /(\d+) passed/.exec(d.result || '');
         const row = S.checksRow || stepRow('doing', 'Ran the checks', '', null, 'done');
         if (S.group && S.group.row !== row) setStep(S.group.row, 'done', S.group.label);
@@ -776,32 +1441,139 @@
         addTech(row, d.result); S.group = null; break;
       }
       case 'growth.build.written':
+        if (plan) {
+          if (d.ok) planStep(plan, 'check', 'doing');
+          else { const r = plan.rows.find(x => x.state === 'doing'); if (r) planStep(plan, r.key, 'err', 'Couldn’t write it'); finishPlan(plan, 'Stopped: he couldn’t write it'); }
+          break;
+        }
+        if (APP3) break;
         if (S.group) { setStep(S.group.row, 'done', S.group.label); S.group = null; }
         stepRow(d.ok ? 'done' : 'err', d.ok ? 'Finished writing it' : 'Could not write the missing piece', d.seconds ? `in ${Math.round(d.seconds)} seconds` : '', null, 'room');
         break;
-      case 'growth.build.explained': S.built = d.name || ''; break;
-      case 'growth.build.merged': stepRow('done', 'Added it to the system', '', `merged ${d.branch}`, 'room'); break;
+      case 'growth.build.explained':
+        S.built = d.name || '';
+        if (APP3 && S.build) {
+          Object.assign(S.build, { name: d.name, summary: d.summary, checks: d.checks, files: Array.isArray(d.files) ? d.files : null });
+          learnOwner(d.summary);
+          if (S.plan && S.plan.kind === 'build') {
+            const p = S.plan; p.li.querySelector('.plan-name').textContent = `Making ${d.name || 'the missing piece'}`;
+            if (Array.isArray(d.files)) {
+              const isTest = f => /(^|[\\/])tests?[\\/]|(^|[\\/])test_[^\\/]*$|_test\.\w+$/.test(f.path);
+              p.rows.find(r => r.key === 'write').sub = fileSub(d.files.filter(f => !isTest(f)).map(f => base(f.path)));
+              const t = d.files.filter(isTest).map(f => base(f.path));
+              const n = d.checks && d.checks.new;
+              p.rows.find(r => r.key === 'test').sub = n && t.length ? `${n} new, in ${fileSub(t)}` : n ? `${n} new` : fileSub(t);
+            }
+            renderPlan(p);
+          }
+        }
+        break;
+      case 'growth.build.merged':
+        if (APP3) {
+          if (S.build) S.build.commit = d.commit || null;
+          if (plan) planStep(plan, 'add', 'doing', 'Added it; restarting');
+          const u = S.build && S.build.receipt && S.build.receipt.querySelector('.fact.undo dd'); if (u) { u.textContent = ''; u.append(undoLine()); }
+          break;
+        }
+        stepRow('done', 'Added it to the system', '', `merged ${d.branch}`, 'room'); break;
       case 'growth.build.done':
         (d.endpoints || []).forEach(k => S.fresh.add(k));
+        if (APP3) {
+          if (S.plan && S.plan.kind === 'build') {
+            const p = S.plan, n = S.lastBuilt && S.lastBuilt.discovered;
+            planStep(p, 'find', d.ok === false ? 'err' : 'done', n ? `It can do ${n} things now` : 'Found it');
+            finishPlan(p, d.ok === false ? 'Added, but not found again' : 'Done, and added to yours after your yes', S.built ? `Made ${S.built}` : 'Made the missing piece');
+          }
+          const r = S.build && S.build.receipt; if (r) r.querySelector('.title').textContent = `Added to ${S.build.title}`;
+          setStatus('thinking', 'Thinking');
+          refreshState(); break;
+        }
         stepRow('new', `Ready to use: ${S.built || 'the new piece'}`, '', `${(d.tools || []).join(', ')}\n${(d.endpoints || []).join(', ')}`, 'room');
         refreshState(); break;
+      case 'synapse.run': {
+        if (!APP3) break;
+        const args = d.args || [];
+        if (plan && plan.kind === 'connect') { plan.builds++; if (plan.rows[0].state !== 'done') planStep(plan, 'start', 'done'); planStep(plan, plan.builds === 1 ? 'read' : 'open', 'doing'); }
+        else if (plan && plan.kind === 'build') planStep(plan, 'find', 'doing');
+        else if (args.includes('--custom')) {
+          S.waitRow = stepRow('doing', 'Joining the steps into one', `made from ${sysTitle(d.system)}’s own code`, `synapse ${args.join(' ').slice(0, 400)}`, 'passage');
+          setStatus('thinking', 'Joining the steps into one');
+        } else if (S.keyPending) setStatus('thinking', 'Fitting the new key');
+        break;
+      }
+      case 'synapse.built':
+        if (!APP3) break;
+        if (plan && plan.kind === 'connect') {
+          if (plan.builds <= 1) { planStep(plan, 'read', 'done', `Found ${d.discovered} things it can do`); planStep(plan, 'open', 'doing'); connectProgress('found', d); }
+          else planStep(plan, 'open', 'done', `${d.exposed} of ${d.discovered}, to start`);
+        } else if (plan && plan.kind === 'build') { S.lastBuilt = d; plan.rows[8].sub = `It can do ${d.discovered} things now`; renderPlan(plan); }
+        break;
+      case 'synapse.composed':
+        if (APP3 && S.waitRow) { setStep(S.waitRow, 'done', 'Joined the steps into one', d.seconds ? `in ${fmtDur(d.seconds)}` : ''); S.waitRow = null; }
+        break;
+      case 'system.started':
+        if (plan && plan.kind === 'connect') { planStep(plan, 'start', 'done'); planStep(plan, 'read', 'doing'); }
+        else if (plan && plan.kind === 'build') { plan.rows[7].sub = 'Restarting it'; renderPlan(plan); }
+        break;
+      case 'system.restarted':
+        if (!APP3) break;
+        if (plan && plan.kind === 'build') { planStep(plan, 'add', d.ok === false ? 'err' : 'done', d.ok === false ? 'It didn’t restart' : 'Added and restarted'); if (d.ok !== false) planStep(plan, 'find', 'doing'); }
+        else stepRow(d.ok === false ? 'err' : 'done', `Restarted ${sysTitle(d.system)}`, '', `restart ${d.system}`, 'plan');
+        break;
       case 'system.connecting':
+        if (APP3) {
+          if (hello && hello.isConnected) hello.remove();
+          const p = makePlan('connect', `Connecting ${d.title}`, CONNECT_STEPS);
+          planStep(p, 'start', 'doing');
+          setStatus('thinking', `Reading ${d.title}`); connectProgress('reading', d); break;
+        }
         S.connectRow = stepRow('doing', `Reading ${d.title}`, '', d.repo, 'plan');
         setStatus('thinking', `Reading ${d.title}`); break;
       case 'system.connected': {
+        if (APP3 && plan && plan.kind === 'connect') { planStep(plan, 'open', 'done', `${d.exposed.length} of ${d.discovered}, to start`); finishPlan(plan, `It can do ${d.discovered} things`, `Connected ${d.title}`); }
         addMsg('note', 'Connected', `${upperFirst(d.title)}: it can do ${d.discovered} things. To start, Barnaby may use the ${d.exposed.length} that only look something up.`);
-        if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
+        if (APP3) connectProgress('done', d);
+        else if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
         else stepRow('done', `Read ${d.title}`, `${d.discovered} things it can do`, null, 'plan');
         refreshState(); break;
       }
-      case 'turn.end': setStatus(null); if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; } if (APP3) closeBatch(); break;
-      case 'log': if (d.level === 'error') addMsg('error note', 'Error', d.text); break;
+      case 'turn.end':
+        setStatus(null); if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
+        if (APP3) {
+          closeBatch(); S.turnLive = false; updatePin();
+          const chain = [...new Set(S.turnTools || [])]; if (chain.length > 1) S.lastChain = chain;
+        }
+        break;
+      case 'log':
+        if (d.level === 'error') {
+          if (plan) { const r = plan.rows.find(x => x.state === 'doing'); if (r) planStep(plan, r.key, 'err', 'Something went wrong'); finishPlan(plan, 'Stopped: something went wrong'); }
+          if (APP3 && $('#connect-form').classList.contains('busy')) connectProgress('error', d);
+          addMsg('error note', 'Error', d.text);
+        }
+        break;
     }
     if (APP3 && /^growth\.|^approval\.|^system\.connected/.test(ev.type)) renderInspector();
   }
 
-  // APP3: the inspector, Claude-style: what he is connected to, how much he can use, the keys you gave him, what he made,
-  // and how to talk to him. Quiet rows with right-aligned values; where state lives, not where the story is told.
+  // APP3: the connect form says what is happening inside the sheet: "Reading quorum… found 13 things"
+  function connectProgress(stage, d) {
+    const f = $('#connect-form'); if (!APP3 || !f) return;
+    let p = f.querySelector('.cprog'); if (!p) { p = el('div', 'cprog'); p.setAttribute('role', 'status'); f.append(p); }
+    const name = S.connName || (d && d.title) || 'it';
+    f.classList.toggle('busy', stage === 'reading' || stage === 'found'); f.classList.add('has-prog');
+    p.className = 'cprog ' + stage + (stage === 'reading' || stage === 'found' ? ' live' : '');
+    p.textContent = '';
+    if (stage === 'reading') p.append(markSVG(true), el('span', '', `Reading ${name}…`));
+    else if (stage === 'found') p.append(markSVG(true), el('span', '', `Reading ${name}… found ${d.discovered} things`));
+    else if (stage === 'done') {
+      p.append(icon('can'), el('span', '', `Connected. ${upperFirst(name)} can do ${d.discovered} things; to start, he may use the ${d.exposed.length} that only look something up.`));
+      S.connName = ''; f.reset();
+    } else p.append(icon('warn'), el('span', '', `Couldn’t connect ${name}. ${String((d && d.text) || '').slice(0, 160)}`));
+  }
+
+  // APP3: the inspector, Claude-style: what he is connected to, how much he can use, what stays shut, the keys you gave
+  // him and what he made. Quiet rows with right-aligned values; where state lives, not where the story is told.
+  function openConnect() { toggleMap(true); const f = $('#connect-form input'); if (f && !FILM) f.focus(); }
   function renderInspector() {
     const box = $('#inspector'); if (!box) return;
     box.textContent = '';
@@ -809,30 +1581,37 @@
       const sec = el('section', 'isec'); sec.append(el('h2', '', title));
       const ul = el('ul', 'irows');
       if (!rows.length && empty) { const li = el('li', 'irow empty'); li.append(el('span', 'ilabel', empty)); ul.append(li); }
-      for (const [ico, label, value, cls] of rows) {
-        const li = el('li', 'irow' + (cls ? ' ' + cls : '')); li.append(icon(ico), el('span', 'ilabel', label));
+      for (const [ico, label, value, cls, sub] of rows) {
+        const li = el('li', 'irow' + (cls ? ' ' + cls : '')); li.append(icon(ico));
+        const lab = el('span', 'ilabel', label); if (sub) lab.append(el('span', 'isub', sub));
+        li.append(lab);
         if (value != null) li.append(typeof value === 'string' ? el('span', 'ivalue', value) : value);
         ul.append(li);
       }
       sec.append(ul); box.append(sec);
     };
     const sys = S.systems[0];
-    if (!sys) section('System', [], 'No system connected yet');
-    else {
+    if (!sys) {
+      const sec = el('section', 'isec start');
+      sec.append(el('h2', '', 'No system yet'), el('p', 'ihelp', 'Connect the software your business runs on. Barnaby reads its code and lists everything it can do; to begin, he only looks things up.'));
+      const go = el('button', 'iconnect', 'Connect a system'); go.type = 'button'; go.prepend(icon('plug')); go.onclick = openConnect;
+      sec.append(go); box.append(sec);
+    } else {
       const x = sys.exposed.length, n = sys.endpoints.length;
       const meter = el('span', 'ivalue meter'); const bar = el('i'); bar.style.width = (n ? 100 * x / n : 0) + '%';
       meter.append(`${x} of ${n}`, el('b', 'bar')); meter.lastChild.append(bar);
-      section('System', [['plug', upperFirst(sys.title || sys.name), null], ['can', 'He can use', meter]]);
+      const shut = sys.endpoints.filter(e => e.denied);
+      section('System', [['plug', upperFirst(sys.title || sys.name), null], ['can', 'He can use', meter]]
+        .concat(shut.length ? [['shut', 'Kept shut', String(shut.length), 'shut', lowerFirst(listText(shut.map(e => clause(e.description) || e.tool.replace(/_/g, ' '))))]] : []));
+      section('Keys you gave him', [...S.keyed].map(k => ['key', upperFirst(S.grow[k] || k), S.todayWord]), 'None yet');
+      const made = [];
+      for (const k of S.fresh) if (!S.keyed.has(k) && !k.startsWith('skill:')) made.push(['room', upperFirst(S.built || 'A new piece'), S.todayWord]);
+      for (const t of Object.keys(S.skillNames)) made.push(['passage', S.skillNames[t], S.todayWord]);
+      section('Made with your say-so', made, 'Nothing yet');
+      const more = el('button', 'imore', 'What he can do'); more.type = 'button'; more.append(icon('chev'));
+      more.onclick = () => toggleMap(true); box.append(more);
     }
-    const keys = [...S.keyed].map(k => ['key', upperFirst(S.grow[k] || k), 'today']);
-    section('Keys you gave him', keys, 'None yet. He only looks things up.');
-    const made = [];
-    for (const k of S.fresh) if (!S.keyed.has(k) && !k.startsWith('skill:')) made.push(['room', upperFirst(S.built || 'A new piece'), 'today']);
-    for (const t of Object.keys(S.skillNames)) made.push(['passage', S.skillNames[t], 'today']);
-    section('Made with your say-so', made, 'Nothing yet.');
-    section('Talking to him', [['mic', 'Hold to talk', 'Space'], ['done', 'A spoken yes', 'for orders and changes'], ['key', 'Keys and new pieces', 'a click']]);
-    const more = el('button', 'imore', 'What he can do'); more.type = 'button'; more.append(icon('chev'));
-    more.onclick = () => toggleMap(true); box.append(more);
+    box.append(el('p', 'ifoot', `${TOUCH ? 'Hold the button to talk.' : 'Hold Space to talk.'} A spoken yes works for orders and changes; keys and new pieces need a click.`));
   }
 
   function connectEvents() {
@@ -852,11 +1631,15 @@
   $('#connect-form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
+    if (APP3) { S.connName = String(f.get('name') || '').trim(); connectProgress('reading', { title: S.connName }); }
     await fetch('/api/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: f.get('name'), title: f.get('name'), repo: f.get('repo'), base_url: f.get('base_url') }) });
   });
   const map = $('#map');
-  const toggleMap = open => { map.hidden = !open; $('#toggle-map').setAttribute('aria-expanded', String(open)); };
+  const toggleMap = open => {
+    map.hidden = !open; $('#toggle-map').setAttribute('aria-expanded', String(open));
+    document.querySelectorAll('.sys-chip[aria-expanded]').forEach(c => c.setAttribute('aria-expanded', String(open)));
+  };
   $('#toggle-map').onclick = () => toggleMap(map.hidden);
   $('#close-map').onclick = () => toggleMap(false);
 
@@ -882,14 +1665,21 @@
       $('.top').append(tools);
       $('#systems-chips').addEventListener('click', () => toggleMap(map.hidden));
       const plus = el('button', 'plus'); plus.type = 'button'; plus.setAttribute('aria-label', 'Connect a system'); plus.title = 'Connect a system';
-      plus.append(icon('plus')); plus.onclick = () => { toggleMap(true); const f = $('#connect-form input'); if (f) f.focus(); };
+      plus.append(icon('plus')); plus.onclick = openConnect;
       $('#talk').before(plus);
-      $('#ask-input').placeholder = 'Ask Barnaby anything, or hold the space bar and talk';
+      $('#ask-input').placeholder = TOUCH ? 'Ask Barnaby anything' : 'Ask Barnaby anything, or hold Space to talk';
       $('#ask-form button').setAttribute('aria-label', 'Ask'); $('#ask-form button').prepend(icon('send'));
-      $('.talk-hint').textContent = 'Space';
+      $('.talk-hint').textContent = 'Space'; $('.talk-hint').setAttribute('aria-hidden', 'true');
+      $('#talk').title = TOUCH ? 'Hold to talk' : 'Hold to talk (or hold Space)';
+      // quieter for screen readers: the status and the cards no longer re-announce every step (see announce())
+      $('#status').setAttribute('aria-live', 'off'); $('#cards').removeAttribute('aria-live');
+      // the connect form, in the household's words; the placeholders are examples, not answers
+      const form = $('#connect-form');
+      [['name', 'Its name', 'e.g. Quorum'], ['repo', 'Its code (folder)', 'e.g. C:\\Code\\quorum'], ['base_url', 'Where it runs (web address)', 'e.g. http://127.0.0.1:8000']]
+        .forEach(([n, label, ph]) => { const i = form.querySelector(`[name="${n}"]`); if (!i) return; i.placeholder = ph; const l = i.closest('label'); if (l) l.firstChild.textContent = label + ' '; });
     }
     if (APP) {
-      $('#toggle-map').prepend(icon('plan'));
+      const tm = $('#toggle-map'); tm.textContent = ''; tm.append(icon('plan'), el('span', 'lab', 'What he can do'));
       const h = $('#connect-form h3');
       h.textContent = 'Connect a system';
       h.after(el('p', 'help', 'Barnaby reads its code and lists everything it can do. To begin, he only uses the things that look something up.'));
@@ -897,31 +1687,86 @@
     setStatus(null);
   }
 
-  // empty state: Barnaby introduces himself (removed by the first real message)
-  const hello = addMsg('barnaby intro', 'Barnaby', 'Good day. Point me at a system and ask me anything about it; if it can’t do what you need yet, I’ll see what can be done.');
-  if (APP) {                       // a welcome that teaches the two controls, and the way in when there is no system yet
-    const how = el('ul', 'how');
-    for (const [ico, txt] of [['mic', 'Hold the button below, or the space bar, and ask out loud.'], ['keys', 'Or type your question and press Enter.']]) {
-      const li = el('li'); li.append(icon(ico), el('span', '', txt)); how.append(li);
+  // empty state: Barnaby introduces himself (removed by the first real message, or when a connection starts)
+  let hello = null, observer = null;
+  function makeHello() {
+    hello = addMsg('barnaby intro', 'Barnaby', 'Good day. Point me at a system and ask me anything about it; if it can’t do what you need yet, I’ll see what can be done.');
+    if (APP) {                       // a welcome that teaches the two controls, and the way in when there is no system yet
+      const how = el('ul', 'how');
+      const talkWay = TOUCH ? 'Hold the button below and ask out loud.' : 'Hold the button below, or the space bar, and ask out loud.';
+      for (const [ico, txt] of [['mic', talkWay], ['keys', 'Or type your question and press Enter.']]) {
+        const li = el('li'); li.append(icon(ico), el('span', '', txt)); how.append(li);
+      }
+      const go = el('button', 'connect-first', 'Connect a system'); go.type = 'button';
+      go.prepend(icon('plug'));
+      go.onclick = () => { toggleMap(true); const f = $('#connect-form input'); if (f) f.focus(); };
+      if (APP3) {
+        hello.querySelector('.text').textContent = 'Good day. What can I look into?';
+        hello.prepend(markSVG(false));
+        hello.append(el('p', 'sub', 'Point me at a system and ask me anything about it. If it can’t do what you need yet, I’ll see what can be done.'));
+      }
+      hello.append(how, go);
     }
-    const go = el('button', 'connect-first', 'Connect a system'); go.type = 'button';
-    go.prepend(icon('plug'));
-    go.onclick = () => { toggleMap(true); const f = $('#connect-form input'); if (f) f.focus(); };
-    if (APP3) {
-      hello.querySelector('.text').textContent = 'Good day. What can I look into?';
-      hello.prepend(markSVG(false));
-      hello.append(el('p', 'sub', 'Point me at a system and ask me anything about it. If it can’t do what you need yet, I’ll see what can be done.'));
-    }
-    hello.append(how, go);
+    if (observer) observer.disconnect();
+    const mine = hello;
+    observer = new MutationObserver(() => { if (messages.children.length > 1) { mine.remove(); observer.disconnect(); } });
+    observer.observe(messages, { childList: true });
   }
-  const observer = new MutationObserver(() => { if (messages.children.length > 1) { hello.remove(); observer.disconnect(); } });
-  observer.observe(messages, { childList: true });
+  makeHello();
+
+  // a clean display (the replay's restart and the film's seek)
+  function reset() {
+    messages.textContent = ''; trace.textContent = ''; cards.textContent = '';
+    thinkingRow = null; S.batch = null; Object.keys(BATCHES).forEach(k => delete BATCHES[k]);
+    Object.assign(S, { calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), titles: {}, rows: {}, grow: {},
+      skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null, cards: {}, cardCall: {}, callCard: {}, build: null,
+      plan: null, waitRow: null, keyPending: null, turnLive: false, askLi: null, composeChain: null, lastChain: null, turnTools: [],
+      doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null });
+    document.body.classList.remove('working', 'planning', 'pinned');
+    const f = $('#connect-form'); if (f) { f.classList.remove('busy', 'has-prog'); const p = f.querySelector('.cprog'); if (p) p.remove(); }
+    setStatus(null); makeHello(); if (APP3) renderInspector();
+  }
+  // film mode: a frozen moment the capture sets (see the API at the top of this file)
+  function liveStart() {
+    if (S.batch && S.batch.live) return S.batch.start;
+    if (S.plan && S.plan.live) return S.plan.t0;
+    return thinkingRow && thinkingRow.isConnected ? S.turnAt || S.now : null;
+  }
+  function freeze(on) { S.frozen = !!on; if (on) S.offset = 0; if (APP3) tick(); }
+  const film = {
+    settleView() {
+      const open = [...cards.querySelectorAll('.card.choice')].pop();
+      scroller.scrollTop = scroller.scrollHeight;
+      if (open) bringIntoView(open);
+      updatePin(); tick();
+    },
+    scroll(to, find) {
+      if (typeof to === 'number') scroller.scrollTop = to;
+      else if (to === 'top') scroller.scrollTop = 0;
+      else if (to === 'bottom' || to == null) scroller.scrollTop = scroller.scrollHeight;
+      else { const n = find(to); if (n) n.scrollIntoView({ block: 'center' }); }
+      updatePin(); return scroller.scrollTop;
+    },
+    clock(text) {
+      S.clockText = text || '';
+      document.querySelectorAll('.stamp').forEach(s => { if (S.clockText) s.textContent = S.clockText; else { const d = new Date(+s.dataset.ts); s.textContent = `${two(d.getHours())}:${two(d.getMinutes())}`; } });
+    },
+    today(word) { S.todayWord = word || 'today'; renderInspector(); renderMap(); },
+    elapsed(sec) { const t0 = liveStart(); S.offset = (t0 != null ? t0 : S.now) + sec * 1000 - S.now; tick(); },
+    timer(text) { S.timerText = text || ''; tick(); },
+    panel(on) { document.body.classList.toggle('insp-closed', !on); },
+    sheet(on) { toggleMap(!!on); if (on) map.scrollTop = 0; },
+    listen(on) {
+      const t = $('#talk'); t.classList.toggle('on', !!on); setStatus(on ? 'listening' : null);
+      const l = t.querySelector('.label'); if (l) l.textContent = on ? 'Listening…' : 'Hold to talk';
+    },
+  };
 
   // syncState: mock replay hands over its state synchronously so plain words can name each ability (skins only)
   const syncState = st => { if (HUMAN && st && st.systems) S.systems = st.systems; };
-  window.Barnaby = { onEvent, setStatus, addMsg, refreshState, showCard, syncState };   // used by the voice layer and mock mode
+  window.Barnaby = { onEvent, setStatus, addMsg, refreshState, showCard, syncState, reset, freeze, film };   // the voice layer, mock and film modes
   refreshState().catch(() => {});
-  if (params.has('mock')) {
+  if (params.has('mock') || FILM) {
     const s = document.createElement('script'); s.src = '/ui/mock.js'; document.body.append(s);
   } else if (!params.has('static')) {
     connectEvents();

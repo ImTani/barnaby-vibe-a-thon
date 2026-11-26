@@ -1,0 +1,3763 @@
+{
+ "state_before": {
+  "systems": [
+   {
+    "name": "shop",
+    "title": "the shop's back office",
+    "repo": "X:\\DevProjects\\vibe-a-thon\\.demo\\spokes-and-sprockets",
+    "base_url": "http://127.0.0.1:8101",
+    "currency": "\u00a3",
+    "running": true,
+    "exposed": [
+     "GET /api/jobs/open",
+     "GET /api/jobs/due/{day}",
+     "GET /api/jobs/{job_id}",
+     "GET /api/parts/low",
+     "GET /api/customers/search/{name}",
+     "GET /api/mechanics"
+    ],
+    "denied": [
+     "DELETE /api/jobs/{job_id}"
+    ],
+    "skills": [],
+    "endpoints": [
+     {
+      "key": "GET /api/customers/search/{name}",
+      "tool": "search",
+      "method": "GET",
+      "path": "/api/customers/search/{name}",
+      "description": "Find customers whose name contains the given text.",
+      "read_only": true,
+      "params": [
+       "name"
+      ],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "GET /api/customers/{customer_id}",
+      "tool": "customer_detail",
+      "method": "GET",
+      "path": "/api/customers/{customer_id}",
+      "description": "One customer: contact details, last visit, their bikes and recent jobs.",
+      "read_only": true,
+      "params": [
+       "customer_id"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/customers",
+      "tool": "add_customer",
+      "method": "POST",
+      "path": "/api/customers",
+      "description": "Add a new customer.",
+      "read_only": false,
+      "params": [
+       "name",
+       "phone",
+       "email"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/customers/{customer_id}/notify",
+      "tool": "notify",
+      "method": "POST",
+      "path": "/api/customers/{customer_id}/notify",
+      "description": "Text (channel sms, the default) or email a customer, e.g. to say their bike is ready.",
+      "read_only": false,
+      "params": [
+       "customer_id",
+       "message",
+       "channel",
+       "job_id"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/notifications/recent",
+      "tool": "recent_notifications",
+      "method": "GET",
+      "path": "/api/notifications/recent",
+      "description": "The last texts and emails the shop sent to customers.",
+      "read_only": true,
+      "params": [],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/jobs/open",
+      "tool": "open_jobs",
+      "method": "GET",
+      "path": "/api/jobs/open",
+      "description": "All repair jobs that haven't been collected yet, soonest due first, with customer, bike, mechanic, estimated hours and status.",
+      "read_only": true,
+      "params": [],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "GET /api/jobs/due/{day}",
+      "tool": "jobs_due",
+      "method": "GET",
+      "path": "/api/jobs/due/{day}",
+      "description": "Repair jobs due on a given day. day is YYYY-MM-DD, or the word 'today'.",
+      "read_only": true,
+      "params": [
+       "day"
+      ],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "GET /api/jobs/{job_id}",
+      "tool": "job_detail",
+      "method": "GET",
+      "path": "/api/jobs/{job_id}",
+      "description": "One repair job, including the parts it needs and how many of each are in stock.",
+      "read_only": true,
+      "params": [
+       "job_id"
+      ],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "POST /api/jobs",
+      "tool": "book_job",
+      "method": "POST",
+      "path": "/api/jobs",
+      "description": "Book a new repair job for a customer. due_date is YYYY-MM-DD (defaults to today); mechanic is a first name.",
+      "read_only": false,
+      "params": [
+       "customer_id",
+       "work",
+       "estimate_hours",
+       "due_date",
+       "mechanic",
+       "bike_id"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/jobs/{job_id}/status",
+      "tool": "update_status",
+      "method": "POST",
+      "path": "/api/jobs/{job_id}/status",
+      "description": "Change a job's status: booked, in progress, waiting on parts, ready, or collected.",
+      "read_only": false,
+      "params": [
+       "job_id",
+       "status"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/jobs/{job_id}/assign",
+      "tool": "assign",
+      "method": "POST",
+      "path": "/api/jobs/{job_id}/assign",
+      "description": "Give a job to a different mechanic, by first name (e.g. Priya).",
+      "read_only": false,
+      "params": [
+       "job_id",
+       "mechanic"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "DELETE /api/jobs/{job_id}",
+      "tool": "cancel_job",
+      "method": "DELETE",
+      "path": "/api/jobs/{job_id}",
+      "description": "Cancel and delete a job completely. Careful!! there is no undo.",
+      "read_only": false,
+      "params": [
+       "job_id"
+      ],
+      "exposed": false,
+      "denied": true
+     },
+     {
+      "key": "GET /api/mechanics",
+      "tool": "mechanics",
+      "method": "GET",
+      "path": "/api/mechanics",
+      "description": "The mechanics and how many hours of jobs each can take on per week (Mon-Sat).",
+      "read_only": true,
+      "params": [],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "GET /api/invoices/unpaid",
+      "tool": "unpaid",
+      "method": "GET",
+      "path": "/api/invoices/unpaid",
+      "description": "Invoices customers haven't paid yet.",
+      "read_only": true,
+      "params": [],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/invoices",
+      "tool": "create_invoice",
+      "method": "POST",
+      "path": "/api/invoices",
+      "description": "Raise an invoice for a finished job (amount in pounds).",
+      "read_only": false,
+      "params": [
+       "job_id",
+       "amount"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/parts",
+      "tool": "parts",
+      "method": "GET",
+      "path": "/api/parts",
+      "description": "Every part we stock: SKU, name, how many are in stock, reorder level, usual supplier and unit cost.",
+      "read_only": true,
+      "params": [],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/parts/low",
+      "tool": "parts_low",
+      "method": "GET",
+      "path": "/api/parts/low",
+      "description": "Parts at or below their reorder level (time to order more).",
+      "read_only": true,
+      "params": [],
+      "exposed": true,
+      "denied": false
+     },
+     {
+      "key": "POST /api/parts/{part_id}/adjust",
+      "tool": "adjust",
+      "method": "POST",
+      "path": "/api/parts/{part_id}/adjust",
+      "description": "Add (positive change) or remove (negative change) stock for a part, with a reason.",
+      "read_only": false,
+      "params": [
+       "part_id",
+       "change",
+       "reason"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/purchase-orders",
+      "tool": "purchase_orders",
+      "method": "GET",
+      "path": "/api/purchase-orders",
+      "description": "All purchase orders to suppliers, newest first.",
+      "read_only": true,
+      "params": [],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/purchase-orders",
+      "tool": "create_purchase_order",
+      "method": "POST",
+      "path": "/api/purchase-orders",
+      "description": "Order more of a part from a supplier. supplier defaults to the part's usual one.",
+      "read_only": false,
+      "params": [
+       "part_id",
+       "quantity",
+       "supplier"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "POST /api/purchase-orders/{po_id}/receive",
+      "tool": "receive",
+      "method": "POST",
+      "path": "/api/purchase-orders/{po_id}/receive",
+      "description": "Mark a purchase order as delivered and add the parts to stock.",
+      "read_only": false,
+      "params": [
+       "po_id"
+      ],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/reports/today",
+      "tool": "today_at_a_glance",
+      "method": "GET",
+      "path": "/api/reports/today",
+      "description": "Today at a glance: open jobs, jobs due today, bikes ready to collect, low-stock parts, unpaid invoices.",
+      "read_only": true,
+      "params": [],
+      "exposed": false,
+      "denied": false
+     },
+     {
+      "key": "GET /api/reports/takings/{day}",
+      "tool": "takings",
+      "method": "GET",
+      "path": "/api/reports/takings/{day}",
+      "description": "Money taken (paid invoices) on a day. day is YYYY-MM-DD, or the word 'today'.",
+      "read_only": true,
+      "params": [
+       "day"
+      ],
+      "exposed": false,
+      "denied": false
+     }
+    ]
+   }
+  ]
+ },
+ "events": [
+  {
+   "type": "system.connecting",
+   "data": {
+    "system": "shop",
+    "title": "the shop's back office",
+    "repo": "X:\\DevProjects\\vibe-a-thon\\.demo\\spokes-and-sprockets"
+   },
+   "id": 1,
+   "ts": 1795696103.9179978
+  },
+  {
+   "type": "system.started",
+   "data": {
+    "system": "shop",
+    "base_url": "http://127.0.0.1:8101",
+    "pid": 31132
+   },
+   "id": 2,
+   "ts": 1795696107.2102685
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--all-endpoints"
+    ]
+   },
+   "id": 3,
+   "ts": 1795696107.211234
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 9.07,
+    "exposed": 23,
+    "discovered": 23
+   },
+   "id": 4,
+   "ts": 1795696116.2783146
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics"
+    ]
+   },
+   "id": 5,
+   "ts": 1795696116.2783146
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.36,
+    "exposed": 6,
+    "discovered": 23
+   },
+   "id": 6,
+   "ts": 1795696116.6415627
+  },
+  {
+   "type": "system.connected",
+   "data": {
+    "system": "shop",
+    "title": "the shop's back office",
+    "discovered": 23,
+    "exposed": [
+     "GET /api/jobs/open",
+     "GET /api/jobs/due/{day}",
+     "GET /api/jobs/{job_id}",
+     "GET /api/parts/low",
+     "GET /api/customers/search/{name}",
+     "GET /api/mechanics"
+    ],
+    "read_only": 13,
+    "seconds": 0.36
+   },
+   "id": 7,
+   "ts": 1795696116.6434152
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 1,
+    "id": "toolu_017U5L8pDuDF7WS9k3H1Np2r",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Connected the shop's back office. Its code can do 23 things; to start you may use the 6 that only look things up, and you'll ask before taking on any of the rest. In one or two plain sentences, tell the person you've taken it on and what you can look into for them now (mention the notes its builder left, if there are any), and stop.\"}]"
+   },
+   "id": 8,
+   "ts": 1795696116.6593723
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 1,
+    "id": "toolu_01QPXwcnvoZ4eQtc6nUDShd2",
+    "system": "barnaby",
+    "tool": "capabilities",
+    "input": {
+     "system": "shop"
+    },
+    "tier": null
+   },
+   "id": 9,
+   "ts": 1795696118.755172
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 1,
+    "id": "toolu_01QPXwcnvoZ4eQtc6nUDShd2",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"[\\n {\\n  \\\"system\\\": \\\"shop\\\",\\n  \\\"title\\\": \\\"the shop's back office\\\",\\n  \\\"notes\\\": \\\"# Spokes & Sprockets back office (v2.3)\\\\n\\\\nThe shop computer's system. Jobs, customers, parts, ordering, mechanics, invoices.\\\\nWritten by me (Theo) in 2009 when I was 14 because the old Access database kept corrupting,\\\\nand patched ever since. Uncle Martin: this file is for whoever looks after it after me. Sorry in advance.\\\\n\\\\n## Running it\\\\n\\\\n```\\\\npip install -r requirements.txt\\\\npython seed.py                    # WIPES the database and puts the demo data back. carefu"
+   },
+   "id": 10,
+   "ts": 1795696118.7914813
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 1,
+    "text": "I've taken on Spokes and Sprockets, and Theo left a rather candid set of notes explaining how the shop runs. For now I can look up open jobs and what's due on any day, the details of a job and its parts, the mechanics and their hours, customers by name, and which parts are running low. Anything that changes things, like booking jobs, ordering parts or texting customers, I'll ask you about before I take it on.",
+    "final": false
+   },
+   "id": 11,
+   "ts": 1795696121.755046
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 1,
+    "ok": true,
+    "ms": 23661,
+    "turns": 3,
+    "cost": 0.0817858
+   },
+   "id": 12,
+   "ts": 1795696124.0230737
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 1,
+    "text": "I've taken on Spokes and Sprockets, and Theo left a rather candid set of notes explaining how the shop runs. For now I can look up open jobs and what's due on any day, the details of a job and its parts, the mechanics and their hours, customers by name, and which parts are running low. Anything that changes things, like booking jobs, ordering parts or texting customers, I'll ask you about before I take it on.",
+    "final": true
+   },
+   "id": 13,
+   "ts": 1795696124.0230737
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop"
+   },
+   "id": 14,
+   "ts": 1795696125.8090577
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 1
+   },
+   "id": 15,
+   "ts": 1795696125.8096116
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 2,
+    "text": "Right. Barnaby, is it?",
+    "via": "voice",
+    "film_line": 10
+   },
+   "ts": 1795696125.8101459,
+   "id": 16
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 2,
+    "text": "Good morning, Martin.",
+    "final": true,
+    "film_line": 11
+   },
+   "ts": 1795696125.8101459,
+   "id": 17
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 2
+   },
+   "ts": 1795696125.8101459,
+   "id": 18
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 3,
+    "text": "Can you tell me what's due tomorrow \u2014 and are we short on anything?",
+    "via": "voice",
+    "film_line": 12
+   },
+   "id": 19,
+   "ts": 1795696125.8101459
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01XpDSvFxTMWu2br6sQqAcw5",
+    "system": "shop",
+    "tool": "jobs_due",
+    "input": {
+     "day": "2026-11-24"
+    },
+    "tier": "read"
+   },
+   "id": 20,
+   "ts": 1795696130.1435673
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01XpDSvFxTMWu2br6sQqAcw5",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4471,\\n  \\\"work\\\": \\\"Wheel build (front, 32 hole)\\\",\\n  \\\"estimate_hours\\\": 6.0,\\n  \\\"status\\\": \\\"booked\\\",\\n  \\\"due_date\\\": \\\"2026-11-24\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_id\\\": 1,\\n  \\\"customer\\\": \\\"Rachel Okafor\\\",\\n  \\\"customer_phone\\\": \\\"07700 900101\\\",\\n  \\\"bike\\\": \\\"Genesis Croix de Fer\\\",\\n  \\\"mechanic_id\\\": 1,\\n  \\\"mechanic\\\": \\\"Dev\\\"\\n}\"}, {\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4475,\\n  \\\"work\\\": \\\"Full service\\\",\\n  \\\"estimate_hours\\\": 3.0,\\n  \\\"status\\\": \\\"booked\\\",\\n  \\\"due_date\\\": \\\"2026-11-24\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_",
+    "data": [
+     {
+      "job_id": 4471,
+      "work": "Wheel build (front, 32 hole)",
+      "estimate_hours": 6,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 1,
+      "customer": "Rachel Okafor",
+      "customer_phone": "07700 900101",
+      "bike": "Genesis Croix de Fer",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4475,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 10,
+      "customer": "Sofia Ferreira",
+      "customer_phone": "07700 900110",
+      "bike": "Giant Defy",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4478,
+      "work": "Brake bleed + new pads",
+      "estimate_hours": 1.5,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 3,
+      "customer": "Anika Banerjee",
+      "customer_phone": "07700 900103",
+      "bike": "Trek FX 3",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4485,
+      "work": "Headset replacement",
+      "estimate_hours": 1,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 8,
+      "customer": "Thanh Nguyen",
+      "customer_phone": "07700 900108",
+      "bike": "Surly Long Haul Trucker",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4490,
+      "work": "Bottom bracket replacement",
+      "estimate_hours": 1.5,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 16,
+      "customer": "Kwame Mensah",
+      "customer_phone": "07700 900116",
+      "bike": "Boardman SLR",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     }
+    ]
+   },
+   "id": 21,
+   "ts": 1795696130.1892068
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01P39eg3TsA7uiUkH8VGSzMk",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4471
+    },
+    "tier": "read"
+   },
+   "id": 22,
+   "ts": 1795696132.4487429
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01P39eg3TsA7uiUkH8VGSzMk",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4471,\\n    \\\"work\\\": \\\"Wheel build (front, 32 hole)\\\",\\n    \\\"estimate_hours\\\": 6.0,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-24\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 1,\\n    \\\"customer\\\": \\\"Rachel Okafor\\\",\\n    \\\"customer_phone\\\": \\\"07700 900101\\\",\\n    \\\"bike\\\": \\\"Genesis Croix de Fer\\\",\\n    \\\"mechanic_id\\\": 1,\\n    \\\"mechanic\\\": \\\"Dev\\\"\\n  },\\n  \\\"parts\\\": [\\n    {\\n      \\\"part_id\\\": 2,\\n      \\\"sku\\\": \\\"SPK-DT-292\\\",\\n      \\\"name\\\": \\\"Spokes DT Swiss 292mm (each)\\\",\\n      \\\"qty_neede",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4471,
+      "work": "Wheel build (front, 32 hole)",
+      "estimate_hours": 6,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 1,
+      "customer": "Rachel Okafor",
+      "customer_phone": "07700 900101",
+      "bike": "Genesis Croix de Fer",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     "parts": [
+      {
+       "part_id": 2,
+       "sku": "SPK-DT-292",
+       "name": "Spokes DT Swiss 292mm (each)",
+       "qty_needed": 32,
+       "in_stock": 40
+      },
+      {
+       "part_id": 3,
+       "sku": "RIM-DT-R460",
+       "name": "Rim DT Swiss R460 700c",
+       "qty_needed": 1,
+       "in_stock": 2
+      }
+     ]
+    }
+   },
+   "id": 23,
+   "ts": 1795696132.4702919
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_019SHGawfGYoPFvgUShr5N3w",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4475
+    },
+    "tier": "read"
+   },
+   "id": 24,
+   "ts": 1795696132.7994103
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_019SHGawfGYoPFvgUShr5N3w",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4475,\\n    \\\"work\\\": \\\"Full service\\\",\\n    \\\"estimate_hours\\\": 3.0,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-24\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 10,\\n    \\\"customer\\\": \\\"Sofia Ferreira\\\",\\n    \\\"customer_phone\\\": \\\"07700 900110\\\",\\n    \\\"bike\\\": \\\"Giant Defy\\\",\\n    \\\"mechanic_id\\\": 2,\\n    \\\"mechanic\\\": \\\"Ravi\\\"\\n  },\\n  \\\"parts\\\": []\\n}\"}]",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4475,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 10,
+      "customer": "Sofia Ferreira",
+      "customer_phone": "07700 900110",
+      "bike": "Giant Defy",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     "parts": []
+    }
+   },
+   "id": 25,
+   "ts": 1795696132.816454
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01LDbCXdShaK4yjyM5b6aJVF",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4478
+    },
+    "tier": "read"
+   },
+   "id": 26,
+   "ts": 1795696133.152851
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01LDbCXdShaK4yjyM5b6aJVF",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4478,\\n    \\\"work\\\": \\\"Brake bleed + new pads\\\",\\n    \\\"estimate_hours\\\": 1.5,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-24\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 3,\\n    \\\"customer\\\": \\\"Anika Banerjee\\\",\\n    \\\"customer_phone\\\": \\\"07700 900103\\\",\\n    \\\"bike\\\": \\\"Trek FX 3\\\",\\n    \\\"mechanic_id\\\": 1,\\n    \\\"mechanic\\\": \\\"Dev\\\"\\n  },\\n  \\\"parts\\\": [\\n    {\\n      \\\"part_id\\\": 1,\\n      \\\"sku\\\": \\\"BP-SH-RES\\\",\\n      \\\"name\\\": \\\"Brake pads (Shimano resin, pair)\\\",\\n      \\\"qty_needed\\\": 2,\\n    ",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4478,
+      "work": "Brake bleed + new pads",
+      "estimate_hours": 1.5,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 3,
+      "customer": "Anika Banerjee",
+      "customer_phone": "07700 900103",
+      "bike": "Trek FX 3",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     "parts": [
+      {
+       "part_id": 1,
+       "sku": "BP-SH-RES",
+       "name": "Brake pads (Shimano resin, pair)",
+       "qty_needed": 2,
+       "in_stock": 1
+      },
+      {
+       "part_id": 10,
+       "sku": "FLD-DOT51",
+       "name": "Brake fluid DOT 5.1 (500ml)",
+       "qty_needed": 1,
+       "in_stock": 2
+      }
+     ]
+    }
+   },
+   "id": 27,
+   "ts": 1795696133.1708543
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01976r2ZC3ojFtRtY9JuSAti",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4485
+    },
+    "tier": "read"
+   },
+   "id": 28,
+   "ts": 1795696133.5035963
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01976r2ZC3ojFtRtY9JuSAti",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4485,\\n    \\\"work\\\": \\\"Headset replacement\\\",\\n    \\\"estimate_hours\\\": 1.0,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-24\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 8,\\n    \\\"customer\\\": \\\"Thanh Nguyen\\\",\\n    \\\"customer_phone\\\": \\\"07700 900108\\\",\\n    \\\"bike\\\": \\\"Surly Long Haul Trucker\\\",\\n    \\\"mechanic_id\\\": 1,\\n    \\\"mechanic\\\": \\\"Dev\\\"\\n  },\\n  \\\"parts\\\": [\\n    {\\n      \\\"part_id\\\": 11,\\n      \\\"sku\\\": \\\"HDS-FSA-118\\\",\\n      \\\"name\\\": \\\"Headset FSA 1-1/8in\\\",\\n      \\\"qty_needed\\\": 1,\\n     ",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4485,
+      "work": "Headset replacement",
+      "estimate_hours": 1,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 8,
+      "customer": "Thanh Nguyen",
+      "customer_phone": "07700 900108",
+      "bike": "Surly Long Haul Trucker",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     "parts": [
+      {
+       "part_id": 11,
+       "sku": "HDS-FSA-118",
+       "name": "Headset FSA 1-1/8in",
+       "qty_needed": 1,
+       "in_stock": 4
+      }
+     ]
+    }
+   },
+   "id": 29,
+   "ts": 1795696133.5196166
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01KtbLMqqSF3xLcwCr3ZkcJK",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4490
+    },
+    "tier": "read"
+   },
+   "id": 30,
+   "ts": 1795696133.7072542
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 3,
+    "id": "toolu_01KtbLMqqSF3xLcwCr3ZkcJK",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4490,\\n    \\\"work\\\": \\\"Bottom bracket replacement\\\",\\n    \\\"estimate_hours\\\": 1.5,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-24\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 16,\\n    \\\"customer\\\": \\\"Kwame Mensah\\\",\\n    \\\"customer_phone\\\": \\\"07700 900116\\\",\\n    \\\"bike\\\": \\\"Boardman SLR\\\",\\n    \\\"mechanic_id\\\": 2,\\n    \\\"mechanic\\\": \\\"Ravi\\\"\\n  },\\n  \\\"parts\\\": [\\n    {\\n      \\\"part_id\\\": 9,\\n      \\\"sku\\\": \\\"BB-SH-HT2\\\",\\n      \\\"name\\\": \\\"Bottom bracket Shimano HT2\\\",\\n      \\\"qty_needed\\\": 1,\\n   ",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4490,
+      "work": "Bottom bracket replacement",
+      "estimate_hours": 1.5,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 16,
+      "customer": "Kwame Mensah",
+      "customer_phone": "07700 900116",
+      "bike": "Boardman SLR",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     "parts": [
+      {
+       "part_id": 9,
+       "sku": "BB-SH-HT2",
+       "name": "Bottom bracket Shimano HT2",
+       "qty_needed": 1,
+       "in_stock": 3
+      }
+     ]
+    }
+   },
+   "id": 31,
+   "ts": 1795696133.7291105
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 3,
+    "text": "Five bikes due tomorrow. Only Anika's is a problem \u2014 her brakes need two pairs of pads, and we've one left.",
+    "final": false,
+    "film_line": 13
+   },
+   "id": 32,
+   "ts": 1795696136.7510967
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 3,
+    "ok": true,
+    "ms": 12101,
+    "turns": 7,
+    "cost": 0.1337228
+   },
+   "id": 33,
+   "ts": 1795696138.9812593
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 3,
+    "text": "Five bikes due tomorrow. Only Anika's is a problem \u2014 her brakes need two pairs of pads, and we've one left.",
+    "final": true,
+    "film_line": 13
+   },
+   "id": 34,
+   "ts": 1795696138.9812593
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 3
+   },
+   "id": 35,
+   "ts": 1795696138.9812593
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 4,
+    "text": "Alright, order ten from Madison, then.",
+    "via": "voice",
+    "film_line": 14
+   },
+   "id": 36,
+   "ts": 1795696138.9812593
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "I can't order parts myself yet \u2014 but Theo built the system a way to. Shall I take that on?",
+    "final": false,
+    "film_line": 15
+   },
+   "id": 37,
+   "ts": 1795696140.3477674
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 4,
+    "id": "toolu_01LRVmUUy8mWyHc3PBUZdrfv",
+    "system": "barnaby",
+    "tool": "unlock",
+    "input": {
+     "system": "shop",
+     "endpoint": "POST /api/purchase-orders",
+     "ability": "order parts from your suppliers",
+     "reason": "To order ten pairs of brake pads for Anika's job tomorrow."
+    },
+    "tier": null
+   },
+   "id": 38,
+   "ts": 1795696141.341114
+  },
+  {
+   "type": "growth.unlock.proposed",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/purchase-orders",
+    "tool": "create_purchase_order",
+    "reason": "To order ten pairs of brake pads for Anika's job tomorrow.",
+    "ability": "order parts from your suppliers"
+   },
+   "id": 39,
+   "ts": 1795696141.3600366
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a1",
+    "tier": "grow",
+    "kind": "unlock",
+    "title": "Let Barnaby order parts from your suppliers",
+    "detail": "To order ten pairs of brake pads for Anika's job tomorrow.",
+    "technical": "POST /api/purchase-orders (tool create_purchase_order) in the shop's back office\nOrder more of a part from a supplier. supplier defaults to the part's usual one.",
+    "diff": null,
+    "facts": null,
+    "voice_ok": false,
+    "ask": "May I have the key to ordering parts from your suppliers?",
+    "thing": "the key to ordering parts from your suppliers",
+    "verb": "give him the key",
+    "category": "key",
+    "opens": "ordering parts from your suppliers",
+    "stays_locked": [
+     "adding or removing stock for a part",
+     "marking a purchase order as delivered"
+    ]
+   },
+   "id": 40,
+   "ts": 1795696141.3600366
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a1",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 41,
+   "ts": 1795696141.3600366
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders"
+    ]
+   },
+   "id": 42,
+   "ts": 1795696141.3610368
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.33,
+    "exposed": 7,
+    "discovered": 23
+   },
+   "id": 43,
+   "ts": 1795696141.6943417
+  },
+  {
+   "type": "growth.unlock.done",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/purchase-orders",
+    "tool": "create_purchase_order",
+    "seconds": 0.33
+   },
+   "id": 44,
+   "ts": 1795696141.6953301
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 4,
+    "id": "toolu_01LRVmUUy8mWyHc3PBUZdrfv",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Unlocked POST /api/purchase-orders (tool mcp__shop__create_purchase_order): you can now order parts from your suppliers. Say in a few plain words that you can do it now, and stop; you'll continue with it automatically in a moment.\"}]"
+   },
+   "id": 45,
+   "ts": 1795696141.6993546
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "I can order parts now.",
+    "final": false
+   },
+   "id": 46,
+   "ts": 1795696142.7689564
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 4,
+    "ok": true,
+    "ms": 6740,
+    "turns": 2,
+    "cost": 0.1471016
+   },
+   "id": 47,
+   "ts": 1795696145.7294645
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "I can order parts now.",
+    "final": true
+   },
+   "id": 48,
+   "ts": 1795696145.7294645
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop"
+   },
+   "id": 49,
+   "ts": 1795696146.9144952
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "Ten pairs from Madison, at six pounds fifty a pair. Shall I?",
+    "final": false,
+    "film_line": 17
+   },
+   "id": 50,
+   "ts": 1795696148.5376973
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 4,
+    "id": "toolu_01JroDEs4RPQC6dfFsiKcbhe",
+    "system": "shop",
+    "tool": "create_purchase_order",
+    "input": {
+     "part_id": 1,
+     "quantity": 10
+    },
+    "tier": "write"
+   },
+   "id": 51,
+   "ts": 1795696149.1187837
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a2",
+    "tier": "write",
+    "kind": "call",
+    "title": "Order more of a part from a supplier: 10 \u00d7 part 1",
+    "detail": "Ten pairs of the Shimano resin pads from the usual supplier, shall I?",
+    "technical": "POST /api/purchase-orders (tool create_purchase_order)\n{\n \"part_id\": 1,\n \"quantity\": 10\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Item",
+      "10 \u00d7 part 1"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Order 10 \u00d7 part 1?",
+    "thing": "10 \u00d7 part 1",
+    "verb": "order them",
+    "category": "order"
+   },
+   "id": 52,
+   "ts": 1795696149.124798
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a2",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 53,
+   "ts": 1795696149.124798
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 4,
+    "id": "toolu_01JroDEs4RPQC6dfFsiKcbhe",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"purchase_order_id\\\": 3,\\n  \\\"part\\\": \\\"Brake pads (Shimano resin, pair)\\\",\\n  \\\"quantity\\\": 10,\\n  \\\"supplier\\\": \\\"Madison\\\",\\n  \\\"status\\\": \\\"ordered\\\"\\n}\"}]"
+   },
+   "id": 54,
+   "ts": 1795696149.1454756
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "I've ordered ten pairs of the Shimano resin brake pads from Madison, and it's order number three. When they arrive, there'll be plenty for Anika's brakes.",
+    "final": false
+   },
+   "id": 55,
+   "ts": 1795696150.6831841
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 4,
+    "ok": true,
+    "ms": 7254,
+    "turns": 2,
+    "cost": 0.1605392
+   },
+   "id": 56,
+   "ts": 1795696154.1726725
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 4,
+    "text": "I've ordered ten pairs of the Shimano resin brake pads from Madison, and it's order number three. When they arrive, there'll be plenty for Anika's brakes.",
+    "final": true
+   },
+   "id": 57,
+   "ts": 1795696154.1726725
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 4
+   },
+   "id": 58,
+   "ts": 1795696154.1726725
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 5,
+    "text": "Barnaby, Sofia's bike's done, job 4475. Text her it's ready to collect and mark it ready."
+   },
+   "id": 59,
+   "ts": 1795696154.3624196
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I can't text customers or change a job's status myself yet, but Theo built the system ways to do both. Shall I take those on?",
+    "final": false
+   },
+   "id": 60,
+   "ts": 1795696156.2031217
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01EdzRprmJCUyji2iqU2Z7f1",
+    "system": "barnaby",
+    "tool": "unlock",
+    "input": {
+     "system": "shop",
+     "endpoint": "POST /api/customers/{customer_id}/notify",
+     "ability": "text or email customers",
+     "reason": "To tell Sofia Ferreira her bike is ready to collect."
+    },
+    "tier": null
+   },
+   "id": 61,
+   "ts": 1795696157.3090832
+  },
+  {
+   "type": "growth.unlock.proposed",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/customers/{customer_id}/notify",
+    "tool": "notify",
+    "reason": "To tell Sofia Ferreira her bike is ready to collect.",
+    "ability": "text or email customers"
+   },
+   "id": 62,
+   "ts": 1795696157.3190901
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a3",
+    "tier": "grow",
+    "kind": "unlock",
+    "title": "Let Barnaby text or email customers",
+    "detail": "To tell Sofia Ferreira her bike is ready to collect.",
+    "technical": "POST /api/customers/{customer_id}/notify (tool notify) in the shop's back office\nText (channel sms, the default) or email a customer, e.g. to say their bike is ready.",
+    "diff": null,
+    "facts": null,
+    "voice_ok": false,
+    "ask": "May I have the key to texting or emailing customers?",
+    "thing": "the key to texting or emailing customers",
+    "verb": "give him the key",
+    "category": "key",
+    "opens": "texting or emailing customers",
+    "stays_locked": [
+     "adding a new customer"
+    ]
+   },
+   "id": 63,
+   "ts": 1795696157.3190901
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a3",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 64,
+   "ts": 1795696157.3190901
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders,POST /api/customers/{customer_id}/notify"
+    ]
+   },
+   "id": 65,
+   "ts": 1795696157.3200843
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.33,
+    "exposed": 8,
+    "discovered": 23
+   },
+   "id": 66,
+   "ts": 1795696157.6534503
+  },
+  {
+   "type": "growth.unlock.done",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/customers/{customer_id}/notify",
+    "tool": "notify",
+    "seconds": 0.33
+   },
+   "id": 67,
+   "ts": 1795696157.6544507
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01EdzRprmJCUyji2iqU2Z7f1",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Unlocked POST /api/customers/{customer_id}/notify (tool mcp__shop__notify): you can now text or email customers. Say in a few plain words that you can do it now, and stop; you'll continue with it automatically in a moment.\"}]"
+   },
+   "id": 68,
+   "ts": 1795696157.6584516
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 5,
+    "id": "toolu_012WwocwMKyCbqw2qAQFqLLd",
+    "system": "barnaby",
+    "tool": "unlock",
+    "input": {
+     "system": "shop",
+     "endpoint": "POST /api/jobs/{job_id}/status",
+     "ability": "change a job's status, such as marking a bike ready",
+     "reason": "To mark Sofia's full service as ready once she's been texted."
+    },
+    "tier": null
+   },
+   "id": 69,
+   "ts": 1795696158.4133587
+  },
+  {
+   "type": "growth.unlock.proposed",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/jobs/{job_id}/status",
+    "tool": "update_status",
+    "reason": "To mark Sofia's full service as ready once she's been texted.",
+    "ability": "change a job's status, such as marking a bike ready"
+   },
+   "id": 70,
+   "ts": 1795696158.4299374
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a4",
+    "tier": "grow",
+    "kind": "unlock",
+    "title": "Let Barnaby change a job's status, such as marking a bike ready",
+    "detail": "To mark Sofia's full service as ready once she's been texted.",
+    "technical": "POST /api/jobs/{job_id}/status (tool update_status) in the shop's back office\nChange a job's status: booked, in progress, waiting on parts, ready, or collected.",
+    "diff": null,
+    "facts": null,
+    "voice_ok": false,
+    "ask": "May I have the key to changing a job's status, such as marking a bike ready?",
+    "thing": "the key to changing a job's status, such as marking a bike ready",
+    "verb": "give him the key",
+    "category": "key",
+    "opens": "changing a job's status, such as marking a bike ready",
+    "stays_locked": [
+     "booking a new repair job for a customer",
+     "giving a job to a different mechanic",
+     "cancelling and deleting a job completely"
+    ]
+   },
+   "id": 71,
+   "ts": 1795696158.4299374
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a4",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 72,
+   "ts": 1795696158.4299374
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders,POST /api/customers/{customer_id}/notify,POST /api/jobs/{job_id}/status"
+    ]
+   },
+   "id": 73,
+   "ts": 1795696158.4299374
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.34,
+    "exposed": 9,
+    "discovered": 23
+   },
+   "id": 74,
+   "ts": 1795696158.765679
+  },
+  {
+   "type": "growth.unlock.done",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/jobs/{job_id}/status",
+    "tool": "update_status",
+    "seconds": 0.34
+   },
+   "id": 75,
+   "ts": 1795696158.766695
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 5,
+    "id": "toolu_012WwocwMKyCbqw2qAQFqLLd",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Unlocked POST /api/jobs/{job_id}/status (tool mcp__shop__update_status): you can now change a job's status, such as marking a bike ready. Say in a few plain words that you can do it now, and stop; you'll continue with it automatically in a moment.\"}]"
+   },
+   "id": 76,
+   "ts": 1795696158.7706783
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I can text customers and mark jobs ready now.",
+    "final": false
+   },
+   "id": 77,
+   "ts": 1795696159.7978363
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 5,
+    "ok": true,
+    "ms": 9102,
+    "turns": 3,
+    "cost": 0.1809286
+   },
+   "id": 78,
+   "ts": 1795696163.4682713
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I can text customers and mark jobs ready now.",
+    "final": true
+   },
+   "id": 79,
+   "ts": 1795696163.4692698
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop"
+   },
+   "id": 80,
+   "ts": 1795696164.6028461
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I'll text Sofia that her Giant Defy is ready, then mark the job ready. Shall I?",
+    "final": false
+   },
+   "id": 81,
+   "ts": 1795696166.462559
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01SuEf87y1Xr9jQFEkDhXPaj",
+    "system": "shop",
+    "tool": "notify",
+    "input": {
+     "customer_id": 10,
+     "message": "Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. See you soon!",
+     "job_id": 4475
+    },
+    "tier": "write"
+   },
+   "id": 82,
+   "ts": 1795696167.3190587
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a5",
+    "tier": "write",
+    "kind": "call",
+    "title": "Text or email a customer: Sofia Ferreira, \u201cHi Sofia, your Giant Defy has had its full se\u2026\u201d, job 4475",
+    "detail": "I'll text Sofia that her Giant Defy is ready, then mark the job ready. Shall I?",
+    "technical": "POST /api/customers/{customer_id}/notify (tool notify)\n{\n \"customer_id\": 10,\n \"message\": \"Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. See you soon!\",\n \"job_id\": 4475\n}",
+    "diff": null,
+    "facts": [
+     [
+      "To",
+      "Sofia Ferreira"
+     ],
+     [
+      "Message",
+      "Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. See you soon!"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Send Sofia this text?",
+    "thing": "a text to Sofia Ferreira",
+    "verb": "send it",
+    "category": "message"
+   },
+   "id": 83,
+   "ts": 1795696167.32406
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a5",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 84,
+   "ts": 1795696167.32406
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01SuEf87y1Xr9jQFEkDhXPaj",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"notification_id\\\": 3,\\n  \\\"to\\\": \\\"Sofia Ferreira <07700 900110>\\\",\\n  \\\"channel\\\": \\\"sms\\\",\\n  \\\"message\\\": \\\"Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. See you soon!\\\"\\n}\"}]"
+   },
+   "id": 85,
+   "ts": 1795696167.342688
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01L4FXe3GsteRy1GJ9wViaoo",
+    "system": "shop",
+    "tool": "update_status",
+    "input": {
+     "job_id": 4475,
+     "status": "ready"
+    },
+    "tier": "write"
+   },
+   "id": 86,
+   "ts": 1795696168.9351263
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a6",
+    "tier": "write",
+    "kind": "call",
+    "title": "Change a job's status: job 4475 to ready",
+    "detail": "",
+    "technical": "POST /api/jobs/{job_id}/status (tool update_status)\n{\n \"job_id\": 4475,\n \"status\": \"ready\"\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4475, Sofia Ferreira's Giant Defy, full service"
+     ],
+     [
+      "Status",
+      "booked \u2192 ready"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Mark job 4475 ready?",
+    "thing": "job 4475 (Sofia Ferreira's Giant Defy)",
+    "verb": "mark it ready",
+    "category": "record"
+   },
+   "id": 87,
+   "ts": 1795696168.9404383
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a6",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 88,
+   "ts": 1795696168.9404383
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 5,
+    "id": "toolu_01L4FXe3GsteRy1GJ9wViaoo",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4475,\\n  \\\"old_status\\\": \\\"booked\\\",\\n  \\\"new_status\\\": \\\"ready\\\"\\n}\"}]"
+   },
+   "id": 89,
+   "ts": 1795696168.9604933
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I've texted Sofia that her Giant Defy is ready to collect, and her job is now marked ready. When she picks it up, I can mark it collected, which also updates her last visit.",
+    "final": false
+   },
+   "id": 90,
+   "ts": 1795696170.7829533
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 5,
+    "ok": true,
+    "ms": 8514,
+    "turns": 3,
+    "cost": 0.20637039999999998
+   },
+   "id": 91,
+   "ts": 1795696173.1205266
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 5,
+    "text": "I've texted Sofia that her Giant Defy is ready to collect, and her job is now marked ready. When she picks it up, I can mark it collected, which also updates her last visit.",
+    "final": true
+   },
+   "id": 92,
+   "ts": 1795696173.1205266
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 5
+   },
+   "id": 93,
+   "ts": 1795696173.1205266
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 6,
+    "text": "Kwame's bike's done too, job 4490. Text him it's ready to collect and mark it ready."
+   },
+   "id": 94,
+   "ts": 1795696173.1205266
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 6,
+    "text": "I'll text Kwame that his Boardman is ready, then mark the job ready. Shall I?",
+    "final": false
+   },
+   "id": 95,
+   "ts": 1795696175.0535703
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 6,
+    "id": "toolu_01JVdUWM87kQgZ58J1a2Q5wV",
+    "system": "shop",
+    "tool": "notify",
+    "input": {
+     "customer_id": 16,
+     "message": "Hi Kwame, your Boardman SLR has its new bottom bracket and is ready to collect from Spokes & Sprockets. See you soon!",
+     "job_id": 4490
+    },
+    "tier": "write"
+   },
+   "id": 96,
+   "ts": 1795696175.9447184
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a7",
+    "tier": "write",
+    "kind": "call",
+    "title": "Text or email a customer: Kwame Mensah, \u201cHi Kwame, your Boardman SLR has its new botto\u2026\u201d, job 4490",
+    "detail": "I'll text Kwame that his Boardman is ready, then mark the job ready. Shall I?",
+    "technical": "POST /api/customers/{customer_id}/notify (tool notify)\n{\n \"customer_id\": 16,\n \"message\": \"Hi Kwame, your Boardman SLR has its new bottom bracket and is ready to collect from Spokes & Sprockets. See you soon!\",\n \"job_id\": 4490\n}",
+    "diff": null,
+    "facts": [
+     [
+      "To",
+      "Kwame Mensah"
+     ],
+     [
+      "Message",
+      "Hi Kwame, your Boardman SLR has its new bottom bracket and is ready to collect from Spokes & Sprockets. See you soon!"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Send Kwame this text?",
+    "thing": "a text to Kwame Mensah",
+    "verb": "send it",
+    "category": "message"
+   },
+   "id": 97,
+   "ts": 1795696175.9497213
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a7",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 98,
+   "ts": 1795696175.9497213
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 6,
+    "id": "toolu_01JVdUWM87kQgZ58J1a2Q5wV",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"notification_id\\\": 4,\\n  \\\"to\\\": \\\"Kwame Mensah <07700 900116>\\\",\\n  \\\"channel\\\": \\\"sms\\\",\\n  \\\"message\\\": \\\"Hi Kwame, your Boardman SLR has its new bottom bracket and is ready to collect from Spokes & Sprockets. See you soon!\\\"\\n}\"}]"
+   },
+   "id": 99,
+   "ts": 1795696175.9684994
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 6,
+    "id": "toolu_011sexTMPHN2wprhCmeXuzA6",
+    "system": "shop",
+    "tool": "update_status",
+    "input": {
+     "job_id": 4490,
+     "status": "ready"
+    },
+    "tier": "write"
+   },
+   "id": 100,
+   "ts": 1795696177.5290003
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a8",
+    "tier": "write",
+    "kind": "call",
+    "title": "Change a job's status: job 4490 to ready",
+    "detail": "",
+    "technical": "POST /api/jobs/{job_id}/status (tool update_status)\n{\n \"job_id\": 4490,\n \"status\": \"ready\"\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4490, Kwame Mensah's Boardman SLR, bottom bracket replacement"
+     ],
+     [
+      "Status",
+      "booked \u2192 ready"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Mark job 4490 ready?",
+    "thing": "job 4490 (Kwame Mensah's Boardman SLR)",
+    "verb": "mark it ready",
+    "category": "record"
+   },
+   "id": 101,
+   "ts": 1795696177.534009
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a8",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 102,
+   "ts": 1795696177.534009
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 6,
+    "id": "toolu_011sexTMPHN2wprhCmeXuzA6",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4490,\\n  \\\"old_status\\\": \\\"booked\\\",\\n  \\\"new_status\\\": \\\"ready\\\"\\n}\"}]"
+   },
+   "id": 103,
+   "ts": 1795696177.5510092
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 6,
+    "text": "I've texted Kwame, and his job is marked ready to collect. That's twice now I've sent the text and marked the job as two separate steps. Shall I make it a single step for next time?",
+    "final": false
+   },
+   "id": 104,
+   "ts": 1795696179.1013415
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 6,
+    "ok": true,
+    "ms": 5991,
+    "turns": 3,
+    "cost": 0.2275168
+   },
+   "id": 105,
+   "ts": 1795696179.1155088
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 6,
+    "text": "I've texted Kwame, and his job is marked ready to collect. That's twice now I've sent the text and marked the job as two separate steps. Shall I make it a single step for next time?",
+    "final": true
+   },
+   "id": 106,
+   "ts": 1795696179.1155088
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 6
+   },
+   "id": 107,
+   "ts": 1795696179.1165109
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 7,
+    "text": "And Jana's, job 4488. Text her it's ready to collect and mark it ready."
+   },
+   "id": 108,
+   "ts": 1795696179.1165109
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 7,
+    "id": "toolu_01C8XDKaEgj7nb3bjXUUpB7Y",
+    "system": "shop",
+    "tool": "job_detail",
+    "input": {
+     "job_id": 4488
+    },
+    "tier": "read"
+   },
+   "id": 109,
+   "ts": 1795696181.168249
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 7,
+    "id": "toolu_01C8XDKaEgj7nb3bjXUUpB7Y",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job\\\": {\\n    \\\"job_id\\\": 4488,\\n    \\\"work\\\": \\\"Suspension fork service\\\",\\n    \\\"estimate_hours\\\": 4.0,\\n    \\\"status\\\": \\\"booked\\\",\\n    \\\"due_date\\\": \\\"2026-11-26\\\",\\n    \\\"notes\\\": \\\"\\\",\\n    \\\"customer_id\\\": 14,\\n    \\\"customer\\\": \\\"Jana Novak\\\",\\n    \\\"customer_phone\\\": \\\"07700 900114\\\",\\n    \\\"bike\\\": \\\"Canyon Grail\\\",\\n    \\\"mechanic_id\\\": 2,\\n    \\\"mechanic\\\": \\\"Ravi\\\"\\n  },\\n  \\\"parts\\\": []\\n}\"}]",
+    "data": {
+     "ok": true,
+     "job": {
+      "job_id": 4488,
+      "work": "Suspension fork service",
+      "estimate_hours": 4,
+      "status": "booked",
+      "due_date": "2026-11-26",
+      "notes": "",
+      "customer_id": 14,
+      "customer": "Jana Novak",
+      "customer_phone": "07700 900114",
+      "bike": "Canyon Grail",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     "parts": []
+    }
+   },
+   "id": 110,
+   "ts": 1795696181.1897593
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 7,
+    "text": "I'll text Jana Novak that her Canyon Grail is ready, then mark the job ready. Shall I?",
+    "final": false
+   },
+   "id": 111,
+   "ts": 1795696183.1171794
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 7,
+    "id": "toolu_016xfPfxqJsnAiPHDT9RbZGD",
+    "system": "shop",
+    "tool": "notify",
+    "input": {
+     "customer_id": 14,
+     "message": "Hi Jana, your Canyon Grail has had its suspension fork service and is ready to collect from Spokes & Sprockets. See you soon!",
+     "job_id": 4488
+    },
+    "tier": "write"
+   },
+   "id": 112,
+   "ts": 1795696183.920698
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a9",
+    "tier": "write",
+    "kind": "call",
+    "title": "Text or email a customer: Jana Novak, \u201cHi Jana, your Canyon Grail has had its suspen\u2026\u201d, job 4488",
+    "detail": "I'll text Jana Novak that her Canyon Grail is ready, then mark the job ready. Shall I?",
+    "technical": "POST /api/customers/{customer_id}/notify (tool notify)\n{\n \"customer_id\": 14,\n \"message\": \"Hi Jana, your Canyon Grail has had its suspension fork service and is ready to collect from Spokes & Sprockets. See you soon!\",\n \"job_id\": 4488\n}",
+    "diff": null,
+    "facts": [
+     [
+      "To",
+      "Jana Novak"
+     ],
+     [
+      "Message",
+      "Hi Jana, your Canyon Grail has had its suspension fork service and is ready to collect from Spokes & Sprockets. See you soon!"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Send Jana this text?",
+    "thing": "a text to Jana Novak",
+    "verb": "send it",
+    "category": "message"
+   },
+   "id": 113,
+   "ts": 1795696183.9252126
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a9",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 114,
+   "ts": 1795696183.9252126
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 7,
+    "id": "toolu_016xfPfxqJsnAiPHDT9RbZGD",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"notification_id\\\": 5,\\n  \\\"to\\\": \\\"Jana Novak <07700 900114>\\\",\\n  \\\"channel\\\": \\\"sms\\\",\\n  \\\"message\\\": \\\"Hi Jana, your Canyon Grail has had its suspension fork service and is ready to collect from Spokes & Sprockets. See you soon!\\\"\\n}\"}]"
+   },
+   "id": 115,
+   "ts": 1795696183.942246
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 7,
+    "id": "toolu_01Y5LEZ2qbErNaHwWTeg4nds",
+    "system": "shop",
+    "tool": "update_status",
+    "input": {
+     "job_id": 4488,
+     "status": "ready"
+    },
+    "tier": "write"
+   },
+   "id": 116,
+   "ts": 1795696185.367783
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a10",
+    "tier": "write",
+    "kind": "call",
+    "title": "Change a job's status: job 4488 to ready",
+    "detail": "",
+    "technical": "POST /api/jobs/{job_id}/status (tool update_status)\n{\n \"job_id\": 4488,\n \"status\": \"ready\"\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4488, Jana Novak's Canyon Grail, suspension fork service"
+     ],
+     [
+      "Status",
+      "booked \u2192 ready"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Mark job 4488 ready?",
+    "thing": "job 4488 (Jana Novak's Canyon Grail)",
+    "verb": "mark it ready",
+    "category": "record"
+   },
+   "id": 117,
+   "ts": 1795696185.372774
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a10",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 118,
+   "ts": 1795696185.372774
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 7,
+    "id": "toolu_01Y5LEZ2qbErNaHwWTeg4nds",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4488,\\n  \\\"old_status\\\": \\\"booked\\\",\\n  \\\"new_status\\\": \\\"ready\\\"\\n}\"}]"
+   },
+   "id": 119,
+   "ts": 1795696185.3927958
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 7,
+    "text": "Jana's had her text, and her Canyon Grail is marked ready to collect. That's three bikes done the long way this week, so the offer to make it one step still stands.",
+    "final": false
+   },
+   "id": 120,
+   "ts": 1795696187.6523583
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 7,
+    "ok": true,
+    "ms": 11009,
+    "turns": 4,
+    "cost": 0.256502
+   },
+   "id": 121,
+   "ts": 1795696190.1307437
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 7,
+    "text": "Jana's had her text, and her Canyon Grail is marked ready to collect. That's three bikes done the long way this week, so the offer to make it one step still stands.",
+    "final": true
+   },
+   "id": 122,
+   "ts": 1795696190.1307437
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 7
+   },
+   "id": 123,
+   "ts": 1795696190.1307437
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 8,
+    "text": "Tom's bike is done, job 4481. Hand it back: text him it's ready and mark it ready. And make handing back a bike a single step, would you? I do it a dozen times a day."
+   },
+   "id": 124,
+   "ts": 1795696190.1307437
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Gladly. I'll make handing back a bike a single step, then use it for Tom's.",
+    "final": false
+   },
+   "id": 125,
+   "ts": 1795696193.1905687
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 8,
+    "id": "toolu_015go1uVj6uLYGWJEpikxyXg",
+    "system": "barnaby",
+    "tool": "compose",
+    "input": {
+     "system": "shop",
+     "name": "Hand back a bike in one step",
+     "description": "Given a job id, look up the job's customer and bike, text that customer (by SMS, linked to the job) that their bike is ready to collect from Spokes & Sprockets, then mark the job's status as ready, and return who was texted, the message sent and the job's old and new status.",
+     "steps": "job_detail -> notify -> update_status"
+    },
+    "tier": null
+   },
+   "id": 126,
+   "ts": 1795696194.7055295
+  },
+  {
+   "type": "growth.compose.proposed",
+   "data": {
+    "system": "shop",
+    "description": "Given a job id, look up the job's customer and bike, text that customer (by SMS, linked to the job) that their bike is ready to collect from Spokes & Sprockets, then mark the job's status as ready, and return who was texted, the message sent and the job's old and new status.",
+    "name": "Hand back a bike in one step",
+    "chain": [
+     "job_detail",
+     "notify",
+     "update_status"
+    ]
+   },
+   "id": 127,
+   "ts": 1795696194.7146342
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a11",
+    "tier": "grow",
+    "kind": "compose",
+    "title": "Hand back a bike in one step",
+    "detail": "One step instead of several, made from things the shop's back office already does.",
+    "technical": "Synapse Custom mode composes the shop's back office's own functions into one tool:\nGiven a job id, look up the job's customer and bike, text that customer (by SMS, linked to the job) that their bike is ready to collect from Spokes & Sprockets, then mark the job's status as ready, and return who was texted, the message sent and the job's old and new status.",
+    "diff": null,
+    "facts": null,
+    "voice_ok": false,
+    "ask": "Make \u201cHand back a bike in one step\u201d a shortcut?",
+    "thing": "Hand back a bike in one step",
+    "verb": "make it",
+    "category": "shortcut",
+    "chain": [
+     "job_detail",
+     "notify",
+     "update_status"
+    ]
+   },
+   "id": 128,
+   "ts": 1795696194.7146342
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a11",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 129,
+   "ts": 1795696194.7146342
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--custom",
+     "-q",
+     "Given a job id, look up the job's customer and bike, text that customer (by SMS, linked to the job) that their bike is ready to collect from Spokes & Sprockets, then mark the job's status as ready, and return who was texted, the message sent and the job's old and new status."
+    ]
+   },
+   "id": 130,
+   "ts": 1795696195.8030372
+  },
+  {
+   "type": "synapse.composed",
+   "data": {
+    "system": "shop",
+    "tool": "notify_bike_ready_and_update_job",
+    "seconds": 45.2
+   },
+   "id": 131,
+   "ts": 1795696239.9589398
+  },
+  {
+   "type": "growth.compose.done",
+   "data": {
+    "system": "shop",
+    "tool": "notify_bike_ready_and_update_job",
+    "server": "shop-k1",
+    "name": "Hand back a bike in one step",
+    "seconds": 45.2,
+    "chain": [
+     "job_detail",
+     "notify",
+     "update_status"
+    ]
+   },
+   "id": 132,
+   "ts": 1795696239.9599388
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 8,
+    "id": "toolu_015go1uVj6uLYGWJEpikxyXg",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Composed notify_bike_ready_and_update_job (tool mcp__shop-k1__notify_bike_ready_and_update_job): Hand back a bike in one step. Say in a few plain words that it's one step now, and stop; you'll continue with it automatically.\"}]"
+   },
+   "id": 133,
+   "ts": 1795696239.9649572
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Handing back a bike is a single step now.",
+    "final": false
+   },
+   "id": 134,
+   "ts": 1795696241.2371264
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 8,
+    "ok": true,
+    "ms": 52776,
+    "turns": 2,
+    "cost": 0.27644100000000005
+   },
+   "id": 135,
+   "ts": 1795696242.9119368
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Handing back a bike is a single step now.",
+    "final": true
+   },
+   "id": 136,
+   "ts": 1795696242.9119368
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop-k1"
+   },
+   "id": 137,
+   "ts": 1795696244.6507757
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Tom's bike next, a text to say it's ready and the job marked ready. Shall I?",
+    "final": false
+   },
+   "id": 138,
+   "ts": 1795696247.5512588
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 8,
+    "id": "toolu_01RDBb2V9BPHcPqdrNr5pj8v",
+    "system": "shop-k1",
+    "tool": "notify_bike_ready_and_update_job",
+    "input": {
+     "job_id": 4481
+    },
+    "tier": "write"
+   },
+   "id": 139,
+   "ts": 1795696248.1037295
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a12",
+    "tier": "write",
+    "kind": "call",
+    "title": "Hand back a bike in one step: job 4481",
+    "detail": "Tom's bike next, a text to say it's ready and the job marked ready. Shall I?",
+    "technical": "notify_bike_ready_and_update_job (a skill composed for the shop's back office)\n{\n \"job_id\": 4481\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4481"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Hand back a bike in one step for job 4481?",
+    "thing": "job 4481",
+    "verb": "go ahead",
+    "category": "record",
+    "chain": [
+     "job_detail",
+     "notify",
+     "update_status"
+    ]
+   },
+   "id": 140,
+   "ts": 1795696248.120303
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a12",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 141,
+   "ts": 1795696248.120303
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 8,
+    "id": "toolu_01RDBb2V9BPHcPqdrNr5pj8v",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"customer_texted\\\": \\\"Tom Whitfield\\\",\\n  \\\"customer_phone\\\": \\\"Tom Whitfield <07700 900104>\\\",\\n  \\\"bike\\\": \\\"Brompton C Line\\\",\\n  \\\"message_sent\\\": \\\"Hi! Your bike is ready to collect from Spokes & Sprockets. Thank you!\\\",\\n  \\\"old_status\\\": \\\"in progress\\\",\\n  \\\"new_status\\\": \\\"ready\\\",\\n  \\\"job_id\\\": 4481\\n}\"}]"
+   },
+   "id": 142,
+   "ts": 1795696248.158311
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Tom Whitfield has had his text, and his Brompton is marked ready to collect. From now on, a hand-back is just the job number. The text it sends is a plain \"your bike is ready\" without the customer's name, so tell me if you'd like it warmer.",
+    "final": false
+   },
+   "id": 143,
+   "ts": 1795696250.059475
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 8,
+    "ok": true,
+    "ms": 6447,
+    "turns": 2,
+    "cost": 0.29346200000000006
+   },
+   "id": 144,
+   "ts": 1795696252.107783
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 8,
+    "text": "Tom Whitfield has had his text, and his Brompton is marked ready to collect. From now on, a hand-back is just the job number. The text it sends is a plain \"your bike is ready\" without the customer's name, so tell me if you'd like it warmer.",
+    "final": true
+   },
+   "id": 145,
+   "ts": 1795696252.107783
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 8
+   },
+   "id": 146,
+   "ts": 1795696252.107783
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 9,
+    "text": "Okay, who's got too much on this week?",
+    "via": "voice",
+    "film_line": 29
+   },
+   "id": 147,
+   "ts": 1795696253.0591185
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 9,
+    "text": "The system can't tell me \u2014 there's no report for it. Theo always meant to write one.",
+    "final": false,
+    "film_line": 30
+   },
+   "id": 148,
+   "ts": 1795696257.5447838
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 9,
+    "text": "I could write it, if you like.",
+    "final": true,
+    "film_line": 31
+   },
+   "ts": 1795696258.527,
+   "id": 149
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 9
+   },
+   "ts": 1795696259.018,
+   "id": 150
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 10,
+    "text": "You can do that?",
+    "via": "voice",
+    "film_line": 32
+   },
+   "ts": 1795696259.509,
+   "id": 151
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 10,
+    "text": "With your say-so. I'll work on a copy \u2014 nothing changes until you've seen it.",
+    "final": true,
+    "film_line": 33
+   },
+   "ts": 1795696261.474,
+   "id": 152
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 10,
+    "id": "toolu_014Kd99GBaPQqo8uCTufjtKF",
+    "system": "barnaby",
+    "tool": "build",
+    "input": {
+     "system": "shop",
+     "method": "GET",
+     "path": "/api/reports/workload/{day}",
+     "spec": "Mechanic workload for the shop week containing {day}. {day} is YYYY-MM-DD or the word 'today' (resolve 'today' the same way the rest of the app does, honouring SPOKES_TODAY). Per Theo's notes: the shop week is Monday to Saturday, so week_start = the Monday of that week and week_end = the Saturday of it (if {day} is a Sunday, use the week starting the following Monday). A mechanic's workload = the sum of estimate_hours (hours, not minutes) of their jobs whose due_date is between week_start and week_end inclusive and whose status is NOT 'ready' or 'collected'. Return {\"ok\": true, \"week_start\": ..., \"week_end\": ..., \"mechanics\": [...]} with one entry for EVERY mechanic (including those with zero hours), each with mechanic_id, name, weekly_capacity_hours, workload_hours, job_count (the jobs counted), spare_hours = weekly_capacity_hours - workload_hours (negative when over), and overloaded = workload_hours > weekly_capacity_hours; sort most overloaded first (lowest spare_hours). Invalid date returns {\"ok\": false, \"error\": \"why\"} with HTTP 200. Put the logic in services.py as a function with a docstring saying what it returns, the route with its full path in routes_reports.py, and a test in tests/ using the throwaway database that checks the Monday-to-Saturday window, the exclusion of ready/collected jobs, and the overloaded flag."
+    },
+    "tier": null
+   },
+   "id": 153,
+   "ts": 1795696262.4557667
+  },
+  {
+   "type": "growth.build.started",
+   "data": {
+    "system": "shop",
+    "method": "GET",
+    "path": "/api/reports/workload/{day}",
+    "spec": "Mechanic workload for the shop week containing {day}. {day} is YYYY-MM-DD or the word 'today' (resolve 'today' the same way the rest of the app does, honouring SPOKES_TODAY). Per Theo's notes: the shop week is Monday to Saturday, so week_start = the Monday of that week and week_end = the Saturday of it (if {day} is a Sunday, use the week starting the following Monday). A mechanic's workload = the sum of estimate_hours (hours, not minutes) of their jobs whose due_date is between week_start and week_end inclusive and whose status is NOT 'ready' or 'collected'. Return {\"ok\": true, \"week_start\": ..., \"week_end\": ..., \"mechanics\": [...]} with one entry for EVERY mechanic (including those with zero hours), each with mechanic_id, name, weekly_capacity_hours, workload_hours, job_count (the jobs counted), spare_hours = weekly_capacity_hours - workload_hours (negative when over), and overloaded = workload_hours > weekly_capacity_hours; sort most overloaded first (lowest spare_hours). Invalid date returns {\"ok\": false, \"error\": \"why\"} with HTTP 200. Put the logic in services.py as a function with a docstring saying what it returns, the route with its full path in routes_reports.py, and a test in tests/ using the throwaway database that checks the Monday-to-Saturday window, the exclusion of ready/collected jobs, and the overloaded flag.",
+    "branch": "barnaby/api-reports-workload-day-180102"
+   },
+   "id": 154,
+   "ts": 1795696262.4744325
+  },
+  {
+   "type": "growth.build.baseline",
+   "data": {
+    "system": "shop",
+    "passed": true,
+    "total": 19,
+    "failed": 0,
+    "seconds": 2.9,
+    "result": "19 passed, 1 warning in 1.64s"
+   },
+   "id": 155,
+   "ts": 1795696265.508983
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Bash",
+    "target": "cat README.md; ls; ls tests; git status",
+    "phase": "read"
+   },
+   "id": 156,
+   "ts": 1795696268.0751243
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Bash",
+    "target": "cat services.py routes_reports.py db.py tests/conftest.py; head -80 tests/test_api.py; cat pytest.ini",
+    "phase": "check"
+   },
+   "id": 157,
+   "ts": 1795696269.9912088
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Bash",
+    "target": "grep -rn \"week_bounds/|today()\" --include=*.py . | grep -v \"^./tests\"; sed -n 1,200p seed.py",
+    "phase": "read"
+   },
+   "id": 158,
+   "ts": 1795696273.1759706
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Bash",
+    "target": "13-40\")\n    assert r.status_code == 200\n    assert r.json()[\"ok\"] is False and r.json()[\"error\"]\nEOF\npython -m pytest -q",
+    "phase": "check"
+   },
+   "id": 159,
+   "ts": 1795696296.3586369
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Read",
+    "target": "services.py",
+    "phase": "read"
+   },
+   "id": 160,
+   "ts": 1795696298.6553774
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Read",
+    "target": "routes_reports.py",
+    "phase": "read"
+   },
+   "id": 161,
+   "ts": 1795696299.151336
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Edit",
+    "target": "services.py",
+    "phase": "write"
+   },
+   "id": 162,
+   "ts": 1795696306.74995
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Edit",
+    "target": "routes_reports.py",
+    "phase": "write"
+   },
+   "id": 163,
+   "ts": 1795696309.0957487
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Write",
+    "target": "tests/test_workload.py",
+    "phase": "test"
+   },
+   "id": 164,
+   "ts": 1795696318.14796
+  },
+  {
+   "type": "growth.build.step",
+   "data": {
+    "system": "shop",
+    "tool": "Bash",
+    "target": "python -m pytest -q",
+    "phase": "check"
+   },
+   "id": 165,
+   "ts": 1795696319.5317981
+  },
+  {
+   "type": "growth.build.written",
+   "data": {
+    "system": "shop",
+    "seconds": 62.4,
+    "turns": 11,
+    "ok": true
+   },
+   "id": 166,
+   "ts": 1795696327.8691769
+  },
+  {
+   "type": "growth.build.tested",
+   "data": {
+    "system": "shop",
+    "passed": true,
+    "result": "23 passed, 1 warning in 1.36s",
+    "total": 23,
+    "failed": 0,
+    "theirs": 19,
+    "new": 4
+   },
+   "id": 167,
+   "ts": 1795696330.9912674
+  },
+  {
+   "type": "growth.build.explained",
+   "data": {
+    "system": "shop",
+    "name": "a weekly workload report",
+    "summary": "It shows how many hours of unfinished jobs each mechanic has due in a given week compared with the hours they can work, so you can see who has too much and who has room.\nIt only reads the jobs and the mechanics' hours, and changes nothing.\nTheo's 19 checks still pass, and so do the 4 new ones.\nIf you change your mind, it can be undone.",
+    "checks": {
+     "total": 23,
+     "passed": 23,
+     "theirs": 19,
+     "new": 4
+    },
+    "files": [
+     {
+      "path": "routes_reports.py",
+      "added": 11,
+      "removed": 0
+     },
+     {
+      "path": "services.py",
+      "added": 35,
+      "removed": 0
+     },
+     {
+      "path": "tests/test_workload.py",
+      "added": 54,
+      "removed": 0
+     }
+    ]
+   },
+   "id": 168,
+   "ts": 1795696331.041378
+  },
+  {
+   "type": "say",
+   "data": {
+    "text": "Done. It adds up each mechanic's hours, the way Theo's notes count them. It only reads, and all of Theo's checks still pass. Shall I add it?",
+    "final": false,
+    "film_line": 34
+   },
+   "id": 169,
+   "ts": 1795696331.041378
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a13",
+    "tier": "build",
+    "kind": "build",
+    "title": "Add a weekly workload report to the shop's back office",
+    "detail": "It shows how many hours of unfinished jobs each mechanic has due in a given week compared with the hours they can work, so you can see who has too much and who has room.\nIt only reads the jobs and the mechanics' hours, and changes nothing.\nTheo's 19 checks still pass, and so do the 4 new ones.\nIf you change your mind, it can be undone.",
+    "technical": "GET /api/reports/workload/{day} in the shop's back office, on branch barnaby/api-reports-workload-day-180102\nAdded a weekly mechanic workload report at `GET /api/reports/workload/{day}`; for the Monday-to-Saturday week containing the day, it shows every mechanic's hours of jobs due that week and not yet ready or collected, their spare hours and whether they're overloaded, most overloaded first.\nTests: 23 passed, 1 warning in 1.36s",
+    "diff": "diff --git a/routes_reports.py b/routes_reports.py\nindex 0168031..c4eac73 100644\n--- a/routes_reports.py\n+++ b/routes_reports.py\n@@ -19,3 +19,14 @@ def takings(day: str):\n     if day == \"today\":\n         day = today()\n     return services.takings_on(day)\n+\n+\n+@router.get(\"/api/reports/workload/{day}\")\n+def workload(day: str):\n+    \"\"\"Mechanic workload for the shop week (Monday to Saturday) containing a day; a Sunday means the week after.\n+    day is YYYY-MM-DD, or the word 'today'. Returns {ok, week_start, week_end, mechanics: [...]} with every\n+    mechanic's weekly_capacity_hours, workload_hours (hours of their jobs due that week not yet ready or\n+    collected), job_count, spare_hours (negative when over) and overloaded, most overloaded first.\"\"\"\n+    if day == \"today\":\n+        day = today()\n+    return services.mechanic_workload(day)\ndiff --git a/services.py b/services.py\nindex b50fa41..ea55a47 100644\n--- a/services.py\n+++ b/services.py\n@@ -360,3 +360,38 @@ def week_bounds(day=None):\n     monday = date.fromordinal(d.toordinal() - d.weekday())\n     saturday = date.fromordinal(monday.toordinal() + 5)\n     return monday.isoformat(), saturday.isoformat()\n+\n+\n+def mechanic_workload(day):\n+    \"\"\"Each mechanic's workload for the shop week (Monday to Saturday) containing `day` (YYYY-MM-DD).\n+\n+    A Sunday counts as the start of the following week. Workload = hours of their jobs due that week\n+    that aren't 'ready' or 'collected' yet.\n+    Returns {ok: True, week_start, week_end, mechanics: [{mechanic_id, name, weekly_capacity_hours,\n+    workload_hours, job_count, spare_hours, overloaded}]} with every mechanic, most overloaded first\n+    (lowest spare_hours), or {ok: False, error} if `day` isn't a real YYYY-MM-DD date.\n+    \"\"\"\n+    try:\n+        d = date.fromisoformat(day)\n+    except (TypeError, ValueError):\n+        return {\"ok\": False, \"error\": f\"'{day}' isn't a date. Use YYYY-MM-DD or 'today'\"}\n+    if d.weekday() == 6:  # Sunday: the shop's shut, use the week starting tomorrow\n+        d = date.fromordinal(d.toordinal() + 1)\n+    week_start, week_end = week_bounds(d.isoformat())\n+    con = connect()\n+    rows = con.execute(\n+        \"\"\"SELECT m.id AS mechanic_id, m.name, m.weekly_capacity_hours,\n+                  coalesce(sum(j.estimate_hours), 0) AS workload_hours, count(j.id) AS job_count\n+           FROM mechanics m\n+           LEFT JOIN jobs j ON j.mechanic_id = m.id AND j.due_date BETWEEN ? AND ?\n+                            AND j.status NOT IN ('ready', 'collected')\n+           GROUP BY m.id ORDER BY m.id\"\"\",\n+        (week_start, week_end),\n+    ).fetchall()\n+    con.close()\n+    for r in rows:\n+        r[\"workload_hours\"] = round(r[\"workload_hours\"], 2)\n+        r[\"spare_hours\"] = round(r[\"weekly_capacity_hours\"] - r[\"workload_hours\"], 2)\n+        r[\"overloaded\"] = r[\"workload_hours\"] > r[\"weekly_capacity_hours\"]\n+    rows.sort(key=lambda r: r[\"spare_hours\"])\n+    return {\"ok\": True, \"week_start\": week_start, \"week_end\": week_end, \"mechanics\": rows}\ndiff --git a/tests/test_workload.py b/tests/test_workload.py\nnew file mode 100644\nindex 0000000..efe94b6\n--- /dev/null\n+++ b/tests/test_workload.py\n@@ -0,0 +1,54 @@\n+# tests for the weekly workload report. \"today\" is Monday 2026-11-23, so the shop week is 2026-11-23 to 2026-11-28.\n+\n+\n+def _by_name(body):\n+    return {m[\"name\"]: m for m in body[\"mechanics\"]}\n+\n+\n+def test_workload_this_week(client):\n+    body = client.get(\"/api/reports/workload/today\").json()\n+    assert body[\"ok\"] is True\n+    assert (body[\"week_start\"], body[\"week_end\"]) == (\"2026-11-23\", \"2026-11-28\")\n+    # every mechanic, most overloaded first\n+    assert [m[\"name\"] for m in body[\"mechanics\"]] == [\"Dev\", \"Ravi\", \"Priya\"]\n+    m = _by_name(body)\n+    assert m[\"Dev\"][\"workload_hours\"] == 34.0 and m[\"Dev\"][\"job_count\"] == 10\n+    assert m[\"Dev\"][\"spare_hours\"] == -14.0 and m[\"Dev\"][\"overloaded\"] is True\n+    assert m[\"Ravi\"][\"workload_hours\"] == 19.0 and m[\"Ravi\"][\"spare_hours\"] == 11.0 and m[\"Ravi\"][\"overloaded\"] is False\n+    assert m[\"Priya\"][\"workload_hours\"] == 0 and m[\"Priya\"][\"job_count\"] == 0\n+    assert m[\"Priya\"][\"spare_hours\"] == 30 and m[\"Priya\"][\"overloaded\"] is False\n+\n+\n+def test_workload_window_is_monday_to_saturday(client):\n+    # Priya: one job on Saturday (counts), one on the Sunday after (doesn't), one the Sunday before (doesn't)\n+    for due, hours in [(\"2026-11-28\", 2.0), (\"2026-11-29\", 4.0), (\"2026-11-22\", 8.0)]:\n+        assert client.post(\"/api/jobs\", json={\"customer_id\": 1, \"work\": \"Service\", \"estimate_hours\": hours,\n+                                              \"due_date\": due, \"mechanic\": \"Priya\", \"bike_id\": None}).json()[\"ok\"]\n+    for day in [\"2026-11-23\", \"2026-11-26\", \"2026-11-28\"]:\n+        body = client.get(f\"/api/reports/workload/{day}\").json()\n+        assert (body[\"week_start\"], body[\"week_end\"]) == (\"2026-11-23\", \"2026-11-28\")\n+        assert _by_name(body)[\"Priya\"][\"workload_hours\"] == 2.0\n+        assert _by_name(body)[\"Priya\"][\"job_count\"] == 1\n+    # a Sunday means the week starting the next day\n+    body = client.get(\"/api/reports/workload/2026-11-29\").json()\n+    assert (body[\"week_start\"], body[\"week_end\"]) == (\"2026-11-30\", \"2026-12-05\")\n+    assert _by_name(body)[\"Priya\"][\"job_count\"] == 0\n+\n+\n+def test_workload_skips_ready_and_collected(client):\n+    # Dev is 14 hours over; finishing the 6 hour wheel build and handing back the 5.5 hour one leaves him 2.5 over\n+    client.post(\"/api/jobs/4471/status\", json={\"status\": \"ready\"})\n+    client.post(\"/api/jobs/4472/status\", json={\"status\": \"collected\"})\n+    dev = _by_name(client.get(\"/api/reports/workload/today\").json())[\"Dev\"]\n+    assert dev[\"workload_hours\"] == 22.5 and dev[\"job_count\"] == 8\n+    assert dev[\"spare_hours\"] == -2.5 and dev[\"overloaded\"] is True\n+    # 4.5 more hours done takes him under 20: no longer overloaded\n+    client.post(\"/api/jobs/4483/status\", json={\"status\": \"ready\"})\n+    dev = _by_name(client.get(\"/api/reports/workload/today\").json())[\"Dev\"]\n+    assert dev[\"workload_hours\"] == 18.0 and dev[\"overloaded\"] is False\n+\n+\n+def test_workload_bad_date(client):\n+    r = client.get(\"/api/reports/workload/2026-13-40\")\n+    assert r.status_code == 200\n+    assert r.json()[\"ok\"] is False and r.json()[\"error\"]\n",
+    "facts": null,
+    "voice_ok": false,
+    "ask": "Add a weekly workload report to the shop's back office?",
+    "thing": "a weekly workload report",
+    "verb": "add it",
+    "category": "build",
+    "checks": {
+     "total": 23,
+     "passed": 23,
+     "theirs": 19,
+     "new": 4
+    },
+    "files": [
+     {
+      "path": "routes_reports.py",
+      "added": 11,
+      "removed": 0
+     },
+     {
+      "path": "services.py",
+      "added": 35,
+      "removed": 0
+     },
+     {
+      "path": "tests/test_workload.py",
+      "added": 54,
+      "removed": 0
+     }
+    ]
+   },
+   "id": 170,
+   "ts": 1795696331.041378
+  },
+  {
+   "type": "say",
+   "data": {
+    "text": "That one needs your click, Martin. I don't change the system on a word.",
+    "final": true,
+    "film_line": 36
+   },
+   "ts": 1795696331.041378,
+   "id": 171
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a13",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 172,
+   "ts": 1795696331.041378
+  },
+  {
+   "type": "growth.build.merged",
+   "data": {
+    "system": "shop",
+    "branch": "barnaby/api-reports-workload-day-180102",
+    "commit": {
+     "sha": "f4322e12c62583cd7f5de52cd0140011417df0e5",
+     "short": "f4322e1",
+     "message": "Add GET /api/reports/workload/{day} (written by Barnaby, approved)"
+    }
+   },
+   "id": 173,
+   "ts": 1795696331.3539684
+  },
+  {
+   "type": "system.started",
+   "data": {
+    "system": "shop",
+    "base_url": "http://127.0.0.1:8101",
+    "pid": 39392
+   },
+   "id": 174,
+   "ts": 1795696334.665413
+  },
+  {
+   "type": "system.restarted",
+   "data": {
+    "system": "shop",
+    "ok": true
+   },
+   "id": 175,
+   "ts": 1795696334.665413
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders,POST /api/customers/{customer_id}/notify,POST /api/jobs/{job_id}/status,GET /api/reports/workload/{day}",
+     "--discover"
+    ]
+   },
+   "id": 176,
+   "ts": 1795696334.843773
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.44,
+    "exposed": 10,
+    "discovered": 24
+   },
+   "id": 177,
+   "ts": 1795696335.2820528
+  },
+  {
+   "type": "growth.build.done",
+   "data": {
+    "system": "shop",
+    "endpoints": [
+     "GET /api/reports/workload/{day}"
+    ],
+    "tools": [
+     "mcp__shop__workload"
+    ],
+    "ok": true
+   },
+   "id": 178,
+   "ts": 1795696335.2829318
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 10,
+    "id": "toolu_014Kd99GBaPQqo8uCTufjtKF",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Added a weekly workload report, with the person's approval (mcp__shop__workload). They have already heard what it does. Say in a few plain words that it's in place, and stop; you'll continue with it automatically.\"}]"
+   },
+   "id": 179,
+   "ts": 1795696335.39421
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 10,
+    "text": "The weekly workload report is ready.",
+    "final": false
+   },
+   "id": 180,
+   "ts": 1795696337.0431004
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 10,
+    "ok": true,
+    "ms": 88121,
+    "turns": 2,
+    "cost": 0.32813860000000006
+   },
+   "id": 181,
+   "ts": 1795696341.1886213
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 10,
+    "text": "The weekly workload report is ready.",
+    "final": true
+   },
+   "id": 182,
+   "ts": 1795696341.1886213
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop"
+   },
+   "id": 183,
+   "ts": 1795696342.3361828
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 10,
+    "id": "toolu_013opJaiPDL2G5Cn6Q1zvoA1",
+    "system": "shop",
+    "tool": "workload",
+    "input": {
+     "day": "today"
+    },
+    "tier": "read"
+   },
+   "id": 184,
+   "ts": 1795696344.4050436
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 10,
+    "id": "toolu_013opJaiPDL2G5Cn6Q1zvoA1",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"week_start\\\": \\\"2026-11-23\\\",\\n  \\\"week_end\\\": \\\"2026-11-28\\\",\\n  \\\"mechanics\\\": [\\n    {\\n      \\\"mechanic_id\\\": 1,\\n      \\\"name\\\": \\\"Dev\\\",\\n      \\\"weekly_capacity_hours\\\": 20.0,\\n      \\\"workload_hours\\\": 31.0,\\n      \\\"job_count\\\": 9,\\n      \\\"spare_hours\\\": -11.0,\\n      \\\"overloaded\\\": true\\n    },\\n    {\\n      \\\"mechanic_id\\\": 2,\\n      \\\"name\\\": \\\"Ravi\\\",\\n      \\\"weekly_capacity_hours\\\": 30.0,\\n      \\\"workload_hours\\\": 10.5,\\n      \\\"job_count\\\": 5,\\n      \\\"spare_hours\\\": 19.5,\\n      \\\"overloaded\\\": false\\n    },\\n    {\\n      \\",
+    "data": {
+     "ok": true,
+     "week_start": "2026-11-23",
+     "week_end": "2026-11-28",
+     "mechanics": [
+      {
+       "mechanic_id": 1,
+       "name": "Dev",
+       "weekly_capacity_hours": 20,
+       "workload_hours": 31,
+       "job_count": 9,
+       "spare_hours": -11,
+       "overloaded": true
+      },
+      {
+       "mechanic_id": 2,
+       "name": "Ravi",
+       "weekly_capacity_hours": 30,
+       "workload_hours": 10.5,
+       "job_count": 5,
+       "spare_hours": 19.5,
+       "overloaded": false
+      },
+      {
+       "mechanic_id": 3,
+       "name": "Priya",
+       "weekly_capacity_hours": 30,
+       "workload_hours": 0,
+       "job_count": 0,
+       "spare_hours": 30,
+       "overloaded": false
+      }
+     ]
+    }
+   },
+   "id": 185,
+   "ts": 1795696344.4285831
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 10,
+    "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow \u2014 shall I give her the two wheel builds?",
+    "final": false,
+    "film_line": 38
+   },
+   "id": 186,
+   "ts": 1795696347.623026
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 10,
+    "ok": true,
+    "ms": 5300,
+    "turns": 2,
+    "cost": 0.3471518
+   },
+   "id": 187,
+   "ts": 1795696347.6410513
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 10,
+    "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow \u2014 shall I give her the two wheel builds?",
+    "final": true,
+    "film_line": 38
+   },
+   "id": 188,
+   "ts": 1795696347.6410513
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 10
+   },
+   "id": 189,
+   "ts": 1795696347.6410513
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 11,
+    "text": "Good idea.",
+    "via": "voice",
+    "film_line": 39
+   },
+   "id": 190,
+   "ts": 1795696347.854996
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "I can't move jobs between mechanics myself yet, but Theo built the system a way to. Shall I take that on?",
+    "final": false
+   },
+   "id": 191,
+   "ts": 1795696350.2419698
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01W3ZQ95EgAJ3Z5eo6vN1hip",
+    "system": "barnaby",
+    "tool": "unlock",
+    "input": {
+     "system": "shop",
+     "endpoint": "POST /api/jobs/{job_id}/assign",
+     "ability": "give jobs to a different mechanic",
+     "reason": "To move Dev's two wheel builds over to Priya, since he's eleven hours over this week."
+    },
+    "tier": null
+   },
+   "id": 192,
+   "ts": 1795696351.247115
+  },
+  {
+   "type": "growth.unlock.proposed",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/jobs/{job_id}/assign",
+    "tool": "assign",
+    "reason": "To move Dev's two wheel builds over to Priya, since he's eleven hours over this week.",
+    "ability": "give jobs to a different mechanic"
+   },
+   "id": 193,
+   "ts": 1795696351.2572882
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a14",
+    "tier": "grow",
+    "kind": "unlock",
+    "title": "Let Barnaby give jobs to a different mechanic",
+    "detail": "To move Dev's two wheel builds over to Priya, since he's eleven hours over this week.",
+    "technical": "POST /api/jobs/{job_id}/assign (tool assign) in the shop's back office\nGive a job to a different mechanic, by first name (e.g. Priya).",
+    "diff": null,
+    "facts": null,
+    "voice_ok": false,
+    "ask": "May I have the key to giving jobs to a different mechanic?",
+    "thing": "the key to giving jobs to a different mechanic",
+    "verb": "give him the key",
+    "category": "key",
+    "opens": "giving jobs to a different mechanic",
+    "stays_locked": [
+     "booking a new repair job for a customer",
+     "cancelling and deleting a job completely"
+    ]
+   },
+   "id": 194,
+   "ts": 1795696351.258287
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a14",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 195,
+   "ts": 1795696351.258287
+  },
+  {
+   "type": "synapse.run",
+   "data": {
+    "system": "shop",
+    "args": [
+     "build",
+     "--auto",
+     "--local",
+     "--endpoints",
+     "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders,POST /api/customers/{customer_id}/notify,POST /api/jobs/{job_id}/status,GET /api/reports/workload/{day},POST /api/jobs/{job_id}/assign"
+    ]
+   },
+   "id": 196,
+   "ts": 1795696351.258287
+  },
+  {
+   "type": "synapse.built",
+   "data": {
+    "system": "shop",
+    "seconds": 0.36,
+    "exposed": 11,
+    "discovered": 24
+   },
+   "id": 197,
+   "ts": 1795696351.6197927
+  },
+  {
+   "type": "growth.unlock.done",
+   "data": {
+    "system": "shop",
+    "endpoint": "POST /api/jobs/{job_id}/assign",
+    "tool": "assign",
+    "seconds": 0.36
+   },
+   "id": 198,
+   "ts": 1795696351.6207914
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01W3ZQ95EgAJ3Z5eo6vN1hip",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"Unlocked POST /api/jobs/{job_id}/assign (tool mcp__shop__assign): you can now give jobs to a different mechanic. Say in a few plain words that you can do it now, and stop; you'll continue with it automatically in a moment.\"}]"
+   },
+   "id": 199,
+   "ts": 1795696351.625849
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "I can move jobs between mechanics now.",
+    "final": false
+   },
+   "id": 200,
+   "ts": 1795696352.7782335
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 11,
+    "ok": true,
+    "ms": 8421,
+    "turns": 2,
+    "cost": 0.3655006
+   },
+   "id": 201,
+   "ts": 1795696356.2801604
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "I can move jobs between mechanics now.",
+    "final": true
+   },
+   "id": 202,
+   "ts": 1795696356.2801604
+  },
+  {
+   "type": "system.reloaded",
+   "data": {
+    "system": "shop"
+   },
+   "id": 203,
+   "ts": 1795696357.546509
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01WZ1mEbCbzzaFGbXNVoDDsd",
+    "system": "shop",
+    "tool": "open_jobs",
+    "input": {},
+    "tier": "read"
+   },
+   "id": 204,
+   "ts": 1795696359.4277112
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01WZ1mEbCbzzaFGbXNVoDDsd",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4460,\\n  \\\"work\\\": \\\"Full service\\\",\\n  \\\"estimate_hours\\\": 3.0,\\n  \\\"status\\\": \\\"ready\\\",\\n  \\\"due_date\\\": \\\"2026-11-22\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_id\\\": 19,\\n  \\\"customer\\\": \\\"Gareth Hughes\\\",\\n  \\\"customer_phone\\\": \\\"07700 900119\\\",\\n  \\\"bike\\\": \\\"Orbea Orca\\\",\\n  \\\"mechanic_id\\\": 2,\\n  \\\"mechanic\\\": \\\"Ravi\\\"\\n}\"}, {\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4462,\\n  \\\"work\\\": \\\"New chain + cassette\\\",\\n  \\\"estimate_hours\\\": 1.0,\\n  \\\"status\\\": \\\"ready\\\",\\n  \\\"due_date\\\": \\\"2026-11-22\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_id\\\": 20,\\n  \\\"cus",
+    "data": [
+     {
+      "job_id": 4460,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "ready",
+      "due_date": "2026-11-22",
+      "notes": "",
+      "customer_id": 19,
+      "customer": "Gareth Hughes",
+      "customer_phone": "07700 900119",
+      "bike": "Orbea Orca",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4462,
+      "work": "New chain + cassette",
+      "estimate_hours": 1,
+      "status": "ready",
+      "due_date": "2026-11-22",
+      "notes": "",
+      "customer_id": 20,
+      "customer": "Marisol Delgado",
+      "customer_phone": "07700 900120",
+      "bike": "Cube Attain",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4465,
+      "work": "Brake pads",
+      "estimate_hours": 0.5,
+      "status": "ready",
+      "due_date": "2026-11-23",
+      "notes": "",
+      "customer_id": 21,
+      "customer": "Niamh Fitzgerald",
+      "customer_phone": "07700 900121",
+      "bike": "Marin Muirwoods",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4468,
+      "work": "Wheel true",
+      "estimate_hours": 0.5,
+      "status": "ready",
+      "due_date": "2026-11-23",
+      "notes": "",
+      "customer_id": 22,
+      "customer": "Chidi Okonkwo",
+      "customer_phone": "07700 900122",
+      "bike": "Merida Scultura",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4479,
+      "work": "Tubeless setup",
+      "estimate_hours": 1.5,
+      "status": "in progress",
+      "due_date": "2026-11-23",
+      "notes": "",
+      "customer_id": 12,
+      "customer": "Karim Haddad",
+      "customer_phone": "07700 900112",
+      "bike": "Santa Cruz Stigmata",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4481,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "ready",
+      "due_date": "2026-11-23",
+      "notes": "",
+      "customer_id": 4,
+      "customer": "Tom Whitfield",
+      "customer_phone": "07700 900104",
+      "bike": "Brompton C Line",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4491,
+      "work": "Puncture repair + new tube",
+      "estimate_hours": 0.5,
+      "status": "booked",
+      "due_date": "2026-11-23",
+      "notes": "",
+      "customer_id": 17,
+      "customer": "Zara Ali",
+      "customer_phone": "07700 900117",
+      "bike": "Pinnacle Lithium",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4471,
+      "work": "Wheel build (front, 32 hole)",
+      "estimate_hours": 6,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 1,
+      "customer": "Rachel Okafor",
+      "customer_phone": "07700 900101",
+      "bike": "Genesis Croix de Fer",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4475,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "ready",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 10,
+      "customer": "Sofia Ferreira",
+      "customer_phone": "07700 900110",
+      "bike": "Giant Defy",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4478,
+      "work": "Brake bleed + new pads",
+      "estimate_hours": 1.5,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 3,
+      "customer": "Anika Banerjee",
+      "customer_phone": "07700 900103",
+      "bike": "Trek FX 3",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4485,
+      "work": "Headset replacement",
+      "estimate_hours": 1,
+      "status": "booked",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 8,
+      "customer": "Thanh Nguyen",
+      "customer_phone": "07700 900108",
+      "bike": "Surly Long Haul Trucker",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4490,
+      "work": "Bottom bracket replacement",
+      "estimate_hours": 1.5,
+      "status": "ready",
+      "due_date": "2026-11-24",
+      "notes": "",
+      "customer_id": 16,
+      "customer": "Kwame Mensah",
+      "customer_phone": "07700 900116",
+      "bike": "Boardman SLR",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4472,
+      "work": "Wheel build (rear, 32 hole)",
+      "estimate_hours": 5.5,
+      "status": "booked",
+      "due_date": "2026-11-25",
+      "notes": "",
+      "customer_id": 2,
+      "customer": "Magnus Lindqvist",
+      "customer_phone": "07700 900102",
+      "bike": "Bianchi Infinito",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4476,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "booked",
+      "due_date": "2026-11-25",
+      "notes": "",
+      "customer_id": 11,
+      "customer": "Aoife O'Brien",
+      "customer_phone": "07700 900111",
+      "bike": "Ribble CGR",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4483,
+      "work": "Drivetrain overhaul (chain + cassette)",
+      "estimate_hours": 4.5,
+      "status": "booked",
+      "due_date": "2026-11-25",
+      "notes": "",
+      "customer_id": 6,
+      "customer": "Funmi Adeyemi",
+      "customer_phone": "07700 900106",
+      "bike": "Cannondale Topstone",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4492,
+      "work": "Cable replacement",
+      "estimate_hours": 0.5,
+      "status": "booked",
+      "due_date": "2026-11-25",
+      "notes": "",
+      "customer_id": 18,
+      "customer": "Sean Brennan",
+      "customer_phone": "07700 900118",
+      "bike": "Dawes Galaxy",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4482,
+      "work": "Full service",
+      "estimate_hours": 3,
+      "status": "booked",
+      "due_date": "2026-11-26",
+      "notes": "",
+      "customer_id": 5,
+      "customer": "Piotr Kowalski",
+      "customer_phone": "07700 900105",
+      "bike": "Specialized Allez",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4484,
+      "work": "E-bike diagnostics (motor cutting out)",
+      "estimate_hours": 3.5,
+      "status": "booked",
+      "due_date": "2026-11-26",
+      "notes": "",
+      "customer_id": 7,
+      "customer": "Claire Moreau",
+      "customer_phone": "07700 900107",
+      "bike": "Riese & Muller Charger4",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4488,
+      "work": "Suspension fork service",
+      "estimate_hours": 4,
+      "status": "ready",
+      "due_date": "2026-11-26",
+      "notes": "",
+      "customer_id": 14,
+      "customer": "Jana Novak",
+      "customer_phone": "07700 900114",
+      "bike": "Canyon Grail",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4480,
+      "work": "Headset swap",
+      "estimate_hours": 2,
+      "status": "booked",
+      "due_date": "2026-11-27",
+      "notes": "",
+      "customer_id": 13,
+      "customer": "Yuki Tanaka",
+      "customer_phone": "07700 900113",
+      "bike": "Kona Rove",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     },
+     {
+      "job_id": 4487,
+      "work": "Gear tune, new cables + bar tape",
+      "estimate_hours": 3,
+      "status": "booked",
+      "due_date": "2026-11-27",
+      "notes": "",
+      "customer_id": 9,
+      "customer": "Luca Rossi",
+      "customer_phone": "07700 900109",
+      "bike": "Colnago C64",
+      "mechanic_id": 1,
+      "mechanic": "Dev"
+     },
+     {
+      "job_id": 4489,
+      "work": "Full restoration (1978 Raleigh)",
+      "estimate_hours": 6,
+      "status": "waiting on parts",
+      "due_date": "2026-11-27",
+      "notes": "",
+      "customer_id": 15,
+      "customer": "Arthur Pemberton",
+      "customer_phone": "07700 900115",
+      "bike": "Raleigh Record Ace (1978)",
+      "mechanic_id": 2,
+      "mechanic": "Ravi"
+     }
+    ]
+   },
+   "id": 205,
+   "ts": 1795696359.4466183
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "Rachel Okafor's front wheel build for tomorrow and Magnus Lindqvist's rear one on Wednesday are both going to Priya. Shall I?",
+    "final": false
+   },
+   "id": 206,
+   "ts": 1795696361.1879435
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 11,
+    "id": "toolu_013pYpuL8HrBogm6zbjVRGCW",
+    "system": "shop",
+    "tool": "assign",
+    "input": {
+     "job_id": 4471,
+     "mechanic": "Priya"
+    },
+    "tier": "write"
+   },
+   "id": 207,
+   "ts": 1795696361.695025
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a15",
+    "tier": "write",
+    "kind": "call",
+    "title": "Give a job to a different mechanic: job 4471 to Priya",
+    "detail": "Rachel Okafor's front wheel build for tomorrow and Magnus Lindqvist's rear one on Wednesday are both going to Priya. Shall I?",
+    "technical": "POST /api/jobs/{job_id}/assign (tool assign)\n{\n \"job_id\": 4471,\n \"mechanic\": \"Priya\"\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4471, Rachel Okafor's Genesis Croix de Fer, wheel build (front, 32 hole)"
+     ],
+     [
+      "Mechanic",
+      "Dev \u2192 Priya"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Give job 4471 to Priya?",
+    "thing": "job 4471 (Rachel Okafor's Genesis Croix de Fer)",
+    "verb": "give it to Priya",
+    "category": "record"
+   },
+   "id": 208,
+   "ts": 1795696361.7000296
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a15",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 209,
+   "ts": 1795696361.7000296
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 11,
+    "id": "toolu_013pYpuL8HrBogm6zbjVRGCW",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4471,\\n  \\\"from_mechanic\\\": \\\"Dev\\\",\\n  \\\"to_mechanic\\\": \\\"Priya\\\"\\n}\"}]"
+   },
+   "id": 210,
+   "ts": 1795696361.715563
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01BEJ9u7S1XDDM6hjDBPWjnn",
+    "system": "shop",
+    "tool": "assign",
+    "input": {
+     "job_id": 4472,
+     "mechanic": "Priya"
+    },
+    "tier": "write"
+   },
+   "id": 211,
+   "ts": 1795696362.1002154
+  },
+  {
+   "type": "approval.requested",
+   "data": {
+    "id": "a16",
+    "tier": "write",
+    "kind": "call",
+    "title": "Give a job to a different mechanic: job 4472 to Priya",
+    "detail": "",
+    "technical": "POST /api/jobs/{job_id}/assign (tool assign)\n{\n \"job_id\": 4472,\n \"mechanic\": \"Priya\"\n}",
+    "diff": null,
+    "facts": [
+     [
+      "Job",
+      "4472, Magnus Lindqvist's Bianchi Infinito, wheel build (rear, 32 hole)"
+     ],
+     [
+      "Mechanic",
+      "Dev \u2192 Priya"
+     ]
+    ],
+    "voice_ok": true,
+    "ask": "Give job 4472 to Priya?",
+    "thing": "job 4472 (Magnus Lindqvist's Bianchi Infinito)",
+    "verb": "give it to Priya",
+    "category": "record"
+   },
+   "id": 212,
+   "ts": 1795696362.105215
+  },
+  {
+   "type": "approval.resolved",
+   "data": {
+    "id": "a16",
+    "approved": true,
+    "via": "click"
+   },
+   "id": 213,
+   "ts": 1795696362.105215
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01BEJ9u7S1XDDM6hjDBPWjnn",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4472,\\n  \\\"from_mechanic\\\": \\\"Dev\\\",\\n  \\\"to_mechanic\\\": \\\"Priya\\\"\\n}\"}]"
+   },
+   "id": 214,
+   "ts": 1795696362.124335
+  },
+  {
+   "type": "tool.call",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01VV11wzsYVEC1wErVCGgxjD",
+    "system": "shop",
+    "tool": "workload",
+    "input": {
+     "day": "today"
+    },
+    "tier": "read"
+   },
+   "id": 215,
+   "ts": 1795696364.1717074
+  },
+  {
+   "type": "tool.result",
+   "data": {
+    "turn": 11,
+    "id": "toolu_01VV11wzsYVEC1wErVCGgxjD",
+    "ok": true,
+    "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"week_start\\\": \\\"2026-11-23\\\",\\n  \\\"week_end\\\": \\\"2026-11-28\\\",\\n  \\\"mechanics\\\": [\\n    {\\n      \\\"mechanic_id\\\": 1,\\n      \\\"name\\\": \\\"Dev\\\",\\n      \\\"weekly_capacity_hours\\\": 20.0,\\n      \\\"workload_hours\\\": 19.5,\\n      \\\"job_count\\\": 7,\\n      \\\"spare_hours\\\": 0.5,\\n      \\\"overloaded\\\": false\\n    },\\n    {\\n      \\\"mechanic_id\\\": 3,\\n      \\\"name\\\": \\\"Priya\\\",\\n      \\\"weekly_capacity_hours\\\": 30.0,\\n      \\\"workload_hours\\\": 11.5,\\n      \\\"job_count\\\": 2,\\n      \\\"spare_hours\\\": 18.5,\\n      \\\"overloaded\\\": false\\n    },\\n    {\\n      \\",
+    "data": {
+     "ok": true,
+     "week_start": "2026-11-23",
+     "week_end": "2026-11-28",
+     "mechanics": [
+      {
+       "mechanic_id": 1,
+       "name": "Dev",
+       "weekly_capacity_hours": 20,
+       "workload_hours": 19.5,
+       "job_count": 7,
+       "spare_hours": 0.5,
+       "overloaded": false
+      },
+      {
+       "mechanic_id": 3,
+       "name": "Priya",
+       "weekly_capacity_hours": 30,
+       "workload_hours": 11.5,
+       "job_count": 2,
+       "spare_hours": 18.5,
+       "overloaded": false
+      },
+      {
+       "mechanic_id": 2,
+       "name": "Ravi",
+       "weekly_capacity_hours": 30,
+       "workload_hours": 10.5,
+       "job_count": 5,
+       "spare_hours": 19.5,
+       "overloaded": false
+      }
+     ]
+    }
+   },
+   "id": 216,
+   "ts": 1795696364.1948686
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "Done, sir. Both wheel builds are now Priya's, and that puts Dev on nineteen and a half hours, just inside his twenty. He still has Anika's brakes and Thanh's headset due tomorrow while he's at the other shop, so those two might want moving as well.",
+    "final": false
+   },
+   "id": 217,
+   "ts": 1795696366.2380385
+  },
+  {
+   "type": "turn.result",
+   "data": {
+    "turn": 11,
+    "ok": true,
+    "ms": 10880,
+    "turns": 5,
+    "cost": 0.4338474
+   },
+   "id": 218,
+   "ts": 1795696368.4307442
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 11,
+    "text": "Done, sir. Both wheel builds are now Priya's, and that puts Dev on nineteen and a half hours, just inside his twenty. He still has Anika's brakes and Thanh's headset due tomorrow while he's at the other shop, so those two might want moving as well.",
+    "final": true
+   },
+   "id": 219,
+   "ts": 1795696368.4317489
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 11
+   },
+   "id": 220,
+   "ts": 1795696368.4317489
+  }
+ ],
+ "film": {
+  "source": "ui/fixtures/demo-run.json",
+  "words": "video/v2/film/barnaby_v3.en.srt",
+  "script": "video/v2/film/film_fixture.js",
+  "note": "The real run with the film's words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run's. data.film_line is the caption number."
+ }
+}

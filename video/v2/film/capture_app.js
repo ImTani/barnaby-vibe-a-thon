@@ -1,7 +1,11 @@
 /* The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
- * image sequences, from the app's film mode (DESIGN.md, "Presentation and film modes"): `?mock=1&film` replays the
- * canonical real run (ui/fixtures/demo-run.json, 26 Nov, 16/16) and freezes at any event; window.barnabyFilm sets the
- * clock, the live timers, hover and pressed, the side panel and "What he can do". Nothing in ui/ is changed.
+ * image sequences, from the app's film mode (DESIGN.md, "Presentation and film modes"): `?mock=1&film` replays a run
+ * and freezes at any event; window.barnabyFilm sets the clock, the live timers, hover and pressed, the side panel and
+ * "What he can do". Nothing in ui/ is changed. The run: the canonical real run (ui/fixtures/demo-run.json, 26 Nov,
+ * 16/16) for R1; for R2-R12 the same run with the film's words in the thread (assets/film-run.json, written by
+ * film_fixture.js: "the app screens and cards are the real app's; the words are the film's"); for R13 no system.
+ * Live timers are the run's own: R9's plan shows the run's elapsed time at each tick, so it agrees with the finished
+ * plan's total (1m 13s).
  *
  *   node video/v2/film/capture_app.js [--only=R3,R10] [--size=full|compact] [--sheet]
  *     --only   capture just those screens (the manifest then keeps the other screens' entries from the last run)
@@ -36,7 +40,10 @@ const puppeteer = require(path.join(VIDEO, 'node_modules/puppeteer-core'));
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = path.join(HERE, 'assets', 'realapp_v3');
 const PORT = 8730, APP = `http://127.0.0.1:${PORT}/`;
-const FIXTURE = '/ui/fixtures/demo-run.json';
+const RUN = '/ui/fixtures/demo-run.json';          // the canonical real run (R1)
+const FIXTURE = '/capture/film-run.json';          // served by this script from assets/film-run.json: the same run with
+                                                   // the film's words in the thread (film_fixture.js); R2-R12
+const FILM_RUN = path.join(HERE, 'assets', 'film-run.json');
 const EMPTY = '/capture/empty-run.json';          // served by this script: a run with no system (Theo's new Barnaby)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}`)); return a ? (a.split('=')[1] || true) : null; };
@@ -56,12 +63,10 @@ const CANON = {
   R12: { film: '3:49', day: 'Tue 24 Nov', time: '08:35', clock: '16:21', today: 'yesterday' },
   R13: { film: '4:08', day: 'Tue 24 Nov', clock: '09:40', today: 'today' },
 };
-// R9: the build plan's timer cuts 0:41 -> 1:28 across the steps ticking (PLAN.md, scene 6 at 2:52.5-2:55.0)
-const TICK_TIMER = [41, 88];
 const ANCHOR_SEL = '.plan-build';                 // what an anchored sequence (R9) holds still: the build plan
 // R13: what Theo types (as capture.js and scenes/s8.js)
 const FIELDS = [['name', 'quorum'], ['repo', '/home/theo/crew/quorum'], ['base_url', 'http://localhost:8001']];
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;   // as the app's stopwatch
 
 // ── the shot list, found in the fixture by meaning (not by index), so a re-recorded run still lines up ──
 function shotList(E) {
@@ -70,6 +75,7 @@ function shotList(E) {
   const asked = (cat, from = 0) => at(e => e.type === 'approval.requested' && e.data.category === cat, from);
   const type = (t, from = 0) => at(e => e.type === t, from);
   const need = (i, what) => { if (i < 0) throw new Error(`the fixture has no ${what}`); return i; };
+  const fl = n => E.findIndex(e => e.data && e.data.film_line === n);   // the event carrying the film's caption n
   // a card: whole if it fits; else its question (and, for a build, its checks line) with the docked buttons
   const card = (id, mid = []) => ({ keepAlt: [[`#card-${id}`], ...mid, [`#card-${id} .head`, `#card-${id} .actions`]], boxes: { card: `#card-${id}`, actions: `#card-${id} .actions`, primary: `#card-${id} .actions .primary`, secondary: `#card-${id} .actions .secondary` } });
   const btn = (id) => ({ target: '.actions .primary', card: id });
@@ -79,18 +85,22 @@ function shotList(E) {
   // R1, Thu 21:47: the Connected note; the side panel (6 of 23, one kept shut, no keys); his intro under it
   const iConn = need(type('system.connected'), 'connection');
   const iT1End = need(type('turn.end', iConn), 'first turn');
-  add('R1', 'connected', { seek: { index: iConn }, keep: ['.plan-connect'], boxes: { plan: '.plan-connect' } });
-  add('R1', 'connected_panel', { sizes: ['full'], seek: { index: iConn }, panel: true, keep: ['.plan-connect'], boxes: { plan: '.plan-connect', panel: '#inspector' } });
-  add('R1', 'intro', { seek: { index: iT1End }, boxes: { plan: '.plan-connect' } });
-  add('R1', 'intro_panel', { sizes: ['full'], seek: { index: iT1End }, panel: true, boxes: { plan: '.plan-connect', panel: '#inspector' } });
-  add('R1', 'sheet', { sizes: ['compact'], seek: { index: iT1End }, sheet: true, note: 'compact has no side panel: "What he can do" carries 6 of 23 and the one kept shut', boxes: { sheet: '#map' } });
+  add('R1', 'connected', { fixture: RUN, seek: { index: iConn }, keep: ['.plan-connect'], boxes: { plan: '.plan-connect' } });
+  add('R1', 'connected_panel', { fixture: RUN, sizes: ['full'], seek: { index: iConn }, panel: true, keep: ['.plan-connect'], boxes: { plan: '.plan-connect', panel: '#inspector' } });
+  add('R1', 'intro', { fixture: RUN, seek: { index: iT1End }, boxes: { plan: '.plan-connect' } });
+  add('R1', 'intro_panel', { fixture: RUN, sizes: ['full'], seek: { index: iT1End }, panel: true, boxes: { plan: '.plan-connect', panel: '#inspector' } });
+  add('R1', 'sheet', { fixture: RUN, sizes: ['compact'], seek: { index: iT1End }, sheet: true, note: 'compact has no side panel: "What he can do" carries 6 of 23 and the one kept shut', boxes: { sheet: '#map' } });
 
-  // R2, Mon 08:52: his greeting (the thread as Monday opens), Martin's bubble, the live line, the answer
-  const iT2 = need(type('turn.start', iT1End), 'second turn');
+  // R2, Mon 08:52: "Right. Barnaby, is it?", "Good morning, Martin.", his question, the live line, the answer
+  const iHi = fl(10);
+  if (iHi >= 0) {
+    add('R2', 'hello', { seek: { index: iHi }, elapsed: 1, boxes: { bubble: '.msg.user' } });
+    add('R2', 'greeting', { seek: { index: need(type('turn.end', iHi), 'end of the greeting') }, boxes: { bubble: '.msg.user' } });
+  } else add('R2', 'greeting', { seek: { index: iT1End }, note: 'the canonical run has no greeting: his first words are this intro' });
+  const iT2 = need(type('turn.start', iHi >= 0 ? iHi + 1 : iT1End), 'the question turn');
   const iT2call = need(type('tool.call', iT2), 'call in the second turn');
   const iT2end = need(type('turn.end', iT2), 'end of the second turn');
   const iT2last = atBack(e => e.type === 'tool.call', iT2end);
-  add('R2', 'greeting', { seek: { index: iT1End }, note: '"Good morning, Martin." is a spoken line, not in the run: his first words in the app are this intro' });
   add('R2', 'bubble', { seek: { index: iT2 }, elapsed: 1, boxes: { bubble: '.msg.user', live: '.act.live, .msg.pending' } });
   add('R2', 'live', { seek: { index: iT2call }, elapsed: 2, boxes: { live: '.act.live' } });
   if (iT2last > iT2call) add('R2', 'live_late', { seek: { index: iT2last }, elapsed: Math.max(4, Math.round(E[iT2last].ts - E[iT2].ts)), boxes: { live: '.act.live' } });
@@ -108,15 +118,22 @@ function shotList(E) {
   add('R3', 'key_given_panel', { sizes: ['full'], seek: { index: iK1say }, panel: true, boxes: { panel: '#inspector' } });
   add('R3', 'key_given_sheet', { seek: { index: iK1say }, sheet: true, boxes: { sheet: '#map' } });
 
-  // R9, Mon 16:1x: his words, the plan on a copy, then one frame per tick (the steps' states), timer 0:41 -> 1:28
+  // R9, Mon 16:1x: his question and words, "You can do that?", "With your say-so...", the plan on a copy, then one
+  // frame per tick (the steps' states), each at the run's own elapsed time
   const iB0 = need(type('growth.build.started'), 'build');
-  const iBturn = need(atBack(e => e.type === 'turn.start', iB0), 'build turn');
-  const iBsay = at(e => e.type === 'say', iBturn);
+  const iAsk = fl(29) >= 0 ? fl(29) : need(atBack(e => e.type === 'turn.start', iB0), 'build turn');
   const iTested = need(type('growth.build.tested', iB0), 'build tested');
   const iBask = need(asked('build', iB0), 'build card'), b = E[iBask].data.id;
   const PLAN = { keep: ['.plan-build .plan-head'], boxes: { plan: '.plan-build', head: '.plan-build .plan-head', timer: '.plan-build .plan-time' } };
-  add('R9', 'ask', { seek: { index: iBturn }, elapsed: 2, boxes: { bubble: '.msg.user' } });
-  if (iBsay > 0 && iBsay < iB0) add('R9', 'words', { seek: { index: iBsay }, elapsed: Math.round(E[iBsay].ts - E[iBturn].ts) + 1 });
+  add('R9', 'ask', { seek: { index: iAsk }, elapsed: 2, boxes: { bubble: '.msg.user' } });
+  if (fl(31) >= 0) {
+    add('R9', 'words', { seek: { index: need(type('turn.end', fl(31)), 'end of the question') } });
+    add('R9', 'can_you', { seek: { index: fl(32) }, elapsed: 1, boxes: { bubble: '.msg.user' } });
+    add('R9', 'say_so', { seek: { index: fl(33) } });
+  } else {
+    const iSay = at(e => e.type === 'say', iAsk);
+    if (iSay > 0 && iSay < iB0) add('R9', 'words', { seek: { index: iSay }, elapsed: Math.round(E[iSay].ts - E[iAsk].ts) + 1 });
+  }
   add('R9', 'copy', { seek: { index: iB0 }, elapsed: 2, anchor: 'r9', ...PLAN });
   // the plan's state after each event up to the tested checks: frames where the steps' states change (the last event
   // of each state, so its notes are complete); found at capture time (frameExtras, planState)
@@ -125,13 +142,24 @@ function shotList(E) {
   // R10, Mon 16:16: the Build card arriving (the moment before; then open), hovered, pressed, resolved, added
   const iBdone = need(type('growth.build.done', iBask), 'build done');
   const iBready = at(e => e.type === 'say', iBdone);
-  // the plan's live timer goes on from R9's 1:28 (2:55.0): the card at 2:58.0, the hover at 3:13, the click at 3:14.8
+  // the plan's timer is the run's own throughout (the card came at 1:08; the finished plan says 1m 13s)
   const bc = card(b, [[`#card-${b} .head .title`, `#card-${b} .tally`, `#card-${b} .actions`]]);
-  add('R10', 'before', { seek: { index: iBask - 1 }, timer: '1:31', note: 'the moment before the card arrives', boxes: { plan: '.plan-build' } });
-  add('R10', 'open', { seek: b, timer: '1:31', ...bc, boxes: { ...bc.boxes, checks: `#card-${b} .tally` } });
-  add('R10', 'hover', { same: true, timer: '1:46', hover: btn(b), ...bc });
-  add('R10', 'pressed', { same: true, timer: '1:48', press: btn(b), ...bc });
-  add('R10', 'resolved', { seek: b + '+', timer: '1:48', keepAlt: [['.receipt'], ['.receipt .head']], boxes: { receipt: '.receipt' } });
+  add('R10', 'before', { seek: { index: iBask - 1 }, note: 'the moment before the card arrives', boxes: { plan: '.plan-build' } });
+  add('R10', 'open', { seek: b, ...bc, boxes: { ...bc.boxes, checks: `#card-${b} .tally` } });
+  // "That one needs your click, Martin." (the server's answer to a spoken yes on a click-only card), then the click
+  const iClick = fl(36) > iBask ? fl(36) : -1;
+  add('R10', 'hover', { same: true, hover: btn(b), ...bc });
+  add('R10', 'pressed', { same: true, press: btn(b), ...bc });
+  // his line lands below the card (the card keeps its place in the thread), so this view is the card's checks line,
+  // its buttons and his line under them; hovered and pressed again, for the click on "fussy"
+  const said = '.msg.barnaby:not(.pending)';
+  const bcSay = { keepAlt: [[`#card-${b} .tally`, `#card-${b} .actions`, said], [`#card-${b} .actions`, said]], boxes: { ...bc.boxes, checks: `#card-${b} .tally`, say: said } };
+  if (iClick > 0) {
+    add('R10', 'needs_click', { seek: { index: iClick }, ...bcSay });
+    add('R10', 'needs_click_hover', { same: true, hover: btn(b), ...bcSay });
+    add('R10', 'needs_click_pressed', { same: true, press: btn(b), ...bcSay });
+  }
+  add('R10', 'resolved', { seek: b + '+', keepAlt: [['.receipt'], ['.receipt .head']], boxes: { receipt: '.receipt' } });
   if (iBready > 0) add('R10', 'added', { seek: { index: iBready }, hide: ['.plan-build .plan-time'], keepAlt: [['.receipt', '.msg.barnaby:not(.pending)'], ['.receipt .head', '.msg.barnaby:not(.pending)'], ['.receipt .head']], boxes: { receipt: '.receipt' } });
 
   // R11, Mon 16:21: the key for reassigning jobs, then the two records cards answered
@@ -341,7 +369,7 @@ function inspect(spec) {
   for (let t; (t = tw.nextNode());) if (/[\u00b7\u2022\u22c5]/.test(t.nodeValue) && t.parentElement && vis(t.parentElement) && !t.parentElement.closest('.sr-only')) dots.push(t.nodeValue.trim().slice(0, 80));
   const imgs = [...document.images].filter(i => !i.complete).length;
   return {
-    boxes, timers: texts('.act-time, .plan-time, .ps-time'), stamps: texts('.stamp'), dots,
+    boxes, timers: texts('.act-time, .plan-time, .ps-time'), planTime: texts('.plan-build .plan-time').pop() || null, stamps: texts('.stamp'), dots,
     loading: imgs + (document.fonts && document.fonts.status !== 'loaded' ? 1 : 0),
     pinned: document.body.classList.contains('pinned'), sheet: !document.querySelector('#map').hidden,
     panel: !document.body.classList.contains('insp-closed'),
@@ -364,6 +392,7 @@ async function capture(browser, size, onlyR, frames) {
   await page.setRequestInterception(true);
   page.on('request', rq => {
     const u = new URL(rq.url());
+    if (u.pathname === FIXTURE) return rq.respond({ status: 200, contentType: 'application/json', body: fs.readFileSync(FILM_RUN) });
     if (u.pathname === EMPTY) return rq.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ state_before: { systems: [] }, events: [] }) });
     rq.continue();
   });
@@ -374,14 +403,16 @@ async function capture(browser, size, onlyR, frames) {
   let loaded = null;
   const load = async fixture => {
     if (loaded === fixture) return;
-    await page.goto(`${APP}?mock=1&film&${SIZES[size].query}&theme=light${fixture === FIXTURE ? '' : '&fixture=' + fixture}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${APP}?mock=1&film&${SIZES[size].query}&theme=light${fixture === RUN ? '' : '&fixture=' + fixture}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.barnabyFilm && window.barnabyFilm.ready, { timeout: 15000 });
     if (!(await page.evaluate(() => window.barnabyFilm.ready))) throw new Error('the fixture did not load: ' + fixture);
     loaded = fixture;
   };
+  await load(RUN);                                  // R1 from the canonical run; the rest from the film's words
+  const shots0 = shotList(await F('events')).filter(st => st.R === 'R1');
   await load(FIXTURE);
   const E = await F('events');
-  const shots = shotList(E);
+  const shots = shots0.concat(shotList(E).filter(st => st.R !== 'R1'));
   const anchors = {};
   const dir = path.join(OUT, size); fs.mkdirSync(dir, { recursive: true });
   let count = {}, last = null;
@@ -411,7 +442,7 @@ async function capture(browser, size, onlyR, frames) {
 
   const shoot = async (st, extra = {}) => {
     const c = CANON[st.R];
-    const rec = { R: st.R, size, state: st.name + (extra.suffix || ''), film: c.film, day: c.day, time: c.time || c.clock, clock: c.clock, today: c.today, ...extra.rec, calls: [] };
+    const rec = { R: st.R, size, fixture: (st.fixture || FIXTURE) === FIXTURE ? 'video/v2/film/assets/film-run.json' : st.fixture === RUN ? RUN.slice(1) : 'empty run (no system)', state: st.name + (extra.suffix || ''), film: c.film, day: c.day, time: c.time || c.clock, clock: c.clock, today: c.today, ...extra.rec, calls: [] };
     await applyState(st, extra, rec);
     if (st.sheetTo) {                                   // scroll the sheet (not in the film API) to a section, cleanly
       const at = await page.evaluate(sel => {
@@ -464,7 +495,8 @@ async function capture(browser, size, onlyR, frames) {
   };
 
   // R9's ticks: one frame per state of the plan's steps (the last event of each state, so its notes are complete);
-  // the timer maps the real run's moments onto 0:41 -> 1:28
+  // each at the run's own elapsed time: the moment of the state's last event, a second or so on where the run stayed in
+  // that state longer (so a step that has just begun doesn't read 0:00), never past the next state
   const tickCache = new Map();
   const frameExtras = async st => {
     if (!st.ticks) return [{}];
@@ -475,11 +507,11 @@ async function capture(browser, size, onlyR, frames) {
       const sig = await page.evaluate(planState);
       if (groups.length && groups[groups.length - 1].sig === sig) groups[groups.length - 1].i = i; else groups.push({ sig, i });
     }
-    const t = groups.map(g => E[g.i].ts - st.ticks.t0), a = t[0], z = t[t.length - 1];
     const out = groups.map((g, k) => {
-      const film = Math.round(TICK_TIMER[0] + (z > a ? (t[k] - a) / (z - a) : 0) * (TICK_TIMER[1] - TICK_TIMER[0]));
-      return { suffix: '_' + (k + 1), seek: { index: g.i }, elapsed: Math.ceil(t[k]) + 1, timer: mmss(film),
-        rec: { tick: k + 1, ticks: groups.length, realSeconds: +t[k].toFixed(1), event: E[g.i].type } };
+      const t = E[g.i].ts - st.ticks.t0, next = E[g.i + 1] ? E[g.i + 1].ts - st.ticks.t0 : t;
+      const at = next - t > 1.2 ? t + Math.min(1.5, (next - t) / 2) : t;   // seconds since the build started, as the run had them
+      return { suffix: '_' + (k + 1), seek: { index: g.i }, elapsed: +at.toFixed(2),
+        rec: { tick: k + 1, ticks: groups.length, runSeconds: +at.toFixed(1), planTimer: mmss(at), event: E[g.i].type } };
     });
     tickCache.set(st, out);
     return out;
@@ -496,6 +528,11 @@ async function capture(browser, size, onlyR, frames) {
       const r = await page.evaluate(cleanScroll, { keep: st.keep, keepAlt: st.keepAlt, anchor: { sel: ANCHOR_SEL, y: null }, scan: true });
       const m = new Map(); for (const [y, v] of r.scan) if (!m.has(y) || m.get(y) < v) m.set(y, v);
       maps.push({ key: st.name + (ex.suffix || ''), m });
+    }
+    if (process.env.ANCHOR_DEBUG) for (const f of maps) {     // the clean heights of each frame, as ranges
+      const ys = [...f.m].filter(([, v]) => v >= 1).map(([y]) => y).sort((a, b) => a - b), rs = [];
+      for (const y of ys) { const r = rs[rs.length - 1]; if (r && y === r[1] + 1) r[1] = y; else rs.push([y, y]); }
+      console.log(`    ${f.key}: ${rs.map(([a, b]) => a === b ? a : `${a}-${b}`).join(' ')}`);
     }
     const near = (m, y) => { let best = null; for (const [y2, v] of m) if (v >= 1 && (!best || Math.abs(y2 - y) < Math.abs(best[0] - y) || (Math.abs(y2 - y) === Math.abs(best[0] - y) && v > best[1]))) best = [y2, v]; return best; };
     let target = null;
@@ -540,7 +577,7 @@ async function sheet(browser, manifest) {
     h1{font-size:22px;margin:0 0 6px}p.sub{margin:0 0 14px;color:#bbb}h2{font-size:17px;margin:16px 0 6px;color:#f0cf8f}.g{display:flex;flex-wrap:wrap;gap:8px}
     figure{margin:0;background:#111;padding:4px;border-radius:4px}figure img{display:block;height:200px}figcaption{width:0;min-width:100%;font-size:12px;color:#ccc;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     figure.warn{outline:2px solid #e06c4c}</style>
-    <h1>Barnaby, the real app for film v3: ${manifest.frames.length} frames</h1><p class="sub">${esc(manifest.generated)}, ui ${esc(manifest.ui.commit)}${manifest.ui.dirty ? ' (ui/ has local changes)' : ''}, fixture ${esc(manifest.fixture.path)}, red outline: a scroll that is not fully clean, a middle dot, or something loading</p>`;
+    <h1>Barnaby, the real app for film v3: ${manifest.frames.length} frames</h1><p class="sub">${esc(manifest.generated)}, ui ${esc(manifest.ui.commit)}${manifest.ui.dirty ? ' (ui/ has local changes)' : ''}, fixtures ${esc(manifest.fixtures ? manifest.fixtures.film.path + ' (R2-R12), ' + manifest.fixtures.run.path + ' (R1)' : '')}, red outline: a scroll that is not fully clean, a middle dot, or something loading</p>`;
   for (const k of Object.keys(groups).sort((a, b) => keyOrder(a) - keyOrder(b))) {
     const fs0 = groups[k], c = CANON[k.split(' ')[0]];
     html += `<h2>${esc(k)}, film ${esc(c.film)}, ${esc(c.day)} ${esc(c.time || c.clock)}, ${fs0.length} frames</h2><div class="g">`;
@@ -570,6 +607,7 @@ async function sheet(browser, manifest) {
   const sizes = arg('size') ? [String(arg('size'))] : Object.keys(SIZES);
   const sheetOnly = !!arg('sheet');
   if (await get(APP)) throw new Error(`something is already on :${PORT}; not starting another server`);
+  if (!sheetOnly) execFileSync(process.execPath, [path.join(HERE, 'film_fixture.js'), '--check'], { stdio: 'inherit' });   // film-run.json is current
   fs.mkdirSync(OUT, { recursive: true });
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'barnaby-film-'));
   const srv = spawn(path.join(ROOT, '.venv/Scripts/python.exe'), ['-m', 'barnaby', 'serve'], { cwd: ROOT, env: { ...process.env, BARNABY_STATE: state, BARNABY_PORT: String(PORT) }, stdio: 'ignore', windowsHide: true });
@@ -595,13 +633,21 @@ async function sheet(browser, manifest) {
         const R = 'R' + (+(/^R(\d+)_/.exec(f) || [0, 0])[1]);
         if ((!onlyR || onlyR.includes(R)) && !frames.some(g => g.file === `${s}/${f}`)) fs.rmSync(path.join(OUT, s, f));
       }
+      kept.forEach(f => { if (!f.fixture) f.fixture = f.R === 'R13' ? 'empty run (no system)' : RUN.slice(1); });
       const all = kept.concat(frames).sort((a, b) => (+a.R.slice(1) - +b.R.slice(1)) || a.size.localeCompare(b.size) || a.file.localeCompare(b.file));
-      const fx = fs.readFileSync(path.join(ROOT, FIXTURE));
+      const fx = fs.readFileSync(path.join(ROOT, RUN)), ff = fs.readFileSync(FILM_RUN);
+      const sum = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
       manifest = {
         about: 'The real Barnaby app for film v3 (PLAN.md section 4), from its film mode. Boxes are CSS px of the viewport (x, y = centre); image px = CSS px x scale (buttonPx is given). No cursor is drawn in the frames: draw it at `button`.',
         generated: new Date().toISOString(), script: 'video/v2/film/capture_app.js',
         ui: { commit: git('rev-parse', '--short', 'HEAD'), dirty: !!git('status', '--porcelain', '--', 'ui') },
-        fixture: { path: FIXTURE.slice(1), sha1: crypto.createHash('sha1').update(fx).digest('hex').slice(0, 12), events: JSON.parse(fx).events.length },
+        fixtures: {
+          run: { path: RUN.slice(1), sha1: sum(fx), events: JSON.parse(fx).events.length, used: 'R1' },
+          film: { path: 'video/v2/film/assets/film-run.json', sha1: sum(ff), events: JSON.parse(ff).events.length, used: 'R2-R12', made_by: 'video/v2/film/film_fixture.js',
+            note: 'the run with the film\'s words in the thread; cards, facts, figures, plan steps, receipts, stickers and timestamps are the run\'s' },
+          empty: { used: 'R13', note: 'no system: Theo\'s new Barnaby' },
+        },
+        timers: 'live timers are the run\'s own: elapsed() puts the frame at a moment of the run (ticks: runSeconds, planTimer); no timer() overrides',
         sizes: Object.fromEntries(Object.entries(SIZES).map(([k, v]) => [k, { query: `?mock=1&film&${v.query}&theme=light`, css: [v.vp.width, v.vp.height], scale: v.vp.deviceScaleFactor, px: [v.vp.width * v.vp.deviceScaleFactor, v.vp.height * v.vp.deviceScaleFactor] }])),
         canon: CANON,
         frames: all,

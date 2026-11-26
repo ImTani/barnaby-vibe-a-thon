@@ -1,11 +1,77 @@
 """In-process event bus. Everything Barnaby does becomes an event; the display streams them over SSE.
 
-Event types (data shape in brackets):
-  system.connecting/connected  {system, endpoints, exposed}      growth.unlock/build/compose.*  {system, ...}
-  tool.call  {id, system, tool, input, tier}                       tool.result {id, ok, preview}
-  approval.requested {id, kind, title, detail, technical, diff?, facts?}    approval.resolved {id, approved}
-  say  {text, final}   (what Barnaby says)                          turn.start/turn.end {turn, ...}
-  log  {level, text}
+Event types and their data (`?` marks a field that can be missing):
+
+Turns and words
+  turn.start {turn, text}    turn.end {turn}    turn.result {turn, ok, ms, turns, cost}
+  say {turn?, text, final}   what Barnaby says (final=False: words alongside his calls; True: the reply)
+  log {level, text}
+
+His calls
+  tool.call {turn, id, system, tool, input, tier}
+    tier: "read" | "write" | "denied" for a system's tool (a composed skill is "write"); None for his own tools
+  tool.result {turn, id, ok, preview, data?}
+    preview: the raw result as text, cut at 600 characters
+    data: the parsed JSON of a successful read-tier call, MCP text blocks included (one block -> its value; several,
+      one per item of a list -> a list, so a one-item list arrives as the item itself). Left out when the call
+      wasn't a read, failed, isn't JSON, or is over 16 KB (toolkit.DATA_LIMIT)
+
+Approvals (policy.py; toolkit.py and build.py fill them in)
+  approval.requested {id, tier, kind, title, detail, technical, diff, facts, voice_ok, ...card}
+  approval.auto      the same, for a tier approved without asking (BARNABY_AUTO_APPROVE)
+  approval.resolved  {id, approved}
+    tier "write" | "grow" | "build"; kind "call" | "unlock" | "compose" | "build"
+    facts: [[label, text], ...] rows, or None
+      message  [["To", "Sofia Ferreira"], ["Message", <the whole text, never cut>]]
+      order    [["Item", "10 × Brake pads (Shimano resin, pair)"], ["From", "Madison"], ["Cost", "£65.00 (£6.50 each)"]]
+      record   [["Job", "4475 · Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
+               (before → after where the record being changed has been seen; else just the new value)
+    card, worked out without a model from the tool, its docstring, the arguments and the records just seen:
+      ask       his question for the card's head: "Order 10 pairs of brake pads from Madison?", "Send Sofia this
+                text?", "Mark job 4475 ready?", "May I have the key to ordering parts from your suppliers?",
+                "Add a weekly workload report to the shop's back office?"
+      thing     what it's about: "10 pairs of brake pads from Madison", "a text to Sofia Ferreira"
+      verb      for the yes button: "order them", "send it", "mark it ready", "give it to Priya", "change it",
+                "give him the key", "make it", "add it", "go ahead" (using a shortcut)
+      category  "message" | "order" | "record" | "key" | "shortcut" | "build"
+      unlocks:  opens "ordering parts from your suppliers";
+                stays_locked ["adding or removing stock for a part", "marking a purchase order as delivered"]:
+                the changes in the same part of the system (its source file) that stay locked, deny-list included
+      compose and shortcut calls: chain ["job_detail", "notify", "update_status"]
+      build:    checks and files, as on growth.build.explained
+
+Systems and Synapse
+  system.connecting {system, title, repo}
+  system.connected {system, title, discovered, exposed, read_only, seconds}
+  system.started {system, base_url, pid}   system.restarted {system, ok}   system.reloaded {system}
+  synapse.run {system, args}   synapse.built {system, seconds, exposed, discovered}
+  synapse.composed {system, tool, seconds}   synapse.failed {system, code, output}
+
+Growth
+  growth.unlock.proposed {system, endpoint, tool, reason, ability}
+  growth.unlock.done {system, endpoint, tool, seconds}
+  growth.compose.proposed {system, description, name, chain}
+  growth.compose.done {system, tool, server, name, seconds, chain}
+    chain: the system's tools the shortcut joins, in order (["job_detail", "notify", "update_status"]); [] if unknown
+  growth.build.started {system, method, path, spec, branch}
+  growth.build.baseline {system, passed, total, failed, seconds, result}
+    the system's own checks, run on the copy before the builder starts (passed: bool, the run's exit; result: the
+    pytest summary line; total 0 when it reports none)
+  growth.build.step {system, tool, target, phase}
+    phase: "read" | "write" | "test" (writing a file under tests/) | "check" (running the test suite)
+  growth.build.written {system, seconds, turns, ok}
+  growth.build.tested {system, passed, result, total?, failed?, theirs?, new?}
+    total/failed when the summary line parses; theirs (the baseline's total) and new (total - theirs) when the
+    baseline's did too
+  growth.build.explained {system, name, summary, checks, files}
+    checks {total, passed, theirs, new} (None where a count couldn't be read)
+    files [{path, added, removed}], the change's diff stats
+  growth.build.declined {system, path}
+  growth.build.merged {system, branch, commit}    commit {sha, short, message} (message: the subject line)
+  growth.build.done {system, endpoints, tools, ok}
+
+GET /api/state carries each system's summary (systems.System.summary: currency, skills with their chain, every
+endpoint) and the pending approvals in the same shape as approval.requested.
 """
 from __future__ import annotations
 

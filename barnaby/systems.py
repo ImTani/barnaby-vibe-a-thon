@@ -33,8 +33,10 @@ class System:
     exposed: list[str] = field(default_factory=list)  # endpoint keys exposed as tools ("GET /api/jobs/open")
     denied: list[str] = field(default_factory=list)   # never exposed, whoever asks
     starter: list[str] = field(default_factory=list)  # preferred first exposure (else: read-only endpoints)
-    skills: list[dict] = field(default_factory=list)  # composed tools: {server, tool, path, description}
+    skills: list[dict] = field(default_factory=list)  # composed tools: {server, tool, path, description, name, chain}
     pid: int | None = None
+    currency: str = ""                          # how its money is written, before the amount ("£"); "" if its
+                                                # profile names none (amounts then go bare, never a guessed symbol)
 
     @property
     def repo_path(self) -> Path:
@@ -63,7 +65,8 @@ class System:
     def summary(self) -> dict:
         eps = self.endpoints()
         return {"name": self.name, "title": self.title, "repo": self.repo, "base_url": self.base_url,
-                "running": self.is_running(), "exposed": self.exposed, "denied": self.denied, "skills": self.skills,
+                "currency": self.currency, "running": self.is_running(), "exposed": self.exposed,
+                "denied": self.denied, "skills": [{"chain": [], **k} for k in self.skills],
                 "endpoints": [e.brief() | {"exposed": e.key in self.exposed, "denied": e.key in self.denied} for e in eps]}
 
     def is_running(self) -> bool:
@@ -151,14 +154,16 @@ class Registry:
                  read_only=sum(e.read_only for e in eps), seconds=round(res.seconds, 2))
         return {"ok": res.ok, "discovered": len(eps), "exposed": starter}
 
-    async def compose(self, s: System, description: str, name: str = "") -> synapse.CustomResult:
+    async def compose(self, s: System, description: str, name: str = "",
+                      chain: list[str] | None = None) -> synapse.CustomResult:
         """Compose a new skill with Synapse Custom mode and register it as an MCP server for this system.
-        `name` is what the household calls it ("Hand back a bike in one step"), for its cards."""
+        `name` is what the household calls it ("Hand back a bike in one step"), for its cards; `chain` the system's
+        tools it joins, in order (["job_detail", "notify", "update_status"]), for the display."""
         res = await synapse.build_custom(s.name, s.repo_path, description)
         if res.ok:
             s.skills = [k for k in s.skills if k["tool"] != res.tool]
             s.skills.append({"server": f"{s.name}-k{len(s.skills) + 1}", "tool": res.tool, "path": str(res.server),
-                             "description": description, "name": name})
+                             "description": description, "name": name, "chain": list(chain or [])})
             self.save()
         return res
 

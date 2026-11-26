@@ -187,3 +187,335 @@ def test_a_build_reports_its_plan_its_tally_and_its_commit(theo_repo, monkeypatc
     assert merged["commit"]["message"] == "Add GET /api/reports/workload/{day} (written by Barnaby, approved)"
     assert _git(theo_repo, "log", "-1", "--format=%s").strip() == merged["commit"]["message"]
     assert not calls[0].exists()                           # the copy is cleaned up afterwards
+
+
+# ── a shop to work in: Theo's endpoints (trimmed descriptions), what Barnaby has looked up, and a desk of cards ──
+def _ep(method: str, path: str, tool: str, description: str, file: str) -> Endpoint:
+    return Endpoint(method, path, tool, description, None, file, 1,
+                    [p.strip("{}") for p in path.split("/") if p.startswith("{")])
+
+
+SHOP = [
+    _ep("GET", "/api/customers/{customer_id}", "customer_detail", "One customer: contact details.", "routes_customers.py"),
+    _ep("POST", "/api/customers", "add_customer", "Add a new customer.", "routes_customers.py"),
+    _ep("POST", "/api/customers/{customer_id}/notify", "notify",
+        "Text (channel sms, the default) or email a customer, e.g. to say their bike is ready.", "routes_customers.py"),
+    _ep("GET", "/api/jobs/due/{day}", "jobs_due", "Repair jobs due on a given day.", "routes_jobs.py"),
+    _ep("GET", "/api/jobs/{job_id}", "job_detail", "One repair job, including the parts it needs.", "routes_jobs.py"),
+    _ep("POST", "/api/jobs", "book_job", "Book a new repair job for a customer. due_date is YYYY-MM-DD.",
+        "routes_jobs.py"),
+    _ep("POST", "/api/jobs/{job_id}/status", "update_status",
+        "Change a job's status: booked, in progress, waiting on parts, ready, or collected.", "routes_jobs.py"),
+    _ep("POST", "/api/jobs/{job_id}/assign", "assign", "Give a job to a different mechanic, by first name (e.g. Priya).",
+        "routes_jobs.py"),
+    _ep("DELETE", "/api/jobs/{job_id}", "cancel_job", "Cancel and delete a job completely. Careful!! there is no undo.",
+        "routes_jobs.py"),
+    _ep("GET", "/api/parts", "parts", "Every part we stock: SKU, name, stock and unit cost.", "routes_parts.py"),
+    _ep("GET", "/api/parts/low", "parts_low", "Parts at or below their reorder level (time to order more).",
+        "routes_parts.py"),
+    _ep("POST", "/api/parts/{part_id}/adjust", "adjust",
+        "Add (positive change) or remove (negative change) stock for a part, with a reason.", "routes_parts.py"),
+    _ep("POST", "/api/purchase-orders", "create_purchase_order",
+        "Order more of a part from a supplier. supplier defaults to the part's usual one.", "routes_parts.py"),
+    _ep("POST", "/api/purchase-orders/{po_id}/receive", "receive",
+        "Mark a purchase order as delivered and add the parts to stock.", "routes_parts.py"),
+]
+STARTER = ["GET /api/jobs/due/{day}", "GET /api/jobs/{job_id}", "GET /api/parts/low",
+           "GET /api/customers/{customer_id}"]
+JOBS = [   # as GET /api/jobs/due/{day} returns them
+    {"job_id": 4471, "work": "Wheel build (front, 32 hole)", "estimate_hours": 6.0, "status": "booked",
+     "customer_id": 1, "customer": "Rachel Okafor", "bike": "Genesis Croix de Fer", "mechanic_id": 1, "mechanic": "Dev"},
+    {"job_id": 4475, "work": "Full service", "estimate_hours": 3.0, "status": "booked", "customer_id": 10,
+     "customer": "Sofia Ferreira", "bike": "Giant Defy", "mechanic_id": 2, "mechanic": "Priya"},
+    {"job_id": 4481, "work": "Brompton service", "estimate_hours": 2.0, "status": "in progress", "customer_id": 4,
+     "customer": "Tom Whitfield", "bike": "Brompton C Line", "mechanic_id": 2, "mechanic": "Priya"},
+]
+PARTS = [  # as GET /api/parts/low returns them
+    {"id": 4, "sku": "TUB-700-25", "name": "Inner tube 700x25c", "stock": 0, "supplier": "Schwalbe UK", "unit_cost": 4.2},
+    {"id": 1, "sku": "BP-SH-RES", "name": "Brake pads (Shimano resin, pair)", "stock": 1, "supplier": "Madison",
+     "unit_cost": 6.5},
+]
+HAND_BACK = {"server": "shop-k1", "tool": "hand_back", "path": "x.py", "name": "Hand back a bike in one step",
+             "description": "Given a job id, text the customer and mark the job ready.",
+             "chain": ["job_detail", "notify", "update_status"]}
+
+
+def world(monkeypatch, exposed=(), skills=(), currency="£"):
+    from barnaby import toolkit
+    s = SimpleNamespace(name="shop", title="the shop's back office", exposed=[*STARTER, *exposed],
+                        denied=["DELETE /api/jobs/{job_id}"], skills=list(skills), endpoints=lambda: SHOP,
+                        currency=currency)
+    reg = SimpleNamespace(systems={"shop": s}, get=lambda name: s)
+    cards = Cards()
+    monkeypatch.setattr(toolkit, "_registry", lambda: reg)
+    monkeypatch.setattr(toolkit, "approvals", cards)
+    monkeypatch.setattr(toolkit, "SEEN", [])                  # nothing looked up yet
+    return s, cards
+
+
+def looked_up(w, tool: str, rows: list[dict], call_id: str | None = None) -> None:
+    """Barnaby calls one of the shop's tools, and its result comes back as MCP text blocks, one per item."""
+    w.note_call(1, call_id or tool, f"mcp__shop__{tool}", {})
+    w.note_result(1, call_id or tool, True, [{"type": "text", "text": json.dumps(r)} for r in rows])
+
+
+# ── tool.result data and tool.call tier ──
+def test_result_data_parses_mcp_blocks_and_json():
+    from barnaby.toolkit import result_data
+
+    def block(v):
+        return {"type": "text", "text": json.dumps(v)}
+
+    assert result_data([block({"a": 1})]) == {"a": 1}                              # one block: its value
+    assert result_data([block({"a": 1}), block({"a": 2})]) == [{"a": 1}, {"a": 2}]  # one block per item: a list
+    assert result_data('{"ok": true}') == {"ok": True} and result_data("[]") == []
+    assert result_data({"thing": 7}) == {"thing": 7}                               # already parsed (any-model worker)
+    assert result_data([{"type": "service", "hours": 2}]) == [{"type": "service", "hours": 2}]   # records, not blocks
+    assert result_data("Not JSON at all") is None and result_data([{"type": "text", "text": "nope"}]) is None
+    assert result_data(None) is None
+
+
+def test_reads_carry_their_result_as_data_and_calls_their_tier(monkeypatch):
+    from barnaby.toolkit import DATA_LIMIT, WorkerState
+    world(monkeypatch, skills=[HAND_BACK])
+    w = WorkerState()
+    with heard() as events:
+        looked_up(w, "jobs_due", JOBS)                                     # a list: one block per job
+        looked_up(w, "parts_low", PARTS[1:])                               # a one-item list arrives as the item
+        w.note_call(1, "detail", "mcp__shop__job_detail", {"job_id": 4475})
+        w.note_result(1, "detail", True, json.dumps({"ok": True, "job": JOBS[1]}))      # JSON text
+        looked_up(w, "update_status", [{"ok": True, "new_status": "ready"}])            # a write: no data
+        w.note_call(1, "failed", "mcp__shop__jobs_due", {})
+        w.note_result(1, "failed", False, json.dumps({"error": "boom"}))                # failed: no data
+        looked_up(w, "parts", [{"rows": "x" * DATA_LIMIT}], call_id="big")              # too big: preview only
+        w.note_call(1, "own", "mcp__barnaby__capabilities", {"system": "shop"})
+        w.note_result(1, "own", True, [{"type": "text", "text": "[]"}])                 # his own tool: no data
+        w.note_call(1, "skill", "mcp__shop-k1__hand_back", {"job_id": 4481})
+        w.note_call(1, "never", "mcp__shop__cancel_job", {"job_id": 4481})
+    tiers = {c["id"]: c["tier"] for c in of(events, "tool.call")}
+    assert tiers == {"jobs_due": "read", "parts_low": "read", "detail": "read", "update_status": "write",
+                     "failed": "read", "big": "read", "own": None, "skill": "write", "never": "denied"}
+    results = {r["id"]: r for r in of(events, "tool.result")}
+    assert results["jobs_due"]["data"] == JOBS
+    assert results["parts_low"]["data"] == PARTS[1]
+    assert results["detail"]["data"]["job"]["customer"] == "Sofia Ferreira"
+    assert all("data" not in results[k] for k in ("update_status", "failed", "big", "own"))
+    assert all(r["preview"] for r in results.values())                                # the preview stays
+    assert len(results["jobs_due"]["preview"]) == 600
+
+
+# ── the currency on a system's profile ──
+def test_the_shops_currency_is_on_its_profile_in_the_state_and_in_its_costs(monkeypatch, tmp_path):
+    from barnaby import toolkit
+    from barnaby.profiles import shop
+    from barnaby.systems import System
+    monkeypatch.setattr(System, "is_running", lambda self: False)
+    assert shop().currency == "£"
+    assert System(name="shop", title="t", repo=str(tmp_path), base_url="http://x", currency="£").summary()["currency"] == "£"
+    assert System(name="other", title="t", repo=str(tmp_path), base_url="http://x").summary()["currency"] == ""  # no guess
+    world(monkeypatch)
+    looked_up(toolkit.WorkerState(), "parts_low", PARTS)
+    assert toolkit.plain_cost({"part_id": 1, "quantity": 10}, "£") == "£6.50 each, £65.00 in all"
+    assert toolkit.plain_cost({"part_id": 1, "quantity": 10}) == "6.50 each, 65.00 in all"
+    assert toolkit.plain_cost({"part_id": 1}, "£") == "" and toolkit.plain_cost({"part_id": 9, "quantity": 2}, "£") == ""
+
+
+# ── Compose records the chain it joins ──
+def test_compose_records_the_steps_it_joins(monkeypatch):
+    from barnaby import toolkit
+    from barnaby.synapse import CustomResult
+    s, cards = world(monkeypatch)
+    cards.answer = True
+    composed = []
+
+    async def compose(system, description, name="", chain=None):     # stands in for Registry.compose
+        composed.append(chain)
+        system.skills.append({"server": "shop-k1", "tool": "hand_back", "path": "x.py", "description": description,
+                              "name": name, "chain": list(chain or [])})
+        return CustomResult(True, "hand_back", None, 1.0, "")
+
+    toolkit._registry().compose = compose
+    chain = ["job_detail", "notify", "update_status"]
+    with heard() as events:
+        said = asyncio.run(toolkit.compose(toolkit.WorkerState(), {
+            "system": "shop", "description": "Given a job id, text the customer and mark it ready.",
+            "name": "hand back a bike in one step", "steps": "mcp__shop__job_detail -> notify -> update_status"}))
+    assert said.startswith("Composed hand_back")
+    assert of(events, "growth.compose.proposed")[0]["chain"] == chain
+    assert of(events, "growth.compose.done")[0]["chain"] == chain
+    assert composed == [chain] and s.skills[-1]["chain"] == chain
+    [card] = cards.shown
+    assert (card["ask"], card["thing"], card["verb"], card["category"], card["chain"]) == (
+        "Make “Hand back a bike in one step” a shortcut?", "Hand back a bike in one step", "make it", "shortcut", chain)
+    assert card["title"] == "Hand back a bike in one step"                       # the old fields as they were
+    schema = next(t for t in toolkit.growth_tools() if t.name == "compose").json_schema()
+    assert "steps" in schema["properties"] and "steps" not in schema["required"]
+
+
+def test_the_chain_is_read_from_any_way_the_steps_are_given_else_from_the_habit(monkeypatch):
+    from barnaby.toolkit import WorkerState, chain_of
+    s, _ = world(monkeypatch)
+    w = WorkerState()
+    assert chain_of(w, s, "job_detail, notify, update_status") == ["job_detail", "notify", "update_status"]
+    assert chain_of(w, s, '["job_detail", "notify"]') == ["job_detail", "notify"]
+    assert chain_of(w, s, ["mcp__shop__notify", "update_status", "make_tea"]) == ["notify", "update_status"]
+    assert chain_of(w, s, "look up the job, then text them") == []                 # no tool names, no habit yet
+    w.calls = [("shop", t) for t in ["job_detail", "notify", "update_status"] * 2]
+    assert chain_of(w, s, None) == ["job_detail", "notify", "update_status"]       # what he saw repeated
+
+
+def test_registry_keeps_a_skills_chain_and_the_state_always_shows_one(monkeypatch, tmp_path):
+    from barnaby import synapse, systems
+    from barnaby.systems import Registry, System
+
+    async def build_custom(system, repo, query):
+        return synapse.CustomResult(True, "hand_back", tmp_path / "hand_back_server.py", 1.0, "")
+
+    monkeypatch.setattr(systems.synapse, "build_custom", build_custom)
+    monkeypatch.setattr(systems, "REGISTRY", tmp_path / "systems.json")
+    monkeypatch.setattr(System, "is_running", lambda self: False)
+    s = System(name="shop", title="t", repo=str(tmp_path), base_url="http://x",
+               skills=[{"server": "shop-k1", "tool": "older", "path": "p", "description": "d", "name": "n"}])
+    reg = Registry()
+    reg.systems = {"shop": s}
+    assert asyncio.run(reg.compose(s, "hand back", name="Hand back", chain=["job_detail", "notify"])).ok
+    assert s.skills[-1]["chain"] == ["job_detail", "notify"]
+    assert [k["chain"] for k in s.summary()["skills"]] == [[], ["job_detail", "notify"]]   # older skills: []
+    saved = json.loads((tmp_path / "systems.json").read_text(encoding="utf-8"))
+    assert saved[0]["skills"][-1]["chain"] == ["job_detail", "notify"]
+
+
+# ── approval cards name the thing ──
+def test_gerunds_for_what_a_key_opens():
+    from barnaby.toolkit import gerund
+    assert gerund("order parts from your suppliers") == "ordering parts from your suppliers"
+    assert gerund("Text or email a customer") == "texting or emailing a customer"
+    assert gerund("Cancel and delete a job completely") == "cancelling and deleting a job completely"
+    assert gerund("give jobs to a different mechanic") == "giving jobs to a different mechanic"
+    assert gerund("stop a repeat order") == "stopping a repeat order" and gerund("see what's due") == "seeing what's due"
+    assert gerund("add stock") == "adding stock" and gerund("email a supplier") == "emailing a supplier"
+    assert gerund("QR codes for bikes") == "QR codes for bikes"                    # not an instruction: left alone
+    assert gerund("Every part we stock") == "every part we stock"
+
+
+def test_a_key_card_asks_for_the_key_and_says_what_stays_locked(monkeypatch):
+    from barnaby.toolkit import WorkerState, unlock
+    s, cards = world(monkeypatch)
+    asyncio.run(unlock(WorkerState(), {"system": "shop", "endpoint": "POST /api/purchase-orders",
+                                       "reason": "For Anika's brake pads.", "ability": "order parts from your suppliers"}))
+    [card] = cards.shown
+    assert (card["title"], card["detail"]) == ("Let Barnaby order parts from your suppliers", "For Anika's brake pads.")
+    assert (card["ask"], card["thing"], card["verb"], card["category"]) == (
+        "May I have the key to ordering parts from your suppliers?", "the key to ordering parts from your suppliers",
+        "give him the key", "key")
+    assert card["opens"] == "ordering parts from your suppliers"
+    # the other changes kept with parts and ordering; looking things up isn't touching, so reads aren't listed
+    assert card["stays_locked"] == ["adding or removing stock for a part", "marking a purchase order as delivered"]
+    # in the jobs' part of the system, a key already given isn't locked; the deny-list is
+    s.exposed.append("POST /api/jobs/{job_id}/assign")
+    asyncio.run(unlock(WorkerState(), {"system": "shop", "endpoint": "POST /api/jobs/{job_id}/status",
+                                       "reason": "To mark Sofia's bike ready."}))
+    card = cards.shown[-1]
+    assert card["opens"] == "changing a job's status" and card["ask"] == "May I have the key to changing a job's status?"
+    assert card["stays_locked"] == ["booking a new repair job for a customer", "cancelling and deleting a job completely"]
+
+
+def test_a_message_card_says_to_whom_and_shows_the_whole_message(monkeypatch):
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, exposed=["POST /api/customers/{customer_id}/notify"])
+    looked_up(WorkerState(), "jobs_due", JOBS)
+    text = ("Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. "
+            "See you soon!")
+    asyncio.run(gate("mcp__shop__notify", {"customer_id": 10, "message": text, "job_id": 4475}))
+    asyncio.run(gate("mcp__shop__notify", {"customer_id": 1, "message": "Your wheel is built.", "channel": "email"}))
+    asyncio.run(gate("mcp__shop__notify", {"customer_id": 99, "message": "Hello."}))
+    sofia, rachel, stranger = cards.shown
+    assert (sofia["ask"], sofia["thing"], sofia["verb"], sofia["category"]) == (
+        "Send Sofia this text?", "a text to Sofia Ferreira", "send it", "message")
+    assert sofia["facts"] == [["To", "Sofia Ferreira"], ["Message", text]]          # the whole message, never cut
+    assert sofia["title"].startswith("Text or email a customer: Sofia Ferreira, “Hi Sofia")   # the title as before
+    assert (rachel["ask"], rachel["thing"]) == ("Send Rachel this email?", "an email to Rachel Okafor")
+    assert stranger["facts"][0] == ["To", "customer 99"] and stranger["ask"] == "Send customer 99 this text?"
+
+
+def test_an_order_card_names_the_item_the_supplier_and_the_cost(monkeypatch):
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, exposed=["POST /api/purchase-orders"])
+    looked_up(WorkerState(), "parts_low", PARTS)
+    asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 1, "quantity": 10}))    # the usual supplier
+    asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 4, "quantity": 1, "supplier": "Halfords"}))
+    asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 7, "quantity": 3}))     # never looked up
+    pads, tube, unknown = cards.shown
+    assert (pads["ask"], pads["thing"], pads["verb"], pads["category"]) == (
+        "Order 10 pairs of brake pads from Madison?", "10 pairs of brake pads from Madison", "order them", "order")
+    assert pads["facts"] == [["Item", "10 × Brake pads (Shimano resin, pair)"], ["From", "Madison"],
+                             ["Cost", "£65.00 (£6.50 each)"]]
+    assert pads["title"] == "Order more of a part from a supplier: 10 × Brake pads (Shimano resin, pair)"
+    assert (tube["ask"], tube["verb"]) == ("Order 1 × Inner tube 700x25c from Halfords?", "order it")
+    assert tube["facts"] == [["Item", "1 × Inner tube 700x25c"], ["From", "Halfords"], ["Cost", "£4.20"]]
+    assert (unknown["ask"], unknown["facts"]) == ("Order 3 × part 7?", [["Item", "3 × part 7"]])
+
+
+def test_a_record_card_shows_what_changes_from_what_to_what(monkeypatch):
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, exposed=["POST /api/jobs/{job_id}/status", "POST /api/jobs/{job_id}/assign",
+                                           "POST /api/jobs"])
+    w = WorkerState()
+    looked_up(w, "jobs_due", JOBS)
+    asyncio.run(gate("mcp__shop__update_status", {"job_id": 4475, "status": "ready"}))
+    looked_up(w, "update_status", [{"ok": True, "job_id": 4475, "old_status": "booked", "new_status": "ready"}])
+    asyncio.run(gate("mcp__shop__update_status", {"job_id": 4475, "status": "collected"}))
+    asyncio.run(gate("mcp__shop__assign", {"job_id": 4471, "mechanic": "Priya"}))
+    asyncio.run(gate("mcp__shop__update_status", {"job_id": 5000, "status": "ready"}))
+    asyncio.run(gate("mcp__shop__book_job", {"customer_id": 10, "work": "Puncture repair", "mechanic": "Dev"}))
+    ready, collected, moved, unseen, booked = cards.shown
+    assert (ready["ask"], ready["thing"], ready["verb"], ready["category"]) == (
+        "Mark job 4475 ready?", "job 4475 (Sofia Ferreira's Giant Defy)", "mark it ready", "record")
+    assert ready["facts"] == [["Job", "4475 · Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
+    assert ready["title"] == "Change a job's status: job 4475 to ready"                 # the title as before
+    assert collected["facts"][1] == ["Status", "ready → collected"]                     # after his own change
+    assert (moved["ask"], moved["verb"], moved["facts"][1]) == (
+        "Give job 4471 to Priya?", "give it to Priya", ["Mechanic", "Dev → Priya"])
+    assert (unseen["thing"], unseen["facts"]) == ("job 5000", [["Job", "5000"], ["Status", "ready"]])
+    assert booked["ask"] == "Book a new repair job for a customer: Sofia Ferreira, Puncture repair to Dev?"
+    assert (booked["verb"], booked["facts"][0]) == ("book it", ["Customer", "Sofia Ferreira"])
+
+
+def test_using_a_shortcut_names_what_its_for_and_the_steps_it_joins(monkeypatch):
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, skills=[HAND_BACK])
+    looked_up(WorkerState(), "jobs_due", JOBS)
+    asyncio.run(gate("mcp__shop-k1__hand_back", {"job_id": 4481}))
+    [card] = cards.shown
+    assert card["title"] == "Hand back a bike in one step: job 4481"
+    assert (card["ask"], card["thing"], card["verb"], card["category"]) == (
+        "Hand back a bike in one step for job 4481?", "job 4481 (Tom Whitfield's Brompton C Line)", "go ahead",
+        "record")
+    assert card["facts"] == [["Job", "4481 · Tom Whitfield's Brompton C Line, brompton service"]]
+    assert card["chain"] == HAND_BACK["chain"]
+
+
+def test_card_fields_reach_the_events_and_the_state(monkeypatch):
+    from barnaby.config import settings
+    from barnaby.policy import Approvals
+    monkeypatch.setattr(settings, "auto_approve", {"write"})
+    ap = Approvals()
+
+    async def run():
+        await ap.request(tier="write", kind="call", title="Order more", ask="Order 10?", thing="10", verb="order them",
+                         category="order")
+        pending = asyncio.create_task(ap.request(tier="grow", kind="unlock", title="Let Barnaby order parts",
+                                                 ask="May I have the key?", opens="ordering", stays_locked=["x"],
+                                                 category="key"))
+        await asyncio.sleep(0.05)
+        [card] = ap.summary()                                                      # what /api/state shows
+        assert (card["title"], card["opens"], card["stays_locked"], card["category"]) == (
+            "Let Barnaby order parts", "ordering", ["x"], "key")
+        ap.resolve(card["id"], False)
+        await pending
+
+    with heard() as events:
+        asyncio.run(run())
+    auto = of(events, "approval.auto")[0]
+    assert (auto["ask"], auto["verb"], auto["title"]) == ("Order 10?", "order them", "Order more")
+    assert of(events, "approval.requested")[0]["stays_locked"] == ["x"]

@@ -209,7 +209,7 @@ def test_write_cards_lead_in_plain_words_with_the_key_tucked_away(monkeypatch):
     [card] = cards.shown
     assert card["title"] == "Order more of a part from a supplier: 10 × part 1 with Madison"
     assert card["technical"].startswith("POST /api/purchase-orders") and '"supplier": "Madison"' in card["technical"]
-    assert card["facts"] is None                                                       # no price on record: no cost
+    assert card["facts"] == [["Item", "10 × part 1"], ["From", "Madison"]]               # no price on record: no cost
 
 
 def test_write_cards_name_what_barnaby_just_looked_up_and_what_it_costs(monkeypatch):
@@ -224,7 +224,9 @@ def test_write_cards_name_what_barnaby_just_looked_up_and_what_it_costs(monkeypa
     asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 1, "quantity": 10, "supplier": "Madison"}))
     [card] = cards.shown
     assert card["title"] == "Order more of a part from a supplier: 10 × Brake pads (Shimano resin, pair) with Madison"
-    assert card["facts"] == [["Cost", "6.50 each, 65.00 in all"]]
+    assert card["facts"] == [["Item", "10 × Brake pads (Shimano resin, pair)"], ["From", "Madison"],
+                             ["Cost", "65.00 (6.50 each)"]]                       # no currency on this system: bare
+    assert toolkit.plain_cost({"part_id": 1, "quantity": 10}) == "6.50 each, 65.00 in all"
     assert toolkit.known_as("job", 1) is None              # an id in a call about parts names a part, never a job
     w.note_call(1, "c2", "mcp__shop__parts_api_parts_get", {})
     w.note_result(1, "c2", False, "boom")                  # a failed call names nothing

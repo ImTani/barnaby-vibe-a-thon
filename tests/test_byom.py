@@ -142,10 +142,12 @@ async def test_a_read_runs_without_a_card_and_is_reported(shop, make_worker):
     assert events[0].type == "turn.start" and events[-1].type == "turn.end"
     assert not of(events, "approval.requested")
     [call] = of(events, "tool.call")
-    assert (call["system"], call["tool"], call["input"]) == ("fixture", "read_thing", {"thing_id": 7})
+    assert (call["system"], call["tool"], call["input"], call["tier"]) == ("fixture", "read_thing", {"thing_id": 7},
+                                                                          "read")
     [result] = of(events, "tool.result")
     assert result["ok"] and result["id"] == call["id"]
     assert "widget 7" in result["preview"] and "http://fixture.test" in result["preview"]   # the config's env arrived
+    assert result["data"]["name"] == "widget 7" and result["data"]["thing"] == 7            # a read's result, as data
     assert [s["text"] for s in of(events, "say") if s["final"]] == [said]
     assert [r["ok"] for r in of(events, "turn.result")] == [True]
     assert w.calls == [("fixture", "read_thing")] and w.turn == 1 and not w.busy
@@ -178,6 +180,9 @@ async def test_writes_and_skills_wait_for_the_person_one_card_at_a_time(shop, ma
     # plain words first; the endpoint and the arguments are tucked away in `technical`
     assert cards[0]["title"] == "Order an item: 10 × brake pads" and cards[0]["technical"].startswith(ORDER)
     assert cards[1]["title"] == "Hand a job back: job 4481" and cards[1]["technical"].startswith("hand_back")
+    # ...and name the thing: an order, then a shortcut used on a job
+    assert (cards[0]["category"], cards[0]["ask"], cards[0]["verb"]) == ("order", "Order 10 × brake pads?", "order them")
+    assert (cards[1]["category"], cards[1]["ask"]) == ("record", "Hand a job back for job 4481?")
     # the first card puts Barnaby's question to the person; once a result is in, a later card doesn't borrow it
     assert (cards[0]["detail"], cards[1]["detail"]) == (asks, "")
     order = [e.type for e in events if e.type in ("approval.requested", "approval.resolved", "tool.result")]
@@ -186,6 +191,7 @@ async def test_writes_and_skills_wait_for_the_person_one_card_at_a_time(shop, ma
     assert placed.outcome == "success" and "brake pads" in json.dumps(placed.content)
     assert handed.outcome == "success" and "4481" in json.dumps(handed.content)
     assert all(r["ok"] for r in of(events, "tool.result"))
+    assert not any("data" in r for r in of(events, "tool.result"))                   # changes carry no data
 
 
 async def test_declined_or_forbidden_calls_come_back_as_refusals_the_model_reads(shop, make_worker):
@@ -238,6 +244,8 @@ async def test_growth_tools_then_restart_and_carry_on_with_the_history(shop, mak
     unlock_card, order_card = of(events, "approval.auto")                   # no `ability` given: the endpoint's gist
     assert unlock_card["title"] == "Let Barnaby order an item" and unlock_card["detail"] == "to order pads"
     assert unlock_card["technical"].startswith(ORDER) and order_card["title"] == "Order an item: 10 × pads"
+    assert (unlock_card["ask"], unlock_card["opens"], unlock_card["stays_locked"]) == (
+        "May I have the key to ordering an item?", "ordering an item", ["deleting a thing"])
 
     # the server was restarted and the turn carried on by itself, with the conversation so far
     assert of(events, "system.reloaded") == [{"system": "fixture"}]

@@ -64,8 +64,8 @@ How you work:
   a spoken yes instead of calling it. If they decline, accept it gracefully.
 - If capabilities shows a habit (the same chain of calls repeated), or the person asks for something to become one
   step, offer to make it a single skill; when they agree (or asked), call mcp__barnaby__compose with a one-sentence
-  description of the whole job and a short plain name for it (e.g. "Hand back a bike in one step"). Prefer an
-  existing skill over the long chain whenever one fits.
+  description of the whole job, a short plain name for it (e.g. "Hand back a bike in one step") and the steps it
+  joins (the tool names, in order). Prefer an existing skill over the long chain whenever one fits.
 - When something can't be done, say so plainly and briefly.
 """
 
@@ -133,6 +133,14 @@ _TO = ("mechanic", "assignee", "to", "status")
 _QUOTED = ("message", "text", "note", "body")
 _NAMES = ("name", "title", "full_name", "label")
 _PRICES = ("unit_cost", "unit_price", "price", "cost")
+_MESSAGE = ("message", "body", "text")                 # a message's own words: shown in full on its card, never cut
+_STATUS = ("status", "state")
+_ASSIGNEE = ("mechanic", "assignee", "assigned_to")
+_OWNER = ("customer", "owner", "client")               # whose it is and what it is: "Sofia Ferreira's Giant Defy",
+_OBJECT = ("bike", "item", "vehicle", "device")        # for records with no name of their own (a job)
+_WORK = ("work", "summary")
+_UNITS = ("pair", "pack", "box", "set", "roll", "bottle", "tin", "can", "bag", "case", "kit", "reel", "dozen",
+          "litre", "liter", "metre", "meter")          # "Brake pads (Shimano resin, pair)" is counted in pairs
 
 # What the person has just seen: the results of this session's recent calls, newest last, as (tool, parsed result).
 # A card names what an id points at from them ("Brake pads (Shimano resin, pair)", not "part 1"): Barnaby has just
@@ -165,19 +173,21 @@ def _records(x: Any, depth: int = 0):
             yield from _records(v, depth + 1)
 
 
+def _same(a: Any, ident: Any) -> bool:
+    """1 == "1": ids come back as numbers or strings."""
+    return a is not None and not isinstance(a, bool) and str(a) == str(ident)
+
+
 def known_as(word: str, ident: Any) -> dict[str, Any] | None:
     """The newest record seen for `<word> <ident>`, as {"name": ..., "price": ...}: a record carrying
     "<word>_id": ident and "<word>" (or "<word>_name"), or one with "id": ident from a call about <word>s."""
-    def same(a: Any) -> bool:                 # 1 == "1": ids come back as numbers or strings
-        return a is not None and not isinstance(a, bool) and str(a) == str(ident)
-
     for tool, content in reversed(SEEN):
         about = word.replace(" ", "_") in tool.lower()
         for r in _records(content):
             name = None
-            if same(r.get(f"{word}_id")):
+            if _same(r.get(f"{word}_id"), ident):
                 name = r.get(word) or r.get(f"{word}_name")
-            elif about and same(r.get("id")):
+            elif about and _same(r.get("id"), ident):
                 name = next((r[k] for k in _NAMES if isinstance(r.get(k), str) and r[k].strip()), None)
             if isinstance(name, str) and name.strip():
                 price = next((r[k] for k in _PRICES if isinstance(r.get(k), (int, float)) and r[k] > 0), None)
@@ -185,19 +195,73 @@ def known_as(word: str, ident: Any) -> dict[str, Any] | None:
     return None
 
 
-def _money(v: float) -> str:
-    return f"{v:,.2f}"
+def _seen_records(word: str, ident: Any):
+    """The records seen that *are* `<word> <ident>`, newest first: those whose own id (their first id field) is
+    "<word>_id": ident, or "id": ident in a call about <word>s. A job carries its customer_id; it isn't the customer."""
+    key = word.replace(" ", "_")
+    for tool, content in reversed(SEEN):
+        about = key in tool.lower()
+        for r in _records(content):
+            own = next((k for k in r if k == "id" or k.endswith("_id")), None)
+            if own and _same(r[own], ident) and (own == f"{key}_id" or (own == "id" and about)):
+                yield r
 
 
-def plain_cost(args: dict[str, Any]) -> str:
-    """What an order comes to, when the thing ordered has a price on record: "6.50 each, 65.00 in all"."""
-    qty = next((args[k] for k in _QUANTITY if isinstance(args.get(k), (int, float))), None)
+def _current(word: str, ident: Any, field: str) -> Any:
+    """`<word> <ident>`'s `field` as it stands, from the newest record seen that says; a change's own result counts
+    ("new_status": "ready", "to_mechanic": "Priya"). None if nothing seen says."""
+    for r in _seen_records(word, ident):
+        for k in (f"new_{field}", f"to_{field}", field):
+            v = r.get(k)
+            if v is not None and not isinstance(v, (dict, list)):
+                return v
+    return None
+
+
+def lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:] if s[1:2].islower() else s       # "Brake pads" -> "brake pads"; "QR codes" stays
+
+
+def describe(word: str, ident: Any) -> tuple[str, str] | None:
+    """What `<word> <ident>` is, from the records seen, short and long. A part or a customer is its name; a job, which
+    has none, is whose and what: ("Sofia Ferreira's Giant Defy", "Sofia Ferreira's Giant Defy, full service")."""
+    rec = known_as(word, ident)
+    if rec:
+        return rec["name"], rec["name"]
+    for r in _seen_records(word, ident):
+        owner, obj, work = (next((r[k].strip() for k in keys if isinstance(r.get(k), str) and r[k].strip()), None)
+                            for keys in (_OWNER, _OBJECT, _WORK))
+        if owner or obj:
+            short = f"{owner}'s {obj}" if owner and obj else owner or obj
+            return short, (f"{short}, {lower_first(work)}" if work else short)
+    return None
+
+
+def _money(v: float, currency: str = "") -> str:
+    return f"{currency}{v:,.2f}"
+
+
+def _quantity(args: dict[str, Any]) -> float | None:
+    return next((args[k] for k in _QUANTITY if isinstance(args.get(k), (int, float))
+                 and not isinstance(args.get(k), bool)), None)
+
+
+def _priced(args: dict[str, Any]) -> tuple[float, float] | None:
+    """(how many, the price of each) for a call that counts something with a price on record."""
+    qty = _quantity(args)
     for k, v in args.items():
         if k.endswith("_id") and qty:
             rec = known_as(k.removesuffix("_id").replace("_", " "), v)
             if rec and rec["price"]:
-                return f"{_money(rec['price'])} each, {_money(rec['price'] * qty)} in all"
-    return ""
+                return qty, rec["price"]
+    return None
+
+
+def plain_cost(args: dict[str, Any], currency: str = "") -> str:
+    """What an order comes to, when the thing ordered has a price on record: "£6.50 each, £65.00 in all", in the
+    system's currency ("6.50 each, 65.00 in all" for a system whose profile names none)."""
+    p = _priced(args)
+    return f"{_money(p[1], currency)} each, {_money(p[1] * p[0], currency)} in all" if p else ""
 
 
 def plain_args(args: dict[str, Any]) -> str:
@@ -253,6 +317,206 @@ def asked() -> str:
     return ""
 
 
+# ── what a card names: worked out from the endpoint, its docstring, the arguments and the records Barnaby has
+# just seen, never by a model. Each gives `ask` (his question, for the card's head), `thing` (what it's about),
+# `verb` (the yes button: "Yes, order them") and `category` (message | order | record | key | shortcut | build) ──
+_NOT_VERBS = {"a", "an", "the", "all", "every", "each", "one", "some", "any", "no", "their", "your", "my", "his",
+              "her", "its", "our", "this", "that", "these", "those"}
+
+
+def _verbish(word: str) -> bool:
+    """Could this word start an instruction ("order", "Text")? Not a determiner, an acronym, a plural or an -ing."""
+    w = word.lower()
+    return (word.isalpha() and not (len(word) > 1 and word.isupper()) and w not in _NOT_VERBS
+            and not w.endswith("ing") and not (w.endswith("s") and not w.endswith("ss")))
+
+
+def _ing(verb: str) -> str:
+    """The -ing form, British spelling: order -> ordering, give -> giving, stop -> stopping, cancel -> cancelling."""
+    v = verb.lower()
+    if v.endswith("ie"):
+        return v[:-2] + "ying"
+    if v.endswith("e") and len(v) > 2 and not v.endswith(("ee", "ye", "oe")):
+        return v[:-1] + "ing"
+    if (re.fullmatch(r"[^aeiou]*[aeiou][^aeiouwxy]", v) or v.endswith("mit")
+            or (re.search(r"[^aeiou][aeiou]l$", v) and len(re.findall(r"[aeiouy]+", v)) > 1)):
+        return v + v[-1] + "ing"
+    return v + "ing"
+
+
+def gerund(phrase: str) -> str:
+    """An action as what a key opens or keeps shut: "order parts from your suppliers" -> "ordering parts from your
+    suppliers"; "Text or email a customer" -> "texting or emailing a customer". A phrase that doesn't start with a
+    verb is left as it is ("QR codes for bikes")."""
+    phrase = (phrase or "").strip()
+    m = re.match(r"([A-Za-z]+)(?:\s+(or|and)\s+([A-Za-z]+))?(.*)$", phrase, re.S)
+    if not m or not _verbish(m.group(1)):
+        return lower_first(phrase)
+    head = _ing(m.group(1))
+    if m.group(2):
+        head += f" {m.group(2)} " + (_ing(m.group(3)) if _verbish(m.group(3)) else m.group(3))
+    return head + m.group(4)
+
+
+def _area(e: Any) -> str:
+    """The part of the system an ability lives in: the file it's written in (where its author kept related things
+    together: ordering sits with parts and stock), else its first path segment after /api."""
+    return e.file or next((p for p in e.path.split("/") if p and p != "api"), "")
+
+
+def _shut(e: Any) -> str:
+    """An ability as a key keeps it shut, short: "Mark a purchase order as delivered and add the parts to stock." ->
+    "marking a purchase order as delivered"."""
+    act = plain_action(e.description) or e.tool.replace("_", " ")
+    head, sep, _ = act.partition(" and ")
+    return gerund(head if sep and " " in head.strip() else act)
+
+
+def unlock_card(s: Any, ep: Any, able: str) -> dict[str, Any]:
+    """A key: what it opens, and what in the same part of the system stays locked (the changes not handed over, the
+    deny-list's included). Looking things up isn't touching, so reads aren't listed."""
+    opens = gerund(able)
+    shut = [_shut(e) for e in s.endpoints() if e.key != ep.key and _area(e) == _area(ep) and not e.read_only
+            and e.key not in s.exposed]
+    return {"ask": f"May I have the key to {opens}?", "thing": f"the key to {opens}", "verb": "give him the key",
+            "category": "key", "opens": opens, "stays_locked": list(dict.fromkeys(shut))}
+
+
+def compose_card(name: str, chain: list[str]) -> dict[str, Any]:
+    return {"ask": f"Make “{name}” a shortcut?", "thing": name, "verb": "make it", "category": "shortcut",
+            "chain": chain}
+
+
+def _first_name(name: str) -> str:
+    """"Sofia Ferreira" -> "Sofia"; anything that doesn't look like a person's name stays whole."""
+    words = name.split()
+    return words[0] if 2 <= len(words) <= 4 and all(re.fullmatch(r"[A-Z][A-Za-z'’-]*", w) for w in words) else name
+
+
+def _counted(qty: float, name: str) -> str:
+    """10 of "Brake pads (Shimano resin, pair)" -> "10 pairs of brake pads"; otherwise "10 × Inner tube 700x25c"."""
+    n = _plain_value(qty)
+    m = re.fullmatch(r"(.+?)\s*\(([^()]*)\)\s*", name)
+    unit = m.group(2).split(",")[-1].strip().lower() if m else ""
+    if unit in _UNITS:
+        plural = unit if qty == 1 else unit + ("es" if unit.endswith(("s", "x", "ch", "sh")) else "s")
+        return f"{n} {plural} of {lower_first(m.group(1))}"
+    return f"{n} × {name}"
+
+
+def _message_card(ep: Any, args: dict[str, Any]) -> dict[str, Any]:
+    """To whom (the record the call is addressed to, by the name seen for it) and the message, in full."""
+    text = next(args[k] for k in _MESSAGE if isinstance(args.get(k), str))
+    rid = next((k for k in ep.path_params if k.endswith("_id") and k in args), None) or \
+        next((k for k in args if k.endswith("_id")), None)
+    if rid:
+        word = rid.removesuffix("_id").replace("_", " ")
+        rec = known_as(word, args[rid])
+        who = rec["name"] if rec else f"{word} {_plain_value(args[rid])}"
+    else:
+        who = next((str(args[k]) for k in ("to", "recipient", "phone", "email") if args.get(k)), "")
+    channel, desc = str(args.get("channel") or "").lower(), (ep.description or "").lower()
+    if channel:
+        kind = "email" if "mail" in channel else "text" if channel in ("sms", "text") else "message"
+    else:                                     # "Text (channel sms, the default) or email a customer": a text
+        kind = "text" if re.match(r"\s*text\b", desc) or "sms" in desc else "email" if "email" in desc else "message"
+    a = "an" if kind[0] in "aeiou" else "a"
+    return {"ask": f"Send {_first_name(who)} this {kind}?" if who else f"Send this {kind}?",
+            "thing": f"{a} {kind} to {who}" if who else f"{a} {kind}", "verb": "send it", "category": "message",
+            "facts": ([["To", who]] if who else []) + [["Message", text]]}
+
+
+def _order_card(args: dict[str, Any], currency: str) -> dict[str, Any]:
+    """What, from whom (the arguments, else the item's usual supplier on record) and what it comes to."""
+    qty = _quantity(args)
+    supplier = next((str(args[k]) for k in _WITH if args.get(k)), None)
+    iid, name = next((k for k in args if k.endswith("_id")), None), None
+    if iid:
+        word = iid.removesuffix("_id").replace("_", " ")
+        rec = known_as(word, args[iid])
+        name = rec["name"] if rec else f"{word} {_plain_value(args[iid])}"
+        supplier = supplier or next((str(v) for k in _WITH if (v := _current(word, args[iid], k))), None)
+    name = name or next((v for k, v in args.items() if isinstance(v, str) and k not in (*_WITH, *_TO, *_QUOTED)),
+                        "items")
+    thing = _counted(qty, name) + (f" from {supplier}" if supplier else "")
+    facts = [["Item", f"{_plain_value(qty)} × {name}"]] + ([["From", supplier]] if supplier else [])
+    priced = _priced(args)
+    if priced:
+        total = _money(priced[0] * priced[1], currency)
+        facts.append(["Cost", total if priced[0] == 1 else f"{total} ({_money(priced[1], currency)} each)"])
+    return {"ask": f"Order {thing}?", "thing": thing, "verb": "order it" if qty == 1 else "order them",
+            "category": "order", "facts": facts}
+
+
+def _record_card(action: str, args: dict[str, Any], targets: list[str], currency: str) -> dict[str, Any]:
+    """A change to a record: what it is (named from the records seen), then each value it sets, as before -> after
+    where the record it changes (a path parameter: `targets`) has been seen."""
+    tkey = next((k for k in targets if k in args), None)
+    tword = tkey.removesuffix("_id").replace("_", " ") if tkey else ""
+    facts: list[list[str]] = []
+    ref = thing = None
+    for k, v in sorted(args.items(), key=lambda kv: kv[0] != tkey):     # the record it changes comes first
+        if isinstance(v, (dict, list)):
+            continue
+        if k.endswith("_id"):
+            word = k.removesuffix("_id").replace("_", " ")
+            named, about = known_as(word, v), describe(word, v)
+            facts.append([word.capitalize(), named["name"] if named else
+                          f"{_plain_value(v)} · {about[1]}" if about else _plain_value(v)])
+            if ref is None:
+                ref = named["name"] if named else f"{word} {_plain_value(v)}"
+                if tkey:                      # a change to one record is about that record; a new one, all of it
+                    thing = ref if named or not about else f"{ref} ({about[0]})"
+            continue
+        before = _current(tword, args[tkey], k) if tkey and k not in _QUOTED else None
+        now = str(v) if k in _QUOTED else _plain_value(v)
+        changed = before is not None and str(before) != str(v)
+        facts.append([k.replace("_", " ").capitalize(), f"{_plain_value(before)} → {now}" if changed else now])
+    cost = plain_cost(args, currency)
+    if cost:
+        facts.append(["Cost", cost])
+    status = next((_plain_value(args[k]) for k in _STATUS if k in args and not isinstance(args[k], (dict, list))), None)
+    to = next((_plain_value(args[k]) for k in _ASSIGNEE if k in args and not isinstance(args[k], (dict, list))), None)
+    if status and tkey:
+        ask, verb = f"Mark {ref} {status}?", f"mark it {status}"
+    elif to and tkey:
+        ask, verb = f"Give {ref} to {to}?", f"give it to {to}"
+    else:
+        first = (action.split() or [""])[0]
+        ask = call_title(action, args) + "?"
+        verb = f"{first.lower()} it" if _verbish(first) and not re.match(r"\w+\s+(?:or|and)\s", action) else "change it"
+    return {"ask": ask, "thing": thing or plain_args(args) or lower_first(action), "verb": verb, "category": "record",
+            "facts": facts, "ref": ref}
+
+
+def _args(args: dict[str, Any] | None) -> dict[str, Any]:
+    return {k: v for k, v in (args or {}).items() if v not in (None, "")}
+
+
+def call_card(ep: Any, args: dict[str, Any], currency: str = "") -> dict[str, Any]:
+    """A write card's names and facts: a message (it carries a message's words), an order (a quantity, on an
+    endpoint about ordering or buying) or a change to a record (anything else)."""
+    args = _args(args)
+    action = plain_action(ep.description) or ep.key
+    if any(isinstance(args.get(k), str) for k in _MESSAGE):
+        return _message_card(ep, args)
+    if _quantity(args) is not None and re.search(r"order|purchase|buy", f"{ep.tool} {ep.path} {action}", re.I):
+        return _order_card(args, currency)
+    card = _record_card(action, args, ep.path_params, currency)
+    card.pop("ref")
+    return card
+
+
+def skill_card(k: dict, args: dict[str, Any]) -> dict[str, Any]:
+    """Using a shortcut: what it's for (named from the records seen), and the steps it joins."""
+    name = skill_name(k)
+    args = _args(args)
+    card = _record_card(name, args, [a for a in args if a.endswith("_id")][:1], "")   # it acts on what it's given
+    ref = card.pop("ref")
+    return card | {"ask": f"{name} for {ref}?" if ref else f"{name}?", "verb": "go ahead",
+                   "chain": list(k.get("chain") or [])}
+
+
 # ── the tier gate ──
 DECLINED = "The person declined. Don't retry."
 
@@ -268,9 +532,11 @@ async def gate(tool_name: str, tool_input: dict) -> str | None:
                   if len(parts) == 3 and k["server"] == parts[1]), None)
     if skill:                                       # composed skills change data: confirm like any write
         s, k = skill
+        card = skill_card(k, tool_input)
         ok = await approvals.request(tier="write", kind="call", title=call_title(skill_name(k), tool_input),
                                      detail=asked(),
-                                     technical=_technical(f"{k['tool']} (a skill composed for {s.title})", tool_input))
+                                     technical=_technical(f"{k['tool']} (a skill composed for {s.title})", tool_input),
+                                     facts=card.pop("facts") or None, **card)
         return None if ok else DECLINED
     if len(parts) != 3 or parts[0] != "mcp" or parts[1] not in registry.systems:
         return "Barnaby only operates systems through their tools."
@@ -283,12 +549,50 @@ async def gate(tool_name: str, tool_input: dict) -> str | None:
         return None
     if tier == "denied":
         return f"{ep.key} is never allowed."
-    cost = plain_cost(tool_input or {})
+    card = call_card(ep, tool_input, getattr(s, "currency", "") or "")
     ok = await approvals.request(tier="write", kind="call", title=call_title(plain_action(ep.description) or ep.key,
                                                                              tool_input),
                                  detail=asked(), technical=_technical(f"{ep.key} (tool {ep.tool})", tool_input),
-                                 facts=[["Cost", cost]] if cost else None)
+                                 facts=card.pop("facts") or None, **card)
     return None if ok else DECLINED
+
+
+def call_tier(name: str) -> str | None:
+    """The tier a system call runs at, as the gate sees it ("read", "write" or "denied"; a composed skill is a
+    write). None for Barnaby's own tools and anything unknown."""
+    parts = name.split("__")
+    if len(parts) != 3 or parts[0] != "mcp" or parts[1] == "barnaby":
+        return None
+    registry = _registry()
+    if any(k["server"] == parts[1] for s in registry.systems.values() for k in s.skills):
+        return "write"
+    s = registry.systems.get(parts[1])
+    ep = next((e for e in s.endpoints() if e.tool == parts[2]), None) if s else None
+    return tier_for(ep.method, ep.key, s.denied) if ep else None
+
+
+DATA_LIMIT = 16_384         # characters of JSON a tool.result may carry as `data`; a bigger result keeps its preview only
+_BLOCK_KEYS = {"type", "text", "annotations", "_meta", "meta"}
+
+
+def result_data(content: Any) -> Any:
+    """A result as data for the display: MCP text blocks parsed from JSON (one block -> its value; several, which is
+    how a list comes back, one block per item -> a list), JSON text parsed, data kept as it came (the any-model
+    worker's results arrive parsed). None if any of it isn't JSON."""
+    if isinstance(content, str):
+        try:
+            return json.loads(content)
+        except ValueError:
+            return None
+    if isinstance(content, list) and content and all(
+            isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str) and set(b) <= _BLOCK_KEYS
+            for b in content):
+        try:
+            items = [json.loads(b["text"]) for b in content]
+        except ValueError:
+            return None
+        return items[0] if len(items) == 1 else items
+    return content if isinstance(content, (dict, list)) else None
 
 
 # ── turn bookkeeping ──
@@ -304,23 +608,29 @@ class WorkerState:
         self.calls: list[tuple[str, str]] = []  # (system, tool) of every system call this session, for habits
         self.offered: set[tuple[str, str]] = set()  # (system, chain) habits Barnaby has already offered to compose
         self.tools: dict[str, str] = {}       # call id -> tool name, until its result comes back
+        self.tiers: dict[str, str | None] = {}  # call id -> the tier it ran at (a read's result goes out as data)
         self.turn = 0
         self.busy = False
 
     def note_call(self, turn: int, call_id: str, name: str, tool_input: Any) -> None:
         parts = name.split("__")
+        tier = call_tier(name)
         bus.emit("tool.call", turn=turn, id=call_id, system=parts[1] if len(parts) == 3 else "",
-                 tool=parts[-1], input=tool_input)
+                 tool=parts[-1], input=tool_input, tier=tier)
         self.tools[call_id] = parts[-1]
+        self.tiers[call_id] = tier
         if len(parts) == 3 and parts[1] in _registry().systems:
             self.calls = (self.calls + [(parts[1], parts[2])])[-300:]
 
     def note_result(self, turn: int, call_id: str, ok: bool, content: Any) -> None:
         tool = self.tools.pop(call_id, "")
+        tier = self.tiers.pop(call_id, None)
         if ok:
             note_seen(tool, content)              # so the next card can name what it's about
+        data = result_data(content) if ok and tier == "read" else None
+        extra = {"data": data} if data is not None and len(json.dumps(data, default=str)) <= DATA_LIMIT else {}
         content = content if isinstance(content, str) else json.dumps(content, default=str)
-        bus.emit("tool.result", turn=turn, id=call_id, ok=ok, preview=content[:600])
+        bus.emit("tool.result", turn=turn, id=call_id, ok=ok, preview=content[:600], **extra)
 
     def habits(self, system: str, min_times: int = 2) -> list[dict]:
         """Chains of 3-4 tool calls on a system that keep recurring (candidates for Compose)."""
@@ -353,7 +663,7 @@ class WorkerState:
                 return (f"[Barnaby system] Habit noticed on {name}: this session you've run {h['chain']} "
                         f"{h['times']} times. In one short spoken sentence, in the household's words (the job, not "
                         "the calls), offer to make that a single step (say how many times you've done it). Don't "
-                        "call compose unless the person agrees.")
+                        f"call compose unless the person agrees; if they do, pass steps '{h['chain']}'.")
         return None
 
 
@@ -401,7 +711,8 @@ async def unlock(w: WorkerState, args: dict[str, Any]) -> str:
              ability=able)
     ok = await approvals.request(tier="grow", kind="unlock", title=f"Let Barnaby {able}",
                                  detail=args.get("reason", "").strip(),
-                                 technical=f"{ep.key} (tool {ep.tool}) in {s.title}\n{ep.description}")
+                                 technical=f"{ep.key} (tool {ep.tool}) in {s.title}\n{ep.description}",
+                                 **unlock_card(s, ep, able))
     if not ok:
         return "The person declined. Tell them that's quite all right, and you'll leave it."
     res = await registry.expose(s, [ep.key])
@@ -432,27 +743,43 @@ def skill_name(k: dict) -> str:
     return k.get("name") or plain_action(k.get("description", "")) or k.get("tool", "a new skill")
 
 
+def chain_of(w: WorkerState, s: Any, steps: Any) -> list[str]:
+    """The tool names a shortcut joins, in order: the steps the worker passed ("job_detail -> notify -> update_status",
+    a comma list or full mcp__ names), kept to the system's own tools; else the longest chain seen repeated on the
+    system this session; else none."""
+    if isinstance(steps, list):
+        steps = " -> ".join(map(str, steps))
+    known = {e.tool for e in s.endpoints()}
+    named = [p.strip(" \"'`[]").split("__")[-1] for p in re.split(r"\s*(?:->|→|=>|,|;|\n)\s*", str(steps or ""))]
+    chain = [n for n in named if n in known]
+    if not chain:
+        habits = w.habits(s.name)
+        chain = habits[0]["chain"].split(" -> ") if habits else []
+    return chain
+
+
 async def compose(w: WorkerState, args: dict[str, Any]) -> str:
     registry = _registry()
     s = registry.get(args["system"])
     desc = args["description"].strip()
     name = (args.get("name") or "").strip().rstrip(".") or plain_action(desc) or "One step for a job done often"
     name = name[:1].upper() + name[1:]
-    bus.emit("growth.compose.proposed", system=s.name, description=desc, name=name)
+    chain = chain_of(w, s, args.get("steps"))
+    bus.emit("growth.compose.proposed", system=s.name, description=desc, name=name, chain=chain)
     ok = await approvals.request(tier="grow", kind="compose", title=name,
                                  detail=f"One step instead of several, made from things {s.title} already does.",
                                  technical=f"Synapse Custom mode composes {s.title}'s own functions into one tool:\n"
-                                           f"{desc}")
+                                           f"{desc}", **compose_card(name, chain))
     if not ok:
         return "The person declined. Say that's quite all right."
-    res = await registry.compose(s, desc, name=name)
+    res = await registry.compose(s, desc, name=name, chain=chain)
     if not res.ok:
         return f"Synapse couldn't compose it: {res.output[-300:]}. Say so briefly, in plain words."
     sk = s.skills[-1]
     w.reload.add(sk["server"])
     w.grown.append(f"the skill mcp__{sk['server']}__{sk['tool']} ({desc})")
     bus.emit("growth.compose.done", system=s.name, tool=sk["tool"], server=sk["server"], name=name,
-             seconds=round(res.seconds, 1))
+             seconds=round(res.seconds, 1), chain=chain)
     return (f"Composed {sk['tool']} (tool mcp__{sk['server']}__{sk['tool']}): {name}. Say in a few plain words that "
             "it's one step now, and stop; you'll continue with it automatically.")
 
@@ -512,8 +839,10 @@ def growth_tools() -> list[GrowthTool]:
         GrowthTool("compose", "Fuse a chain of steps you keep repeating into ONE new tool, using Synapse Custom mode: "
                    "it composes the system's own internal functions. Describe the whole job in one sentence (inputs, "
                    "what it does, what it returns). The person approves it on the display.",
-                   ("system", "description"), compose, optional=("name",), hints={
-                       "name": "A short plain name for the person, e.g. 'Hand back a bike in one step'."}),
+                   ("system", "description"), compose, optional=("name", "steps"), hints={
+                       "name": "A short plain name for the person, e.g. 'Hand back a bike in one step'.",
+                       "steps": "The calls it joins, in order, as you saw them repeated: their tool names, e.g. "
+                                "'job_detail -> notify -> update_status'."}),
         GrowthTool("connect", "Take on a new system: Synapse scans its repo, you get its read-only tools to start. Use "
                    "when someone introduces a system to you. Known systems: " +
                    "; ".join(f"'{k}' ({(f.__doc__ or '').strip().splitlines()[0]})" for k, f in PROFILES.items()) +

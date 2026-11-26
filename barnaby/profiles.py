@@ -22,6 +22,7 @@ def shop() -> System:
             "GET /api/parts/low", "GET /api/customers/search/{name}", "GET /api/mechanics",
         ],
         denied=["DELETE /api/jobs/{job_id}"],
+        currency="£",
     )
 
 

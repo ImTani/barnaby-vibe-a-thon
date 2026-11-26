@@ -3,7 +3,7 @@
   GET  /api/state                 systems, exposed/discovered endpoints, pending approvals, busy flag
   POST /api/ask        {text}     start a turn (returns immediately; watch /api/events)
   POST /api/approvals/{id} {approved, via}
-  POST /api/connect    {profile} | {name, title, repo, base_url, start?, env?, starter?, denied?}
+  POST /api/connect    {profile} | {name, title, repo, base_url, start?, env?, starter?, denied?, currency?}
   GET  /api/events                Server-Sent Events: every event (see events.py)
 """
 from __future__ import annotations
@@ -49,6 +49,7 @@ class ConnectIn(BaseModel):
     env: dict[str, str] = {}
     starter: list[str] = []
     denied: list[str] = []
+    currency: str = ""          # how its money is written ("£"); left out, amounts go bare
 
 
 @app.get("/api/state")
@@ -76,7 +77,7 @@ async def connect(body: ConnectIn):
         s = PROFILES[body.profile]()
     else:
         s = System(name=body.name, title=body.title or body.name, repo=body.repo, base_url=body.base_url,
-                   start=body.start, env=body.env, starter=body.starter, denied=body.denied)
+                   start=body.start, env=body.env, starter=body.starter, denied=body.denied, currency=body.currency)
     asyncio.create_task(registry.connect(s))
     return {"ok": True, "system": s.name}
 

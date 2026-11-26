@@ -85,7 +85,7 @@
       const STEP = { Ask: `build ${flag('A')}`, Unlock: `build ${flag('B')}`, Compose: `build ${flag('D')}`, Build: `build ${flag('E')}` };
       if (!document.getElementById('s9-card')) el('style', { attrs: { id: 's9-card' }, html: `
         .t-card.v3{display:block;padding:0}
-        .t-card.v3 .col{position:absolute;left:120px;top:92px;width:1020px}
+        .t-card.v3 .col{position:absolute;left:120px;top:92px;width:1064px}
         .t-card.v3 .head{display:block}
         .t-card.v3 .head .lk{display:flex;align-items:flex-end;gap:22px}
         .t-card.v3 .head .m{width:84px;height:84px;margin-bottom:6px}
@@ -100,7 +100,7 @@
         .t-card.v3 .cred .syn{font:600 40px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;color:#EEEAE1;letter-spacing:-.005em}
         .t-card.v3 .cred .vox{margin-left:0;flex-basis:100%;color:#B3AC9F;font-size:23px}
         .t-card.v3 .repo{font-size:24px;margin-top:10px}
-        .t-card.v3 .fine{font-size:22px;line-height:1.42;color:#ADA699;margin-top:20px;max-width:1020px;text-wrap:pretty}
+        .t-card.v3 .fine{font-size:22px;line-height:1.42;color:#ADA699;margin-top:20px;max-width:1064px;text-wrap:pretty}
         .t-card.v3 .plate{position:absolute;left:1236px;width:564px;top:0}
         .t-card.v3 .plate .cap{position:absolute;left:0;font:400 23px/1.2 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#BDB6A8;white-space:nowrap}
         .t-card.v3 .plate .clip{position:absolute;left:0;overflow:hidden;border-radius:3px;box-shadow:0 14px 40px rgba(0,0,0,.45)}

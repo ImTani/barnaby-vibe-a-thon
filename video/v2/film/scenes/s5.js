@@ -10,7 +10,7 @@
  * v3: the plan carries its title block (the film's Synapse layer); when the two quick cards are answered, Rev C (two
  * keys) is clouded and stamped in the wide (rev_c); "Shall I make it one?" -> the plan's own card for the shortcut
  * (shortcut_card), clicked at the end of "Can you?", its live line time-cut 0:03 -> 0:45; the passage draws, its
- * cloud (rev_d_cloud), the push into the corner on look/synapse compose (rev_d_push), row D stamped (rev_d): COMPOSE,
+ * cloud (rev_d_cloud), the push into the title block's corner (rev_d_push), row D stamped (rev_d): COMPOSE,
  * a passage, Hand back a bike, Synapse --custom; then Tom's one step. The script's engine note is gone. */
 (function () {
   const C = CUES.scenes[4], S = C.start, E = C.end, FI = .4;
@@ -82,9 +82,11 @@
         return st;
       }
       // the film's Synapse layer over the plan: Rev B until the two keys, then Rev C clouded and stamped in the wide;
-      // the passage's cloud (Rev D) before the cut to look/synapse compose; after it, D is the newest row
+      // the passage's cloud (Rev D), the push into the corner and row D stamped; then D is the newest row
       const CC = M('rev_c_cloud'), DC = M('rev_d_cloud');
-      const synState = t => t >= M('rev_d') ? { rev: 'D' }
+      // (the whole step stays on this plan: look/synapse compose lights the shop's room and moves his marker, so a cut
+      // to it mid-push would jump; its sheet and cloud are the same drawing)
+      const synState = t => t >= M('rev_d') - .45 ? { rev: 'D', mark: 'D', row: +clamp((t - M('rev_d') + .45) / .6).toFixed(4), cloud: t < w4 ? 1 : 0 }
         : t >= DC - .05 ? { rev: 'C', mark: 'D', cloud: +clamp((t - DC) / .5).toFixed(3), delta: +clamp((t - DC - .45) / .3).toFixed(3) }
         : t >= M('rev_c') - .2 ? { rev: 'C', row: +clamp((t - M('rev_c') + .2) / .27).toFixed(4), cloud: +clamp((t - CC) / .4).toFixed(3), delta: +clamp((t - CC - .3) / .3).toFixed(3) }
         : { rev: 'B' };
@@ -134,9 +136,8 @@
           screen: { src: 'live/shop', state: t => ({ preset: 'shop-jobs', time: '14:20', secs: Math.floor(t) % 60 }), grade: AFT } },
         planItem({ at: V(19) - .1, fi: .35, cam: [960, 540, 1] }),
         // 5.4 the shop floor, framed once for the walks; out to the shortcut card as he offers it; in to the passage as
-        // it draws, carried across the cut to look/synapse compose and on into the corner
+        // it draws, its cloud, and on into the title block's corner for row D
         planItem({ at: M('walk1'), shortcut: true, cam: camD }),
-        { src: 'syn/compose', at: M('rev_d_push'), cam: camD, state: t => ({ cloud: 1, delta: 1, row: +clamp((t - M('rev_d') + .45) / .6).toFixed(4) }) },
         planItem({ at: w4, cam: hold(...FLOOR) }),
       ], E, { scene: 5 });
       plan = run.list[1].s;

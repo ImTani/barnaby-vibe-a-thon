@@ -1,4 +1,4 @@
-/* 1 · Nine tabs. INT. SHOP BACK OFFICE, THU 19 NOV 21:47 (CONTINUITY). Black, rain; light comes up on the wide; we
+/* 1. Nine tabs. INT. SHOP BACK OFFICE, THU 19 NOV 21:47 (CONTINUITY). Black, rain; light comes up on the wide; we
  * drift to the 2009 monitor (the Blender agent's s1_open when it is done); full screen, the shop PC LIVE (look/shop-pc,
  * preset `tabs`: the nine tabs open, Calendar up, as on the 3D monitor): Theo's cursor clicks through them, one per
  * mark (tab1..tab9); each click, the old PC loads the page (status bar), the CPU needle kicks and the MEMORY needle

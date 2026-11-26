@@ -10,7 +10,7 @@
   let run, sw, mk, syn;
   // R2, the real app in his window (compact captures; capture_app.js)
   const fr = st => { const f = appFrame('R2', st, 'compact'); return f ? f.file : null; };
-  const R2 = { greeting: fr('greeting'), bubble: fr('bubble'), live: fr('live') };
+  const R2 = { hello: fr('hello'), greeting: fr('greeting'), bubble: fr('bubble'), live: fr('live') };
   // his window's client area on the desktop is centred at (1542, 520) of the 1920x1080 page (s2's BW); his world
   // opens out of it at OPEN, where its centre is on screen after the push
   // the whole window on "Barnaby", then a push to 2x on the thread's foot (his bubble, the live line)
@@ -41,7 +41,7 @@
         // the frame's height); Theo's Back Office beside it
         { src: 'live/shop', at: M('ask_app'), cam: move(M('ask_app') + 1.1, 1.8, APP0, APP1, 0),
           state: t => ({ preset: 'barnaby-frame', time: '08:52', secs: (2 + Math.floor(t - M('ask_app'))) % 60,
-            app: t >= M('ask_live') ? R2.live : t >= M('ask_bubble') ? R2.bubble : R2.greeting }) },
+            app: t >= M('ask_live') ? R2.live : t >= M('ask_bubble') ? R2.bubble : t >= V(10) ? R2.greeting : R2.hello || R2.greeting }) },
         // 3.4 Martin's plan, the whole shop held; Barnaby walks inside it; the one reframe, to the back-office wing,
         // as he reaches drawer 1 and the pads note drops on
         { src: 'comp/martin-key', at: M('walk'), open: { x: OPEN[0], y: OPEN[1], d: .6 },

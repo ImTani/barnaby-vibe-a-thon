@@ -116,7 +116,8 @@
 
   /* state: rev ('A'..'F', the newest row on the sheet; null = no sheet), row 0..1 (its stamp), sheet 0..1 (opacity),
      mark ('B'..'F', the change being clouded; default `rev`), cloud 0..1 (its cloud, inked on), delta 0..1 (its delta
-     dropped on, solid: the drawing's current revision). Every revision before the current one keeps its delta. */
+     dropped on, solid: the drawing's current revision), plate (the sheet alone). Every revision before the current one
+     keeps its delta. */
   const marks = document.getElementById('marks'), host = document.getElementById('sheet');
   function render(st) {
     st = st || {};
@@ -126,6 +127,7 @@
     host.style.display = '';
     host.style.opacity = st.sheet == null ? '' : clamp(st.sheet).toFixed(3);
     sheet(host, i, { row: st.row });
+    if (st.plate) return;                         // the sheet alone (the end card's plate): nothing on the plan
     const cur = st.mark || SY.revs[i].rev, ci = IDX(cur), cloudK = st.cloud == null ? 0 : st.cloud;
     if (CLOUDS[cur] && cloudK > 0) CLOUDS[cur].polys.forEach(p => cloud(marks, p, Object.assign({ k: cloudK }, CLOUDS[cur].o)));
     // earlier revisions keep their deltas; the current one is solid, dropped on

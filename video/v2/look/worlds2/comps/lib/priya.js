@@ -23,7 +23,7 @@
       <div class="t-top"><span class="no">${j.job}</span>${o.ghost ? '<span class="due offered">Offered to you</span>' : due}</div>
       <div class="who">${esc(j.who)}</div>
       <div class="bike">${esc(j.bike)}</div>
-      <div class="work">${esc(kind[0].toUpperCase() + kind.slice(1))} wheel build · 32 hole <span class="h">${hrs(j.hours)} h</span></div>
+      <div class="work">${esc(kind[0].toUpperCase() + kind.slice(1))} wheel build, 32 hole <span class="h">${hrs(j.hours)} h</span></div>
       ${o.ghost ? '' : `<div class="perf"></div>${parts}`}
       <div class="mech">Mech: <s>Dev</s> <span class="pri">Priya</span></div>
       ${o.thumb ? '<div class="thumb"></div>' : ''}

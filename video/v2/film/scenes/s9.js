@@ -1,11 +1,12 @@
-/* 9 · Goodnight. The shop at 18:40 (x_close_night: glasses folded on the keyboard, the PC asleep, Barnaby's bell in the
+/* 9. Goodnight. The shop at 18:40 (x_close_night: glasses folded on the keyboard, the PC asleep, Barnaby's bell in the
  * corner of the screen) -> Lisbon at 20:07 (lisbon_03: the monitors dim to a single small glow) -> the two desks side by
  * side (close_two_desks) -> the bell, once -> "Barnaby" / "Every system deserves a butler." -> the new desk fades; on the
- * old one: "Even the old ones." -> "Built on Synapse · 2nd Brain Labs × Geek Room Vibe-a-thon" -> the small print ->
- * black. Titles in Barnaby's own type and brass (ui/skins/app3.css), with his mark ringing once (its working animation). */
+ * old one: "Even the old ones." -> v3, the 10 s product card (end_card .. fade_out): Barnaby and what he is; the four
+ * ways he grows, each with the Synapse step that does it; Synapse's six-row revision plate from the plan (the film's
+ * chapter list: Rev F is read here); Built on Synapse, the event, the voices, the repo; the small print -> black. Titles in Barnaby's own type and brass (ui/skins/app3.css), with his mark ringing once (its working animation). */
 (function () {
   const C = CUES.scenes[8], S = C.start, E = C.end, FI = .6;
-  let run, dimmer, rightOff, shade, title, mark, tag, old, card, cardParts, seam;
+  let run, dimmer, rightOff, shade, title, mark, tag, old, card, cardParts, seam, plate, plateHost;
   const LOCK_TOP = 396;          // the lockup's top: its cap height sits on the frame's centre line, the hand below it
   const REPO = 'github.com/ImTani/barnaby-vibe-a-thon';   // the public repo (confirmed by the coordinator)
   /** Theo's hand, written on: word by word, left to right, behind a soft-edged mask at a pen's pace (each word's time
@@ -76,28 +77,75 @@
       tag = { e: T.querySelectorAll('.hand')[0] }; old = { e: T.querySelectorAll('.hand')[1] };
       for (const h of [tag, old]) h.wd = [...h.e.querySelectorAll('.wd')].map(e => ({ e, n: e.textContent.length }));
       mark = T.querySelector('.m'); mark.innerHTML = markSVG('#D3A14A');
-      // the product end card: warm charcoal, a 12-column grid (192 px margins), brass only in the mark
-      card = el('div', { cls: 'ov t-card' }, root);
+      // the product end card (v3, 10 s): warm charcoal; two columns on a 12-column grid (120 px margins): Barnaby, what he
+      // is, the four ways he grows with the Synapse step under each, the credits and the small print on the left;
+      // Synapse's six-row revision plate from his plan on the right (comps/synapse-layer.html, the sheet alone). Type:
+      // descriptions 26 px and up, small print 22 px and up. Brass only in the mark. Steps and figures from the run.
+      const RUNR = window.SYNAPSE_RUN.revs, flag = r => (RUNR.find(x => x.rev === r) || {}).flag;
+      const STEP = { Ask: `build ${flag('A')}`, Unlock: `build ${flag('B')}`, Compose: `build ${flag('D')}`, Build: `build ${flag('E')}` };
+      if (!document.getElementById('s9-card')) el('style', { attrs: { id: 's9-card' }, html: `
+        .t-card.v3{display:block;padding:0}
+        .t-card.v3 .col{position:absolute;left:120px;top:92px;width:1020px}
+        .t-card.v3 .head{display:block}
+        .t-card.v3 .head .lk{display:flex;align-items:flex-end;gap:22px}
+        .t-card.v3 .head .m{width:84px;height:84px;margin-bottom:6px}
+        .t-card.v3 .head .w{margin-top:0;font-size:96px}
+        .t-card.v3 .head .what{text-align:left;margin-top:20px;font-size:34px;color:#C9C2B4}
+        .t-card.v3 .grow{grid-template-columns:repeat(2,1fr);column-gap:56px;row-gap:30px;margin-top:40px;padding-top:30px}
+        .t-card.v3 .grow b{font-size:38px}
+        .t-card.v3 .grow span{font-size:26px;line-height:1.32;color:#BDB6A8;max-width:470px;margin-top:8px}
+        .t-card.v3 .grow code{display:block;margin-top:10px;font:400 23px/1.2 "Cascadia Code","Cascadia Mono",Consolas,monospace;color:#D8D1C3;letter-spacing:-.005em}
+        .t-card.v3 .grow code i{font-style:normal;color:#8F897D}
+        .t-card.v3 .cred{margin-top:40px;padding-top:28px;font-size:24px;gap:26px;flex-wrap:wrap;row-gap:8px}
+        .t-card.v3 .cred .syn{font:600 40px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;color:#EEEAE1;letter-spacing:-.005em}
+        .t-card.v3 .cred .vox{margin-left:0;flex-basis:100%;color:#B3AC9F;font-size:23px}
+        .t-card.v3 .repo{font-size:24px;margin-top:10px}
+        .t-card.v3 .fine{font-size:22px;line-height:1.42;color:#ADA699;margin-top:20px;max-width:1020px;text-wrap:pretty}
+        .t-card.v3 .plate{position:absolute;left:1236px;width:564px;top:0}
+        .t-card.v3 .plate .cap{position:absolute;left:0;font:400 23px/1.2 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#BDB6A8;white-space:nowrap}
+        .t-card.v3 .plate .clip{position:absolute;left:0;overflow:hidden;border-radius:3px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+        .t-card.v3 .plate iframe{position:absolute;left:0;top:0;border:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent}
+      ` }, document.head);
+      card = el('div', { cls: 'ov t-card v3' }, root);
       card.innerHTML = `
-        <div class="head"><span class="m"></span><div class="w">Barnaby</div>
-          <div class="what">A voice-first butler for the software your business already runs.</div></div>
-        <div class="grow">
-          <div><b>Ask</b><span>Answers from what your system can already do.</span></div>
-          <div><b>Unlock</b><span>Asks you for a key to what it could do.</span></div>
-          <div><b>Compose</b><span>Turns steps he keeps repeating into one.</span></div>
-          <div><b>Build</b><span>Writes what’s missing, and adds it when you say so.</span></div>
+        <div class="col">
+          <div class="head"><div class="lk"><span class="m"></span><div class="w">Barnaby</div></div>
+            <div class="what">A voice-first butler for the software your business already runs.</div></div>
+          <div class="grow">
+            <div><b>Ask</b><span>Answers from what your system can already do.</span><code><i>synapse</i> ${STEP.Ask}</code></div>
+            <div><b>Unlock</b><span>Asks you for a key to what it could do.</span><code><i>synapse</i> ${STEP.Unlock}</code></div>
+            <div><b>Compose</b><span>Turns steps he keeps repeating into one.</span><code><i>synapse</i> ${STEP.Compose}</code></div>
+            <div><b>Build</b><span>Writes what’s missing, and adds it when you say so.</span><code><i>synapse</i> ${STEP.Build}</code></div>
+          </div>
+          <div class="cred"><span class="syn">Built on Synapse</span><span class="ev">2nd Brain Labs × Geek Room Vibe-a-thon</span><span class="vox">Voices: zoonie and sylenthsnares</span></div>
+          ${REPO ? `<div class="repo">${REPO}</div>` : ''}
+          <div class="fine">Recreated from a real recorded run: the app screens and cards are the real app’s; the words are the film’s. Barnaby’s plans are illustrations. Quorum and ComfyUI are staged; their counts are real Synapse scans. Martin, Theo and Priya voiced by real people; Barnaby’s voice: ElevenLabs. Spokes &amp; Sprockets is a fictional shop.</div>
         </div>
-        <div class="cred"><span><b>Built on Synapse</b></span><span class="ev">2nd Brain Labs × Geek Room Vibe-a-thon</span><span class="vox">Voices: zoonie and sylenthsnares</span></div>
-        ${REPO ? `<div class="repo">${REPO}</div>` : ''}
-        <div class="fine">Recreated from a real recorded run. Quorum and ComfyUI scenes are staged; endpoint counts come from real Synapse scans. Martin, Theo and Priya voiced by real people; Barnaby’s voice: ElevenLabs. Spokes &amp; Sprockets is a fictional shop.</div>`;
+        <div class="plate"><div class="cap">Synapse’s record, from his plan of the shop</div><div class="clip"></div></div>`;
       const cm = card.querySelector('.m'); cm.innerHTML = markSVG('#D3A14A'); markAnim(cm, 0, -100);   // at rest: no ring arcs
-      // the build, in reading order: the mark and the name, the line, the four steps, the credit, the small print
+      // the plate: the film's Synapse layer, the sheet alone at Rev F, clipped to the sheet and scaled into the column
+      plate = card.querySelector('.plate'); plateHost = el('iframe', { attrs: { src: 'comps/synapse-layer.html', scrolling: 'no', tabindex: '-1' } }, plate.querySelector('.clip'));
+      LIVE_FRAMES.push(plateHost);
+      // the build, in reading order: the mark and the name, the line, the four steps, the plate, the credit, the print
       const head = card.querySelector('.head');
-      cardParts = [[head.querySelector('.m'), 0], [head.querySelector('.w'), 0], [head.querySelector('.what'), .4]]
-        .concat([...card.querySelectorAll('.grow > div')].map((e, i) => [e, .85 + .12 * i]))
-        .concat([[card.querySelector('.grow'), -1], [card.querySelector('.cred'), 1.55]])
+      cardParts = [[head.querySelector('.lk'), 0], [head.querySelector('.what'), .35]]
+        .concat([...card.querySelectorAll('.grow > div')].map((e, i) => [e, .75 + .12 * i]))
+        .concat([[card.querySelector('.grow'), -1], [plate, 1.0], [card.querySelector('.cred'), 1.55]])
         .concat(card.querySelector('.repo') ? [[card.querySelector('.repo'), 1.65]] : []).concat([[card.querySelector('.fine'), 1.8]]);
       css(card, { display: 'none' });
+    },
+    ready() {
+      // the plate: Rev F's sheet (all six rows), its box read from the page, scaled to the plate's width and centred
+      // on the frame's height with its caption above it
+      const was = card.style.display; card.style.display = 'block';            // laid out while it measures
+      const w = plateHost.contentWindow; w.COMP.render({ rev: 'F', plate: true });
+      const [x, y, bw, bh] = w.COMP.box(); card.style.display = was;
+      if (!(bw > 0)) { window.__errors.push('[s9] the revision plate has no size'); return; }
+      const k = 564 / bw, ch = bh * k, top = Math.round((1080 - ch) / 2 + 18);
+      const clip = plate.querySelector('.clip');
+      css(clip, { top: top + 'px', width: Math.ceil(bw * k) + 'px', height: Math.ceil(ch) + 'px' });
+      plateHost.style.transform = `scale(${k.toFixed(5)}) translate(${-x}px,${-y}px)`;
+      css(plate.querySelector('.cap'), { top: (top - 40) + 'px' });
     },
     render(t) {
       run.render(t);
@@ -119,7 +167,7 @@
       markAnim(mark, t, M('bell_final') + .55);            // the mark rings once, just after the real bell
       // the end card: a dissolve in over the titles' exit, then its rows settle in turn
       const ck = easeInOutSine(P(t, EC - .1, .8));
-      card.style.display = ck > .001 ? 'flex' : 'none';
+      card.style.display = ck > .001 ? 'block' : 'none';
       card.style.opacity = ck.toFixed(4);
       for (const [e, d] of cardParts) {
         if (d < 0) { e.style.borderTopColor = `rgba(59,57,52,${easeOutCubic(P(t, EC + .85, .6)).toFixed(3)})`; continue; }   // its rule draws with the steps

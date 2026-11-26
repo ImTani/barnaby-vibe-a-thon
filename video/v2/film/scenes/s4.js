@@ -31,7 +31,7 @@
           });
       // R3, the real key card (capture_app.js, full frame): pushed in 2x on what it asks, then down to its buttons
       const f3 = appFrame('R3', 'open'), prim = appBox(f3, 'primary');
-      const Q3 = [1280, 650, 1.85], B3 = prim ? [prim.cx - 230, prim.cy - 150, 2.0] : [1500, 960, 2.0];
+      const Q3 = [1280, 600, 1.85], B3 = prim ? [prim.cx - 230, prim.cy - 150, 2.0] : [1500, 960, 2.0];
       // into the back door and on, without a cut in the camera, across the cut to Synapse's comp, then the corner
       const PL = M('unlock_plan'), camB = [[PL, 960, 540, 1], [PL + .12, 960, 540, 1], [PL + 1.0, ...SITE], [M('rev_b_push'), ...SITE], [M('rev_b_push') + .75, ...CORNER], [M('order_card'), ...CORNER]];
       const CK = M('rev_b_cloud'), ST = M('rev_b');

@@ -47,7 +47,8 @@ const LIVE = {
   // s.app: a real-app capture (film/assets/realapp_v3, compact) shown in his window on the 2009 desktop (#barnaby-client)
   shop: { url: '../look/shop-pc/index.html?state=desktop&blur=0', apply: (w, s) => { w.pc.render(w.pc.preset(s.preset || 'desktop', s)); pcApp(w, s.app); } },
   'lis-main': { url: '../look/lisbon-pc/index.html?monitor=main', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
-  'lis-main-empty': { url: '../look/lisbon-pc/index.html?monitor=main&realimg=empty', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
+  // s.realapp: a real-app capture (film/assets/realapp_v3) in the browser tile instead of the look-dev's old one
+  'lis-main-empty': { url: '../look/lisbon-pc/index.html?monitor=main&realimg=empty', apply: (w, s) => { w.desk.render(w.LX.preset(s.preset || 'rest', s)); lisApp(w, s.realapp); } },
   'lis-studio': { url: '../look/lisbon-pc/index.html?monitor=studio', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
 };
 const path = key => {
@@ -168,6 +169,15 @@ function frameImg(img, w, h, x, y, s, fit) {
   return { L, T, k };
 }
 
+/** No middle dots on screen (the director's rule: an AI tell): in the approved look-dev pages the film drives live
+ * (look/shop-pc, look/lisbon-pc, not the film's to edit), a separator dot becomes a comma, as the film's own type has it. */
+function undot(doc) {
+  if (!doc || !doc.body) return;
+  const w = doc.createTreeWalker(doc.body, 4), hit = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (/[·•]/.test(n.nodeValue)) hit.push(n);
+  for (const n of hit) n.nodeValue = n.nodeValue.replace(/\s*[·•]\s*(?=\S)/g, ', ').replace(/\s*[·•]\s*$/g, '').replace(/^, /, '');
+}
+
 /** One shot: a 1920x1080 box with the picture (img or live iframe) and an overlay layer that moves with it (source px). */
 const frames = [];          // every live iframe, for main.js to wait on
 function still(parent, key, o = {}) {
@@ -199,6 +209,7 @@ function still(parent, key, o = {}) {
       const j = JSON.stringify(state);
       if (j === last) return;
       live.apply(img.contentWindow, state); last = j;
+      if (key.startsWith('live/')) undot(img.contentDocument);
     },
     place(t, cam, fit) {
       let c = camAt(cam, t) || [w / 2, h / 2, 1];
@@ -419,6 +430,13 @@ function pcApp(w, file) {
   }
   const url = new URL(SRC.rapp3 + file, document.baseURI).href;
   im.style.display = 'block';
+  if (im.getAttribute('src') !== url) { im.setAttribute('src', url); G.__pending.push(im.decode().catch(() => {})); }
+}
+
+/** In the live Lisbon page: the browser tile's app image swapped for a capture (or left as the look-dev has it). */
+function lisApp(w, file) {
+  const im = w.document.querySelector('.br-page img.realapp'); if (!im || !file) return;
+  const url = new URL(SRC.rapp3 + file, document.baseURI).href;
   if (im.getAttribute('src') !== url) { im.setAttribute('src', url); G.__pending.push(im.decode().catch(() => {})); }
 }
 

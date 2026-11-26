@@ -183,7 +183,7 @@ so the core needs no API key. A step-by-step demo, with what to say and what app
   `.venv/Scripts/python -m barnaby ask "Which repairs are due tomorrow?"`. There's no display to click in a
   terminal, so a request that needs a card wants `--auto write,grow,build` (approve every card, as `demo_check` does).
   `demo_reset.py` stops the shop again.
-- **Tests:** `.venv/Scripts/python -m pytest tests` (27 unit tests, a few seconds) and
+- **Tests:** `.venv/Scripts/python -m pytest tests` (28 unit tests, a few seconds) and
   `.venv/Scripts/python scripts/demo_check.py` (the whole story, about 4 minutes).
 - **Voice:** `(cd runtime/voice && uv sync)`, then `runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860`,
   then click an empty part of the app and hold Space. Listening defaults to a sherpa server (`SHERPA_WS_URL`); set

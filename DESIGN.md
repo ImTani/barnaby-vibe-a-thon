@@ -1,6 +1,6 @@
 ---
-name: Barnaby · App
-description: Barnaby's display, modelled on the Claude and Codex desktop apps. One warm column of his words and his work, brass as the one brand colour, a counter bell wearing a bow tie for a mark. Light and dark.
+name: Barnaby App
+description: Barnaby's display, modelled on the Claude and Codex desktop apps. One warm column of his words, his work and the objects he produces (choice cards, receipts, plans, results), brass as the one brand colour, a counter bell wearing a bow tie for a mark. Light and dark.
 colors:
   ground: "#F6F4EE"
   surface: "#FFFFFF"
@@ -59,9 +59,14 @@ typography:
     fontSize: "17px"
     fontWeight: 400
     lineHeight: 1.62
+  card-ask:
+    fontFamily: "Sitka Subheading, Sitka Text, Constantia, Georgia, serif"
+    fontSize: "23px"
+    fontWeight: 400
+    lineHeight: 1.28
   card-lede:
     fontFamily: "Sitka Text, Constantia, Georgia, serif"
-    fontSize: "16.5px"
+    fontSize: "18px"
     fontWeight: 400
     lineHeight: 1.55
   welcome:
@@ -82,9 +87,14 @@ typography:
     lineHeight: 1.5
   card-title:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "17px"
+    fontSize: "19px"
     fontWeight: 600
-    lineHeight: 1.35
+    lineHeight: 1.3
+  tally:
+    fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.25
   ui:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
     fontSize: "15px"
@@ -92,27 +102,27 @@ typography:
     lineHeight: 1.5
   button:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "14.5px"
+    fontSize: "16px"
     fontWeight: 600
     lineHeight: 1
   work-line:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "14px"
+    fontSize: "16px"
     fontWeight: 400
-    lineHeight: "20px"
+    lineHeight: "24px"
   small:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "13.5px"
+    fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.45
   label:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "12.5px"
+    fontSize: "14px"
     fontWeight: 600
     lineHeight: 1.3
   code:
     fontFamily: "Cascadia Mono, Consolas, monospace"
-    fontSize: "12.5px"
+    fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.6
 rounded:
@@ -152,21 +162,41 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.card}"
-    padding: "16px 18px 0"
+    padding: "18px 20px 0"
+  card-tile:
+    backgroundColor: "{colors.brass-tint}"
+    textColor: "{colors.brass-strong}"
+    rounded: "14px"
+    size: "48px"
+  receipt:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "16px 20px"
+  plan:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "14px 16px"
+  sticker:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "14px 18px 16px"
   button-primary:
     backgroundColor: "{colors.brass-strong}"
     textColor: "{colors.on-brass}"
     typography: "{typography.button}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "38px"
+    rounded: "11px"
+    padding: "0 18px"
+    height: "44px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.button}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "38px"
+    rounded: "11px"
+    padding: "0 18px"
+    height: "44px"
   composer:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -177,13 +207,13 @@ components:
     textColor: "{colors.on-brass}"
     typography: "{typography.button}"
     rounded: "{rounded.pill}"
-    padding: "0 16px 0 12px"
-    height: "38px"
+    padding: "0 18px 0 14px"
+    height: "44px"
   send:
     backgroundColor: "{colors.brass-strong}"
     textColor: "{colors.on-brass}"
     rounded: "{rounded.pill}"
-    size: "38px"
+    size: "44px"
   inspector:
     backgroundColor: "{colors.inspector}"
     textColor: "{colors.ink}"
@@ -200,7 +230,7 @@ components:
     size: "512px"
 ---
 
-# Design System: Barnaby · App
+# Design System: Barnaby App
 
 > **Current design, approved by the director (round 3, 25 Nov).** `ui/skins/app3.css` is the default look: the display
 > with no `?skin` is this one. For comparison, round 2 (`?skin=app`, the subdued "professional app") and the old look
@@ -221,8 +251,13 @@ It is light by default (a back office in daylight and strip lights, a glossy pan
 warm charcoal dark mode. Fonts are the machine's own, nothing is downloaded. Sitka and Segoe are on Windows 10/11;
 Constantia and Segoe are on the shop's 2009-era PC.
 
+> **Round 4 (26 Nov, the UI push for the films).** What he does now appears as **objects**, not grey prose: choice cards
+> headed by his question, receipts once answered, the build as a live plan that ticks off, results as stickers, the
+> request pinned above its answer. A type floor of 15–16 px, a presentation mode and a deterministic film mode. The
+> spec is the audit, `.demo/review/ui_audit/AUDIT.md`; the stills are in `.demo/review/ui_work/shots/`.
+
 **Key Characteristics:**
-- One 720px column where his words, his work and the cards appear in the order they happened.
+- One 720px column where his words, his work, the cards and what they produced appear in the order they happened.
 - His work as collapsed plain-words lines; one live line while he works, with his mark at work and a timer.
 - Barnaby speaks in a serif; the interface and your words are in a sans.
 - Warm ivory or warm charcoal; brass for the mark, the working animation, the decision and focus, and nothing else.
@@ -280,12 +315,20 @@ speaks; the sans keeps every control familiar.
 - **Welcome** (serif heading 32px): "Good day. What can I look into?" **Wordmark** (serif heading 19px, 600).
 - **Card lede** (serif 16.5px): what a card is for, in his words.
 - **Your words** (sans 16px) in a soft bubble; **card title** (sans 17px, 600).
-- **UI** (sans 15px); **buttons** (sans 14.5px, 600); **work lines** (sans 14px / 20px, ink 3); **small** (13.5px):
-  the bar, the inspector, hints; **labels** (12.5px, 600): inspector headings, form labels.
-- **Code** (mono 12.5px / 1.6).
+- **His question on a card** (serif heading 23px; 21px on a phone): "May I have the key to ordering parts from your
+  suppliers?", "Order 10 pairs of brake pads from Madison?". It is his voice, so it is the serif.
+- **UI** (sans 15px); **buttons** (sans 16px, 600, 44px tall); **work lines** (sans 16px / 24px, ink 3; the live line
+  17px in ink 2 with his mark at 22px); **small** (15px): the bar, the inspector, hints; **labels** (14px, 600):
+  inspector headings, form labels; **facts on a card** (16px); **a tally or a total** (22–28px, 600).
+- **Code** (mono 13.5px / 1.6), only in the folded technical record and the diff.
+- **The floor:** nothing a person reads is under 15px (the Space keycap and mono aside). At 1.5× (1280×720 CSS to
+  1080p) that is 22.5px and up; the key lines are 24px and up.
 - Compact window (560): his words 17.5px; nothing else shrinks.
 
 ### Named Rules
+**The No-Middle-Dot Rule** (director, 26 Nov). Never "·" as a separator: it is overused and reads as machine-made. Say
+it in a sentence, with commas, or with layout: a label above a value, a column, a separate muted element ("Looked at
+repair job 4488" and, apart, "2s"). Receipts are rows, not "3 files · reads only · 24 checks".
 **The Two Voices Rule.** Barnaby speaks in the serif; everything you operate is in the sans. Never set a control, a
 label or your own words in the serif, and never set his reply in the sans.
 
@@ -336,44 +379,147 @@ app icon's corner is 116 on 512. Icons are one inline SVG set, 2px stroke, round
 
 ### Work lines and the live line (signature)
 - Consecutive steps collapse into **one grey line** in plain words, with the shared verb said once and repeats counted:
-  "Looked at repair jobs due on Tue 24 Nov, parts at or below their reorder level and 5 repair jobs · 7s ›". The
-  duration is the recorded one.
+  "Looked at repair jobs due on Tue 24 Nov and 2 other look-ups", with the time apart in its own muted element ("6s")
+  and a chevron. At most about 60 characters: what fits, then how many other look-ups (never "and 6 more").
 - A line opens to its **steps** (tick, key, cross, warning; a quiet sub-line). A step opens, from a chevron on hover,
   to its **technical record** in mono.
 - A line that is only a consent step is not shown; the card and the kept decision say it.
 - **While he works**, one **live line** replaces it: his mark at work (brass), what he is doing now in the present
   tense ("Looking at repair job 4475"), and a running timer. Only one thing moves on the screen.
 
-### Cards (anything that needs your say-so)
-- **Header:** a kind tile (key, shortcut, new piece, pen) on brass tint; the plain title (sans 17px, 600); a kind line
-  ("A new key", "A shortcut", "A new piece for the system", "A change to your records").
-- **Lede:** in his serif. **Facts:** What it reads, What it changes, Checks (a green tick: "Theo's 19 checks still
-  pass, and so do the 3 new ones."), If you change your mind, Each time.
-- **Folded rows:** "See the change", with its counts on the right ("3 files +114 −0"), opening to the diff with sticky
-  file headers; and Technical detail.
-- **Footer:** how it may be answered ("Or just say “yes”." / "A change like this needs a click, not a spoken yes.")
-  with Not now (secondary) and the brass Yes on the right. The footer docks to the bottom edge while the card is taller
-  than the view.
+### Choice cards (anything that needs your say-so)
+Every card is one of six categories (the approval's `category`; worked out from its kind and arguments when missing),
+and reads in about two seconds:
+- **Header:** the category tile (48px, brass tint, a 26px icon: key, parcel, speech bubble, pen, two joined rooms, a
+  new room); **his question** as the head, in the serif (the approval's `ask`); the tier line under it in the sans
+  ("A new key", "An order to a supplier", "A text to a customer", "A change to your records", "A shortcut", "A new
+  piece for the system").
+- **Body, by category:**
+  - **Key:** his reason as the lede, then **Opens** (green tick), **Stays locked** (a padlock; the changes in the same
+    part of the system that stay shut, deny-list included) and **Each time** ("I'll still ask you first.").
+  - **Order:** a slip: Item, From, and below a dashed rule the **Cost** in the system's currency, large ("£65.00"),
+    with the unit price at the right ("£6.50 each").
+  - **Text:** a phone-message panel: "To **Sofia Ferreira**", then the **whole message** as a bubble, never cut.
+  - **Change to the records:** the facts as sent (Job, Status "booked → ready", Mechanic "Dev → Priya"); using a
+    shortcut also shows its steps.
+  - **Shortcut:** what it does, then **its steps as nodes** joined by arrows (Look up the repair job → Text the
+    customer → Change the job's status; stacked on a phone), and Each time.
+  - **New piece:** what it does, then the **tally** ("✓ 24 of 24 checks pass", with "Theo's 19 and 5 new, run on a
+    copy"), What it reads, What it changes, If you change your mind; "See the change" folds the diff with its counts
+    row ("3 files +147 −0").
+- **Folded:** Technical detail (the endpoint and arguments), closed. The compact window leaves it out.
+- **Footer:** how it may be answered ("Or just say “yes”." / "A new key needs a click, not a spoken yes." / "A
+  change like this needs a click, not a spoken yes."), then **Not now** and the brass yes with **a specific verb**
+  (the approval's `verb`: "Give him the key", "Yes, order them", "Yes, send it", "Yes, mark it ready", "Yes, make
+  it", "Yes, add it"). Both 44px. Hover brightens; pressed gives 1px. The footer docks while the card runs past the
+  fold, and a card arriving under the pinned request scrolls so its head stays in view.
+
+### Once answered: a receipt or one kept line
+- **A receipt** replaces an order or a new piece, in the place the question was asked: a neutral tile with a green
+  tick badge, what happened as the title, how you answered ("With your click", "With your spoken yes") and the time.
+  - **Order:** "Order no. 3 placed", Item, From, Each, and the total at the right.
+  - **New piece:** "Added to the shop's back office", the tally, Reads, Changes, Files (each with its +/− counts) and
+    **To undo:** "Revert commit `3f2a1c9` “Add GET /api/reports/workload/{day}”". There is no undo in the app, so
+    the receipt says how whoever looks after the code reverts it; nothing implies a button.
+- **One kept line** replaces every other card: an icon, the decision in bold, a colon, the thing, and the time at the
+  right. "**Key given**: ordering parts from your suppliers", "**Sent to Sofia Ferreira**: “Hi Sofia, your Giant
+  Defy…”", "**You said yes**: Mark job 4475 ready", "**You said yes to a shortcut**: Hand back a bike in one step",
+  "**Not now**: …". One line per decision, never a second one for the same yes.
+
+### The build (and a connection) as a live plan
+- A plan object in the column: his mark (brass, at work, while it runs), the name ("Making a weekly workload report,
+  on a copy of the shop's back office"), what he is doing now, a stopwatch ("1:28") and "Step 5 of 9", a segmented
+  bar (green done, brass now), then the steps as a checklist that ticks off from events, each with a short result and
+  its time:
+  1. Make a copy (Yours stays as it is), from \`growth.build.started\`
+  2. Run Theo's checks on the copy (19 of 19 pass), from \`growth.build.baseline\`
+  3. Read how it stores things (Theo's notes, the files), from steps with phase \`read\`
+  4. Write the new piece (the files), phase \`write\`
+  5. Write new checks (5 new, the file), phase \`test\`
+  6. Run every check (24 of 24 pass), from \`growth.build.written\` and \`.tested\`
+  7. Wait for your yes, from the build's \`approval.requested\` and \`.resolved\`
+  8. Add it and restart, from \`growth.build.merged\` and \`system.restarted\`
+  9. Find it again (It can do 24 things now), from \`synapse.built\` and \`growth.build.done\`
+- When the card arrives the plan folds to its head and bar, so the plan and the card share the frame; it can be
+  opened again. It folds for good when the next request starts.
+- A connection is the same object with three steps: Start it, Read its code (Found 23 things it can do), Open what
+  only looks things up (6 of 23, to start); its last line says what he may use.
+- The plan replaces the live line while it runs (only one thing moves).
+
+### Results as stickers
+Drawn from `tool.result.data` and left out when it is missing; one per batch of work, before his answer.
+- **Hours against capacity** (any list with a capacity and a workload): a bar per person against a tick at their
+  capacity; hours over it hatched in red, and the words "31 h of 20, 11 h over" (never colour alone). Halves as ½.
+- **The jobs due:** number, the work in bold, whose bike under it, the mechanic and the hours; a job short of parts is
+  tinted, with a warning and "Needs 2 brake pads (Shimano resin, pair), only 1 in stock" (from the job records he
+  read after).
+- **Anything else listed:** a small table of up to four columns and six rows, then "and N more".
+
+### The request, pinned
+While a turn runs and its bubble has scrolled out of view, "You asked" and the request (two lines at most) stay
+pinned at the top of the column, so the request and its result share a frame at every width.
+
+### Labelled waits
+Every wait has a present-tense live line and a stopwatch: "Reading the shop's back office", "Joining the steps into
+one" (Synapse composing, made from the system's own code), "Fitting the new key", "Adding it to the system",
+"Restarting". After a yes the status moves on at once ("Going ahead", "Placing the order", "Sending the text").
 
 ### Composer
-- A white rounded slab (22px). The placeholder teaches: "Ask Barnaby anything, or hold the space bar and talk".
-- Bottom row: "+" (connect a system) on the left, a Space key hint, and the primary control on the right: the brass
-  **Hold to talk** pill. When you type, it becomes a round brass **Send**.
+- A white rounded slab (22px). The placeholder teaches: "Ask Barnaby anything, or hold Space to talk"; on a touch
+  screen "Ask Barnaby anything".
+- Bottom row: "+" (connect a system) on the left, a Space key hint (not on touch), and the primary control on the
+  right: the brass **Hold to talk** pill (44px). When you type, it becomes a round brass **Send**.
 - **Held:** level bars replace the mic, the label reads "Listening…", the composer border and status turn brass, and
   there is a soft halo.
 
 ### Inspector
-- Quiet sections and rows: an icon, a label, a right-aligned value or a small bar ("He can use 6 of 23"). The keys you
-  gave him and what he made with your say-so are listed with "today". Where state lives, not where the story is told.
+- Quiet sections and rows (15px): an icon, a label, a right-aligned value or a small bar ("He can use 6 of 23"), and
+  **Kept shut** with what stays shut for good. The keys you gave him and what he made with your say-so are listed
+  with "today". A one-sentence foot says how to talk to him. Where state lives, not where the story is told.
+- With no system, it is one section: "No system yet", what connecting does, and the brass **Connect a system**.
 
 ### What he can do
 - The system's abilities in plain words, grouped by area in inset lists. Each has a state icon and a word: Can use
   (green check), Asks first (key), Kept shut (no-entry, struck through), Key given today, Added today.
-- Technical names are behind "Show technical names". The connect form ("Connect a system") is at the foot.
+- Technical names are behind "Show technical names". The connect form ("Connect a system") is at the foot: **Its
+  name**, **Its code (folder)**, **Where it runs (web address)**, with examples as placeholders ("e.g. Quorum") so
+  nothing looks filled in. After Connect the form shows its progress: "Reading quorum…", "Reading quorum… found 13
+  things", then what he may use.
 
 ### Welcome
 - His mark at 64px, "Good day. What can I look into?" in the serif, one sentence on what he is for, the two controls
-  (hold to talk, or type), and "Connect a system" when there is none.
+  (hold to talk, or type), and "Connect a system" when there is none. A connection replaces it with its plan.
+
+### Phone width
+- The top bar keeps the mark and name, the system (ellipsed, never a stray glyph), the plan button as an icon and the
+  theme; while he works, the status takes the system's place. No side-panel button (there is no side panel).
+- Cards stack their facts and buttons; a shortcut's steps stack; the plan's results go under each step.
+
+### Presentation and film modes
+- **`?present`** (or `=full`): the full frame for captures: no top bar, the side panel closed (`&panel=1` keeps it),
+  sized for 1280×720 CSS at 1.5× (1080p) or 2×. **`?present=compact`**: the small window on the 2009 desktop
+  (`video/v2/look/shop-pc`, `#barnaby-client`, about 460×578 CSS at 1.5×), without the technical folds.
+- **`?film`**: a deterministic replay of a fixture (`&fixture=<url>`, default `/ui/fixtures/demo-run.json`). Nothing
+  plays or ticks by itself; the cursor is hidden; animations stop unless the capture sets their phase. A capture
+  script drives `window.barnabyFilm`:
+  - `await ready`; `events()` lists `{index, id, type, ts, turn, data, summary}`.
+  - `await seek(target, {open: ['a3']})` replays to the target and freezes. A target is an event id (its first
+    event: a recorded answer shares its question's id), `'a3'` (that card asked), `'a3+'` (that card answered) or
+    `{index: n}`. `open` keeps those cards open whatever the fixture says (two keys at once); their later
+    consequences still apply.
+  - `await play(target)` plays in compressed time to the target, then freezes; `answer('a3', true, 'voice')` answers
+    an open card by click (default) or voice.
+  - `hover(name, {card})`, `press(name, {card})`, `release()` put the hover or pressed state on a named button
+    ("Give him the key", "Yes, add it", "Not now", "Connect") or a selector; each returns the element's box
+    `{x, y, left, top, width, height}` for the drawn cursor; `box(name)` only measures.
+  - `scroll(px | 'top' | 'bottom' | selector)`, `panel(true)`, `sheet(true)` ("What he can do", at its top),
+    `listen(true)` (Hold to talk held), `type(selector | label, text)` (the connect form, a keystroke at a time).
+  - `clock('16:16')` sets the time on receipts and kept lines; `today('yesterday')` the word for when keys were
+    given; `elapsed(41)` sets the moment so the live line reads 0:41 (the plan follows); `timer('1:28')` overrides
+    every live timer's text; `phase(seconds)` sets the frame of his working mark and the listening bars.
+  - `await done()` resolves when the frame is settled (fonts, two frames): call it before each capture.
+- **The replay** (`?mock=1`): K or P pauses (Space is hold-to-talk), 1–9 jumps to a turn, Y/N answers, R restarts;
+  `?auto=1` approves after 1.2 s divided by `?speed`.
 
 ### Signature: Barnaby's mark
 - **Drawing:** a counter bell wearing a bow tie. The knob, the dome and the base each stand clear of the next (gaps
@@ -402,6 +548,7 @@ app icon's corner is 116 on 512. Icons are one inline SVG set, 2px stroke, round
 - **Do** keep every yes and no in the thread, naming the thing, before the work it allowed.
 - **Do** keep the decision reachable: the card's footer docks while the card runs past the fold.
 - **Do** say how a card may be answered: a spoken yes for ordinary changes, a click for keys, shortcuts and new pieces.
+- **Do** show what he did as an object: a receipt, a plan, a result; the prose is his answer, not the record.
 - **Do** keep light the default for the shop, with dark one switch away (`?theme=dark` or the bar's switch, remembered).
 - **Do** honour reduced motion (everything still) and keep transitions at 150–220ms.
 
@@ -412,4 +559,6 @@ app icon's corner is 116 on 512. Icons are one inline SVG set, 2px stroke, round
 - **Don't** redraw the mark: no outline version, no tie without the cut-out, no ring arcs when he is idle.
 - **Don't** put a kicker above a heading or a capsule around a state word.
 - **Don't** promise what the app can't do: there is no way to take a key back yet, so no card says there is.
-- **Don't** call Barnaby's 3 new tests Theo's: "Theo's 19 checks still pass, and so do the 3 new ones."
+- **Don't** call Barnaby's new tests Theo's: "Theo's 19 and 5 new".
+- **Don't** separate with "·"; use a sentence, a comma, or layout.
+- **Don't** imply an undo button: a receipt says how to revert the commit.

@@ -24,7 +24,8 @@
    nothing by itself, freezes every timer, hides the cursor and exposes window.barnabyFilm:
      await barnabyFilm.ready                      the fixture (?fixture=<url>) is loaded
      barnabyFilm.events()                         [{id, type, ts, turn, summary}] of the fixture
-     await barnabyFilm.seek(id, {open: ['a3']})   replay to event id (inclusive) and freeze; `open` keeps cards open
+     await barnabyFilm.seek(target, {open: ['a3']})  replay to the target and freeze: an event id, 'a3' (card asked),
+                                                  'a3+' (card answered) or {index}; `open` keeps those cards open
      await barnabyFilm.play(id)                   play in compressed time until event id, then freeze
      barnabyFilm.answer('a3', true, 'voice')      answer an open card (click by default)
      barnabyFilm.hover('Give him the key', {card: 'a3'}), press(name), release()   → the button's box {x, y, …}
@@ -1127,7 +1128,7 @@
       return;
     }
     const legend = el('ul', 'legend');
-    for (const [ico, cls, txt] of [[APP ? 'can' : 'use', 'use', 'He can use it'], ['key', 'key', 'He asks you first'], ['shut', 'shut', 'Kept shut, whoever asks'], ['room', 'new', APP ? 'Added today' : 'New today']]) {
+    for (const [ico, cls, txt] of [[APP ? 'can' : 'use', 'use', 'He can use it'], ['key', 'key', 'He asks you first'], ['shut', 'shut', 'Kept shut, whoever asks'], ['room', 'new', APP ? `Added ${S.todayWord}` : 'New today']]) {
       const li = el('li', cls); li.append(icon(ico), el('span', '', txt)); legend.append(li);
     }
     body.append(legend);
@@ -1523,6 +1524,7 @@
       case 'system.connecting':
         if (APP3) {
           if (hello && hello.isConnected) hello.remove();
+          S.connTitle = d.title;
           const p = makePlan('connect', `Connecting ${d.title}`, CONNECT_STEPS);
           planStep(p, 'start', 'doing');
           setStatus('thinking', `Reading ${d.title}`); connectProgress('reading', d); break;
@@ -1530,8 +1532,11 @@
         S.connectRow = stepRow('doing', `Reading ${d.title}`, '', d.repo, 'plan');
         setStatus('thinking', `Reading ${d.title}`); break;
       case 'system.connected': {
-        if (APP3 && plan && plan.kind === 'connect') { planStep(plan, 'open', 'done', `${d.exposed.length} of ${d.discovered}, to start`); finishPlan(plan, `It can do ${d.discovered} things`, `Connected ${d.title}`); }
-        addMsg('note', 'Connected', `${upperFirst(d.title)}: it can do ${d.discovered} things. To start, Barnaby may use the ${d.exposed.length} that only look something up.`);
+        const said = `It can do ${d.discovered} things. To start, Barnaby may use the ${d.exposed.length} that only look something up.`;
+        if (APP3 && plan && plan.kind === 'connect') {           // APP3: the plan says it; no second line
+          planStep(plan, 'open', 'done', `${d.exposed.length} of ${d.discovered}, to start`); finishPlan(plan, said, `Connected ${d.title}`);
+          if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
+        } else addMsg('note', 'Connected', `${upperFirst(d.title)}: ${lowerFirst(said)}`);
         if (APP3) connectProgress('done', d);
         else if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
         else stepRow('done', `Read ${d.title}`, `${d.discovered} things it can do`, null, 'plan');
@@ -1559,7 +1564,7 @@
   function connectProgress(stage, d) {
     const f = $('#connect-form'); if (!APP3 || !f) return;
     let p = f.querySelector('.cprog'); if (!p) { p = el('div', 'cprog'); p.setAttribute('role', 'status'); f.append(p); }
-    const name = S.connName || (d && d.title) || 'it';
+    const name = S.connName || (d && d.title) || S.connTitle || 'it';
     f.classList.toggle('busy', stage === 'reading' || stage === 'found'); f.classList.add('has-prog');
     p.className = 'cprog ' + stage + (stage === 'reading' || stage === 'found' ? ' live' : '');
     p.textContent = '';

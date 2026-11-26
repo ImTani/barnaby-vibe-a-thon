@@ -26,12 +26,22 @@ MARK = CUES["marks"]
 OUT = ROOT / ".cache" / "audio" / "excerpts"
 STEMS = ("music", "effects", "ambience", "voice")        # sfx.wav = effects + ambience
 SWELLS = {"timelapse", "compressor"}                 # these rise slowly by design: no single transient to time
+FIRST = min(CUES["voice"], key=lambda v: v["speech"][0])["speech"][0]     # the first words (v3: line 55, 2.6 s)
 MOMENTS = {                                          # name: (from, to, the event's time)
+    "s1_first_words": (0.0, FIRST + 3.0, FIRST),
     "s2_bell_arrival": (MARK["bell_arrive"] - 1.5, MARK["bell_arrive"] + 4.5, MARK["bell_arrive"]),
     "s4_key_turn": (MARK["click_unlock"] - .5, MARK["unlock"] + 2.5, MARK["unlock"]),
+    "s6_build_passed": (MARK["build_passed"] - 4.0, MARK["build_passed"] + 2.0, MARK["build_passed"]),
     "s6_click_tab_change": (MARK["click_build"] - 1.0, MARK["tab_change"] + 2.5, MARK["click_build"]),
     "s9_final_bell": (MARK["bell_final"] - 1.5, MARK["bell_final"] + 4.5, MARK["bell_final"]),
+    "s9_end_card": (MARK["end_card"] - 1.0, MARK["end"], MARK["end_card"]),
 }
+# v3: the loudness over time (ffmpeg ebur128, once a second) where the critique found dead air: the opening, the Build's
+# wordless gap (from the speech before it to the speech after it) and the end card
+_build = sorted(v["speech"] for v in CUES["voice"] if v["speech"][1] <= MARK["build_passed"])[-1][1]
+_after = min(v["speech"][0] for v in CUES["voice"] if v["speech"][0] >= MARK["build_passed"])
+TIMELINE = {"the opening, 0-10 s": (0.0, 10.0), f"the Build gap, {_build:.2f}-{_after:.2f} s": (_build - 1, _after + 1),
+            f"the end card, {MARK['end_card']:.2f} s to the end": (MARK["end_card"] - 1, CUES["duration"])}
 
 
 def db(x):
@@ -52,7 +62,17 @@ def ffmpeg_ebur128(path: Path):
                         "-"], capture_output=True, text=True, timeout=600)
     txt = r.stderr[r.stderr.rfind("Summary:"):]
     g = lambda pat: float(re.search(pat, txt).group(1)) if re.search(pat, txt) else None
-    return {"I": g(r"I:\s+(-?[\d.]+) LUFS"), "LRA": g(r"LRA:\s+(-?[\d.]+) LU"), "TP": g(r"Peak:\s+(-?[\d.]+) dBFS")}
+    # the per-frame log (every 100 ms): t, momentary (400 ms) and short-term (3 s) loudness
+    frames = [(float(a), float(b), float(c)) for a, b, c in
+              re.findall(r"t:\s*([\d.]+)\s+TARGET:\S+ LUFS\s+M:\s*(-?[\d.]+)\s+S:\s*(-?[\d.]+)", r.stderr)]
+    return {"I": g(r"I:\s+(-?[\d.]+) LUFS"), "LRA": g(r"LRA:\s+(-?[\d.]+) LU"), "TP": g(r"Peak:\s+(-?[\d.]+) dBFS"),
+            "LRA_low": g(r"LRA low:\s+(-?[\d.]+) LUFS"), "LRA_high": g(r"LRA high:\s+(-?[\d.]+) LUFS"), "frames": frames}
+
+
+def at(frames, t):
+    """The ebur128 frame at time t (the window ending there): (momentary, short-term) LUFS."""
+    f = min(frames, key=lambda f: abs(f[0] - t))
+    return f[1], f[2]
 
 
 def env_db(x, sr, hop=.002):
@@ -144,6 +164,7 @@ def levels(st, sr):
     n = len(st["voice"])
     k = np.load(ROOT / ".cache" / "audio" / "master_gain.npy")
     venv = np.load(ROOT / ".cache" / "audio" / "voice_env.npy")
+    lift = np.load(ROOT / ".cache" / "audio" / "wordless.npy")          # v3: the opening's beds up where nobody speaks
     duck_fx = (10 ** (-2.0 * venv / 20)).astype(np.float32)
     duck_amb = (10 ** (-4.0 * venv / 20)).astype(np.float32)
     meter = pyln.Meter(sr)
@@ -156,7 +177,7 @@ def levels(st, sr):
              "st_max": round(float(vst.max()), 1), "mom_max": round(float(vmo.max()), 1),
              "integrated": round(meter.integrated_loudness(st["voice"]), 1), "st_typ": round(d_st, 1), "mom_typ": round(d_mo, 1)}]
     for name, types in foley.CATEGORIES.items():
-        fx, amb, _ = foley.render(CUES, n, venv, only=types)
+        fx, amb, _ = foley.render(CUES, n, venv, only=types, lift=lift)
         x = ((fx * duck_fx + amb * duck_amb) * k).T
         if np.abs(x).max() < 1e-6:
             continue
@@ -191,7 +212,13 @@ def write_sound_md(res: dict) -> None:
          "| | target | measured |", "|---|---|---|",
          f"| integrated loudness | -16 LUFS | {res['ffmpeg']['I']} LUFS (ffmpeg ebur128), {res['pyloudnorm_I']} (pyloudnorm) |",
          f"| true peak | <= -1 dBTP | {res['ffmpeg']['TP']} dBTP (ffmpeg, 4x), {res['true_peak_dbtp_4x']} dBTP (4x polyphase) |",
-         f"| loudness range | - | {res['ffmpeg']['LRA']} LU |",
+         f"| loudness range | 10-11 LU or less | {res['ffmpeg']['LRA']} LU ({res['ffmpeg']['LRA_low']} to "
+         f"{res['ffmpeg']['LRA_high']} LUFS short-term, 10th to 95th percentile) |",
+         f"| the beds before the first words (0-{FIRST:.1f} s) | about -32 LUFS short-term | "
+         f"{res['first']['beds_S']} LUFS over the 3 s before them (BS.1770; ebur128's short-term starts at 3 s) |",
+         f"| the first words ({FIRST:.1f} s) | no 25 LU jump | momentary {res['first']['before_M']} LUFS before "
+         f"(median, {max(0, FIRST - 2):.1f}-{FIRST - .1:.1f} s), {res['first']['words_M']} LUFS at the words (max, first "
+         f"second): {res['first']['jump']} LU |",
          f"| format | 48 kHz stereo | {res['file']['sr']} Hz, {res['file']['channels']} ch, {res['file']['subtype']}, "
          f"{res['file']['dur']} s (film {res['file']['film']} s) |",
          f"| music + effects + ambience + voice = soundtrack | exact | max difference {res['stems_sum_err_db']} dBFS (dither) |",
@@ -217,13 +244,24 @@ def write_sound_md(res: dict) -> None:
               f"speaks (voice stem: peak {d['peak']} dBFS, integrated {d['integrated']} LUFS). Targets (v2.4): beds 4-6 dB "
               "under v2.3's -14 to -20 LU, so about -20 to -30 LU under the dialogue (short-term max), the opening's rain and "
               "fan at the quiet end; foley and UI never louder than a voice (momentary max under the dialogue's typical "
-              "momentary level).", "",
+              "momentary level). v3: the opening's beds come up where nobody speaks (about -32 LUFS short-term together), "
+              "so their maxima here are those wordless stretches; under the words they are as in v2.4.", "",
               "| category | peak dBFS | short-term max LUFS (vs dialogue) | momentary max LUFS (vs dialogue) | integrated while playing LUFS (vs dialogue) |",
               "|---|---|---|---|---|"]
         for r in lv[1:]:
             L.append(f"| {r['category']} | {r['peak']} | {r['st_max']} ({r['st_max_vs_dialogue']:+.1f} LU) | {r['mom_max']} "
                      f"({r['mom_max_vs_dialogue']:+.1f} LU) | {r['integrated']} ({r['integrated_vs_dialogue']:+.1f} LU) |")
         L.append("")
+    fr = res["ffmpeg"]["frames"]
+    L += ["## Loudness over time (ffmpeg ebur128)", "",
+          "Momentary (400 ms) and short-term (3 s) loudness of soundtrack.wav, once a second, where the critique found "
+          "dead air (the windows end at the time shown).", ""]
+    for name, (a_, b_) in TIMELINE.items():
+        ts_ = np.arange(np.ceil(a_), np.floor(b_) + 1)
+        L += [f"**{name}**", "", "| t (s) | " + " | ".join(f"{t:.0f}" for t in ts_) + " |",
+              "|---|" + "---|" * len(ts_),
+              "| M | " + " | ".join(f"{at(fr, t)[0]:.1f}" for t in ts_) + " |",
+              "| S | " + " | ".join(f"{at(fr, t)[1]:.1f}" for t in ts_) + " |", ""]
     L += ["## Key moments (excerpts in .cache/audio/excerpts/)", "",
           "| moment | excerpt | excerpt loudness | at the event: peak / loudest 400 ms | stems RMS at the event (dBFS) |",
           "|---|---|---|---|---|"]
@@ -288,6 +326,20 @@ def main() -> int:
     res["true_peak_dbtp_4x"] = round(db(true_peak(mix, sr)), 2)
     res["sample_peak_dbfs"] = round(db(np.abs(mix).max()), 2)
     res["ffmpeg"] = ffmpeg_ebur128(path)
+    fr = res["ffmpeg"]["frames"]
+    before = [m for t, m, s in fr if max(0.0, FIRST - 2) <= t <= FIRST - .1]
+    words_ = [m for t, m, s in fr if FIRST <= t <= FIRST + 1.0]
+    # ebur128 gives no short-term value before 3 s (its window isn't full): the beds' level before the first words is
+    # the loudness (BS.1770, ungated) over the 3 s ending there, with the picture's first 0.3 s of black counted as is
+    pw = kw_power(mix[: int(FIRST * sr)], sr)
+    beds = -0.691 + 10 * np.log10(pw[int(max(0.0, FIRST - 3.0) * sr):].mean() + 1e-20)
+    res["first"] = {"beds_S": round(float(beds), 1), "before_M": round(float(np.median(before)), 1),
+                    "words_M": max(words_), "jump": round(max(words_) - float(np.median(before)), 1)}
+    print(f"  the first words at {FIRST:.2f} s: beds {res['first']['beds_S']} LUFS over the 3 s before them; momentary "
+          f"{res['first']['before_M']} -> {res['first']['words_M']} LUFS ({res['first']['jump']} LU)")
+    for name, (a_, b_) in TIMELINE.items():
+        print(f"  {name}: " + "  ".join(f"{t:.0f}s M{at(fr, t)[0]:.1f}/S{at(fr, t)[1]:.1f}"
+                                        for t in np.arange(np.ceil(a_), np.floor(b_) + 1)))
     res["stems_sum_err_db"] = round(db(np.abs(sum(st.values()) - mix).max()), 1)
     sfx_wav = sf.read(str(HERE / "sfx.wav"), always_2d=True)[0]
     res["sfx_is_effects_plus_ambience_db"] = round(db(np.abs(sfx_wav - st["effects"] - st["ambience"]).max()), 1)
@@ -359,7 +411,9 @@ def main() -> int:
         res["levels"] = levels(st, sr)
     if a.sound_md:
         write_sound_md(res)
+    # v3: the loudness range, the dialogue's clearance and the first words are targets too (film_v3 PLAN section 5)
     ok = (res["ffmpeg"]["TP"] is not None and res["ffmpeg"]["TP"] <= -1.0 and abs(res["ffmpeg"]["I"] + 16) <= .5
+          and res["ffmpeg"]["LRA"] <= 11.0 and float(cl.min()) >= 9.0 and res["first"]["jump"] < 25
           and sr == 48000 and info.channels == 2 and not bad)
     print("PASS" if ok else "CHECK")
     return 0 if ok else 1

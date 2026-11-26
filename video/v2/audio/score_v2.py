@@ -26,6 +26,10 @@ sum to the soundtrack), with sfx.wav also split into effects.wav and ambience.wa
   room. Under speech (60 ms look-ahead) the music ducks -8 dB (up to 4 dB more where it runs hot) with a further -3 dB
   presence dip around 2.5 kHz, the ambience -4 dB and the effects -2 dB; the score steps back for the key turning, the
   click and the last bell.
+- v3 (the 305.05 s clock, SOUND.md "v3: the sound pass"): where nobody speaks for 2.5 s or more (wordless()) the music
+  comes up 5 dB and the opening's beds 10 dB (foley.BED_LIFT; under the words both are as in v2.4); the end card
+  re-strikes the final Dadd9 and picks it on softly across the 8.5 s fade; only recorded takes get their speaker's mic
+  chain (is_take(): line 55 is a Kokoro placeholder until takes/55_Martin.wav lands; retake.py drops it in).
 """
 from __future__ import annotations
 
@@ -145,11 +149,25 @@ class Score:
     def _v(self, v, spread=6):
         return int(np.clip(v + self.rng.normal(0, spread), 1, 127))
 
-    def g(self, note, vel, t, dur, ms=7):
-        self.guitar.append((note, self._v(vel), self._h(t, ms), dur))
+    def g(self, note, vel, t, dur, ms=7, vs=6):
+        self.guitar.append((note, self._v(vel, vs), self._h(t, ms), dur))
 
     def b(self, note, vel, t, dur):
         self.bass.append((note, self._v(vel, 4), self._h(t, 5), dur))
+
+    def figure(self, t0, end, notes):
+        """Guitar notes [(midi, offset s, velocity)] from t0, held to `end`; picking a string again lets its last note
+        go just before (so no note-off cuts the new one)."""
+        for n, dt, v in notes:
+            t = t0 + dt
+            self.guitar[:] = [(m, w, s, min(d, t - .03 - s)) if m == n and s < t - .03 < s + d else (m, w, s, d)
+                              for m, w, s, d in self.guitar]
+            self.g(n, v, t, end - t, ms=0, vs=2)              # played evenly: +-2 velocity, not +-6
+
+    def release_before(self, t):
+        """Let go of every note still sounding at t (its note-off at t), on both instruments."""
+        for notes in (self.guitar, self.bass):
+            notes[:] = [(n, v, s, min(d, t - s)) if s < t < s + d else (n, v, s, d) for n, v, s, d in notes]
 
     def roll(self, ch, vel, t, dur, step=.09, top=None):
         v = CH[ch][0] if top is None else CH[ch][0] + [top]
@@ -239,8 +257,8 @@ class Score:
                     self.g(min(CH[ch][0][-1] + 12, 76), 40, bar(k) + 2.5 * BEAT, .6)
                 elif style == "build":
                     self.bar_build(k, ch, i if i < 4 else i + 8 - len(chords))     # the climb keeps its top
-                elif style == "ring":
-                    self.strum(CH[ch][0], 58, bar(k), 4.2)
+                elif style == "ring":                     # v3: 64 (v2 58), so the strum over the cut registers
+                    self.strum(CH[ch][0], 64, bar(k), 4.2)
                     self.b(CH[ch][1], 62, bar(k), 3.4)
                 elif style in ("strum", "strum_full"):
                     self.bar_strum(k, ch, full=style == "strum_full")
@@ -248,7 +266,7 @@ class Score:
         # final Dadd9 resolving on it (the bell is its 9th), a soft re-roll under "Even the old ones." and a last one with
         # the credit
         kC = bar_at(SEC["close"])
-        self.roll("Asus4", 42, bar(kC) + .1, 4.2, step=.1)
+        self.roll("Asus4", 48, bar(kC) + .1, 4.2, step=.1)          # v3: 48 (v2 42): the cut to the shop at night
         self.b(CH["Asus4"][1], 50, bar(kC), 3.8)
         self.roll("Gmaj7", 40, MARK["lisbon_night"] + .15, 4.0, step=.1)
         self.b(CH["Gmaj7"][1], 48, MARK["lisbon_night"] + .1, 3.6)
@@ -259,12 +277,24 @@ class Score:
             self.g(n, 74 - 3 * i, fin + i * .11, 9.0, ms=2)
         self.b(38, 68, fin, 8.0)
         if "end_card" in MARK:
+            # v3: the guitar dies in ~5 s, so under the titles a few of the Dadd9's notes are picked again, softly, on the
+            # beat, carrying the chord to "Even the old ones." (no 6 s valley under the titles)
+            self.figure(fin, fin + 9.0, TITLE_FIGURE)
             # the product end card: the roll under "Even the old ones." is the last chord; it carries into the card and
             # is faded out by marks.fade_out (music_gate)
             hold = MARK["fade_out"] - MARK["old_ones"] + .5
-            for i, n in enumerate([57, 62, 66, 69, 74]):
-                self.g(n, 58 - 3 * i, MARK["old_ones"] + i * .14, hold, ms=0)
+            self.figure(MARK["old_ones"], MARK["old_ones"] + hold,           # v3: a little fuller and slower
+                        [(n, i * .22, 62 - 3 * i) for i, n in enumerate([57, 62, 66, 69, 74])])
             self.b(38, 54, MARK["old_ones"], hold)
+            self.figure(MARK["old_ones"], MARK["old_ones"] + hold, BRIDGE_FIGURE)
+            # v3: the card is 10 s, so the last chord is struck again, softly, as it comes up: a slow roll of the final
+            # Dadd9, its 9th on top, the bass under it; then its notes picked on, slowing, ending on the 9th (the bell's
+            # E), so the chord carries across the 8.5 s fade (music_gate) instead of dying 5 s in. Every note still
+            # held is let go just before, so no earlier note-off cuts the new ones.
+            rs = MARK["end_card"] + RESTRIKE
+            self.release_before(rs - .03)
+            self.figure(rs, MARK["fade_out"] + .5, END_FIGURE)
+            self.b(38, 50, rs, MARK["fade_out"] + .5 - rs)
         else:
             for i, n in enumerate([62, 66, 69, 74]):
                 self.g(n, 58 - 3 * i, MARK["old_ones"] + i * .14, 6.0, ms=0)
@@ -354,6 +384,14 @@ COMP = dict(ratio=2.5, attack=.015, release=.15, gr=3.0)   # gentle: ~3-4 dB of 
 DEESS = (5000, 9000)                                   # the de-esser's band
 
 
+def is_take(line: dict) -> bool:
+    """A recorded take (video/audio/voices.py copied it from takes/: src "take"), not a TTS placeholder. Only takes get
+    their speaker's mic chain (Supertone Clear, the match EQ) and only takes are measured for the match EQ: v3's line 55
+    is a temporary Kokoro read (src "cached"/"tts") until the director's take lands in takes/55_Martin.wav; from then on
+    it is a take and gets Martin's chain with no change here (retake.py runs the steps)."""
+    return line.get("src") == "take"
+
+
 def _read_mono(p: Path) -> np.ndarray:
     from scipy.signal import resample_poly
     y, sr = sf.read(p, dtype="float32", always_2d=True)
@@ -369,7 +407,7 @@ def clear_takes(man: list[dict]) -> dict[str, np.ndarray]:
     out, need = {}, []
     for line in man:
         who = line["who"]
-        if who not in CLEAR_AMB:
+        if who not in CLEAR_AMB or not is_take(line):
             continue
         p = HERE / line["file"]
         key = hashlib.sha1(p.read_bytes() + f"clear1|{CLEAR_AMB[who]}".encode()).hexdigest()[:16]
@@ -567,7 +605,12 @@ def voices() -> np.ndarray:
         raw[line["file"]] = cq.sos_filter(y, "highpass", 75).astype(np.float32)    # a recorded take may bring rumble
     by = {}
     for line in man:
-        by.setdefault(line["who"], []).append(raw[line["file"]])
+        if is_take(line):                        # the match EQ fits a speaker's mic: measured on their takes alone
+            by.setdefault(line["who"], []).append(raw[line["file"]])
+    for i, line in enumerate(man, 1):
+        if not is_take(line):
+            print(f"  line {i} ({line['who']}): placeholder ({line.get('src')}), the shared chain only; its take "
+                  f"(takes/{Path(line['file']).name}) gets {line['who']}'s full chain: see retake.py")
     curves = {}
     if "Barnaby" in by:
         ref = ltas(by["Barnaby"])
@@ -583,7 +626,7 @@ def voices() -> np.ndarray:
     grs, ess = [], {}
     for i, line in enumerate(man, 1):
         mono = raw[line["file"]]
-        if line["who"] in curves:
+        if line["who"] in curves and is_take(line):
             mono = apply_eq(mono, curves[line["who"]])
         mono, e = deess(mono)
         ess.setdefault(line["who"], []).append(e)
@@ -680,9 +723,57 @@ def music_gate() -> np.ndarray:
     if "end_card" in MARK:                                       # the last chord fades through the card, gone by fade_out
         a, b = MARK["end_card"] + 1.5, MARK["fade_out"]
         fade = (t >= a) & (t < b)
-        g[fade] *= (.5 + .5 * np.cos(np.pi * (t[fade] - a) / (b - a))) ** 1.5
+        u = (t[fade] - a) / (b - a)                    # v3: it holds, then falls: -1.4 dB half way, -8 dB at 3/4,
+        g[fade] *= .5 + .5 * np.cos(np.pi * u ** 2)    # gone at fade_out (the re-struck chord carries the card)
         g[t >= b] = 0.0
     return g.astype(np.float32)
+
+
+# v3: where nobody speaks, the music comes up (the Build's 10 s gap, the lift on the tab change, the Lisbon arrival,
+# the end card...) and so do the opening's beds (foley.BED_LIFT); under the words everything is as in v2.4
+MIN_GAP = 2.5                    # a wordless stretch: at least this long from one line's speech to the next
+MUSIC_LIFT = 5.0                 # dB, at the full wordless envelope
+RESTRIKE = .1                    # the end card's re-struck chord, this long after marks.end_card
+# the close's picked notes, (midi, seconds after the figure's start, velocity). Under the titles, from the final Dadd9
+# (marks.bell_final + 0.25): A4 F#4 E4 D4 on the beat, the thumb on D3 and A3 under the first and third; from "Even the
+# old ones." (its roll): F#4 and D4 into the card, over D3 and A3
+TITLE_FIGURE = [(50, 1.6, 56), (69, 1.6, 57), (66, 2.35, 56), (57, 3.1, 55), (64, 3.1, 56), (62, 3.85, 55)]
+BRIDGE_FIGURE = [(50, 1.6, 55), (66, 1.6, 56), (57, 2.35, 54), (62, 2.35, 55)]
+# the end card, from the re-strike: the Dadd9 rolled 0.45 s a string (D3 A3 D4 F#4 A4 E5), then picked on as the
+# score's soft picking does, thumb and finger together on the beat (a guitar note dies 6 dB a second: a single note
+# can't hold the chord), slowing into the fade and ending on the 9th (E5, the bell's E); soft (velocity 50-58: the final
+# Dadd9 is 74)
+END_FIGURE = [(50, 0.0, 58), (57, .45, 57), (62, .9, 57), (66, 1.35, 56), (69, 1.8, 56), (76, 2.25, 56),
+              (50, 3.0, 58), (69, 3.0, 56), (66, 3.75, 55), (57, 4.5, 57), (62, 4.5, 55), (76, 5.25, 55),
+              (50, 6.0, 56), (69, 6.0, 54), (66, 6.8, 53), (57, 7.65, 54), (62, 7.65, 52), (76, 8.6, 50)]
+
+
+def wordless(man: list[dict], lag=.35, rise=1.2, lead=.1, fall=.6) -> np.ndarray:
+    """1 where nobody speaks, 0 under the words, per sample: each stretch of at least MIN_GAP s between one line's speech
+    and the next rises from `lag` s after the speech ends, over `rise` s, and is down again `lead` s before the next
+    speech starts (falling over `fall` s; a negative lead: that far into the words); raised-cosine ramps. The film's start
+    is up from 0; after the last line it stays up.
+    The music's (the defaults) clears the way a little before the words; the beds' (BEDS_ENV) rises slower and gives way
+    as the words come, so a bed never dips ahead of a line (the first words, line 55, start over the full opening)."""
+    sp = sorted((float(l["speech"][0]), float(l["speech"][1])) for l in man)
+    t = np.arange(N) / SR
+    w = np.zeros(N)
+    ends = [None] + [b for _, b in sp]
+    starts = [a for a, _ in sp] + [None]
+    for e, s in zip(ends, starts):
+        a, b = (0.0 if e is None else e), (DUR if s is None else s)
+        if b - a < MIN_GAP:
+            continue
+        i0, i1 = int(a * SR), min(N, int((b + max(0.0, -lead)) * SR) + 1)
+        tt = t[i0:i1]
+        up = np.ones_like(tt) if e is None else np.clip((tt - (a + lag)) / rise, 0, 1)
+        dn = np.ones_like(tt) if s is None else np.clip(((b - lead) - tt) / fall, 0, 1)
+        x = np.minimum(up, dn)
+        w[i0:i1] = np.maximum(w[i0:i1], .5 - .5 * np.cos(np.pi * x))
+    return w.astype(np.float32)
+
+
+BEDS_ENV = dict(lag=.35, rise=1.5, lead=-.45, fall=.6)    # the beds: down by 0.45 s into the words, back in 1.85 s
 
 
 def check_music_marks() -> None:
@@ -705,6 +796,16 @@ def check_music_marks() -> None:
                   f"resolves on the last bell ({MARK['bell_final']:.2f} + 0.25)")
     assert abs(bar(styled("strum")) - MARK["tab_change"]) < 1e-6, "the lift must land on the tab change"
     assert bar(styled("resolve")) + .15 + 3.0 < MARK["key"] - .5, "the handover must resolve before the key"
+    # the click lands on "fussy": a mouse click cued at marks.click_build, inside the word (voice/words.json)
+    clicks = [float(s["t"]) for s in CUES["sfx"] if s["type"] == "mouse_click"]
+    assert any(abs(c - MARK["click_build"]) < 1e-6 for c in clicks), "no click at marks.click_build"
+    words = json.loads((HERE / "voice" / "words.json").read_text(encoding="utf-8"))
+    for i, v in enumerate(CUES["voice"], 1):
+        for w, a, b in words.get(f"{i:02d}", []):
+            if w.rstrip("~").lower() == "fussy":
+                fa, fb = v["t"] + a, v["t"] + b
+                print(f"  the click {MARK['click_build']:.2f} on \"fussy\" ({fa:.2f}-{fb:.2f}, line {i})")
+                assert fa - .02 <= MARK["click_build"] <= fb + .05, "the click must land on \"fussy\""
 
 
 def main() -> int:
@@ -744,6 +845,9 @@ def main() -> int:
     music = (dry + .32 * wet).astype(np.float32) * .8           # v2 is a dialogue film: the score sits lower than v1's
     music = music * music_gate()                                  # no music before the bell, none under the lamp-off
 
+    man = json.loads((HERE / "voice" / "manifest.json").read_text(encoding="utf-8"))
+    free = wordless(man)
+    music = music * cq.db(MUSIC_LIFT * free).astype(np.float32)    # v3: up where nobody speaks
     print("voices ...")
     voice = voices()
     venv = np.clip(envelope(voice, .08, .45) / .05, 0, 1).astype(np.float32)
@@ -761,7 +865,9 @@ def main() -> int:
     print("sound effects + ambience (Core Library) ...")
     MUSIC_CACHE.parent.mkdir(parents=True, exist_ok=True)
     np.save(MUSIC_CACHE.parent / "voice_env.npy", venv)                           # for check.py --levels
-    sfx, amb, report = foley.render(CUES, N, venv)
+    free_beds = wordless(man, **BEDS_ENV)
+    np.save(MUSIC_CACHE.parent / "wordless.npy", free_beds)                       # for check.py --levels
+    sfx, amb, report = foley.render(CUES, N, venv, lift=free_beds)
     amb = amb * cq.db(-4.0 * venv).astype(np.float32)
     sfx = sfx * cq.db(-2.0 * venv).astype(np.float32)          # effects give way a little to the words, too
     worst = max((abs(ta - t) for _, _, kind, t, ta in report if ta is not None), default=0.0)

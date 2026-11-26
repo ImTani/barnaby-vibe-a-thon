@@ -9,13 +9,17 @@ own partials (frequency, amplitude and phase), so the recording hands over to th
 The samples are read in place and never copied into the repo: they are licensed for use in productions, not for
 redistribution. Conversions to 48 kHz are cached as .npy under the gitignored .cache/audio/samples/.
 
-  render(cues, voice_env) -> (sfx, ambience, report)       both stereo (2, N) float32 buses; report: cue -> source/timing
+  render(cues, voice_env, lift=None) -> (sfx, ambience, report)   both stereo (2, N) float32; report: cue -> source/timing
   SOURCES                                                   cue type -> Core Library paths (SOUND.md is written from it)
+
+v3 (the 305.05 s clock): a rubber `stamp` for Synapse's revision rows and the PASSED stamp (stamp()), the Build's four
+steps as four celeste ticks (tick()), and the opening's beds brought up where nobody speaks (`lift`, BED_LIFT).
 """
 from __future__ import annotations
 
 import hashlib
 import importlib.util
+import re
 from fractions import Fraction
 from pathlib import Path
 
@@ -73,6 +77,8 @@ P = {
     "breath":     "One Shots/FX/Riser Taka Breath.wav",                   # a breath out (its tail)
     "paper":      "Loops/Texture/Paper LDre.wav",                         # cloth-like rustle: the coat
     "maracas":    "One Shots/Drums/Shaker/Shake Maracas Soft.aif",        # a sleeve's swish
+    "slap":       "One Shots/Drums/Misc Percussion/Perc Slap 2.wav",      # a flat slap: a rubber stamp's face on paper
+    "wood_dark":  "One Shots/Drums/Wood/Wood Dark.aif",                   # a dull wood knock: the desk under the sheet
 }
 
 
@@ -476,6 +482,34 @@ def chime(note: int, dur: float):
     return y, onset(y)
 
 
+def tick(k: int):
+    """v3: one of the Build's four steps ticking in his app: one short celeste note of the hand-back figure (step k of 4
+    -> D5, F#5, A5, D6), half a second; the four sit on the build's Bm and Bm/A bars as chord tones."""
+    return chime(k, .5)
+
+
+def stamp(seed, big=False):
+    """v3: a rubber stamp pressed onto Barnaby's drawing (Synapse stamps each revision row on the plan, and the PASSED
+    stamp after the checks): the rubber face slapping the paper (a flat hand slap, lowered), the handle's soft weight (a
+    felted hit), the desk under the sheet (a dull wood knock) and the paper's crisp edge (a 25 ms grain of the paper
+    texture). Dry and short: gone in ~0.15 s, so a stamp just before a line never covers its first syllable.
+    big=True: the PASSED stamp, a larger stamp: a touch lower and heavier, ~0.2 s."""
+    r = rng("stamp", seed, big)
+    face = cut(st(M("slap"), (-4.5 if big else -3) + r.uniform(-.4, .4)), 0, .1, a=.0003, r=.06)
+    face = filt(filt(face, "lowpass", 2600), "highpass", 140)
+    body = filt(cut(st(M("hit_soft"), (-7 if big else -5) + r.uniform(-.3, .3)), 0, .14, r=.08), "lowpass", 900)
+    desk = filt(cut(st(M("wood_dark"), -3 + r.uniform(-.3, .3)), 0, .09, r=.06), "lowpass", 1500)
+    p = M("paper")
+    i = int(np.argmax(uniform_filter1d(p.astype(np.float64) ** 2, int(.025 * SR))))
+    paper = filt(cq.fade(p[max(0, i - int(.0125 * SR)): i + int(.0125 * SR)].copy(), .001, .015), "highpass", 2500)
+    y = mix_at([(face, 0, 1.0), (body, .002, .85 if big else .6), (desk, .004, .4 if big else .3),
+                (peak1(paper), .001, .05)])
+    y = peq(filt(y, "highpass", 90), 3000, -3.0, .9)       # a stamp, not a hand: less skin, more thud
+    L = .2 if big else .15
+    y = tame(peak1(cq.fade(y[: int(L * SR)].copy(), .0003, .07)), -12, 3)
+    return y, onset(y)
+
+
 def chime_chord(dur: float = 2.6):
     """The four notes as one chord: the steps have become one."""
     c = M("celeste")
@@ -748,7 +782,8 @@ CATEGORIES = {
     "foley": {"key_tap", "lamp_click", "lamp_on", "key_turn", "keys_jingle", "clunk", "compressor", "freewheel", "hdd",
               "typing", "keys_modern", "chair", "cup", "coat", "door_shop", "door_lisbon", "shutter", "radio_off"},
     "UI (clicks, reload, pops, ding)": {"tab", "tab_close", "mouse_click", "reload", "pop", "ding"},
-    "worlds (steps, chimes, drawer, soft bells, swell)": {"step", "chime", "chime_chord", "drawer", "bell_soft", "timelapse"},
+    "worlds (steps, chimes, drawer, soft bells, swell, stamps)": {"step", "chime", "chime_chord", "drawer", "bell_soft",
+                                                                  "timelapse", "stamp"},
     "the bell": {"bell"},
 }
 
@@ -758,6 +793,14 @@ CATEGORIES = {
 BED_GAIN = {"rain": .003, "fan": .002, "radio": .0021, "office_night": .003, "workshop": .0039, "bustle": .0054,
             "street": .0048, "street_night": .0039}   # the beds well under the dialogue (SOUND.md, levels table)
 BED_PAN = {"fan": -.25, "radio": .45}
+# v3: the opening's beds come up where nobody speaks (dB at the full wordless envelope; under the words they are as in
+# v2.4, ducked 4 dB): the rain, the PC fan, the radio and the room tone sit at about -32 LUFS short-term before line 55
+# and in the opening's other wordless stretches. The rain carries the lamp-off (marks.key to marks.monday): more again.
+BED_LIFT = {"rain": 10.0, "fan": 10.0, "radio": 10.0, "office_night": 10.0}
+RAIN_LAMP_LIFT = 3.0
+OPEN_FADE = .8                                         # the beds that start the film come up with the picture (0.3 s)
+STAMP_GAIN = .16                                       # a revision stamp at the cue's gain .45 (PASSED: .5)
+TICK_GAIN = .1                                         # a build tick at the cue's gain .14
 
 SOURCES = {
     "tab": [P["cassette"], P["vinyl"]],
@@ -799,10 +842,13 @@ SOURCES = {
     "chime_chord": [P["celeste"]],
     "street": ["synth: traffic", P["birds"]],
     "street_night": ["synth: traffic", P["wind"]],
+    "stamp": [P["slap"], P["hit_soft"], P["wood_dark"], P["paper"]],
 }
 
 
 # how each kind of cue is built and placed (SOUND.md is generated from this, SOURCES and the measurements)
+V3_LIFT = ("; v3: up 10 dB where nobody speaks in scenes 1-2 (score_v2.wordless: from 0.35 s after a line, over 1.5 s; "
+           "down by 0.45 s into the next), so the opening sits at about -32 LUFS short-term; under the words as in v2.4")
 PROCESS = {
     "tab": "old shop mouse: the cassette's latch (from 46 ms) -1 st (down) + vinyl click +4 st 85 ms later (up); HP 380 Hz, LP 9 kHz, "
            "+3 dB at 2.6 kHz; fast peak compressor; a little width; office room 22 %; pan follows the tab a little",
@@ -850,7 +896,14 @@ PROCESS = {
     "drawer": "the wood scratch -7 st (a slow slide, LP 3.5 kHz, rising) and a dry wood knock -3 st as it stops; world room",
     "pop": "a water drip tuned up the D major pentatonic, LP 4.2 kHz, HP 250 Hz; six rising pops 75 ms apart for 'six "
            "light up', two for 'two rows change'; world room 40 %",
-    "ding": "the celeste on D (+2 st) with a quiet A above 70 ms later, LP 7 kHz; world room 45 %",
+    "ding": "v3: the Build's four steps tick, one short celeste note each (0.5 s), the hand-back figure D5, F#5, A5, D6 "
+            "(-10, -6, -3, +2 st), LP 6 kHz, panned left to right; world room 35 %. (A 'checks pass' ding without a step "
+            "number would be the celeste on D (+2 st) with a quiet A above 70 ms later, LP 7 kHz; world room 45 %.)",
+    "stamp": "v3: a rubber stamp on the drawing, dry and short (0.15 s; PASSED 0.2 s): a flat slap -3 st (PASSED -4.5) "
+             "BP 140 Hz-2.6 kHz (the rubber face on the paper) + a soft hit -5 st (-7) LP 900 Hz (the handle's weight) + "
+             "a dull wood knock -3 st LP 1.5 kHz (the desk) + a 25 ms grain of the paper texture HP 2.5 kHz; HP 90 Hz, "
+             "-3 dB at 3 kHz; fast peak compressor; world room 8 %. The PASSED stamp is the canonical run's 23 PASSED "
+             "(the cue sheet's label still says 24)",
     "timelapse": "a noise swell varispeeded to the cue's length, LP 4.5 kHz, with a singing bowl +3 st (B -> D) LP 1.5 kHz; "
                  "world room",
     "bell": "the counter bell: Bell Cash tuned +0.3 st to E6; the recording's strike for 0.2 s, then a modal ring fitted to "
@@ -860,11 +913,14 @@ PROCESS = {
             "3 dB for the last one",
     "bell_soft": "the same bell, its strike rounded (12 ms attack) and darker (LP 3.8 kHz), lower, world room 70 %",
     "rain": "rain on the window: random 7-15 s stretches of the steady rain (2 s crossfades), HP 110 Hz, LP 7.5 kHz, "
-            "-3 dB shelf above 2.5 kHz (the glass), gentle peak compression",
-    "fan": "the machine loop varispeeded up from 25 % over 1.6 s (the fan spinning up), BP 70 Hz-3.2 kHz, panned left",
+            "-3 dB shelf above 2.5 kHz (the glass), gentle peak compression" + V3_LIFT +
+            "; from the key to Monday a further 3 dB: the rain carries the lamp-off",
+    "fan": "the machine loop varispeeded up from 25 % over 1.6 s (the fan spinning up), BP 70 Hz-3.2 kHz, panned left"
+           + V3_LIFT,
     "radio": "the radio recording through a small speaker (BP 450 Hz-3 kHz, +4 dB at 1.1 kHz, soft saturation, LP 2.4 "
-             "kHz), panned right, very low",
-    "office_night": "a low room tone (synth: brown noise LP 160 Hz) with the machine loop -5 st LP 400 Hz under it",
+             "kHz), panned right, very low" + V3_LIFT,
+    "office_night": "a low room tone (synth: brown noise LP 160 Hz) with the machine loop -5 st LP 400 Hz under it"
+                    + V3_LIFT,
     "workshop": "room tone (synth) + tools now and then (the parts trays: nuts and bolts, BP 300 Hz-5 kHz, peak-compressed "
                 "hard so no clink pokes out), thinned in v2.4: only in the pauses between lines (from 0.4 s after one to "
                 "0.5 s before the next), a 0.6-1.6 s burst in half the pauses of 1.2 s or more, quieter; no voices, no radio",
@@ -930,8 +986,28 @@ def extra_cues(cues: dict) -> list[dict]:
     return out
 
 
-def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | None = None):
-    """All effects and beds (or only the cue types in `only`). Returns (sfx (2,n), ambience (2,n), report rows)."""
+def bed_lift_db(cues: dict, typ: str, t: float, m: int, lift: np.ndarray | None) -> np.ndarray | None:
+    """v3: how far (dB, per sample over the bed's m samples from t) a bed comes up where nobody speaks. `lift` is the
+    film's wordless envelope (score_v2.wordless: 1 in the stretches without dialogue, 0 under it, with ramps). Only the
+    opening's beds (scenes 1-2 and the lamp-off, before marks.monday) come up; the rain carries the lamp-off (from
+    marks.key to marks.monday it comes up further)."""
+    if lift is None or typ not in BED_LIFT or t >= cues["marks"]["monday"]:
+        return None
+    i0 = int(round(t * SR))
+    w = np.pad(np.asarray(lift[i0: i0 + m], np.float32), (0, max(0, m - len(lift[i0: i0 + m]))))
+    d = BED_LIFT[typ] * w
+    if typ == "rain":
+        tt = t + np.arange(m) / SR
+        k0, k1 = cues["marks"]["key"], cues["marks"]["monday"]
+        span = np.clip(np.minimum((tt - (k0 - 1.0)) / 1.0, (k1 - tt) / 1.0), 0, 1)     # 1 s in and out
+        d = d + RAIN_LAMP_LIFT * w * span
+    return d.astype(np.float32)
+
+
+def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | None = None,
+           lift: np.ndarray | None = None):
+    """All effects and beds (or only the cue types in `only`). Returns (sfx (2,n), ambience (2,n), report rows).
+    `lift`: the wordless envelope (0-1 per sample, see bed_lift_db): the opening's beds come up where nobody speaks."""
     cq.N, cq.DUR = n, n / SR                          # the helpers (place, convolve) work on buses of the film's length
     cq.T = np.arange(n, dtype=np.float64) / SR
     fx = Buses(n)
@@ -954,6 +1030,8 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
         if typ in BED_GAIN:
             until = float(s.get("until", n / SR))
             fi, fo = float(s.get("fade_in", .6 if "leads the cut" in s.get("label", "") else 1.0)), 1.6
+            if t <= cues["marks"].get("light_up", 0.0):
+                fi = min(fi, OPEN_FADE)                # v3: the opening's beds come up with the picture, not over 3 s
             if typ == "radio" and radio_off_t and t < radio_off_t < until:
                 until, fo = radio_off_t + .02, .03    # switched off: it stops on the click
             m = int((until - t) * SR)
@@ -961,6 +1039,9 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
             y = bed(typ, m, k, None if voice_env is None else voice_env[i0: i0 + m])
             tt = np.arange(m) / SR
             e = np.minimum(1, tt / fi) * np.clip((until - t - tt) / fo, 0, 1)
+            up = bed_lift_db(cues, typ, t, m, lift)
+            if up is not None:
+                e = e * cq.db(up)
             y = y * (e * BED_GAIN[typ] * float(s.get("level", 1.0))).astype(np.float32)
             if typ in BED_PAN:
                 gl, gr = cq.pan_gains(BED_PAN[typ])
@@ -1048,9 +1129,17 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
                 y, o = pop(k, j + (2 if many == 1 else 0))
                 fx.put(y, t - o + j * .075, .105 * g / .18 * (1 - .05 * j), -.25 + .1 * j if many > 1 else .1, "world", send=.4)
             pops += many
+        elif typ == "ding" and re.search(r"step \d of 4", s.get("label", "")):
+            note = int(re.search(r"step (\d) of 4", s["label"]).group(1)) - 1    # v3: the Build's four steps tick
+            y, o = tick(note)
+            fx.put(y, t - o, TICK_GAIN * g / .14, -.15 + .1 * note, "world", send=.35)
         elif typ == "ding":
             y, o = ding(k)
             fx.put(y, t - o, .1 * g / .25, .1, "world", send=.45)
+        elif typ == "stamp":                           # v3: Synapse stamps a revision row (or PASSED) on the plan
+            big = "PASSED" in s.get("label", "")
+            y, o = stamp(k, big)
+            fx.put(y, t - o, STAMP_GAIN * g / .45, .05, "world", send=.08)
         elif typ == "timelapse":
             d = float(s.get("dur", 2.0))
             y, o = timelapse(d, k)
@@ -1084,7 +1173,9 @@ def reel(path: Path) -> list[tuple[float, str]]:
              ("lamp switch", lamp(1)), ("key turn", key_turn(1)), ("keys jingle", keys_jingle(1)), ("clunk", clunk(1)),
              ("compressor", compressor(1, 1.8)), ("freewheel", freewheel(1)), ("hard drive", hdd(1.6, 1)),
              ("typing (old)", typing(4.2, 1)), ("typing (modern)", typing(1.0, 1, True)), ("steps", None),
-             ("drawer", drawer(1)), ("pops (six)", None), ("ding", ding(1)), ("time-lapse swell", timelapse(2.2, 1)),
+             ("drawer", drawer(1)), ("pops (six)", None), ("ding", ding(1)), ("build ticks", None),
+             ("stamp (revision)", stamp(1)), ("stamp (PASSED)", stamp(1, big=True)),
+             ("time-lapse swell", timelapse(2.2, 1)),
              ("bell", bell()), ("bell (soft)", bell(soft=True))]
     out, marks, t = [], [], 0.5
     for name, yo in items:
@@ -1092,6 +1183,8 @@ def reel(path: Path) -> list[tuple[float, str]]:
             y = mix_at([(step(k, k)[0], .4 * k, .8) for k in range(4)])
         elif name.startswith("pops"):
             y = mix_at([(pop(1, k)[0], .075 * k, .8) for k in range(6)])
+        elif name == "build ticks":
+            y = mix_at([(tick(k)[0], .45 * k, .8) for k in range(4)])
         else:
             y = yo[0]
         marks.append((round(t, 2), name))

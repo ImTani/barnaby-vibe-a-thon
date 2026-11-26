@@ -19,7 +19,7 @@ His calls
 Approvals (policy.py; toolkit.py and build.py fill them in)
   approval.requested {id, tier, kind, title, detail, technical, diff, facts, voice_ok, ...card}
   approval.auto      the same, for a tier approved without asking (BARNABY_AUTO_APPROVE)
-  approval.resolved  {id, approved}
+  approval.resolved  {id, approved, via}   via: "click" or "voice"
     tier "write" | "grow" | "build"; kind "call" | "unlock" | "compose" | "build"
     facts: [[label, text], ...] rows, or None
       message  [["To", "Sofia Ferreira"], ["Message", <the whole text, never cut>]]

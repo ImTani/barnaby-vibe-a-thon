@@ -35,6 +35,7 @@ class Pending:
     technical: str = ""
     facts: list[list[str]] | None = None          # [label, text] rows a card shows under its title ("Cost", ...)
     card: dict[str, Any] = field(default_factory=dict)   # what it names: ask, thing, verb, category, ... (events.py)
+    via: str = "click"                             # how it was answered: "click" or "voice"
     future: asyncio.Future = field(default_factory=lambda: asyncio.get_running_loop().create_future())
 
 
@@ -62,7 +63,7 @@ class Approvals:
             ok = False
         finally:
             self.pending.pop(pid, None)
-        bus.emit("approval.resolved", id=pid, approved=ok)
+        bus.emit("approval.resolved", id=pid, approved=ok, via=p.via)
         return ok
 
     def resolve(self, pid: str, approved: bool, via: str = "click") -> bool:
@@ -72,6 +73,7 @@ class Approvals:
         if via == "voice" and p.tier not in VOICE_OK:
             bus.emit("say", text="That one needs a look and a click on the display, I'm afraid.", final=True)
             return False
+        p.via = via
         p.future.set_result(approved)
         return True
 

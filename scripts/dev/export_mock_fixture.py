@@ -32,9 +32,11 @@ def main() -> int:
         d.pop("output", None)
         if e["type"] == "approval.auto":                 # demo_check auto-approves; the replay shows real cards
             run.append({**e, "type": "approval.requested"})
-            run.append({**e, "type": "approval.resolved", "data": {"id": d["id"], "approved": True}})
+            run.append({**e, "type": "approval.resolved", "data": {"id": d["id"], "approved": True, "via": "click"}})
             continue
         run.append(e)
+    for n, e in enumerate(run, start=1):                 # unique event ids (the added resolutions copied theirs)
+        e["id"] = n
 
     from barnaby.systems import registry
     systems = []

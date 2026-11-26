@@ -33,19 +33,19 @@ submission form, with a live walkthrough of the real app to follow ([`docs/WALKT
 | **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass**. 28 fast unit tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards and the bring-your-own-model worker (`.venv/Scripts/python -m pytest tests`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
 | **Quality of the demo** | The film tells one family's story in five minutes; the walkthrough shows the same flow live in the real app. What's real and what's staged is in the table [below](#real-vs-staged). |
 
-### The real run, end to end (`scripts/demo_check.py`, 25 Nov, 18:30 IST)
+### The real run, end to end (`scripts/demo_check.py`, 26 Nov, 18:00 IST)
 
 In the film's order, typed as the voice layer would pass them, with every card approved automatically (as if Martin
 clicked). Times are wall-clock per beat, on the local Claude Code login.
 
 | Beat | Request | What happened | Time |
 |---|---|---|---|
-| 1 Arrival | "Barnaby, this is the shop's system. Look after them for me." | Synapse discovered **23 endpoints** (its two builds took 0.75 s and 0.65 s); 6 read-only tools exposed | 25.3 s |
-| 2 Ask | "Which repairs are due tomorrow, and are we short on parts for any of them?" | 7 tool calls; five due, and Anika Banerjee's brake job is one pair of pads short | 13.4 s |
-| 3 Unlock | "Order ten pairs of those brake pads from the usual supplier." | card "Let Barnaby order parts from your suppliers" → unlock `POST /api/purchase-orders` (rebuild 0.76 s) → write card → order placed (ten pairs from Madison, £65) | 15.0 s |
-| 4 Compose | Sofia's (4475), Kwame's (4490) and Jana's (4488) bikes: "Text her it's ready to collect and mark it ready." Then Tom's (4481): "… And make handing back a bike a single step, would you?" | the first hand-back unlocks texting and job status (0.43 s, 0.41 s rebuilds); after the repeats Barnaby offers a single step; Synapse Custom composed `notify_bike_ready_and_update_job` ("Hand back a bike in one step") from the shop's own functions in 27 s, and Barnaby used it for Tom: all four texted and marked ready | 78.3 s (all four) |
-| 5 Build | "Who's overloaded this week?" | the builder wrote `GET /api/reports/workload/{day}` + service + 4 tests in a worktree (64 s) → 23 tests pass (Theo's 19 + 4) → plain-words card approved → merged → restart → `--discover` (24 endpoints) → "Dev … thirty-one hours … against his twenty" (the report reads exactly 31.0 h) | 95.6 s |
-| 6 Act | "Move Dev's two wheel builds to Priya, please." | unlocked `assign` (0.48 s); jobs 4471 and 4472 now Priya's in the 2009 system; "Dev's down to nineteen and a half hours" | 14.8 s |
+| 1 Arrival | "Barnaby, this is the shop's system. Look after them for me." | Synapse discovered **23 endpoints** (a cold first build of 9.1 s, then 0.36 s); 6 read-only tools exposed | 26.9 s |
+| 2 Ask | "Which repairs are due tomorrow, and are we short on parts for any of them?" | 7 tool calls; five due, and Anika Banerjee's brake job is one pair of pads short | 13.2 s |
+| 3 Unlock | "Order ten pairs of those brake pads from the usual supplier." | card "Let Barnaby order parts from your suppliers" → unlock `POST /api/purchase-orders` (rebuild 0.33 s) → write card → order placed (ten pairs from Madison, £65, order no. 3) | 15.4 s |
+| 4 Compose | Sofia's (4475), Kwame's (4490) and Jana's (4488) bikes: "Text her it's ready to collect and mark it ready." Then Tom's (4481): "… And make handing back a bike a single step, would you?" | the first hand-back unlocks texting and job status (0.33 s, 0.34 s rebuilds); after the repeats Barnaby offers a single step; Synapse Custom composed `notify_bike_ready_and_update_job` ("Hand back a bike in one step") from the shop's own functions (look up the job, text the customer, mark it ready) in 45 s, and Barnaby used it for Tom: all four texted and marked ready | 98.7 s (all four) |
+| 5 Build | "Who's overloaded this week?" | the builder wrote `GET /api/reports/workload/{day}` + service + 4 tests in a worktree (62 s; 3 files, +100 lines) → 23 tests pass (Theo's 19 + 4) → plain-words card approved → merged → restart → `--discover` (24 endpoints) → "Dev … thirty-one hours … against his twenty" (the report reads exactly 31.0 h) | 94.6 s |
+| 6 Act | "Move Dev's two wheel builds to Priya, please." | unlocked `assign` (0.36 s); jobs 4471 and 4472 now Priya's in the 2009 system; "that puts Dev on nineteen and a half hours" | 20.7 s |
 | Speech | everything Barnaby said in the run | 26 lines, none with endpoint, API, tool, MCP, server, deploy, merge, diff, worktree or Synapse | |
 
 Run it yourself: `.venv/Scripts/python scripts/demo_check.py` (about 4 minutes; it resets the demo world first and
@@ -94,8 +94,8 @@ needs `SYNAPSE_API_KEY` for the Compose checks).
   say-so; "What he can do" lists every ability in plain words with its state, and holds the "Connect a system" form.
   The design is written up in [`DESIGN.md`](DESIGN.md) and [`PRODUCT.md`](PRODUCT.md); the look is
   [`ui/skins/app3.css`](ui/skins/app3.css). `?skin=classic` keeps the old developer look (live trace and capability
-  map), `?theme=dark` gives dark, `?overlay=1` the compact window, and `?mock=1` replays a recorded run (recorded before
-  the film's order, so it has no hand-backs).
+  map), `?theme=dark` gives dark, `?overlay=1` the compact window, and `?mock=1` replays the 26 Nov run in the table
+  below (`ui/fixtures/demo-run.json`). `?present` and `?film` are the presentation and capture modes (`DESIGN.md`).
 - **Voice** ([`voice/`](voice/)): a separate Pipecat process. Without an LLM key, a small bridge acknowledges
   requests, narrates growth steps, and speaks Barnaby's replies; a spoken "yes" resolves write cards. The Claude Haiku
   front desk slots in when a key is present.

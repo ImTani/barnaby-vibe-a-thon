@@ -66,7 +66,7 @@ before he goes anywhere new.
   a quiet control ("See the change") for whoever wants them.
 - **A key, once given, stays given** in the app today: there is no way to take one back yet. Cards must not promise one.
 - **The code-change card says exactly what the build tier knows:** what it does, what it reads, what it changes, the
-  checks ("Theo's 19 checks still pass, and so do the 3 new ones": 22 in all), and that it can be undone.
+  checks ("Theo's 19 checks still pass, and so do the 4 new ones": 23 in all), and that it can be undone.
 - The display is plain HTML/CSS/JS with no build step, fed by server-sent events. Fonts must be ones already on the
   machine (no font downloads); the Windows 7-era faces (Segoe UI, Constantia, Corbel, Calibri, Cambria, Candara,
   Consolas) and the Office faces (Gill Sans MT, Franklin Gothic, Rockwell…) are present on the recording machine.
@@ -99,10 +99,11 @@ before he goes anywhere new.
 
 ## Evidence on Hand
 
-- A real recorded run: `video/data.js` (abilities, the calls Barnaby made, what he said, the real code change and its
-  check result "22 passed"). `ui/fixtures/demo-run.json` replays it on the display (`?mock=1`).
-- `scripts/demo_check.py` drives the whole story against the real stack: 15/15 pass.
-- Theo's system and its 19 tests: `systems/spokes-and-sprockets/`. Barnaby's report added 3 tests (22 in total).
+- A real recorded run (26 Nov): `ui/fixtures/demo-run.json` replays it on the display (`?mock=1`): the abilities, the
+  calls Barnaby made, what he said, the real code change (3 files, +100 lines) and its check result, 23 passed.
+  `video/data.js` is the older v1 film's run (22 passed) and is kept for that film.
+- `scripts/demo_check.py` drives the whole story against the real stack: 16/16 pass.
+- Theo's system and its 19 tests: `systems/spokes-and-sprockets/`. Barnaby's report added 4 tests (23 in total; the 26 Nov run).
 - **Fiction, labelled as such:** Spokes & Sprockets, the Hartleys, Priya, the customers. The film is a staged
   recreation of the real run. Do not invent other customers, figures, test results or abilities.
 

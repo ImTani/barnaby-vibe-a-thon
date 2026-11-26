@@ -394,6 +394,63 @@ body.touch .talk-hint { display: none; }
 .ab .tech { display: none; grid-column: 2 / -1; grid-row: 2; font: 13px/1.45 var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
 #map.show-tech .ab .tech { display: block; }
 .ab.shut .what { color: var(--ink-3); text-decoration: line-through; }
+
+/* ── the floor plan, at the top of "What he can do": each area as a room with how much of it he can use; a padlock and
+   hatching where he can use nothing; a key at the door he was given; New on a piece he built; a dashed passage for a
+   shortcut; his mark in the rooms this turn went into. Tapping a room scrolls the list to it. ── */
+.fp { margin-top: 12px; }
+.fp-draw { position: relative; isolation: isolate; margin: 12px 3px 0; }      /* room around it for a key on an outside wall */
+.fp-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fp-lines.under { z-index: 1; } .fp-lines.over { z-index: 3; }
+.fp-wall { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: square; }
+.fp-wall.out { stroke: var(--ink-2); stroke-width: 3; }
+.fp-passage { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; }
+/* a room is a button over its floor; its words sit on a patch of the floor, above any passage drawn across it */
+.fp-room {
+  --floor: var(--surface); position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; margin: 0; padding: 7px 8px; border: 0; border-radius: 0;
+  background: none; color: var(--ink); text-align: left; overflow: hidden;
+}
+.fp-floor { position: absolute; inset: 0; z-index: 0; background: var(--floor); }
+.fp-room:hover, .fp-room.film-hover { --floor: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.fp-room:focus-visible { outline: 2px solid var(--brass); outline-offset: -4px; z-index: 4; }
+.fp-name, .fp-count, .fp-new, .fp-me { position: relative; z-index: 2; }
+.fp-name, .fp-count { max-width: 100%; background: var(--floor); box-shadow: 0 0 0 2px var(--floor); border-radius: 2px; }
+.fp-name { font: 600 15px/1.3 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-count { display: flex; align-items: center; gap: 4px; font-size: 15px; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fp-count b { font-weight: 600; color: var(--ink); }
+.fp-count .ico { width: 14px; height: 14px; color: var(--ink-2); }
+.fp-room.locked .fp-floor { background: repeating-linear-gradient(135deg, var(--floor) 0 6px, var(--surface-2) 6px 8px); }
+.fp-room.walked { --floor: var(--brass-tint); }
+.fp-room.walked:hover, .fp-room.walked.film-hover { --floor: color-mix(in srgb, var(--brass-select) 45%, var(--brass-tint)); }
+.fp-room.walked.locked .fp-floor { background: repeating-linear-gradient(135deg, var(--brass-tint) 0 6px, var(--brass-select) 6px 8px); }
+.fp-me { position: absolute; right: 7px; bottom: 6px; width: 20px; height: 20px; color: var(--brass); }
+.fp-room.keyed .fp-new { margin-left: 22px; }    /* clear of a key hanging low on the left wall */
+.fp-spare { position: absolute; display: grid; place-items: center; }
+.fp-spare::before { content: ""; position: absolute; inset: 8px; border: 1.5px dashed var(--line); border-radius: 3px; }
+.fp-spare .ico { width: 20px; height: 20px; color: var(--ink-3); opacity: .7; }
+.fp-key {
+  position: absolute; z-index: 4; display: grid; place-items: center; width: 24px; height: 24px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: var(--brass-strong); color: var(--on-brass); box-shadow: 0 0 0 2px var(--insp); pointer-events: none;
+}
+.fp-key .ico { width: 15px; height: 15px; }
+.fp-new { margin-top: 2px; padding: 0 7px 1px; border-radius: 6px; background: var(--brass-strong); color: var(--on-brass); font: 600 15px/1.35 var(--ui); }
+.fp-foot { display: grid; gap: 6px; margin: 10px 3px 0; }
+.fp-walk { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.fp-walk .bmark { width: 18px; height: 18px; }
+.fp-walk b { font-weight: 600; color: var(--ink); }
+.fp-walk.hint { color: var(--ink-3); }
+.fp-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.fp-legend li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fp-legend .fp-key { position: static; transform: none; width: 20px; height: 20px; box-shadow: none; }
+.fp-legend .fp-key .ico { width: 13px; height: 13px; }
+.fp-legend .dash { flex: none; width: 26px; border-top: 2.5px dashed var(--ink); }
+/* the list under it, by the same areas: the name, what it holds, how much of it he can use */
+.map h4.area { display: flex; align-items: baseline; gap: 8px; margin: 18px 4px 6px; scroll-margin-top: 74px; font: 600 15px/1.35 var(--ui); color: var(--ink-2); }
+.map h4.area .an { flex: none; }
+.map h4.area .aa { flex: 1 1 auto; min-width: 0; font-weight: 400; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map h4.area .ac { flex: none; margin-left: auto; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.map h4.area:focus { outline: none; }
+.map h4.area:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .connect { margin-top: 20px; padding: 16px; display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; }
 .connect h3 { font: 600 18px/1.3 var(--serif-head); }
 .connect .help { margin-top: -6px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
@@ -624,6 +681,7 @@ body.present { grid-template-rows: 0 minmax(0, 1fr) auto; }
 body.present .top { visibility: hidden; overflow: hidden; border: 0; }
 body.present main.grid { padding-top: 22px; }
 body.present .input { margin-bottom: 16px; }
+body.present .map { top: 0; }                    /* no top bar above it */
 body.present-compact { --pad: 14px; }
 body.present-compact main.grid { padding-top: 14px; }
 body.present-compact .input { width: calc(100% - 20px); margin-bottom: 10px; }

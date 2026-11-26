@@ -479,8 +479,37 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 - With no system, it is one section: "No system yet", what connecting does, and the brass **Connect a system**.
 
 ### What he can do
-- The system's abilities in plain words, grouped by area in inset lists. Each has a state icon and a word: Can use
-  (green check), Asks first (key), Kept shut (no-entry, struck through), Key given today, Added today.
+- **The floor plan first**, under each system's name and "He can use 11 of the 24 things it can do". It answers four
+  questions in about two seconds, and the list under it stays the detail and the source of truth:
+  - **What can he do?** Each area is a room with its plain name and an open-of-total count ("Workshop", "**6** of 7").
+  - **What's locked?** A room he can use nothing in is hatched, with a padlock before its count ("**0** of 1").
+  - **What changed?** A key (a brass disc) hangs at the door of a room he was given a key to; **New** (a brass pill)
+    sits in a room holding a piece he built; a shortcut is a dashed passage between the rooms its steps go through,
+    in the order of its `chain`.
+  - **What did he just use?** The rooms this turn's calls went into (each `tool.call` mapped by its endpoint key; a
+    shortcut walks its whole chain; asking for a key goes to that door) take the brass tint and his mark, live while
+    he works and until the next request. The foot says it in words: "**Just now** Workshop and Workload".
+  - The foot also explains only the marks on show ("Key given", "Shortcut: Hand back a bike in one step"); before
+    anything has happened it teaches the plan: "Click a room to see what's in it" ("Tap" on touch).
+  - **Tapping a room** scrolls the list to that area (the heading lands under the sheet's header; a focus ring only
+    from the keyboard).
+- **Where a plan comes from.** `ui/plans.js` holds hand-made plans, matched by endpoint keys (a plan applies when it
+  places at least 80% of a system's abilities). The shop's is the film's building (`video/v2/look/worlds`, with the
+  worlds2 canon), redrawn for the panel, not to scale: Counter (customers, texts and the till) by the front door on
+  the left, Office and the kept room above the Workshop, the Stockroom and the Back door on the right; all 24
+  abilities placed by key. The kept room is a dashed empty space until he builds something; the workload report makes
+  it "Workload", anything else he builds there makes it "New pieces". **Any other system** is laid out automatically:
+  one room per area (the list's grouping: the first path segment), rows of at most four, each at least as wide as its
+  name at 15px at the narrowest panel, the rest of the row shared by how much each holds; more than eight areas keep
+  the seven biggest and gather the rest in "Everything else". Its passages run along and then up or down.
+- **Layers**, bottom to top: floors, passages, labels (each on a patch of its floor, so a passage never strikes a
+  word), walls (1.5px ink 3; the outside wall 3px ink 2, with the doors cut out), keys. No room colours: the film's
+  six hues stay in the film; here state carries the colour, and brass marks only what he did or was given.
+- **The list** follows the plan's areas in the plan's order, each headed by its name, what it holds and its count
+  ("**Counter** Customers, texts and the till 2 of 9"); shortcuts close it ("**Shortcuts** Several steps made one").
+  Each ability has a state icon and a word: Can use (green check), Asks first (key), Kept shut (no-entry, struck
+  through), Key given today, Added today. The words in every row explain the icons, so the app3 sheet has no legend
+  box; the other looks keep theirs.
 - Technical names are behind "Show technical names". The connect form ("Connect a system") is at the foot: **Its
   name**, **Its code (folder)**, **Where it runs (web address)**, with examples as placeholders ("e.g. Quorum") so
   nothing looks filled in. After Connect the form shows its progress: "Reading quorum…", "Reading quorum… found 13
@@ -497,7 +526,7 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 
 ### Presentation and film modes
 - **`?present`** (or `=full`): the full frame for captures: no top bar, the side panel closed (`&panel=1` keeps it),
-  sized for 1280×720 CSS at 1.5× (1080p) or 2×. **`?present=compact`**: the small window on the 2009 desktop
+  sized for 1280×720 CSS at 1.5× (1080p) or 2×; "What he can do" opens from the top of the frame. **`?present=compact`**: the small window on the 2009 desktop
   (`video/v2/look/shop-pc`, `#barnaby-client`, about 460×578 CSS at 1.5×), without the technical folds.
 - **`?film`**: a deterministic replay of a fixture (`&fixture=<url>`, default `/ui/fixtures/demo-run.json`). Nothing
   plays or ticks by itself; the cursor is hidden; animations stop unless the capture sets their phase. A capture

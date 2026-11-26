@@ -16,7 +16,9 @@
    APP3 shows what he does as objects (round 4, the UI push of 26 Nov): choice cards headed by his question (a key, an
    order, a text, a change, a shortcut, a new piece), each turning into a receipt or one kept line once answered; the
    build as a live plan that ticks off; results as stickers (hours against capacity, the jobs due, a small table);
-   labelled waits; the request pinned above its answer.
+   labelled waits; the request pinned above its answer. "What he can do" opens on a floor plan of the system (the shop's
+   from ui/plans.js, any other laid out here): each area as a room with its count, what's locked, the keys, what he
+   built, his shortcuts and the rooms this turn went into; tapping a room scrolls the list to it.
 
    Modes: ?present (or ?present=full) is the full-frame capture layout: no top bar, the side panel closed, sized for
    1280×720 CSS at 1.5× or 2×. ?present=compact is the small window on the 2009 desktop (about 460×580 CSS). ?panel=1
@@ -57,7 +59,7 @@
 
   const S = { systems: [], calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), busy: false,
     now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null,
-    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today' };
+    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today', walk: [] };
   const messages = $('#messages'), trace = $('#trace'), cards = $('#cards');
   const convo = messages.parentElement;
   const scroller = APP3 ? $('main') : convo;          // APP3: one scrolling column holds the words, the work and the cards
@@ -1120,6 +1122,213 @@
     String(t).split(/(?<=[/_])/).forEach((part, i) => { if (i) c.append(document.createElement('wbr')); c.append(part); });
     return c;
   }
+  // ── APP3: the floor plan at the top of "What he can do" ──
+  // Read in about two seconds: what he can do (each area, open of total), what's locked (an area he can use nothing in
+  // is hatched, with a padlock), what changed (a key at the door, New on a piece he built, a dashed passage for a
+  // shortcut) and what he just used (the areas this turn's calls went into carry his mark). Tapping an area scrolls the
+  // list to it; the list stays the detail. A plan in ui/plans.js draws a system it knows (the shop, after the film's
+  // building); any other system is laid out here, one room per area, sized by what it holds.
+  const PLANS = window.BarnabyPlans || [];
+  const segOf = e => (e.path || String(e.key || '').split(' ').pop()).split('/').filter(x => x && x !== 'api' && !x.startsWith('{'))[0] || 'other';
+  function areasOf(sys) {
+    const keys = sys.endpoints.map(e => e.key);
+    const plan = PLANS.find(p => keys.length && keys.filter(k => p.places[k]).length >= 0.8 * keys.length) || null;
+    const areas = new Map();
+    if (plan) {
+      for (const r of plan.rooms) areas.set(r.id, { id: r.id, name: r.name, about: r.about, room: r, eps: [] });
+      for (const e of sys.endpoints) {
+        let a = areas.get(plan.places[e.key]) || areas.get(plan.elsewhere);
+        if (!a) { a = { id: 'other', name: 'Other things', about: '', room: { id: 'other' }, eps: [] }; areas.set('other', a); }
+        a.eps.push(e);
+      }
+      for (const a of areas.values()) {          // the kept room holds something other than what it was named for
+        const named = (plan.named || {})[a.id];
+        if (named && a.eps.some(e => !named.includes(e.key))) { a.name = a.room.otherName || a.name; a.about = a.room.otherAbout || ''; }
+      }
+    } else {
+      for (const e of sys.endpoints) {
+        const id = segOf(e);
+        if (!areas.has(id)) areas.set(id, { id, name: upperFirst(id.replace(/[-_]/g, ' ')), about: '', eps: [] });
+        areas.get(id).eps.push(e);
+      }
+      if (areas.size > 8) {                      // a plan of twenty small rooms says nothing: the seven biggest keep theirs
+        const keep = new Set([...areas.values()].sort((a, b) => b.eps.length - a.eps.length).slice(0, 7).map(a => a.id));
+        const rest = { id: 'else', name: 'Everything else', about: '', eps: [] };
+        for (const [id, a] of [...areas]) if (!keep.has(id)) { rest.eps.push(...a.eps); areas.delete(id); }
+        if (rest.eps.length) areas.set(rest.id, rest);
+      }
+    }
+    const byKey = {};
+    for (const a of areas.values()) for (const e of a.eps) byKey[e.key] = a.id;
+    return { plan, areas: [...areas.values()], byKey };
+  }
+  // the system's own layout when there is no hand-made plan: rows of rooms, at most four to a row, each at least as wide
+  // as its name at 15px (at the narrowest the panel draws it), the rest of the row shared out by how much each holds
+  let measure = null;
+  const textW = (s, weight) => {
+    measure = measure || document.createElement('canvas').getContext('2d');
+    measure.font = `${weight || 400} 15px ${getComputedStyle(document.body).getPropertyValue('--ui') || 'Segoe UI, sans-serif'}`;
+    return measure.measureText(s).width;
+  };
+  function autoRooms(areas) {
+    const W = 360, RH = 76, NARROW = 0.93;
+    const minW = a => Math.min(W, Math.max(80, (Math.max(textW(a.name, 600), textW(`${a.eps.length} of ${a.eps.length}`) + 22) + 20) / NARROW));
+    const rows = []; let row = [], used = 0;
+    for (const a of areas) {
+      const m = minW(a);
+      if (row.length && (used + m > W || row.length === 4)) { rows.push(row); row = []; used = 0; }
+      row.push(a); used += m;
+    }
+    if (row.length) rows.push(row);
+    const rooms = [];
+    rows.forEach((r, i) => {
+      const mins = r.map(minW), extra = Math.max(0, W - mins.reduce((s, v) => s + v, 0)), total = r.reduce((s, a) => s + a.eps.length, 0) || 1;
+      let x = 0;
+      r.forEach((a, j) => {
+        const w = j === r.length - 1 ? W - x : Math.round(mins[j] + extra * a.eps.length / total);
+        const y = i * RH;
+        rooms.push({ id: a.id, rect: [x, y, w, RH], door: [x, y + RH - 26, x, y + RH - 8], into: 1, hub: [x + w * 0.55, y + RH * 0.62] });
+        x += w;
+      });
+    });
+    return { W, H: rows.length * RH, rooms, doors: {} };
+  }
+  // where a call went: the areas of the endpoints it used (a shortcut walks its whole chain; asking for a key goes to that door)
+  function walkTo(d) {
+    let name = d.system, keys = [];
+    if (!d.system || d.system === 'barnaby') {
+      if (d.tool !== 'unlock' || !d.input || !d.input.endpoint) return;
+      name = d.input.system || (S.systems[0] && S.systems[0].name); keys = [d.input.endpoint];
+    } else if (/-k\d+$/.test(d.system)) {
+      name = d.system.replace(/-k\d+$/, '');
+      const s = S.systems.find(x => x.name === name), k = s && (s.skills || []).find(x => x.server === d.system || x.tool === d.tool);
+      keys = ((k && k.chain) || []).map(t => (s.endpoints.find(e => e.tool === t) || {}).key).filter(Boolean);
+    } else { const ep = endpointFor(d.system, d.tool); if (ep) keys = [ep.key]; }
+    const s = S.systems.find(x => x.name === name); if (!s || !keys.length) return;
+    const { byKey } = areasOf(s);
+    let moved = false;
+    for (const k of keys) { const w = `${name}/${byKey[k]}`; if (byKey[k] && !S.walk.includes(w)) { S.walk.push(w); moved = true; } }
+    if (moved) fpRepaint();
+  }
+  function fpRepaint() {
+    if (!APP3) return;
+    for (const s of S.systems) { const old = document.getElementById('fp-' + s.name); if (old) old.replaceWith(floorPlan(s)); }
+  }
+  function showArea(sys, id) {
+    const h = document.getElementById(`area-${sys}-${id}`); if (!h) return;
+    h.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    h.focus({ preventScroll: true, focusVisible: false });   // the list moves; a ring only for the keyboard
+  }
+  function floorPlan(sys) {
+    const { plan, areas, byKey } = areasOf(sys);
+    const L = plan || autoRooms(areas);
+    const { W, H } = L;
+    const pct = (v, of) => `${(100 * v / of).toFixed(3)}%`;
+    const at = (n, x, y) => { n.style.left = pct(x, W); n.style.top = pct(y, H); return n; };
+    const box = el('div', 'fp'); box.id = 'fp-' + sys.name;
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', `Plan of ${sys.title || sys.name}`);
+    const draw = el('div', 'fp-draw'); draw.style.aspectRatio = `${W} / ${H}`;
+    box.append(draw);
+    // layers, bottom to top: the floors, the passages, the labels (each on a patch of its floor, so a passage never
+    // crosses a word out), the walls, the keys
+    const layer = cls => { const g = document.createElementNS(SVGNS, 'svg'); g.setAttribute('class', 'fp-lines ' + cls); g.setAttribute('viewBox', `0 0 ${W} ${H}`); g.setAttribute('aria-hidden', 'true'); return g; };
+    const under = layer('under'), over = layer('over');
+    const line = (cls, d, g) => { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); (g || over).append(p); return p; };
+    const areaOf = id => areas.find(a => a.id === id);
+    const keyed = [], marks = [];
+    const lit = S.walk.filter(w => w.startsWith(sys.name + '/')).map(w => areaOf(w.slice(sys.name.length + 1))).filter(Boolean).map(a => a.name);
+    const doorsCut = [];
+    for (const r of L.rooms) {
+      const a = areaOf(r.id), [x, y, w, h] = r.rect;
+      if (!a || !a.eps.length) {                  // the space kept for a new piece, empty until he builds one
+        if (!r.spare) continue;
+        const sp = el('div', 'fp-spare'); at(sp, x, y); sp.style.width = pct(w, W); sp.style.height = pct(h, H);
+        sp.title = 'Room for something new'; sp.append(icon('room')); draw.append(sp);
+        continue;
+      }
+      if (r.door) doorsCut.push(typeof r.door === 'string' ? L.doors[r.door] : r.door);
+      const n = a.eps.length, open = a.eps.filter(e => e.exposed && !e.denied).length;
+      const key = a.eps.some(e => S.keyed.has(e.key)), added = a.eps.some(e => S.fresh.has(e.key) && !S.keyed.has(e.key));
+      const walked = S.walk.includes(`${sys.name}/${a.id}`);
+      const b = el('button', 'fp-room' + (open ? '' : ' locked') + (walked ? ' walked' : '') + (key ? ' keyed' : '')); b.type = 'button';
+      at(b, x, y); b.style.width = pct(w, W); b.style.height = pct(h, H);
+      const c = el('span', 'fp-count'); if (!open) c.append(icon('lock')); c.append(el('b', '', String(open)), ` of ${n}`);
+      b.append(el('span', 'fp-floor'), el('span', 'fp-name', a.name), c);
+      if (added) b.append(el('span', 'fp-new', 'New'));
+      if (walked) { const m = markSVG(false); m.classList.add('fp-me'); b.append(m); }
+      b.setAttribute('aria-label', `${a.name}: he can use ${open} of ${n}${key ? ', with a key you gave' : ''}${added ? ', with something new' : ''}${walked ? ', where he just went' : ''}. Show it in the list.`);
+      b.title = a.about || a.name;
+      b.onclick = () => showArea(sys.name, a.id);
+      draw.append(b);
+      const dr = typeof r.door === 'string' ? L.doors[r.door] : r.door;
+      if (key && (dr || r.keyAt)) {              // the key hangs at the room's door, on its side of the wall
+        const k = el('span', 'fp-key'); k.append(icon('key')); k.title = 'Key given';
+        const vertical = dr && dr[0] === dr[2], off = 7 * (r.into || 1);
+        if (r.keyAt) at(k, r.keyAt[0], r.keyAt[1]);
+        else at(k, (dr[0] + dr[2]) / 2 + (vertical ? off : 0), (dr[1] + dr[3]) / 2 + (vertical ? 0 : off));
+        marks.push(k); keyed.push(a.name);
+      }
+
+    }
+    // walls: every room's edges, the doors cut out; the outside wall heavier
+    for (const d of Object.entries(L.doors || {})) if (!L.rooms.some(r => r.door === d[0])) doorsCut.push(d[1]);
+    const segs = [];
+    for (const r of L.rooms) {
+      const a = areaOf(r.id); if (r.spare && (!a || !a.eps.length)) continue;
+      const [x, y, w, h] = r.rect;
+      [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]].forEach(s => segs.push(s));
+    }
+    const cut = s => {
+      let parts = [s];
+      for (const d of doorsCut) {
+        if (!d) continue;
+        parts = parts.flatMap(p => {
+          const vert = p[0] === p[2];
+          if (vert ? !(d[0] === d[2] && d[0] === p[0]) : !(d[1] === d[3] && d[1] === p[1])) return [p];
+          const [a0, a1] = vert ? [p[1], p[3]] : [p[0], p[2]], [d0, d1] = vert ? [d[1], d[3]] : [d[0], d[2]];
+          if (d1 <= a0 || d0 >= a1) return [p];
+          const out = [];
+          if (d0 > a0) out.push(vert ? [p[0], a0, p[0], d0] : [a0, p[1], d0, p[1]]);
+          if (d1 < a1) out.push(vert ? [p[0], d1, p[0], a1] : [d1, p[1], a1, p[1]]);
+          return out;
+        });
+      }
+      return parts;
+    };
+    const onEdge = s => (s[0] === s[2] && (s[0] === 0 || s[0] === W)) || (s[1] === s[3] && (s[1] === 0 || s[1] === H));
+    line('fp-wall', segs.filter(s => !onEdge(s)).flatMap(cut).map(s => `M${s[0]} ${s[1]}L${s[2]} ${s[3]}`).join(''));
+    line('fp-wall out', cut([0, 0, W, 0]).concat(cut([W, 0, W, H]), cut([0, H, W, H]), cut([0, 0, 0, H])).map(s => `M${s[0]} ${s[1]}L${s[2]} ${s[3]}`).join(''));
+    // shortcuts: a passage between the areas a shortcut walks through, in its order
+    const passages = [];
+    for (const k of sys.skills || []) {
+      const rooms = (k.chain || []).map(t => (sys.endpoints.find(e => e.tool === t) || {}).key).map(key => byKey[key]).filter(Boolean);
+      const hubs = rooms.filter((r, i) => r !== rooms[i - 1]).map(id => (L.rooms.find(r => r.id === id) || {}).hub).filter(Boolean);
+      const seen = new Set(); let d = '';
+      for (let i = 1; i < hubs.length; i++) {
+        const pair = [hubs[i - 1], hubs[i]].map(String).sort().join('|'); if (seen.has(pair)) continue; seen.add(pair);
+        // a drawn plan's passages are straight; the automatic grid's go along and then up or down, like a corridor
+        d += `M${hubs[i - 1][0]} ${hubs[i - 1][1]}` + (plan ? `L${hubs[i][0]} ${hubs[i][1]}` : `H${hubs[i][0]}V${hubs[i][1]}`);
+      }
+      if (!d && hubs.length) d = `M${hubs[0][0] - 12} ${hubs[0][1]}a12 9 0 1 0 24 0a12 9 0 1 0 -24 0`;
+      if (d) { line('fp-passage', d, under); passages.push(S.skillNames[k.tool] || k.name || upperFirst(String(k.tool).replace(/_/g, ' '))); }
+    }
+    draw.prepend(under); draw.append(over, ...marks);
+    // the foot: where he just went (or how to use the plan), then what the marks on it mean, only those it shows
+    const foot = el('div', 'fp-foot');
+    const walkLine = el('p', 'fp-walk');
+    if (lit.length) { walkLine.append(markSVG(false), el('b', '', 'Just now'), el('span', '', listText(lit))); }
+    else { walkLine.classList.add('hint'); walkLine.append(el('span', '', `${TOUCH ? 'Tap' : 'Click'} a room to see what’s in it.`)); }
+    foot.append(walkLine);
+    if (keyed.length || passages.length) {
+      const k = el('ul', 'fp-legend');
+      if (keyed.length) { const li = el('li', 'given'); const s = el('span', 'fp-key'); s.append(icon('key')); li.append(s, el('span', '', 'Key given')); k.append(li); }
+      for (const p of passages) { const li = el('li', 'short'); li.append(el('span', 'dash'), el('span', '', `Shortcut: ${p}`)); k.append(li); }
+      foot.append(k);
+    }
+    box.append(foot);
+    return box;
+  }
+
   // the plan of the house, in plain words: every thing the system can do, by area, with its state as a mark and a word
   function renderMapHuman() {
     const body = $('#map-body'); body.textContent = '';
@@ -1127,60 +1336,91 @@
       body.append(el('p', 'sys empty', APP ? 'No system connected yet.' : 'No system yet. Point Barnaby at one below: he reads its code and lists everything it can do, and to start he only uses the things that look something up.'));
       return;
     }
+    if (APP3) return renderMapApp3(body);
     const legend = el('ul', 'legend');
     for (const [ico, cls, txt] of [[APP ? 'can' : 'use', 'use', 'He can use it'], ['key', 'key', 'He asks you first'], ['shut', 'shut', 'Kept shut, whoever asks'], ['room', 'new', APP ? `Added ${S.todayWord}` : 'New today']]) {
       const li = el('li', cls); li.append(icon(ico), el('span', '', txt)); legend.append(li);
     }
     body.append(legend);
-    if (APP) {                       // for whoever looks after the code: the technical name under each ability, on request
-      const t = el('button', 'tech-toggle', 'Show technical names'); t.type = 'button';
-      const show = on => { S.showTech = on; $('#map').classList.toggle('show-tech', on); t.setAttribute('aria-pressed', String(on)); t.textContent = on ? 'Hide technical names' : 'Show technical names'; };
-      t.onclick = () => show(!S.showTech); show(!!S.showTech);
-      body.append(t);
-    }
+    if (APP) body.append(techToggle());
     for (const s of S.systems) {
       const sec = el('section', 'sys');
       sec.append(el('h3', '', upperFirst(s.title || s.name)), el('p', 'sub', `He can use ${s.exposed.length} of the ${s.endpoints.length} things it can do.`));
       const areas = new Map();
       for (const e of s.endpoints) {
-        const path = e.path || String(e.key || '').split(' ').pop();
-        const seg = path.split('/').filter(x => x && x !== 'api' && !x.startsWith('{'))[0] || 'other';
-        const area = upperFirst(seg.replace(/[-_]/g, ' '));
+        const area = upperFirst(segOf(e).replace(/[-_]/g, ' '));
         if (!areas.has(area)) areas.set(area, []);
         areas.get(area).push(e);
       }
       for (const [area, list] of areas) {
         sec.append(el('h4', '', area));
         const ul = el('ul', 'abilities');
-        for (const e of list) {
-          const state = e.denied ? 'shut' : e.exposed ? 'use' : 'key';
-          const fresh = S.fresh.has(e.key), keyed = APP && S.keyed.has(e.key);   // APP: a key given today is not a new piece
-          const li = el('li', `ab ${state}${fresh ? ' new' : ''}`);
-          li.append(icon(APP && (keyed || (state === 'use' && !fresh)) ? 'can' : fresh ? 'room' : state), el('span', 'what', upperFirst(sentence(e.description) || e.tool.replace(/_/g, ' '))));
-          if (APP) li.append(el('span', fresh ? 'today' : 'state', keyed ? `Key given ${S.todayWord}` : fresh ? `Added ${S.todayWord}` : { use: 'Can use', key: 'Asks first', shut: 'Kept shut' }[state]));
-          else if (fresh) li.append(el('span', 'today', 'today'));
-          li.append(APP ? techName(e.key) : el('code', 'tech', e.key));
-          li.title = e.description || '';
-          ul.append(li);
-        }
+        for (const e of list) ul.append(abilityRow(e));
         sec.append(ul);
       }
-      if ((s.skills || []).length) {
-        sec.append(el('h4', '', 'Made from several steps'));
-        const ul = el('ul', 'abilities');
-        for (const k of s.skills) {
-          const fresh = S.fresh.has('skill:' + k.tool);
-          const li = el('li', `ab use${fresh ? ' new' : ''}`);
-          li.append(icon('passage'), el('span', 'what', S.skillNames[k.tool] || k.name || upperFirst(k.tool.replace(/_/g, ' '))));
-          if (APP) li.append(el('span', fresh ? 'today' : 'state', fresh ? `Added ${S.todayWord}` : 'Can use'));
-          else if (fresh) li.append(el('span', 'today', 'today'));
-          li.append(APP ? techName(k.tool) : el('code', 'tech', k.tool));
-          ul.append(li);
-        }
-        sec.append(ul);
-      }
+      skillsList(s, sec);
       body.append(sec);
     }
+  }
+  // for whoever looks after the code: the technical name under each ability, on request
+  function techToggle() {
+    const t = el('button', 'tech-toggle', 'Show technical names'); t.type = 'button';
+    const show = on => { S.showTech = on; $('#map').classList.toggle('show-tech', on); t.setAttribute('aria-pressed', String(on)); t.textContent = on ? 'Hide technical names' : 'Show technical names'; };
+    t.onclick = () => show(!S.showTech); show(!!S.showTech);
+    return t;
+  }
+  function abilityRow(e) {
+    const state = e.denied ? 'shut' : e.exposed ? 'use' : 'key';
+    const fresh = S.fresh.has(e.key), keyed = APP && S.keyed.has(e.key);   // APP: a key given today is not a new piece
+    const li = el('li', `ab ${state}${fresh ? ' new' : ''}`);
+    li.append(icon(APP && (keyed || (state === 'use' && !fresh)) ? 'can' : fresh ? 'room' : state), el('span', 'what', upperFirst(sentence(e.description) || e.tool.replace(/_/g, ' '))));
+    if (APP) li.append(el('span', fresh ? 'today' : 'state', keyed ? `Key given ${S.todayWord}` : fresh ? `Added ${S.todayWord}` : { use: 'Can use', key: 'Asks first', shut: 'Kept shut' }[state]));
+    else if (fresh) li.append(el('span', 'today', 'today'));
+    li.append(APP ? techName(e.key) : el('code', 'tech', e.key));
+    li.title = e.description || '';
+    return li;
+  }
+  function skillsList(s, sec) {
+    if (!(s.skills || []).length) return;
+    const h = el('h4', APP3 ? 'area' : '');
+    if (APP3) { h.id = `area-${s.name}-skills`; h.tabIndex = -1; h.append(el('span', 'an', 'Shortcuts'), el('span', 'aa', 'Several steps made one')); }
+    else h.textContent = 'Made from several steps';
+    sec.append(h);
+    const ul = el('ul', 'abilities');
+    for (const k of s.skills) {
+      const fresh = S.fresh.has('skill:' + k.tool);
+      const li = el('li', `ab use${fresh ? ' new' : ''}`);
+      li.append(icon('passage'), el('span', 'what', S.skillNames[k.tool] || k.name || upperFirst(k.tool.replace(/_/g, ' '))));
+      if (APP) li.append(el('span', fresh ? 'today' : 'state', fresh ? `Added ${S.todayWord}` : 'Can use'));
+      else if (fresh) li.append(el('span', 'today', 'today'));
+      li.append(APP ? techName(k.tool) : el('code', 'tech', k.tool));
+      ul.append(li);
+    }
+    sec.append(ul);
+  }
+  // APP3: each system's floor plan first, then its abilities by the plan's areas (the same rooms, in the plan's order),
+  // each area headed by its name, what it holds and how much of it he can use. The row's own word says its state, so
+  // the plan's foot explains only the plan's marks.
+  function renderMapApp3(body) {
+    S.systems.forEach((s, i) => {
+      const sec = el('section', 'sys');
+      sec.append(el('h3', '', upperFirst(s.title || s.name)), el('p', 'sub', `He can use ${s.exposed.length} of the ${s.endpoints.length} things it can do.`));
+      sec.append(floorPlan(s));
+      if (i === 0) sec.append(techToggle());
+      for (const a of areasOf(s).areas) {
+        if (!a.eps.length) continue;
+        const open = a.eps.filter(e => e.exposed && !e.denied).length;
+        const h = el('h4', 'area'); h.id = `area-${s.name}-${a.id}`; h.tabIndex = -1;
+        h.append(el('span', 'an', a.name));
+        if (a.about) h.append(el('span', 'aa', a.about));
+        h.append(el('span', 'ac', `${open} of ${a.eps.length}`));
+        const ul = el('ul', 'abilities');
+        for (const e of a.eps) ul.append(abilityRow(e));
+        sec.append(h, ul);
+      }
+      skillsList(s, sec);
+      body.append(sec);
+    });
   }
 
   // ── events ──
@@ -1269,7 +1509,7 @@
         messages.querySelectorAll('.msg:not(.past)').forEach(n => n.classList.add('past'));
         trace.querySelectorAll('li:not(.past)').forEach(n => n.classList.add('past'));
         if (APP3) {
-          S.turnTools = [];
+          S.turnTools = []; S.walk = []; fpRepaint();
           trace.querySelectorAll('.plan').forEach(n => n.classList.add('shut'));
           cards.querySelectorAll('.receipt:not(.past)').forEach(n => n.classList.add('past'));
         }
@@ -1290,6 +1530,7 @@
         S.lastSaid = d.text;
         setStatus('speaking'); break;
       case 'tool.call': {
+        if (APP3) walkTo(d);                               // the floor plan: the areas this turn went into
         if (!d.system || d.system === 'barnaby') {         // unlock, compose and build appear as their own steps
           if (d.tool === 'capabilities') S.calls.set(d.id, stepRow('doing', 'Checked what the system can do', '', `barnaby capabilities ${JSON.stringify(d.input || {})}`, 'plan'));
           else if (d.tool === 'connect') S.calls.set(d.id, stepRow('doing', 'Connecting a system', '', `barnaby connect ${JSON.stringify(d.input || {})}`, 'plan'));
@@ -1726,7 +1967,7 @@
     Object.assign(S, { calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), titles: {}, rows: {}, grow: {},
       skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null, cards: {}, cardCall: {}, callCard: {}, build: null,
       plan: null, waitRow: null, keyPending: null, turnLive: false, askLi: null, composeChain: null, lastChain: null, turnTools: [],
-      doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null });
+      doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null, walk: [] });
     document.body.classList.remove('working', 'planning', 'pinned');
     const f = $('#connect-form'); if (f) { f.classList.remove('busy', 'has-prog'); const p = f.querySelector('.cprog'); if (p) p.remove(); }
     setStatus(null); makeHello(); if (APP3) renderInspector();

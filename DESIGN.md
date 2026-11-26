@@ -539,10 +539,14 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
   - `await play(target)` plays in compressed time to the target, then freezes; `answer('a3', true, 'voice')` answers
     an open card by click (default) or voice.
   - `hover(name, {card})`, `press(name, {card})`, `release()` put the hover or pressed state on a named button
-    ("Give him the key", "Yes, add it", "Not now", "Connect") or a selector; each returns the element's box
+    ("Give him the key", "Yes, add it", "Not now") or a selector; the connect form's own button needs its selector,
+    `#connect-form button[type="submit"]`, because the name "Connect" matches the composer's "Connect a system" first.
+    Each returns the element's box
     `{x, y, left, top, width, height}` for the drawn cursor; `box(name)` only measures.
   - `scroll(px | 'top' | 'bottom' | selector)`, `panel(true)`, `sheet(true)` ("What he can do", at its top),
     `listen(true)` (Hold to talk held), `type(selector | label, text)` (the connect form, a keystroke at a time).
+  - The floor plan's "Just now" shows only the current day's walk (any `today()` other than "today" clears it) and,
+    live, only within 15 minutes of his last call while nothing is running.
   - `clock('16:16')` sets the time on receipts and kept lines; `today('yesterday')` the word for when keys were
     given; `elapsed(41)` sets the moment so the live line reads 0:41 (the plan follows); `timer('1:28')` overrides
     every live timer's text; `phase(seconds)` sets the frame of his working mark and the listening bars.

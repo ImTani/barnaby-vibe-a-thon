@@ -1208,7 +1208,7 @@
     const { byKey } = areasOf(s);
     let moved = false;
     for (const k of keys) { const w = `${name}/${byKey[k]}`; if (byKey[k] && !S.walk.includes(w)) { S.walk.push(w); moved = true; } }
-    if (moved) fpRepaint();
+    if (moved) { S.walkAt = Date.now(); fpRepaint(); }
   }
   function fpRepaint() {
     if (!APP3) return;
@@ -1236,7 +1236,11 @@
     const line = (cls, d, g) => { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); (g || over).append(p); return p; };
     const areaOf = id => areas.find(a => a.id === id);
     const keyed = [], marks = [];
-    const lit = S.walk.filter(w => w.startsWith(sys.name + '/')).map(w => areaOf(w.slice(sys.name.length + 1))).filter(Boolean).map(a => a.name);
+    // "Just now" means now: a walk from another day (film mode's today()) or from more than 15 minutes ago, with
+    // nothing running, is history, and the plan goes back to showing only what he can do
+    const stale = S.todayWord !== 'today' || (!S.busy && S.walkAt && Date.now() - S.walkAt > 15 * 60 * 1000);
+    const walkNow = stale ? [] : S.walk;
+    const lit = walkNow.filter(w => w.startsWith(sys.name + '/')).map(w => areaOf(w.slice(sys.name.length + 1))).filter(Boolean).map(a => a.name);
     const doorsCut = [];
     for (const r of L.rooms) {
       const a = areaOf(r.id), [x, y, w, h] = r.rect;
@@ -1249,7 +1253,7 @@
       if (r.door) doorsCut.push(typeof r.door === 'string' ? L.doors[r.door] : r.door);
       const n = a.eps.length, open = a.eps.filter(e => e.exposed && !e.denied).length;
       const key = a.eps.some(e => S.keyed.has(e.key)), added = a.eps.some(e => S.fresh.has(e.key) && !S.keyed.has(e.key));
-      const walked = S.walk.includes(`${sys.name}/${a.id}`);
+      const walked = walkNow.includes(`${sys.name}/${a.id}`);
       const b = el('button', 'fp-room' + (open ? '' : ' locked') + (walked ? ' walked' : '') + (key ? ' keyed' : '')); b.type = 'button';
       at(b, x, y); b.style.width = pct(w, W); b.style.height = pct(h, H);
       const c = el('span', 'fp-count'); if (!open) c.append(icon('lock')); c.append(el('b', '', String(open)), ` of ${n}`);

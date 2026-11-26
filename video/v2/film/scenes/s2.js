@@ -1,12 +1,15 @@
-/* 2 · The handover. Thu 19 Nov, night. Props that say who Theo is (the 2009 photo, the calendar with Friday circled,
+/* 2. The handover. Thu 19 Nov, night. Props that say who Theo is (the 2009 photo, the calendar with Friday circled,
  * the moving box) -> "Seventeen years." -> the shop PC LIVE: he closes the nine tabs one by one (each tab folds away,
  * the memory needle sinks), the browser goes, the desktop at 21:47 -> the brass bell: Barnaby arrives -> Theo's view
  * LIVE (worlds2 theo-handover-1-reading): Synapse's scan plane sweeps the workshop, the endpoints appearing behind it,
- * the count climbing, Theo's line printed as he says it -> six light up, one by one, each named (theo-handover-2),
- * Barnaby's line typed as he speaks -> the same beat, modest, in his window on the 2009 desktop (theo-handover-pc) ->
+ * the count climbing, Theo's line printed as he says it -> v3: Barnaby's plan being drawn by Synapse (look/synapse
+ * connect), Rev A stamped in the title block's corner -> the same beat, modest, in his window on the 2009 desktop
+ * (theo-handover-pc) ->
  * desk details -> the key on the keyboard, the lamp clicks off. */
 (function () {
   const C = CUES.scenes[1], S = C.start, E = C.end, FI = .35;
+  // the push into the title block's corner: look/synapse/frames/cams.json (COMP.cams), the same spot for every step
+  const SYN_CAMS = { connect: { close: [1610, 958, 2.6] } };
   const TABS = ['shop', 'supplier', 'sms', 'xls', 'parts', 'invoices', 'email', 'bank', 'cal'];
   let run, shop, X = null, BW = null, bellWin, bellMark;
   const ct = () => M('close_tabs');
@@ -42,8 +45,8 @@
   Scene({
     id: '2', start: S, end: E, fadeIn: 0,
     build(root) {
-      const sweepA = M('reading') + .1, sweepB = M('six_lit') - .9;
-      const SIX = M('six_lit') + .2;
+      // the plan takes over between Theo's sentences ("...the shop's system. | I wrote it..."; the voice's pause)
+      const PLAN = M('reading') + 3.38, sweepA = M('reading') + .1, sweepB = PLAN + 2.4;
       // the 2009 desktop with Barnaby's small window (theo-handover-pc): full screen at old_pc, then on the room's glass
       const pcState = t => ({ lit: +clamp((t - M('old_pc') - .2) / .16, 0, 6).toFixed(3), sayK: +clamp((t - V(6)) / (VE(6) - V(6) - .1)).toFixed(3) });
       const MUG = pick('world/x_mug_night.png', '') || (shotDone('x_mug_night_off') ? 'world/x_mug_night.png' : '');
@@ -64,14 +67,17 @@
             css(bellMark, { left: (BW[2] / 2 - 75) + 'px', top: (BW[3] / 2 - 95) + 'px' });
             markAnim(bellMark, t, sfxT('bell', M('bell_arrive')));
           } },
-        // 2.6 Theo's hologram (held): the scan, the six; 2.7 the same, modest, on the 2009 PC (locked)
+        // 2.6 Theo's hologram: Synapse's scan plane sweeps the workshop for "Right. Barnaby, this is the shop's system."
         { src: 'comp/theo-handover-1-reading', at: M('reading'), cam: [960, 540, 1], open: { x: 1542, y: 520, d: .6 },
           state: t => ({ scan: +lerp(-.6, 20.6, easeInOutSine(clamp((t - sweepA) / (sweepB - sweepA)))).toFixed(3),
             heardK: +clamp((t - V(5)) / (VE(5) - V(5) - .1)).toFixed(3) }) },
-        // ... and the world closes back into his window on the 2009 desktop (the open, reversed)
-        { src: 'comp/theo-handover-2-taken', at: M('six_lit'), cam: [960, 540, 1], close: { x: 1542, y: 520, d: .6 },
-          state: t => ({ lit: +clamp((t - SIX) / .26, 0, 6).toFixed(3), counts: +clamp((t - SIX - 1.6) / .4).toFixed(3),
-            sayK: +clamp((t - V(6)) / (VE(6) - V(6) - .1)).toFixed(3) }) },
+        // 2.6b v3: cut on "I wrote it" to Barnaby's plan being drawn by Synapse (look/synapse connect: Rev A being drawn),
+        // room by room, the title block counting; done on "six", then the push into the corner and Rev A stamped
+        // (ASK, a survey, by Synapse --auto) over "Twenty-three endpoints, sir"; it closes back into his window
+        { src: 'syn/connect', at: PLAN, close: { x: 1542, y: 520, d: .6 },
+          cam: move(M('rev_a_push'), .75, [960, 540, 1], SYN_CAMS.connect.close, 0),
+          state: t => ({ draw: +lerp(.22, 1, easeInOutSine(clamp((t - PLAN) / (M('six_lit') - PLAN)))).toFixed(4),
+            row: +clamp((t - M('rev_a') + .45) / .6).toFixed(4) }) },
         { src: 'comp/theo-handover-pc', at: M('old_pc'), cam: [960, 540, 1],
           state: pcState },
         // 2.8 back to the room: the desk at night for "It's Theo..." / "Noted."; 2.9 the key (Blender's s2_key_lamp)

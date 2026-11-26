@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Barnaby · the film · v2.1, animated (from the approved gate-3 animatic, ../animatic). On the clock of the real voice
+  Barnaby, the film, v3 (from v2.1), animated (from the approved gate-3 animatic, ../animatic). On the clock of the real voice
   lines (video/v2/cues.json, laid out by video/v2/audio/layout.py -> ../animatic/cues.js; not re-timed here).
 
   OPEN     this file in Chrome with --allow-file-access-from-files (the look-dev pages run live in iframes);
@@ -11,7 +11,7 @@
            Blender agent's sequences, the approved look-dev pages driven live through their state keys) + main.js
            (frame loop) + scenes/s1..s9.js. No captions: on-screen text only where the script has it.
 -->
-<html lang="en-GB"><head><meta charset="utf-8"><title>Barnaby · v2.1 film</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Barnaby, the film (v3)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#EEEAE1;
@@ -55,10 +55,12 @@ body.loading .scene,body.loading .shot{display:block!important;visibility:hidden
 <body class="loading">
 <div id="stage"></div>
 <div id="black"></div>
-<div id="fontwarm"><span class="t-serif">Barnaby Every system</span> <span class="t-text">Even the old ones ·×</span>
-  <span class="t-mono">synapse · 0.38 s</span> <span class="t-martin">synapse</span></div>
+<div id="fontwarm"><span class="t-serif">Barnaby Every system</span> <span class="t-text">Even the old ones ×</span>
+  <span class="t-mono">synapse --endpoints 0.33 s</span> <span class="t-martin">synapse</span></div>
 <script src="../../lib.js"></script>
 <script src="../animatic/cues.js"></script>
+<script src="data/film-run.js"></script>
+<script src="../look/synapse/data/run.js"></script>
 <script src="shots.js"></script>
 <script src="scenes/manifest.js"></script>
 <script>document.write(SCENE_FILES.map(f => `<script src="scenes/${f}"><\/script>`).join(''));</script>

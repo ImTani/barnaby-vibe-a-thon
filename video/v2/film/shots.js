@@ -34,7 +34,7 @@
 'use strict';
 const SRC = {
   world: '../world/out/', look: '../look/frames/', worlds: '../look/worlds2/frames/', app3: '../look/app3/frames/',
-  scr: '../animatic/assets/screens/', realapp: '../look/lisbon-pc/realapp/', rapp: 'assets/realapp/',
+  scr: '../animatic/assets/screens/', realapp: '../look/lisbon-pc/realapp/', rapp: 'assets/realapp/', rapp3: 'assets/realapp_v3/',
 };
 const SIZE = {
   'world/photo_2009.png': [1500, 1000], 'world/x_close_half_shop.png': [960, 1080], 'world/x_close_half_lisbon.png': [960, 1080],
@@ -44,17 +44,21 @@ const SIZE = {
   'look/lisbon-03b-quorum-theo-main.png': [2560, 1440], 'look/lisbon-05-night-main.png': [2560, 1440],
 };
 const LIVE = {
-  shop: { url: '../look/shop-pc/index.html?state=desktop&blur=0', apply: (w, s) => w.pc.render(w.pc.preset(s.preset || 'desktop', s)) },
+  // s.app: a real-app capture (film/assets/realapp_v3, compact) shown in his window on the 2009 desktop (#barnaby-client)
+  shop: { url: '../look/shop-pc/index.html?state=desktop&blur=0', apply: (w, s) => { w.pc.render(w.pc.preset(s.preset || 'desktop', s)); pcApp(w, s.app); } },
   'lis-main': { url: '../look/lisbon-pc/index.html?monitor=main', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
   'lis-main-empty': { url: '../look/lisbon-pc/index.html?monitor=main&realimg=empty', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
   'lis-studio': { url: '../look/lisbon-pc/index.html?monitor=studio', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
 };
 const path = key => {
   if (key.startsWith('rapp/')) return SRC.rapp + key.slice(5);
+  if (key.startsWith('rapp3/')) return SRC.rapp3 + key.slice(6);
   const i = key.indexOf('/'); return SRC[key.slice(0, i)] + key.slice(i + 1);
 };
 const sizeOf = key => {
   if (key.startsWith('rapp/')) return SIZE['realapp/barnaby-connect.png'];
+  if (key.startsWith('rapp3/full/')) return [2560, 1440];             // the real app, full frame (1280x720 CSS at 2x)
+  if (key.startsWith('rapp3/compact/')) return [920, 1156];          // his window on the 2009 desktop (460x578 CSS at 2x)
   const wf = G.WORLD_FILES && key.startsWith('world/') && G.WORLD_FILES[key.slice(6)];
   return wf || SIZE[key] || [1920, 1080];
 };
@@ -62,7 +66,7 @@ const sizeOf = key => {
  * Blender agent's new stills swap in when they land, the approved ones stand in until then. */
 const pick = (...keys) => { const wf = G.WORLD_FILES; if (!wf) return keys[keys.length - 1]; return keys.find(k => !k.startsWith('world/') || wf[k.slice(6)]) || keys[keys.length - 1]; };
 const isRoom = key => key.startsWith('world/');
-const isLive = key => key.startsWith('live/') || key.startsWith('comp/');
+const isLive = key => key.startsWith('live/') || key.startsWith('comp/') || key.startsWith('syn/') || key.startsWith('film/');
 
 const V = n => CUES.voice[n - 1].speech[0];
 const VE = n => CUES.voice[n - 1].speech[1];
@@ -172,7 +176,11 @@ function still(parent, key, o = {}) {
   let img, live = null;
   if (isLive(key)) {
     const name = key.slice(5);
-    live = key.startsWith('comp/') ? { url: `../look/worlds2/comps/${name}.html`, apply: (w, s) => w.COMP.render(s) } : LIVE[name];
+    const name4 = key.slice(4);
+    live = key.startsWith('comp/') ? { url: `../look/worlds2/comps/${name}.html`, apply: (w, s) => w.COMP.render(s) }
+      : key.startsWith('syn/') ? { url: `../look/synapse/comps/${name4}.html`, apply: (w, s) => w.COMP.render(s) }    // look/synapse (read only)
+      : key.startsWith('film/') ? { url: `comps/${key.slice(5)}.html`, apply: (w, s) => w.COMP.render(s) }            // the film's own comps
+      : LIVE[name];
     if (!live) throw new Error('no live page ' + key);
     img = el('iframe', { cls: 'live', attrs: { src: live.url, scrolling: 'no', tabindex: '-1' } }, box);
     css(img, { width: w + 'px', height: h + 'px', border: '0', position: 'absolute', left: '0', top: '0', transformOrigin: '0 0', background: '#000' });
@@ -363,6 +371,126 @@ function seq(root, items, end, o = {}) {
       }
     },
   };
+}
+
+/* ---- the real app (assets/realapp_v3, written by capture_app.js): its manifest, frames and boxes ---------------- */
+let APPM;
+function appManifest() {
+  if (APPM !== undefined) return APPM;
+  try { const x = new XMLHttpRequest(); x.open('GET', SRC.rapp3 + 'manifest.json', false); x.send(); APPM = JSON.parse(x.responseText); }
+  catch (e) { APPM = null; }
+  return APPM;
+}
+/** The capture of screen R (e.g. 'R3') in `state` at `size` ('full' | 'compact'), or null if it isn't there yet. */
+function appFrame(R, state, size = 'full') {
+  const m = appManifest(); if (!m) return null;
+  return m.frames.find(f => f.R === R && f.state === state && f.size === size) || null;
+}
+const appKey = f => 'rapp3/' + f.file;                          // the shot src of a frame
+/** A box the capture recorded (CSS px of the app's viewport) in image px: {x, y, w, h, cx, cy}. */
+function appBox(f, name) {
+  const b = f && f.boxes && f.boxes[name]; if (!b) return null;
+  const k = (appManifest().sizes[f.size] || {}).scale || 2;
+  return { x: b.left * k, y: b.top * k, w: b.width * k, h: b.height * k, cx: (b.left + b.width / 2) * k, cy: (b.top + b.height / 2) * k };
+}
+/** A shot's picture swapped among real-app frames: keys [[t, R, state], ...] (the last at or before t is up). */
+function appSwap(it, keys, size = 'full') {
+  const fr = keys.map(k => ({ t: k[0], f: appFrame(k[1], k[2], size) })).filter(k => k.f);
+  let cur = null;
+  return t => {
+    let f = null; for (const k of fr) if (t >= k.t - 1e-6) f = k.f;
+    if (!f) f = fr.length ? fr[0].f : null;
+    if (!f || f === cur) return f;
+    cur = f; const img = it.s.img; img.src = path(appKey(f));
+    G.__pending.push(img.decode().catch(() => {}));
+    return f;
+  };
+}
+/** In a live shop-pc page: the compact capture `file` in his window's client area (or nothing). */
+function pcApp(w, file) {
+  const c = w.pc && w.pc.barnabyClient; if (!c) return;
+  let im = c.querySelector('img.film-app');
+  if (!file) { if (im) im.style.display = 'none'; return; }
+  if (!im) {
+    im = w.document.createElement('img'); im.className = 'film-app';
+    im.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:5;display:block';
+    if (w.getComputedStyle(c).position === 'static') c.style.position = 'relative';
+    c.appendChild(im);
+  }
+  const url = new URL(SRC.rapp3 + file, document.baseURI).href;
+  im.style.display = 'block';
+  if (im.getAttribute('src') !== url) { im.setAttribute('src', url); G.__pending.push(im.decode().catch(() => {})); }
+}
+
+/* ---- the plan's own small cards (R4, R7, R11): stuck on Martin's plan in its ink and type, in the plan's px ----- */
+if (typeof document !== 'undefined' && !document.getElementById('film-notecard')) {
+  const st = document.createElement('style'); st.id = 'film-notecard';
+  st.textContent = `
+    @font-face { font-family: "MFig"; src: local("Segoe UI"); unicode-range: U+0030-0039; font-weight: 400; }
+    @font-face { font-family: "MFig"; src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"); unicode-range: U+0030-0039; font-weight: 600 900; }
+    .ncard { position: absolute; box-sizing: border-box; background: #fff; border-radius: 14px; padding: 16px 22px 18px; color: #1D1B17;
+      font-family: "MFig", "Gill Sans MT", "Gill Sans", "Segoe UI", sans-serif; word-spacing: .04em;
+      box-shadow: 0 8px 22px rgba(40,30,10,.18), 0 1px 3px rgba(40,30,10,.12); transform-origin: 50% 0; z-index: 30; }
+    .ncard .tag { font-size: 17px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .ncard h3 { margin: 3px 0 0; font-size: 29px; line-height: 1.12; font-weight: 700; }
+    .ncard p { margin: 7px 0 0; font-size: 23px; line-height: 1.22; color: #2E2B25; }
+    .ncard .btns { display: flex; gap: 12px; margin-top: 13px; align-items: center; }
+    .ncard .btn { font-size: 23px; font-weight: 700; padding: 8px 20px; border-radius: 10px; border: 3px solid #1D1B17; background: #fff; }
+    .ncard .btn.yes { color: #fff; }
+    .ncard .said { display: none; margin-top: 13px; font-size: 25px; font-weight: 700; align-items: center; gap: 10px; }
+    .ncard .said i { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-style: normal; font-size: 19px; }
+    .ncard .live { display: none; margin-top: 12px; font-size: 24px; color: #3B372F; align-items: center; gap: 10px; }
+    .ncard .live b { font-weight: 700; color: #1D1B17; }
+    .ncard .live .t { margin-left: auto; font-weight: 700; }
+    .ncard .pin { position: absolute; top: -9px; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 2px 3px rgba(0,0,0,.25); }`;
+  document.head.appendChild(st);
+}
+/** A small card stuck on the plan: o = {x, y, w, hue, deep, tag, title, text, yes, no, said, rot}. render({k (in),
+ * out (0..1 gone), press (0..1 the yes pressed), said (0..1 "You said yes" in place of the buttons), live: [html, timer]}) */
+function noteCard(layer, o) {
+  const c = el('div', { cls: 'ncard', html: `<span class="pin" style="left:${(o.w / 2 - 9)}px;background:${o.hue}"></span>
+    ${o.tag ? `<div class="tag" style="color:${o.deep}">${o.tag}</div>` : ''}<h3 style="color:${o.deep}">${o.title}</h3>${o.text ? `<p>${o.text}</p>` : ''}
+    <div class="btns"><span class="btn yes" style="background:${o.hue};border-color:${o.hue}">${o.yes || 'Allow'}</span><span class="btn">${o.no || 'Not now'}</span></div>
+    <div class="said"><i style="background:${o.hue}">&#10003;</i><span>${o.said || 'You said yes'}</span></div>
+    <div class="live"><span class="lt"></span><span class="t"></span></div>` }, layer);
+  css(c, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', border: `3px solid ${o.hue}`, display: 'none' });
+  const yes = c.querySelector('.btn.yes'), btns = c.querySelector('.btns'), said = c.querySelector('.said'), live = c.querySelector('.live');
+  const lt = live.querySelector('.lt'), lti = live.querySelector('.t');
+  let lastLive = null;
+  return {
+    el: c, yes,
+    render(st) {
+      const k = clamp(st.k || 0) * (1 - clamp(st.out || 0));
+      if (k <= .001) { c.style.display = 'none'; return; }
+      c.style.display = 'block'; c.style.opacity = Math.min(1, k * 1.6).toFixed(3);
+      const e = easeOutCubic(clamp(st.k || 0));
+      c.style.transform = `translateY(${((1 - e) * -26).toFixed(1)}px) rotate(${((1 - e) * -2 + (o.rot || 0)).toFixed(2)}deg)`;
+      const p = st.press || 0;
+      yes.style.filter = p > 0 ? `brightness(${(1 - .28 * p).toFixed(3)})` : ''; yes.style.transform = p > 0 ? `scale(${(1 - .04 * p).toFixed(4)})` : '';
+      const sd = st.said || 0, lv = st.live;
+      btns.style.display = sd > 0 || lv ? 'none' : 'flex';
+      said.style.display = sd > 0 && !lv ? 'flex' : 'none'; said.style.opacity = Math.min(1, sd).toFixed(3);
+      live.style.display = lv ? 'flex' : 'none';
+      const j = lv ? lv.join('|') : null;
+      if (lv && j !== lastLive) { lt.innerHTML = lv[0]; lti.textContent = lv[1] || ''; }
+      lastLive = j;
+    },
+  };
+}
+
+/** The film's Synapse layer (comps/synapse-layer.html) over a plan shot: a transparent live page in the shot's layer,
+ * in the plan's own px, so the title block, the revisions and the deltas move with the camera. state(t) ->
+ * {rev, row, sheet, cloud, delta} (see the page); call .render(t) from the shot's `over`. */
+function synLayer(layer, state) {
+  const f = el('iframe', { cls: 'live', attrs: { src: 'comps/synapse-layer.html', scrolling: 'no', tabindex: '-1', allowtransparency: 'true' } }, layer);
+  css(f, { width: W + 'px', height: H + 'px', border: '0', position: 'absolute', left: '0', top: '0', background: 'transparent', zIndex: 20, pointerEvents: 'none' });
+  frames.push(f);
+  let last = null;
+  return { el: f, render(t) {
+    const st = state(t), j = JSON.stringify(st);
+    f.style.display = st ? 'block' : 'none';
+    if (st && j !== last) { f.contentWindow.COMP.render(st); last = j; }
+  } };
 }
 
 /** A small text element in screen space (titles, notes). */
@@ -627,6 +755,6 @@ function typed(s, t, a, b) {
   const n = w.findIndex(x => x / acc > u); return s.slice(0, n < 0 ? s.length : n);
 }
 
-Object.assign(G, { SRC, SIZE, V, VE, M, still, seq, frameImg, label, fadeEl, markSVG, markAnim, sizeOf, imgPath: path, reveal, sweep,
+Object.assign(G, { SRC, SIZE, V, VE, M, camAt, still, seq, synLayer, appManifest, appFrame, appBox, appSwap, appKey, noteCard, pcApp, frameImg, label, fadeEl, markSVG, markAnim, sizeOf, imgPath: path, reveal, sweep,
   cursor, path2, clickK, typed, LIVE_FRAMES: frames, FILM_FPS, hold, move, pan, sfxT, sfxAll, hand, pressAt, pick, quadOf, seqClock, shotDone });
 })(window);

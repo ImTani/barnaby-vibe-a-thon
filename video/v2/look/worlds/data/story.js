@@ -7,15 +7,16 @@ window.WORLDS = Object.assign(window.WORLDS || {}, {
   story: {
     shop: 'Spokes & Sprockets', strap: 'a Hartley family workshop, est. 1987',
 
-    /* THEO: the handover. Thu 19 Nov 2026, 21:47, the shop PC, rain. Synapse: build --auto --local, 0.48 s,
-       23 endpoints discovered, 6 read-only exposed (recorded log). */
+    /* THEO: the handover. Thu 19 Nov 2026, 21:47, the shop PC, rain. Synapse: build --auto --local, 9.1 s (the cold
+       first build), 23 endpoints discovered, 6 read-only exposed, 1 kept shut (deleting a job). Figures: the 26 Nov run
+       (ui/fixtures/demo-run.json); where a page loads video/v2/film/data/film-run.js first, they come from it (below). */
     handover: {
       when: 'Thu 19 Nov 2026', time: '21:47',
       theo: 'Right. Barnaby, this is the shop’s system. I wrote it when I was fourteen, so be kind. Look after them for me.',
       barnaby: 'Twenty-three endpoints, sir. I’ve taken the six that only read; nobody’s given me any keys yet.',
       theo2: 'It’s Theo. And don’t call my uncle sir: he’ll unplug you.',
-      synapse: { cmd: 'synapse build --auto --local', seconds: 0.48, found: 23, exposed: 6, denied: 1,
-        repo: '.demo/spokes-and-sprockets', base: 'http://127.0.0.1:8101', frames24: 11.5 },
+      synapse: { cmd: 'synapse build --auto --local', seconds: 9.07, found: 23, exposed: 6, denied: 1, keptShut: 'deleting a job',
+        repo: 'C:\Shop\BackOffice', base: 'http://127.0.0.1:8101', frames24: 11.5 },
       files: ['app.py', 'db.py', 'services.py', 'routes_customers.py', 'routes_jobs.py', 'routes_mechanics.py', 'routes_money.py', 'routes_parts.py', 'routes_reports.py'],
       routesPerFile: { 'routes_customers.py': 5, 'routes_jobs.py': 7, 'routes_mechanics.py': 1, 'routes_money.py': 2, 'routes_parts.py': 6, 'routes_reports.py': 2 },
       readme: 'README: notes for whoever looks after it next. bye x',
@@ -57,23 +58,23 @@ window.WORLDS = Object.assign(window.WORLDS || {}, {
       split: { theo: 'the diff and the tests passing', martin: 'a new room', priya: 'two new jobs on her bench' },
       martin: 'Who’s got too much on this week?',
       before: 'The system can’t tell me; there’s no report for it. Theo always meant to write one.',
-      barnaby: 'Done. It adds up each mechanic’s booked hours for the week, the way Theo’s notes count them. It only reads the job board, it can’t change a thing, and all twenty-two of Theo’s checks still pass. Shall I add it?',
+      barnaby: 'Done. It adds up each mechanic’s hours, the way Theo’s notes count them. It only reads, and all of Theo’s checks still pass. Shall I add it?',
       card: {
         title: 'Add a weekly workload report',
         lines: [
           ['What it does', 'Adds up each mechanic’s booked hours for the week, Monday to Saturday, the way Theo’s notes count them.'],
           ['What it reads', 'Only the job board. It changes nothing.'],
-          ['Theo’s checks', 'All 22 pass: Theo’s own 19, and 3 new ones for this report.'],
+          ['Theo’s checks', 'All 23 pass: Theo’s own 19, and 4 new ones for this report.'],
           ['If you change your mind', 'It can be undone.'],
         ],
         yes: 'Add it', no: 'Not now', see: 'See the change',
       },
       technical: { endpoint: 'GET /api/reports/workload/{day}', tool: 'mcp__shop__workload',
-        files: [['routes_reports.py', '+11'], ['services.py', '+34'], ['tests/test_workload.py', '+69']], added: 114, removed: 0,
-        tested: '22 passed, 1 warning in 1.55s', where: 'git worktree; fast-forward merge after approval', endToEnd: '74.7 s',
-        rediscover: 'synapse build --auto --local · 24 endpoints · 0.41 s',
+        files: [['routes_reports.py', '+11'], ['services.py', '+35'], ['tests/test_workload.py', '+54']], added: 100, removed: 0,
+        tested: '23 passed, 1 warning in 1.36s', checks: { total: 23, theirs: 19, new: 4 }, where: 'git worktree; fast-forward merge after approval', endToEnd: '74.7 s',
+        rediscover: 'synapse build --discover, 24 endpoints, 0.44 s', found: { cmd: 'synapse build --discover', things: 24, time: '0.44 s' },
         fn: 'def mechanic_workload(day):', route: '@router.get("/api/reports/workload/{day}")' },
-      result: [['Dev', 31, 20], ['Ravi', 22, 30], ['Priya', 0, 30]],   // [name, booked hours, weekly capacity]
+      result: [['Dev', 31, 20], ['Ravi', 10.5, 30], ['Priya', 0, 30]],   // [name, booked hours, weekly capacity]
       after: 'Dev’s carrying thirty-one hours against his twenty. Priya starts today. Shall I give her the two wheel builds?',
     },
 
@@ -105,3 +106,20 @@ window.WORLDS = Object.assign(window.WORLDS || {}, {
     },
   },
 });
+
+/* The film's single source of figures: video/v2/film/data/film-run.js (derived from ui/fixtures/demo-run.json by
+   video/v2/film/tools/derive_film.js). A page that loads it before this file shows those figures, not the ones typed
+   above (which match it at the time of writing). */
+(function () {
+  const R = window.FILM_RUN, S = window.WORLDS.story;
+  if (!R) return;
+  const sy = S.handover.synapse, b = S.build.technical;
+  Object.assign(sy, { seconds: R.survey.seconds, found: R.survey.discovered, exposed: R.survey.exposed, denied: R.survey.keptShut, keptShut: R.survey.keptShutWhat });
+  b.files = R.build.files.map(f => [f.path, '+' + f.added]); b.added = R.build.added; b.removed = R.build.removed;
+  b.tested = R.build.checks.result; b.checks = { total: R.build.checks.total, theirs: R.build.checks.theirs, new: R.build.checks.new };
+  b.found = { cmd: 'synapse build --discover', things: R.build.discover.things, time: R.build.discover.time };
+  b.rediscover = `${b.found.cmd}, ${b.found.things} endpoints, ${b.found.time}`;
+  b.endpoint = R.build.endpoint;
+  S.build.result = R.workload.rows.map(r => [r.name, r.hours, r.capacity]);
+  S.build.card.lines = S.build.card.lines.map(l => l[0] === 'Theo’s checks' ? [l[0], `All ${R.build.checks.total} pass: Theo’s own ${R.build.checks.theirs}, and ${R.build.checks.new} new ones for this report.`] : l);
+})();

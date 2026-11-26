@@ -34,8 +34,8 @@
     const top = el('g', { 'font-family': FONT.mono }, svg);
     text(top, 64, 78, `$ ${sy.cmd}`, { fill: C.white, 'font-size': 19, 'font-weight': 600 });
     const soFar = fs.scan == null ? 17 : W.state('handover').filter(a => a.state !== 'planned' && a.anchor[0] < scanX).length;
-    if (reading) text(top, 64, 108, `reading ${sy.repo} …  ${soFar} endpoint${soFar === 1 ? '' : 's'} so far`, { fill: C.amberLine, 'font-size': 16 });
-    else text(top, 64, 108, `Extracted ${sy.found} endpoint(s) · ${sy.exposed} read-only taken · ${sy.denied} denied · ${sy.seconds.toFixed(2)} s`, { fill: C.amber, 'font-size': 16 });
+    if (reading) text(top, 64, 108, `reading ${sy.repo}, ${soFar} endpoint${soFar === 1 ? '' : 's'} so far`, { fill: C.amberLine, 'font-size': 16 });
+    else text(top, 64, 108, `Extracted ${sy.found} endpoints in ${secs(sy.seconds)}: ${sy.exposed} read-only taken, ${sy.denied} kept shut (${sy.keptShut})`, { fill: C.amber, 'font-size': 16 });
     text(svg, w - 64, 78, 'Thu 19 Nov 2026  21:47', { fill: C.mute, 'font-family': FONT.mono, 'font-size': 16, 'text-anchor': 'end' });
 
     if (reading) {
@@ -69,10 +69,11 @@
       if (k < 1) cg.setAttribute('opacity', k.toFixed(3));
     });
     const kc = fs.counts == null ? 1 : clamp01(fs.counts);
-    if (kc > 0) { const cg = H.counts(svg, 1236, 660, [['lit', '6 taken · read-only'], ['key', '16 need a key'], ['shut', '1 denied']], { fs: 17, gap: 28 }); if (kc < 1) cg.setAttribute('opacity', kc.toFixed(3)); }
+    if (kc > 0) { const cg = H.counts(svg, 1236, 660, [['lit', `${sy.exposed} taken, read-only`], ['key', `${sy.found - sy.exposed - sy.denied} need a key`], ['shut', `${sy.denied} kept shut (${sy.keptShut})`]], { fs: 17, gap: 28 }); if (kc < 1) cg.setAttribute('opacity', kc.toFixed(3)); }
     H.says(svg, 120, 892, upto(['Twenty-three endpoints, sir. I’ve taken the six', 'that only read; nobody’s given me any keys yet.'], fs.sayK), { fs: 46, lh: 60 });
   }
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  const secs = s => s < 1 ? s.toFixed(2) + ' s' : s < 10 ? s.toFixed(1) + ' s' : Math.round(s) + ' s';
 
   /* portrait: the window on the shop PC (logical px; the page scales it 1.5x) */
   function handoverTall(svg, w, h, fs = {}) {      // film state: lit (0..6 listed so far), sayK (0..1 of his line)
@@ -81,7 +82,7 @@
     const px = 19.5, P = T0.projection({ cx: w / 2 + 6, cy: 142, s: px, yaw: -0.36, pitch: 0.6 });
     const top = el('g', { 'font-family': FONT.mono }, svg);
     text(top, 16, 26, `$ ${sy.cmd}`, { fill: C.white, 'font-size': 11.5, 'font-weight': 600 });
-    text(top, 16, 44, `${sy.found} found · ${sy.exposed} taken · ${sy.denied} denied · ${sy.seconds.toFixed(2)} s`, { fill: C.amber, 'font-size': 10.5 });
+    text(top, 16, 44, `${sy.found} found, ${sy.exposed} taken, ${sy.denied} kept shut, ${secs(sy.seconds)}`, { fill: C.amber, 'font-size': 10.5 });
     const lit = W.state('handover').filter(a => a.state === 'lit'), nLit = fs.lit == null ? 6 : fs.lit;
     const order = [['counter'], ['workshop'], ['stockroom']].flatMap(([g]) => lit.filter(x => x.group === g).map(x => x.tool));
     H.model(svg, { P, px, moment: 'handover', fidelity: 'modest', built: false, defs: d, keyOpacity: .5, litOnly: order.slice(0, Math.ceil(nLit)) });
@@ -103,30 +104,30 @@
       }
       y += 7;
     }
-    H.counts(svg, 16, y + 6, [['key', '16 need a key'], ['shut', '1 denied']], { fs: 11, gap: 16 });
+    H.counts(svg, 16, y + 6, [['key', `${sy.found - sy.exposed - sy.denied} need a key`], ['shut', `${sy.denied} kept shut (${sy.keptShut})`]], { fs: 11, gap: 16 });
     H.says(svg, 14, h - 80, upto(['Twenty-three endpoints, sir.', 'I’ve taken the six that only read;', 'nobody’s given me any keys yet.'], fs.sayK), { fs: 19, lh: 25 });
   }
 
   /* the Build moment in Theo's world: the room built where Reports was planned, one new endpoint, the checks */
   /* film state (optional; none = the approved frame): files 0..3 (the change being written: each file's count climbs
      while its code line types), tests 0..22 (the checks running, one mark each, then the tick), added 0|1 (the
-     endpoint's "added 16:16 · Martin clicked" note), rediscover 0..1 */
+     endpoint's "added 16:16, Martin clicked" note), rediscover 0..1 */
   function buildTall(svg, w, h, fs = {}) {
     const d = H.defs(svg), b = S.build.technical;
-    const nf = fs.files == null ? 3 : fs.files, nt = fs.tests == null ? 22 : fs.tests;
+    const NT = b.checks.total, nf = fs.files == null ? 3 : fs.files, nt = fs.tests == null ? NT : fs.tests;
     ground(svg, w, h, d);
     // his desk's bar: Lisbon, his first day, the same minute
     const bar = el('g', { 'font-family': FONT.mono }, svg);
     el('rect', { x: 14, y: 14, width: w - 28, height: 34, rx: 7, fill: 'rgba(21,18,15,.95)', stroke: '#3a3128' }, bar);
     el('rect', { x: 22, y: 21, width: 28, height: 20, rx: 4, fill: '#f2c14e' }, bar);
     text(bar, 36, 36, '1', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#1b1713' });
-    text(bar, 62, 36, 'barnaby · spokes-and-sprockets', { 'font-size': 13, fill: '#b9ab96' });
+    text(bar, 62, 36, 'barnaby: spokes-and-sprockets', { 'font-size': 13, fill: '#b9ab96' });
     text(bar, w - 26, 36, 'Mon 23 Nov  16:16', { 'font-size': 13, fill: '#f2c14e', 'text-anchor': 'end', 'font-weight': 700 });
 
     const px = 24.5, P = T0.projection({ cx: w / 2 + 4, cy: 236, s: px, yaw: -0.36, pitch: 0.6 });
     const m = H.model(svg, { P, px, moment: 'build', fidelity: 'full', built: true, defs: d, keyOpacity: .45 });
     const p = m.pos.workload;
-    H.callout(svg, p, [40, 452], 'GET', '/api/reports/workload/{day}', { fs: 17, accent: C.accent, note: fs.added === 0 ? 'written today · on a copy' : 'written today · added 16:16 · Martin clicked', noteFill: C.white });
+    H.callout(svg, p, [40, 452], 'GET', '/api/reports/workload/{day}', { fs: 17, accent: C.accent, note: fs.added === 0 ? 'written today, on a copy' : 'written today, added 16:16, Martin clicked', noteFill: C.white });
 
     // the change, as numbers he trusts
     let y = 560;
@@ -140,28 +141,28 @@
       y += 33;
     });
     y += 33 * (b.files.length - Math.min(b.files.length, Math.ceil(nf)));
-    if (nf >= 3) text(svg, 40, y + 2, `+${b.added} −${b.removed} · on a git worktree · fast-forward after approval`, { 'font-family': FONT.mono, 'font-size': 14, fill: C.mute });
+    if (nf >= 3) text(svg, 40, y + 2, `+${b.added} −${b.removed}, on a git worktree, fast-forward after approval`, { 'font-family': FONT.mono, 'font-size': 14, fill: C.mute });
     else if (nf > 0) {                     // the line being written, in the file being written
       const i = Math.floor(nf), k = nf - i, ln = CODE[i];
       text(svg, 40, y + 2, ln.slice(0, Math.round(ln.length * Math.min(1, k * 1.25))) + (Math.floor(k * 14) % 2 ? '▍' : ' '), { 'font-family': FONT.mono, 'font-size': 14, fill: C.amber });
     }
     y += 84;
     // the checks: the moment's single result
-    if (nt >= 22) {
+    if (nt >= NT) {
       W2.tick(svg, 60, y - 13, 42, '#9BD08A', 3);
-      text(svg, 96, y, '22 passed', { 'font-family': FONT.mono, 'font-size': 38, 'font-weight': 700, fill: C.white });
-      text(svg, 96, y + 30, '1 warning · 1.55 s · your 19, and 3 new ones', { 'font-family': FONT.mono, 'font-size': 15, fill: C.whiteDim });
+      text(svg, 96, y, `${NT} passed`, { 'font-family': FONT.mono, 'font-size': 38, 'font-weight': 700, fill: C.white });
+      text(svg, 96, y + 30, `${b.tested.split(', ')[1]}, your ${b.checks.theirs}, and ${b.checks.new} new ones`, { 'font-family': FONT.mono, 'font-size': 15, fill: C.whiteDim });
     } else if (fs.tests != null && nt >= 0) {   // the checks running: one mark per test, green as each passes
       const n = Math.floor(nt);
       text(svg, 96, y, `${n} passed`, { 'font-family': FONT.mono, 'font-size': 38, 'font-weight': 700, fill: n ? C.white : C.mute });
-      for (let i = 0; i < 22; i++) el('rect', { x: 96 + i * 19, y: y + 18, width: 13, height: 13, rx: 2, fill: i < n ? '#9BD08A' : 'none', stroke: i < n ? '#9BD08A' : C.amberDim, 'stroke-width': 1.3 }, svg);
+      for (let i = 0; i < NT; i++) el('rect', { x: 96 + i * 19, y: y + 18, width: 13, height: 13, rx: 2, fill: i < n ? '#9BD08A' : 'none', stroke: i < n ? '#9BD08A' : C.amberDim, 'stroke-width': 1.3 }, svg);
     }
     y += 94;
     if (!(fs.rediscover <= 0)) {
-      text(svg, 40, y, `$ ${b.rediscover.split(' · ')[0]}`, { 'font-family': FONT.mono, 'font-size': 15, fill: C.white });
-      if (!(fs.rediscover < 1)) text(svg, 40, y + 24, `Extracted 24 endpoint(s) · ${b.rediscover.split(' · ')[2]}`, { 'font-family': FONT.mono, 'font-size': 15, fill: C.amber });
+      text(svg, 40, y, `$ ${b.found.cmd}`, { 'font-family': FONT.mono, 'font-size': 15, fill: C.white });
+      if (!(fs.rediscover < 1)) text(svg, 40, y + 24, `Extracted ${b.found.things} endpoints in ${b.found.time}`, { 'font-family': FONT.mono, 'font-size': 15, fill: C.amber });
     }
-    H.counts(svg, 40, h - 44, [['lit', '9 his'], ['new', '1 new'], ['key', '13 need a key'], ['shut', '1 denied']], { fs: 15, gap: 20 });
+    H.counts(svg, 40, h - 44, [['lit', '9 his'], ['new', '1 new'], ['key', '13 need a key'], ['shut', `${S.handover.synapse.denied} kept shut`]], { fs: 15, gap: 20 });
   }
 
 
@@ -192,7 +193,7 @@
     for (const a of items) pos[a.tool] = H.brick(svg, P, a, { px, bloom: d.bloom, size: .62, keyOpacity: .6 }).top;
     const e = E.endpoints.find(x => x.tool === 'state');
     H.callout(svg, pos.state, [18, 254], e.m, e.p, { fs: 12.5, note: 'read at 09:41:04' , noteFill: C.amber });
-    text(svg, w - 18, 254, `${E.count} endpoints · 6 taken`, { 'font-family': FONT.mono, 'font-size': 11, fill: C.mute, 'text-anchor': 'end' });
+    text(svg, w - 18, 254, `${E.count} endpoints, 6 taken`, { 'font-family': FONT.mono, 'font-size': 11, fill: C.mute, 'text-anchor': 'end' });
 
     // what matters: the two disputes, the moment's one accent
     let y = 312;

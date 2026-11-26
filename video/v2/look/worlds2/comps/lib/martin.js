@@ -116,7 +116,8 @@
       const ls = (o.labelSizes || {})[R.id] || LS;
       lines.forEach((ln, i) => text(g, lx, ly + i * ls, ln, { 'font-family': FONT.martin, 'font-size': ls, 'font-weight': 700, fill: isFocus ? '#fff' : R.deep }));
       if (o.pips === false) continue;
-      const items = (byRoom[R.id] || []).filter(a => a.state !== 'planned' && a.state !== 'asking').sort((a, b) => order[a.state] - order[b.state]);
+      // every one of the system's things is a dot: the one he's asking for stays a ring until its key is given
+      const items = (byRoom[R.id] || []).filter(a => a.state !== 'planned').sort((a, b) => order[a.state] - order[b.state]);
       const py = ly + (lines.length - 1) * ls + ls * .55 + PR, perRow = (o.pipsPerRow || {})[R.id] || 12;
       items.forEach((a, i) => {
         const cx = lx + PR + (i % perRow) * PR * 3, cy = py + Math.floor(i / perRow) * PR * 3;

@@ -1,10 +1,14 @@
 """English captions for the film, from the cue sheet: every voice line, timed to its speech, named by speaker
 (nobody is ever on screen, so the name says who's talking).
 
-  runtime/voice/.venv/Scripts/python video/v2/audio/subtitles.py   -> video/v2/film/barnaby_v2.en.srt
+  runtime/voice/.venv/Scripts/python video/v2/audio/subtitles.py   -> video/v2/film/barnaby_v3.en.srt
 
 A caption shows from the speech onset to 0.35 s after the speech ends (at least 1.0 s on screen), never overlapping
 the next one; lines wrap at about 42 characters, two lines at most.
+
+v3: the captions are sorted by speech onset before each one is clamped to the next, so a line appended to the cue
+sheet out of film order (line 55 plays first, at 0:02.6) is clamped against the caption that really follows it, and
+the captions are numbered in film order.
 """
 from __future__ import annotations
 
@@ -14,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 V2 = HERE.parent
-OUT = V2 / "film" / "barnaby_v2.en.srt"
+OUT = V2 / "film" / "barnaby_v3.en.srt"
 
 
 def ts(t: float) -> str:
@@ -27,6 +31,7 @@ def ts(t: float) -> str:
 
 def main() -> None:
     voice = json.loads((V2 / "cues.json").read_text(encoding="utf-8"))["voice"]
+    voice = sorted(voice, key=lambda v: v["speech"][0])          # film order first, then clamp to the next caption
     rows = []
     for i, v in enumerate(voice):
         a, b = v["speech"]

@@ -1,0 +1,244 @@
+1
+00:00:02,600 --> 00:00:07,280
+MARTIN: And when you're in Lisbon… who
+looks after all this, then?
+
+2
+00:00:16,000 --> 00:00:19,180
+MARTIN: Theo — where's the parts list
+again?
+
+3
+00:00:19,530 --> 00:00:21,510
+THEO: Tab four. No — five.
+
+4
+00:00:22,060 --> 00:00:23,790
+THEO: It's the one with the spanner.
+
+5
+00:00:30,240 --> 00:00:32,970
+THEO: Ah… seventeen years.
+
+6
+00:00:40,920 --> 00:00:49,330
+THEO: Right. Barnaby — this is the shop's system. I wrote it
+when I was fourteen, so be kind. Look after them for me.
+
+7
+00:00:49,980 --> 00:00:56,010
+BARNABY: Twenty-three endpoints, sir. I've taken the six
+that only read — nobody's given me any keys yet.
+
+8
+00:00:56,110 --> 00:01:00,620
+THEO: It's Theo. And don't call my uncle
+sir — he'll unplug you.
+
+9
+00:01:00,870 --> 00:01:02,330
+BARNABY: Noted.
+
+10
+00:01:12,080 --> 00:01:14,550
+MARTIN: Right. Barnaby, is it?
+
+11
+00:01:14,650 --> 00:01:16,000
+BARNABY: Good morning, Martin.
+
+12
+00:01:16,250 --> 00:01:20,210
+MARTIN: Can you tell me what's due
+tomorrow — and are we short on anything?
+
+13
+00:01:20,760 --> 00:01:27,800
+BARNABY: Five bikes due tomorrow. Only Anika's is a problem —
+her brakes need two pairs of pads, and we've one left.
+
+14
+00:01:29,250 --> 00:01:31,660
+MARTIN: Alright, order ten from Madison,
+then.
+
+15
+00:01:31,760 --> 00:01:37,980
+BARNABY: I can't order parts myself yet — but Theo
+built the system a way to. Shall I take that on?
+
+16
+00:01:38,730 --> 00:01:39,950
+MARTIN: Go right ahead.
+
+17
+00:01:42,800 --> 00:01:47,020
+BARNABY: Ten pairs from Madison, at six
+pounds fifty a pair. Shall I?
+
+18
+00:01:47,070 --> 00:01:48,410
+MARTIN: Yes.
+
+19
+00:01:53,660 --> 00:01:55,730
+MARTIN: Barnaby — Sofia's bike's done.
+
+20
+00:01:55,830 --> 00:01:59,600
+BARNABY: I'll need to text her and mark it
+ready. May I?
+
+21
+00:01:59,750 --> 00:02:00,990
+MARTIN: Go on.
+
+22
+00:02:03,990 --> 00:02:04,990
+MARTIN: Kwame's.
+
+23
+00:02:06,700 --> 00:02:08,940
+MARTIN: And Jana's.
+
+24
+00:02:09,490 --> 00:02:15,230
+BARNABY: That's three bikes handed back, and the
+same four steps each time. Shall I make it one?
+
+25
+00:02:15,280 --> 00:02:16,910
+MARTIN: Can you?
+
+26
+00:02:17,010 --> 00:02:18,520
+BARNABY: Give me a moment.
+
+27
+00:02:21,620 --> 00:02:23,300
+MARTIN: Tom's Brompton.
+
+28
+00:02:23,550 --> 00:02:26,190
+BARNABY: Tom's been texted, and it's
+marked ready.
+
+29
+00:02:29,040 --> 00:02:32,070
+MARTIN: Okay, who's got too much on this
+week?
+
+30
+00:02:32,320 --> 00:02:38,100
+BARNABY: The system can't tell me — there's no
+report for it. Theo always meant to write one.
+
+31
+00:02:38,450 --> 00:02:40,630
+BARNABY: I could write it, if you like.
+
+32
+00:02:40,730 --> 00:02:42,890
+MARTIN: You can do that?
+
+33
+00:02:42,990 --> 00:02:48,030
+BARNABY: With your say-so. I'll work on a copy
+— nothing changes until you've seen it.
+
+34
+00:02:57,680 --> 00:03:07,030
+BARNABY: Done. It adds up each mechanic's hours, the way Theo's notes count
+them. It only reads, and all of Theo's checks still pass. Shall I add it?
+
+35
+00:03:07,130 --> 00:03:08,500
+MARTIN: Mm-hmm. Add it.
+
+36
+00:03:08,600 --> 00:03:13,310
+BARNABY: That one needs your click, Martin.
+I don't change the system on a word.
+
+37
+00:03:13,560 --> 00:03:14,880
+MARTIN: Ah… fussy.
+
+38
+00:03:20,430 --> 00:03:27,120
+BARNABY: Dev's carrying thirty-one hours against his twenty. Priya
+starts tomorrow — shall I give her the two wheel builds?
+
+39
+00:03:27,370 --> 00:03:28,370
+MARTIN: Good idea.
+
+40
+00:03:36,570 --> 00:03:40,880
+PRIYA: So you're why I've got two wheel
+builds on my first day?
+
+41
+00:03:41,130 --> 00:03:45,660
+BARNABY: Guilty. Dev had thirty-one hours
+booked. You had none.
+
+42
+00:03:45,910 --> 00:03:49,100
+PRIYA: Fair. What else can this thing do?
+
+43
+00:03:49,200 --> 00:03:57,130
+BARNABY: Your jobs, the parts they need, who's collecting what. And
+Theo left you a note: never trust the stock count on a Friday.
+
+44
+00:03:57,580 --> 00:03:59,090
+PRIYA: Noted.
+
+45
+00:04:09,740 --> 00:04:12,700
+THEO: Barnaby — new job. This is the
+crew's memory.
+
+46
+00:04:13,550 --> 00:04:18,440
+BARNABY: Thirteen endpoints, sir — and two
+deadlines in dispute. Shall I flag them?
+
+47
+00:04:18,690 --> 00:04:19,980
+THEO: Still Theo.
+
+48
+00:04:20,130 --> 00:04:21,130
+BARNABY: Theo.
+
+49
+00:04:21,570 --> 00:04:24,190
+THEO: And the render box?
+
+50
+00:04:24,290 --> 00:04:28,990
+BARNABY: Twenty-eight endpoints. It's on
+the big card, and three jobs are queued.
+
+51
+00:04:29,340 --> 00:04:30,520
+THEO: Show-off.
+
+52
+00:04:34,170 --> 00:04:36,180
+MARTIN: Night, Barnaby.
+
+53
+00:04:36,430 --> 00:04:37,840
+BARNABY: Goodnight, Martin.
+
+54
+00:04:41,090 --> 00:04:42,530
+THEO: Night, Barnaby.
+
+55
+00:04:42,780 --> 00:04:44,100
+BARNABY: Goodnight, Theo.

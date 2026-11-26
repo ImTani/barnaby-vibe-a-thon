@@ -13,19 +13,22 @@
 .revs .rh { border-bottom: 1.5px solid #1D1B17; background: #F5F2EA; }
 .revs .rh > div { padding: 8px 0 6px 8px; }
 .revs .rh > div + div, .revs .rr > div + div { border-left: 1px solid rgba(29, 27, 23, .42); }
-.revs .rr { height: 66px; overflow: hidden; box-sizing: border-box; border-bottom: 1px solid rgba(29, 27, 23, .42); background: #F5F2EA; transform-origin: 30% 50%; }
-.revs .rr > div { padding: 9px 0 0 8px; display: flex; flex-direction: column; min-width: 0; }
+.revs .rr { height: 58px; overflow: hidden; box-sizing: border-box; border-bottom: 1px solid rgba(29, 27, 23, .42); background: #F5F2EA; transform-origin: 30% 50%; }
+.revs .rr > div { padding: 6px 0 0 8px; display: flex; flex-direction: column; min-width: 0; }
 .revs .rr .rev { padding: 0; align-items: center; justify-content: center; }
 .revs .rr .step { font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .revs .rr .kind { font-size: 15px; margin-left: 7px; color: #6E675A; white-space: nowrap; }
 .revs .rr .chg .l1 { white-space: nowrap; }
 .revs .rr .chg b { font-size: 21px; line-height: 1.15; margin-top: 3px; white-space: nowrap; }
 .revs .rr .by b { font-size: 19px; line-height: 1; margin-top: 1px; }
-.revs .rr .by code { font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace; font-size: 14px; margin-top: 6px; letter-spacing: -.01em; }
-.revs .rr .time { justify-content: center; }
-.revs .rr .time b { font-size: 21px; white-space: nowrap; }
+.revs .rr .by code { font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace; font-size: 14px; margin-top: 5px; letter-spacing: -.01em; }
+.revs .rr .time { justify-content: center; padding-top: 0; }
+.revs .rr .time b + b { margin-top: -2px; }
+.revs .rr .time b:only-child { margin-top: 2px; }
+.revs .rr .time b { font-size: 21px; line-height: 1.05; white-space: nowrap; }
+.revs .rr .time b:not(:only-child) { font-size: 18px; }
 .revs .rr .ok .sig { font-size: 25px; line-height: 1; margin-top: -1px; }
-.revs .rr .ok .when { font-size: 14px; margin-top: 4px; color: #5E584C; }
+.revs .rr .ok .when { font-size: 14px; margin-top: 3px; color: #5E584C; white-space: nowrap; letter-spacing: -.01em; }
 .revs .rr:not(.new) { color: #5E584C; }
 .revs .rr:not(.new) .ok .when { color: #7D766A; }
 .revs .rr.new { border-bottom: 0; }

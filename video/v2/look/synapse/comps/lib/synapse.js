@@ -96,8 +96,10 @@
     return `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polygon points="${p}" fill="${current ? INK : '#fff'}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
       `<text x="${w / 2}" y="${pad + h - h * .14}" text-anchor="middle" font-family='${FONT.martin}' font-size="${(s * .5).toFixed(1)}" font-weight="700" fill="${current ? '#fff' : INK}">${letter}</text></svg>`;
   };
+  const ROW_H = 58;
   function sheet(host, upto, o = {}) {
-    const revs = SY.revs.slice(0, upto + 1), cur = revs[upto], c = o.counts || SY.counts(cur.moment), rowK = o.row == null ? 1 : clamp(o.row);
+    const revs = SY.revs.slice(0, upto + 1), cur = revs[upto], c = o.counts || cur, rowK = o.row == null ? 1 : clamp(o.row);
+    const canUse = c.open == null ? '' : `${c.open} of ${c.things}` + (c.passages ? `, and ${c.passages} passage${c.passages > 1 ? 's' : ''}` : '');
     const hand = r => r.hand === 'theo' ? FONT.theoHand : FONT.martinHand;
     const row = (r, i) => {
       const isNew = i === upto;
@@ -105,7 +107,7 @@
         <div class="rev">${triSvg(r.rev, isNew)}</div>
         <div class="chg"><span class="l1"><span class="step">${esc(r.step)}</span><span class="kind">${esc(r.kind)}</span></span><b>${esc(r.change)}</b></div>
         <div class="by"><b>Synapse</b><code>${esc(r.flag)}</code></div>
-        <div class="time"><b>${esc(r.time)}</b></div>
+        <div class="time">${r.time.map(t => `<b>${esc(t)}</b>`).join('')}</div>
         <div class="ok"><span class="sig" style="font-family:${hand(r).replace(/"/g, '&quot;')}">${esc(r.who)}</span><span class="when">${esc(r.when)}</span></div>
       </div>`;
     };
@@ -118,7 +120,7 @@
           <div class="f hero"><label>DRAWN BY</label><b>${esc(SY.title.drawnBy)}</b></div>
           <div class="f"><label>FROM</label><b>${esc(SY.title.from)}</b></div>
           <div class="f"><label>AS</label><b>${esc(SY.title.as)}, ${c.things} things</b></div>
-          <div class="f"><label>HE CAN USE</label><b>${c.open == null ? '' : `${c.open} of ${c.things}`}</b></div>
+          <div class="f"><label>HE CAN USE</label><b>${canUse}</b></div>
         </div>
         <div class="revbox"><label>REV</label><b style="opacity:${clamp(rowK * 2 - .6).toFixed(2)}">${cur.rev}</b><span style="opacity:${clamp(rowK * 2 - .6).toFixed(2)}">${esc(cur.step)}</span></div>
       </div>`;
@@ -126,10 +128,12 @@
     const rows = [...host.querySelectorAll('.rr')], nr = rows[rows.length - 1];
     if (rowK < 1) {
       const e = 1 - Math.pow(1 - clamp(rowK / .55), 3), ink = clamp((rowK - .35) / .4);
-      nr.style.height = (66 * e).toFixed(1) + 'px';
+      nr.style.height = (ROW_H * e).toFixed(1) + 'px';
       if (e < 1) nr.style.borderBottomWidth = '0';
       [...nr.children].forEach(c => { c.style.opacity = ink.toFixed(3); c.style.transform = `scale(${(1 + .08 * (1 - ink)).toFixed(4)})`; });
     }
+    // a long change (two keys) is set a size down rather than run into the next column
+    host.querySelectorAll('.chg b').forEach(b => { let f = 21; while (b.scrollWidth > b.parentNode.clientWidth - 6 && f > 16) b.style.fontSize = (--f) + 'px'; });
     return { rows, newest: nr, tb: host.querySelector('.tb') };
   }
 
@@ -140,25 +144,26 @@
   const LABELS = { shop: [0.5, 6.1], office: [6.78, 2.42], reports: [10.08, 1.42], workshop: [7.0, 4.78], stockroom: [15.32, 4.22], goodsin: [15.32, 6.12] };
   const LABELS_BUILT = Object.assign({}, LABELS, { reports: [9.97, 1.08] });
   const PASSAGE = { passage: true, passagePath: [[10.55, 6.22], [6.95, 6.02], [5.05, 4.1]], passageW: 18, passageLabel: [10.95, 6.0], passageLabelSize: 20 };
-  // where each revision's delta sits (px): on its cloud while it's current, and stays there afterwards
-  const DELTA = { B: [1290, 604], C: [952, 612], D: [664, 252] };
+  /* where each revision's delta sits (px), on its cloud while it's current, and it stays there afterwards. C (two keys,
+     scene 5, no frame of its own) is tagged at the end of each room's row of dots it changed: the counter and the workshop */
+  const DELTA = { B: [[1290, 604]], C: [[326, 679], [680, 597]], D: [[952, 612]], E: [[664, 252]], F: [[708, 536]] };
   const STEPS = {
     connect: {
-      rev: 0, date: 'Thursday 19 November', time: '21:47', here: ['office', 'The shop PC', 'Theo’s desk, in the back office'],
+      rev: 'A', date: 'Thursday 19 November', time: '21:47', here: ['office', 'The shop PC', 'Theo’s desk, in the back office'],
       who: 'Theo', martinAt: '21:47', martin: 'Right. Barnaby, this is the shop’s system. I wrote it when I was fourteen, so be kind.',
       barnaby: null,
       plan: { focus: null, built: false },
       legend: [['can', 'key', 'shut'], ['survey']], draw: .62, row: 0,
     },
     ask: {
-      time: '08:54', here: ['office', 'Back office', 'drawer 1, the last pair of pads'],
+      rev: 'A', time: '08:54', here: ['office', 'Back office', 'drawer 1, the last pair of pads'],
       martinAt: '08:53', martin: 'Can you tell me what’s due tomorrow, and are we short on anything?',
       barnaby: 'Five bikes due tomorrow. Only Anika’s is a problem: her brakes need two pairs of pads, and we’ve one left.',
       plan: { focus: 'office', built: false, route: M.cut(ROUTE, AT_DRAWER), stops: [[7.3, 8.05, '08:53', -82, 0], [8.3, 1.65]], marker: [8.3, 1.65], markerR: 30 },
       legend: [['can', 'key', 'shut'], ['walk', 'barnaby']],
     },
     unlock: {
-      time: '08:55', here: ['goodsin', 'The back door', 'where deliveries come in'],
+      rev: 'B', time: '08:55', here: ['goodsin', 'The back door', 'where deliveries come in'],
       martinAt: '08:55', martin: 'Go right ahead.',
       barnaby: 'Ten pairs from Madison, at six pounds fifty a pair. Shall I?',
       plan: { focus: 'goodsin', built: false, keyAsk: [20.02, 7.05], keyR: 40, keyRot: 90, marker: [18.6, 6.95], markerR: 30, markerLabel: ['Barnaby', 0, 28] },
@@ -166,7 +171,7 @@
       legend: [['can', 'key', 'shut'], ['given', 'rev', 'barnaby']],
     },
     compose: {
-      time: 'afternoon', here: ['shop', 'Shop & counter', 'Tom’s Brompton, handed back'],
+      rev: 'D', time: 'afternoon', here: ['shop', 'Shop & counter', 'Tom’s Brompton, handed back'],
       martinAt: '', martin: 'Tom’s Brompton.',
       barnaby: 'Tom’s been texted, and it’s marked ready.',
       plan: Object.assign({ focus: 'shop', built: false, marker: [5.05, 4.1], markerR: 27 }, PASSAGE),
@@ -175,19 +180,26 @@
       legend: [['can', 'key', 'shut'], ['passage', 'rev', 'barnaby']],
     },
     build: {
-      time: '16:16', here: ['reports', 'Workload', 'a new room, beside the back office'],
+      rev: 'E', time: '16:16', here: ['reports', 'Workload', 'a new room, beside the back office'],
       martinAt: '16:16', martin: 'Ah… fussy.',
       barnaby: 'Dev’s carrying thirty-one hours against his twenty. Priya starts tomorrow: shall I give her the two wheel builds?',
       plan: Object.assign({ focus: 'reports', built: true, labelAt: LABELS_BUILT, labelSizes: { office: 28, reports: 28 }, newSticker: [12.05, 0.12, 7, 100, 44], marker: [11.62, 2.3], markerR: 27 }, PASSAGE),
       cloud: [[664, 252], [884, 252], [884, 480], [664, 480]],
       legend: [['can', 'key', 'shut'], ['passage', 'new', 'rev', 'barnaby']],
     },
+    reassign: {
+      rev: 'F', time: '16:21', here: ['workshop', 'Workshop', 'Dev’s two wheel builds, now Priya’s'],
+      martinAt: '16:21', martin: 'Good idea.',
+      barnaby: null,
+      plan: Object.assign({ focus: 'workshop', built: true, labelAt: LABELS_BUILT, labelSizes: { office: 28, reports: 28 }, newSticker: [12.05, 0.12, 7, 100, 44], marker: [13.2, 4.9], markerR: 27 }, PASSAGE),
+      cloud: [[497, 536], [708, 536], [708, 616], [497, 616]], chord: 24,
+      legend: [['can', 'key', 'shut'], ['passage', 'new', 'rev', 'barnaby']],
+    },
   };
-  const ORDER = ['ask', 'unlock', 'compose', 'build'];
   const ROOM_ORDER = ['shop', 'office', 'workshop', 'stockroom', 'goodsin', 'reports'];   // the order Synapse draws them
 
   /* ---------- the page ---------- */
-  const STEP = window.STEP, C = STEPS[STEP], I = C.rev != null ? C.rev : ORDER.indexOf(STEP), REV = SY.revs[I];
+  const STEP = window.STEP, C = STEPS[STEP], I = SY.revs.findIndex(r => r.rev === C.rev), REV = SY.revs[I];
   const svg = document.getElementById('plan'), side = document.getElementById('side'), sheetEl = document.getElementById('sheet');
   document.querySelector('.head .when b').textContent = C.time;
   if (C.date) document.querySelector('.head .when span').textContent = C.date;
@@ -204,13 +216,12 @@
     M.plan(svg, Object.assign({ moment: REV.moment, x: X0, y: Y0, s: S, labelSize: 32, pipR: 7, labelAt: LABELS,
       labelLines: { office: ['Back', 'office'] }, labelSizes: { office: 28 }, standNames: true, standNameSize: 19 }, C.plan));
     // earlier revisions keep their deltas; the current one gets its cloud and a solid delta
-    for (let i = 1; i < I; i++) { const r = SY.revs[i].rev; delta(svg, ...DELTA[r], r, {}); }
-    if (C.cloud) {
-      cloud(svg, C.cloud, { k: st.cloud, chord: C.chord });
-      delta(svg, ...DELTA[REV.rev], REV.rev, { current: true, k: st.delta == null ? undefined : easeOutBack(clamp(st.delta)) });
-    }
+    if (C.cloud) cloud(svg, C.cloud, { k: st.cloud, chord: C.chord });
+    for (let i = 1; i < I; i++) { const r = SY.revs[i].rev; DELTA[r].forEach(p => delta(svg, ...p, r, { size: 34, sw: 2.8, haloW: 7 })); }
+    if (C.cloud) DELTA[REV.rev].forEach(p => delta(svg, ...p, REV.rev, { current: true, k: st.delta == null ? undefined : easeOutBack(clamp(st.delta)) }));
     // the survey (connect): rooms not yet drawn are paper with a faint ink outline; the counts are what's drawn so far
     const draw = st.draw != null ? clamp(st.draw) : C.draw, c = SY.counts(REV.moment);
+    if (draw == null && (c.open !== REV.open || c.things !== REV.things)) console.error(`rev ${REV.rev}: plan ${c.open} of ${c.things}, run ${REV.open} of ${REV.things}`);
     let counts = { can: c.open, key: c.key, shut: c.shut }, tb = null;
     if (draw != null && draw < 1) {
       const n = draw * ROOM_ORDER.length, done = new Set(ROOM_ORDER.filter((r, i) => i + 1 <= n));

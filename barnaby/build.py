@@ -69,6 +69,64 @@ def _passed(test_line: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def count_checks(test_line: str) -> dict[str, int] | None:
+    """A pytest summary line as numbers: "1 failed, 23 passed, 1 warning in 3.36s" -> {"total": 24, "passed": 23,
+    "failed": 1}. Errors count as failed; skipped tests count as neither. None if the line reports no results."""
+    found = {"passed": 0, "failed": 0}
+    hit = False
+    for n, kind in re.findall(r"(\d+) (passed|failed|errors?)\b", test_line or ""):
+        found["passed" if kind == "passed" else "failed"] += int(n)
+        hit = True
+    return {"total": found["passed"] + found["failed"], **found} if hit else None
+
+
+def checks(baseline: dict[str, int] | None, after: dict[str, int] | None) -> dict[str, int | None]:
+    """The tally a build card shows: every check after the change, how many pass, how many were the system's own
+    before Barnaby started (`theirs`) and how many are new. None where a count couldn't be read."""
+    total = after["total"] if after else None
+    theirs = baseline["total"] if baseline else None
+    return {"total": total, "passed": after["passed"] if after else None, "theirs": theirs,
+            "new": total - theirs if total is not None and theirs is not None else None}
+
+
+_TEST_FILE = re.compile(r"(^|/)tests?/|(^|/)test_[^/]*\.py$|_test\.py$")
+
+
+def step_phase(tool: str, target: str) -> str:
+    """Which part of the plan a builder step belongs to: "read" (finding its way around), "write" (the change),
+    "test" (writing checks: a file under tests/, or a test_*.py) or "check" (running the test suite)."""
+    t = (target or "").replace("\\", "/")
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        return "test" if _TEST_FILE.search(t) else "write"
+    if tool == "Bash" and "pytest" in t:
+        return "check"
+    return "read"
+
+
+def diff_files(numstat: str) -> list[dict]:
+    """`git diff --numstat` as the card's list of files: [{"path": "services.py", "added": 41, "removed": 0}, ...].
+    A binary file counts 0 and 0."""
+    out = []
+    for line in (numstat or "").splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3:
+            added, removed, path = parts
+            out.append({"path": path, "added": int(added) if added.isdigit() else 0,
+                        "removed": int(removed) if removed.isdigit() else 0})
+    return out
+
+
+def _relative(target: str, wt: Path) -> str:
+    """A builder step's target with the worktree's own path taken off, however it was written (back or forward
+    slashes, any case, a Git Bash /x/... path), so the display shows "tests/test_api.py"."""
+    t = target.replace("\\", "/")
+    roots = {str(wt).replace("\\", "/"), str(wt.resolve()).replace("\\", "/")}
+    roots |= {f"/{r[0].lower()}/{r[3:]}" for r in list(roots) if re.match(r"^[A-Za-z]:/", r)}
+    for root in sorted(roots, key=len, reverse=True):
+        t = re.sub(re.escape(root) + "/?", "", t, flags=re.IGNORECASE)
+    return t
+
+
 def _lower_first(s: str) -> str:
     return s[:1].lower() + s[1:] if s[1:2].islower() else s       # "A weekly report" -> "a weekly…"; "QR codes" stays
 
@@ -129,6 +187,13 @@ def _pytest(cwd: Path) -> tuple[bool, str]:
     return r.returncode == 0, tail[-1]
 
 
+def _commit(wt: Path) -> dict[str, str]:
+    """The commit just made in the worktree, for the receipt ("to undo: revert abc1234 'Add GET …'")."""
+    sha = _git(wt, "rev-parse", "HEAD").strip()
+    return {"sha": sha, "short": _git(wt, "rev-parse", "--short", "HEAD").strip() or sha[:7],
+            "message": _git(wt, "log", "-1", "--format=%s").strip()}
+
+
 async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
     repo = s.repo_path
     slug = re.sub(r"[^a-z0-9]+", "-", path.lower()).strip("-")[-40:] or "endpoint"
@@ -139,7 +204,12 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
     bus.emit("growth.build.started", system=s.name, method=method, path=path, spec=spec, branch=branch)
     _git(repo, "worktree", "add", "-q", "-b", branch, str(wt))
     try:
-        _, baseline = await asyncio.to_thread(_pytest, wt)         # how many checks the system had before
+        t_base = time.perf_counter()
+        base_ok, baseline = await asyncio.to_thread(_pytest, wt)   # how many checks the system had before
+        base = count_checks(baseline)
+        bus.emit("growth.build.baseline", system=s.name, passed=base_ok, total=base["total"] if base else 0,
+                 failed=base["failed"] if base else 0, seconds=round(time.perf_counter() - t_base, 1),
+                 result=baseline)
         env = settings.worker_env()
         env["PATH"] = str(LEGACY_PY.parent) + os.pathsep + env.get("PATH", "")
         env.pop("SPOKES_DB", None)
@@ -156,9 +226,9 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
                 for b in msg.content:
                     if isinstance(b, ToolUseBlock):
                         target = str(b.input.get("file_path") or b.input.get("command") or b.input.get("pattern") or "")
-                        for prefix in (str(wt) + os.sep, str(wt).replace("\\", "/") + "/", str(wt)):
-                            target = target.replace(prefix, "")     # show repo-relative paths, not the worktree's
-                        bus.emit("growth.build.step", system=s.name, tool=b.name, target=target[-120:])
+                        target = _relative(target, wt)              # repo-relative paths, not the worktree's
+                        bus.emit("growth.build.step", system=s.name, tool=b.name, target=target[-120:],
+                                 phase=step_phase(b.name, target))
                     elif isinstance(b, TextBlock) and b.text.strip():
                         summary = b.text.strip()
             elif isinstance(msg, ResultMessage):
@@ -169,8 +239,13 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
         diff = _git(wt, "diff", "--cached", "HEAD")
         if not diff.strip():
             return {"ok": False, "error": "the builder made no changes"}
+        files = diff_files(_git(wt, "diff", "--cached", "--numstat", "HEAD"))
         passed, test_line = await asyncio.to_thread(_pytest, wt)
-        bus.emit("growth.build.tested", system=s.name, passed=passed, result=test_line)
+        after = count_checks(test_line)
+        tested = {"total": after["total"], "failed": after["failed"]} if after else {}
+        if after and base:
+            tested |= {"theirs": base["total"], "new": after["total"] - base["total"]}
+        bus.emit("growth.build.tested", system=s.name, passed=passed, result=test_line, **tested)
         if not passed:
             return {"ok": False, "error": f"tests failed ({test_line})"}
 
@@ -178,19 +253,24 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
         parts, summary = plain_parts(summary)
         plain = explain(title=s.title, method=method, path=path, parts=parts, before=_passed(baseline),
                         after=_passed(test_line), who=_author(repo))
-        bus.emit("growth.build.explained", system=s.name, name=plain["name"], summary=plain["summary"])
+        tally = checks(base, after)
+        bus.emit("growth.build.explained", system=s.name, name=plain["name"], summary=plain["summary"],
+                 checks=tally, files=files)
         bus.emit("say", text=plain["said"], final=False)
         ok = await approvals.request(tier="build", kind="build", title=plain["title"], detail=plain["summary"],
                                      technical=f"{method} {path} in {s.title}, on branch {branch}\n{summary}\n"
-                                               f"Tests: {test_line}", diff=diff)
+                                               f"Tests: {test_line}", diff=diff,
+                                     ask=plain["title"] + "?", thing=plain["name"], verb="add it", category="build",
+                                     checks=tally, files=files)
         if not ok:
             bus.emit("growth.build.declined", system=s.name, path=path)
             return {"ok": False, "error": "the person declined the change"}
 
         _git(wt, "-c", "user.name=Barnaby", "-c", "user.email=barnaby@localhost", "commit", "-q",
              "-m", f"Add {method} {path} (written by Barnaby, approved)\n\n{summary}")
+        commit = _commit(wt)
         _git(repo, "merge", "--ff-only", "-q", branch)
-        bus.emit("growth.build.merged", system=s.name, branch=branch)
+        bus.emit("growth.build.merged", system=s.name, branch=branch, commit=commit)
 
         # restart the app so the merged code is live (uvicorn --reload hangs on Windows; see systems.restart),
         # then wait until it actually serves the new route (FastAPI apps list it in /openapi.json)

@@ -24,7 +24,7 @@ Approvals (policy.py; toolkit.py and build.py fill them in)
     facts: [[label, text], ...] rows, or None
       message  [["To", "Sofia Ferreira"], ["Message", <the whole text, never cut>]]
       order    [["Item", "10 × Brake pads (Shimano resin, pair)"], ["From", "Madison"], ["Cost", "£65.00 (£6.50 each)"]]
-      record   [["Job", "4475 · Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
+      record   [["Job", "4475, Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
                (before → after where the record being changed has been seen; else just the new value)
     card, worked out without a model from the tool, its docstring, the arguments and the records just seen:
       ask       his question for the card's head: "Order 10 pairs of brake pads from Madison?", "Send Sofia this

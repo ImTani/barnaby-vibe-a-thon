@@ -471,7 +471,7 @@ def test_a_record_card_shows_what_changes_from_what_to_what(monkeypatch):
     ready, collected, moved, unseen, booked = cards.shown
     assert (ready["ask"], ready["thing"], ready["verb"], ready["category"]) == (
         "Mark job 4475 ready?", "job 4475 (Sofia Ferreira's Giant Defy)", "mark it ready", "record")
-    assert ready["facts"] == [["Job", "4475 · Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
+    assert ready["facts"] == [["Job", "4475, Sofia Ferreira's Giant Defy, full service"], ["Status", "booked → ready"]]
     assert ready["title"] == "Change a job's status: job 4475 to ready"                 # the title as before
     assert collected["facts"][1] == ["Status", "ready → collected"]                     # after his own change
     assert (moved["ask"], moved["verb"], moved["facts"][1]) == (
@@ -479,6 +479,25 @@ def test_a_record_card_shows_what_changes_from_what_to_what(monkeypatch):
     assert (unseen["thing"], unseen["facts"]) == ("job 5000", [["Job", "5000"], ["Status", "ready"]])
     assert booked["ask"] == "Book a new repair job for a customer: Sofia Ferreira, Puncture repair to Dev?"
     assert (booked["verb"], booked["facts"][0]) == ("book it", ["Customer", "Sofia Ferreira"])
+
+
+def test_a_job_listed_under_a_mechanic_is_that_mechanics(monkeypatch):
+    """The real Act beat: the last thing seen of Dev's wheel builds is the workload report, where each job sits in
+    its mechanic's list and doesn't repeat the mechanic's name."""
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, exposed=["POST /api/jobs/{job_id}/assign"])
+    w = WorkerState()
+    week = {"ok": True, "week_start": "2026-11-23", "mechanics": [
+        {"mechanic_id": 1, "mechanic": "Dev", "capacity_hours": 20.0, "workload_hours": 31.0, "jobs": [
+            {"job_id": 4471, "work": "Wheel build (front, 32 hole)", "status": "booked", "customer": "Rachel Okafor"}]},
+        {"mechanic_id": 2, "mechanic": "Priya", "capacity_hours": 30.0, "workload_hours": 12.0, "jobs": []}]}
+    looked_up(w, "workload", [week])
+    asyncio.run(gate("mcp__shop__assign", {"job_id": 4471, "mechanic": "Priya"}))
+    looked_up(w, "assign", [{"ok": True, "job_id": 4471, "from_mechanic": "Dev", "to_mechanic": "Priya"}])
+    asyncio.run(gate("mcp__shop__assign", {"job_id": 4471, "mechanic": "Dev"}))
+    moved, back = cards.shown
+    assert moved["facts"] == [["Job", "4471, Rachel Okafor, wheel build (front, 32 hole)"], ["Mechanic", "Dev → Priya"]]
+    assert back["facts"][1] == ["Mechanic", "Priya → Dev"]                     # his own change is the newest word
 
 
 def test_using_a_shortcut_names_what_its_for_and_the_steps_it_joins(monkeypatch):
@@ -491,7 +510,7 @@ def test_using_a_shortcut_names_what_its_for_and_the_steps_it_joins(monkeypatch)
     assert (card["ask"], card["thing"], card["verb"], card["category"]) == (
         "Hand back a bike in one step for job 4481?", "job 4481 (Tom Whitfield's Brompton C Line)", "go ahead",
         "record")
-    assert card["facts"] == [["Job", "4481 · Tom Whitfield's Brompton C Line, brompton service"]]
+    assert card["facts"] == [["Job", "4481, Tom Whitfield's Brompton C Line, brompton service"]]
     assert card["chain"] == HAND_BACK["chain"]
 
 

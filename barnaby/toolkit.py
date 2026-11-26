@@ -155,7 +155,7 @@ def note_seen(tool: str, content: Any) -> None:
 
 def _records(x: Any, depth: int = 0):
     """Every dict in a call's result, however it came back (MCP text blocks holding JSON, wrappers, lists)."""
-    if depth > 6:
+    if depth > 10:                    # an MCP block, its JSON, a report, a list in it, a record in that...
         return
     if isinstance(x, str):
         s = x.strip()
@@ -195,26 +195,59 @@ def known_as(word: str, ident: Any) -> dict[str, Any] | None:
     return None
 
 
+def _walk(x: Any, up: tuple = (), depth: int = 0):
+    """As _records, each dict with the dicts it sits inside, nearest first."""
+    if depth > 10:                    # an MCP block, its JSON, a report, a list in it, a record in that...
+        return
+    if isinstance(x, str):
+        s = x.strip()
+        if s[:1] in ("{", "["):
+            try:
+                parsed = json.loads(s)
+            except ValueError:
+                return
+            yield from _walk(parsed, up, depth + 1)
+    elif isinstance(x, dict):
+        yield x, up
+        for v in x.values():
+            yield from _walk(v, (x, *up), depth + 1)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _walk(v, up, depth + 1)
+
+
+def _own_id(r: dict) -> str | None:
+    """A record's own id field: its first id field ("job_id" in a job, though it also carries a customer_id)."""
+    return next((k for k in r if k == "id" or k.endswith("_id")), None)
+
+
 def _seen_records(word: str, ident: Any):
-    """The records seen that *are* `<word> <ident>`, newest first: those whose own id (their first id field) is
-    "<word>_id": ident, or "id": ident in a call about <word>s. A job carries its customer_id; it isn't the customer."""
+    """The records seen that *are* `<word> <ident>`, newest first, each with the records it sits inside: those whose
+    own id is "<word>_id": ident, or "id": ident in a call about <word>s. A job carries its customer_id; it isn't the
+    customer."""
     key = word.replace(" ", "_")
     for tool, content in reversed(SEEN):
         about = key in tool.lower()
-        for r in _records(content):
-            own = next((k for k in r if k == "id" or k.endswith("_id")), None)
+        for r, up in _walk(content):
+            own = _own_id(r)
             if own and _same(r[own], ident) and (own == f"{key}_id" or (own == "id" and about)):
-                yield r
+                yield r, up
+
+
+def _scalar(v: Any) -> bool:
+    return v is not None and not isinstance(v, (dict, list))
 
 
 def _current(word: str, ident: Any, field: str) -> Any:
-    """`<word> <ident>`'s `field` as it stands, from the newest record seen that says; a change's own result counts
-    ("new_status": "ready", "to_mechanic": "Priya"). None if nothing seen says."""
-    for r in _seen_records(word, ident):
-        for k in (f"new_{field}", f"to_{field}", field):
-            v = r.get(k)
-            if v is not None and not isinstance(v, (dict, list)):
-                return v
+    """`<word> <ident>`'s `field` as it stands, from the newest record seen that says. A change's own result counts
+    ("new_status": "ready", "to_mechanic": "Priya"), and so does being listed inside a <field> record (a job in a
+    mechanic's list of jobs is that mechanic's). None if nothing seen says."""
+    for r, up in _seen_records(word, ident):
+        v = next((r[k] for k in (f"new_{field}", f"to_{field}", field) if _scalar(r.get(k))), None)
+        if v is None:
+            v = next((a[field] for a in up if _own_id(a) == f"{field}_id" and _scalar(a.get(field))), None)
+        if v is not None:
+            return v
     return None
 
 
@@ -228,7 +261,7 @@ def describe(word: str, ident: Any) -> tuple[str, str] | None:
     rec = known_as(word, ident)
     if rec:
         return rec["name"], rec["name"]
-    for r in _seen_records(word, ident):
+    for r, _ in _seen_records(word, ident):
         owner, obj, work = (next((r[k].strip() for k in keys if isinstance(r.get(k), str) and r[k].strip()), None)
                             for keys in (_OWNER, _OBJECT, _WORK))
         if owner or obj:
@@ -462,7 +495,7 @@ def _record_card(action: str, args: dict[str, Any], targets: list[str], currency
             word = k.removesuffix("_id").replace("_", " ")
             named, about = known_as(word, v), describe(word, v)
             facts.append([word.capitalize(), named["name"] if named else
-                          f"{_plain_value(v)} · {about[1]}" if about else _plain_value(v)])
+                          f"{_plain_value(v)}, {about[1]}" if about else _plain_value(v)])
             if ref is None:
                 ref = named["name"] if named else f"{word} {_plain_value(v)}"
                 if tkey:                      # a change to one record is about that record; a new one, all of it

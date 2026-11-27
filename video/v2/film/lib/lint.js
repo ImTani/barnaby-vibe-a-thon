@@ -18,6 +18,7 @@ const VOLATILE = ['cursor', 'secs', 'marquee', 'ram', 'cpu', 'loading', 'hover',
 // browser, Theo's page, the theme, the restore-down (look/shop-pc/os.js STATE CONTRACT)
 G.WINDOW_KEYS = G.WINDOW_KEYS || ['barnaby', 'browser', 'page', 'theme', 'reports'];
 const CAUSE = 2.0;
+const CLICKY = /click|^tab|press|release/i;
 const f2 = x => (+x).toFixed(2);
 const sceneOf = t => { const s = CUES.scenes.find(c => t >= c.start && t < c.end); return s ? s.id : '?'; };
 
@@ -31,7 +32,11 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
   };
   const sets = (G.APP_TRACK_SETS || []).map(s => G.appTrack(s)).concat(Object.values(G.APP_TRACKS || {})).filter((x, i, A) => x.ok && A.indexOf(x) === i);
   const trackAt = t => sets.find(tr => tr.covers(t)) || null;
-  const hasClickSfx = (CUES.sfx || []).some(e => e.type === 'mouse_click');
+  // a click's foley: any click-like cue (mouse_click, tab_close, tab, dblclick, ...; not the lamp's); a double-click cue
+  // covers both of its presses
+  const CLICKS = (CUES.sfx || []).filter(e => CLICKY.test(e.type) && !/lamp/i.test(e.type));
+  const hasClickSfx = CLICKS.length > 0;
+  const heard = p => CLICKS.some(e => (/dbl|double/i.test(e.type) ? p >= e.t - .08 && p <= e.t + .32 : Math.abs(e.t - p) < .08));
 
   (G.SEQS || []).forEach((sq, si) => {
     sq.list.forEach((it, i) => {
@@ -45,6 +50,22 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
       if (!ts.length) return;
       const camAt = t => (it.bl ? null : G.camOf(it, t));
       const c0 = camAt(start);
+      // rule 6: back on the framing we left. The nearest earlier shot of this screen within three shots (only inserts
+      // or a world between) and 8 s ended on this framing; or the shot this one continues across a scene boundary
+      const back = (() => {
+        if (!c0 || it.bl) return null;
+        for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
+          const q = sq.list[j];
+          if (q.src !== it.src) continue;
+          return j < i - 1 && it.at - q.end <= 8 && sameCam(G.camOf(q, q.end - DT), c0) ? 'return' : null;
+        }
+        if (prev) return null;
+        // the first shot of a scene: the latest shot of this screen in the scenes before, ending within 8 s
+        let best = null;
+        for (const q2 of G.SEQS || []) if (q2 !== sq) for (const x of q2.list) if (x.src === it.src && !x.bl && x.end <= start + DT && x.end >= start - 8 && (!best || x.end > best.end)) best = x;
+        if (!best || !sameCam(G.camOf(best, best.end - DT), c0)) return null;
+        return Math.abs(best.end - start) <= DT + 1e-6 ? 'continues' : 'return';
+      })();
 
       // ---- caps and upscaling
       if (kind === 'screen' || kind === 'world') {
@@ -95,7 +116,7 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
         const continues = next && next.src === it.src && next.at <= end + 1e-6 && !next.open && sameCam(G.camOf(next, next.at), camAt(end - DT));
         if (last && !continues && end - (last.b + DT) < 1.0 - DT) add(it, 'hold', last.b, `holds ${f2(end - last.b - DT)} s after its move before the cut (at least 1.0 s)`);
         // establish first: an arrival on a screen lands on the whole screen and holds 1.5 s
-        if (kind === 'screen' && it.src.startsWith('live/') && (!prev || kindOf(prev.src) !== 'screen') && !(prev && prev.close)) {
+        if (kind === 'screen' && it.src.startsWith('live/') && (!prev || kindOf(prev.src) !== 'screen') && !(prev && prev.close) && !back) {
           if (c0 && c0[2] > 1.02) add(it, 'establish', start, `an arrival on the screen at s=${f2(c0[2])} (rule 6: land on the whole screen, s=1)`);
           else if (real[0] && real[0].a - start < 1.5 - DT) add(it, 'establish', real[0].a, `the first move ${f2(real[0].a - start)} s after the arrival (hold the whole screen 1.5 s)`);
         }
@@ -104,13 +125,13 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
       // ---- cutting into a detail
       if ((kind === 'screen' || kind === 'world') && c0 && c0[2] > 1.05 && !it.pushFrom && !it.bl) {
         const returning = sq.list.slice(0, i).some(q => q.src === it.src && sameCam(G.camOf(q, q.end - DT), c0));
-        const contin = prev && prev.src === it.src && sameCam(G.camOf(prev, it.at - DT), c0);
+        const contin = (prev && prev.src === it.src && sameCam(G.camOf(prev, it.at - DT), c0)) || !!back;
         if (!returning && !contin) add(it, 'detail', start, `${it.open ? 'opens' : 'cuts'} straight into s=${f2(c0[2])} (rule 7: reach a tight framing by a move from one that shows where it is)`);
       }
 
       // ---- the ladder (rule 15)
       const pk = prev ? kindOf(prev.src) : null;
-      if (kind === 'screen' && pk === 'room' && !it.pushFrom) add(it, it.pin ? 'pin' : 'ladder', start, it.pin ? 'the push through the glass falls back to a cut (the room shot before it has no glass on this frame)' : 'room -> screen by a cut (rule 15: only by the push through the glass)');
+      if (kind === 'screen' && pk === 'room' && !it.pushFrom && back !== 'return') add(it, it.pin ? 'pin' : 'ladder', start, it.pin ? 'the push through the glass falls back to a cut (the room shot before it has no glass on this frame)' : 'room -> screen by a cut (rule 15: only by the push through the glass)');
       if (kind === 'world' && pk === 'screen' && !it.open) add(it, 'ladder', start, 'screen -> world by a cut (rule 15: the circle opens out of the element that causes it)');
       if (kind === 'world' && it.open && it.open.from == null && pk === 'screen') add(it, 'open', start, 'the circle opens at a fixed frame point, not out of an element (open.from)');
       if (kind === 'screen' && pk === 'world' && !prev.close) add(it, 'ladder', start, 'world -> screen by a cut (rule 15: the circle closes back into the same element)');
@@ -127,17 +148,17 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
       // continuity at the cuts between a room's glass and a 2D screen of the same page
       const glassState = (q, t) => (q.scrSrc && q.scrSrc.state ? full(q.scr, q.scrSrc.state(t, t - q.at)) : null);
       if (kind === 'screen' && it.state && pk === 'room' && prev.scrSrc && prev.scrSrc.src === it.src) {
-        const d = diff(glassState(prev, start - DT), stateAt(start));
+        const d = diff(glassState(prev, start), stateAt(start));          // the same moment on both
         if (d) add(it, 'continuity', start, `the 2D screen and the glass before it disagree: ${d}`);
       }
       if (kind === 'room' && it.scrSrc && prev && kindOf(prev.src) === 'screen' && prev.state && prev.src === it.scrSrc.src) {
-        const d = diff(full(prev.s, prev.state(start - DT, start - DT - prev.at)), glassState(it, start));
+        const d = diff(full(prev.s, prev.state(start, start - prev.at)), glassState(it, start));
         if (d) add(it, 'continuity', start, `the glass and the 2D screen before it disagree: ${d}`);
       }
 
       // ---- a window that appears across a cut between two shots of the same desktop, with no click (rule 1)
       if (kind === 'screen' && it.state && prev && prev.src === it.src && prev.state && it.src.startsWith('live/')) {
-        const A = full(prev.s, prev.state(start - DT, start - DT - prev.at)), B = stateAt(start);
+        const A = full(prev.s, prev.state(start - DT, start - DT - prev.at)), B = stateAt(start);   // (across the cut: the frame before)
         const clicks = (G.POINTERS || []).reduce((X, P) => X.concat(P.plan().clicks.map(c => c.t)), []);
         for (const k of G.WINDOW_KEYS || []) if (A && B && JSON.stringify(A[k] == null ? null : A[k]) !== JSON.stringify(B[k] == null ? null : B[k]) && !clicks.some(x => x <= start + 1e-6 && x > start - CAUSE))
           add(it, 'cut-cause', start, `${k} ${JSON.stringify(A[k])} -> ${JSON.stringify(B[k])} across the cut with no click (rule 1: nothing appears without a cause)`);
@@ -179,7 +200,7 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
     for (const n of P.notes) { const t = +((/at ([0-9.]+)/.exec(n) || [])[1] || P.rest[0]); if (inRange(t)) add(Object.assign({}, fake, { __seqId: fake.__seqId + 'n' + (nk++) }), 'hand', t, n); }
     for (const c of pl.clicks) {
       if (!inRange(c.t)) continue;
-      if (hasClickSfx && !c.presses.every(p => (CUES.sfx || []).some(e => e.type === 'mouse_click' && Math.abs(e.t - p) < .08))) add(Object.assign({}, fake, { __seqId: fake.__seqId + 'f' + c.t }), 'foley', c.t, `a click at ${f2(c.t)}${c.name ? ' (' + c.name + ')' : ''} with no mouse_click on the cue sheet within 0.08 s`);
+      if (hasClickSfx && !c.presses.every(heard)) add(Object.assign({}, fake, { __seqId: fake.__seqId + 'f' + c.t }), 'foley', c.t, `a ${c.hold ? 'press' : 'click'} at ${f2(c.t)}${c.name ? ' (' + c.name + ')' : ''} with no click-like cue on the cue sheet within 0.08 s`);
       if (c.target && c.target.startsWith('app:') && P.desk) {
         const a2 = P.desk.appAt(c.t), tr = a2 && a2.track, pr = tr ? tr.presses() : [];
         if (tr && pr.length && !pr.some(p => Math.abs(p.t - c.t) < .1)) add(Object.assign({}, fake, { __seqId: fake.__seqId + 'p' + c.t }), 'press', c.t, `the hand presses ${c.target} at ${f2(c.t)} but the track '${tr.set}' shows no press within 0.1 s`);
@@ -200,12 +221,25 @@ function full(stillObj, st) {
   if (m.barnaby === 'frame') m = Object.assign({}, m, { barnaby: 'slot' });
   return m;
 }
+/** Two app frames that are the same track one frame apart (f01445 and f01446) are one continuous picture. */
+let FRAMES = null;
+function sameTrackRun(a, b) {
+  if (!a || !b) return false;
+  if (!FRAMES) {
+    FRAMES = new Map();
+    for (const tr of Object.values(G.APP_TRACKS || {})) if (tr.ok) tr.frames.forEach((f, i) => {
+      const at = { set: tr.set, i }; FRAMES.set(f.key, at); try { FRAMES.set(new URL(G.appURL(f.key), document.baseURI).href, at); } catch (e) { }
+    });
+  }
+  const A = FRAMES.get(a), B = FRAMES.get(b);
+  return !!(A && B && A.set === B.set && Math.abs(A.i - B.i) <= 1);
+}
 function sameCam(p, q) { return p && q && Math.abs(p[2] - q[2]) < .02 * Math.max(p[2], q[2]) && Math.hypot(p[0] - q[0], p[1] - q[1]) < 40; }
 /** The difference between two page states that a viewer could see (not the cursor, the second hand or the meters). */
 function diff(A, B) {
   if (!A || !B) return null;
   const keys = [...new Set(Object.keys(A).concat(Object.keys(B)))].filter(k => !VOLATILE.includes(k));
-  const d = keys.filter(k => JSON.stringify(A[k]) !== JSON.stringify(B[k]));
+  const d = keys.filter(k => JSON.stringify(A[k]) !== JSON.stringify(B[k]) && !((k === 'appSrc' || k === 'app') && sameTrackRun(A[k], B[k])));
   return d.length ? d.slice(0, 5).map(k => `${k} ${JSON.stringify(A[k])} vs ${JSON.stringify(B[k])}`).join('; ') : null;
 }
 /** The report as text lines (render.js prints them). */

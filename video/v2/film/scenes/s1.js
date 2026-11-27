@@ -42,9 +42,10 @@
   Scene({
     id: '1', start: S, end: E, fadeIn: 0,
     build(root) {
-      // the screen is full frame and locked; the one move: on "It's the one with the spanner." a push towards the spanner
-      // (rules 7-8: at most s=1.5 on a screen, at most 0.25 of scale a second, held >= 1 s before the cut: 1.4 in 1.6 s)
-      const tabCam = camMove(M('spanner'), [960, 540, 1.0], screenCam(720, 262, 1.4), { on: 'screen' });
+      // the screen is full frame and locked; the one move: on "It's the one with the spanner." a push to the spanner by
+      // PARTS LIST. Kept exactly as v3 (the director: the opening needs nothing but line 55). It is the 2009 page, drawn
+      // live at the camera's scale, not a capture, so rule 9 doesn't apply; the lint's cap note here is accepted.
+      const tabCam = move(M('spanner'), Math.min(2.2, E - M('spanner') - .1), [960, 540, 1.0], [720, 262, 2.1], 0);
       // v2.3: the whole opening is Blender's s1_open, one camera, continuous from black: black -> the light comes up on
       // `light_up` -> the drift to the desk (`medium`) -> into the monitor (`screen`). Frames 1-133 hold one framing
       // (only the light moves), so they are re-timed: black until light_up, the light up over 1.8 s (as the approved

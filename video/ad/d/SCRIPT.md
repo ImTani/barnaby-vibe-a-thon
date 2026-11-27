@@ -17,6 +17,22 @@ The production script. Concept and its history: `.demo/review/ad/concepts/d-mix/
   data; To Be Continued in free time from rhythm-notated transcriptions (`.demo/review/ad/concepts/d-mix/sound/`).
   No music under dialogue: the band plays in the gaps. Hosted on Drive for the judges only.
 
+## The firm edit (the director, 2026-11-28: "~3:00, firm edit")
+The script as first approved ran 3:52 on the clock (the lead's 2:00 estimate was wrong). Cut to about 3:00, keeping
+everything the director chose; only lines a picture already says are cut:
+- EP. 1: Barnaby's greeting (ad 4) is cut.
+- EP. 2: the spoken order exchange (ad 10, ad 11) is cut; the order card is answered by a silent click, as in rough cut 1.
+- EP. 3: only Sofia's hand-back is held in full; Kwame's and Jana's are cut in at the words (time passes across the
+  cuts: 10:41, 11:58, 13:30), each card clicked. "Tom's been texted, and it's marked ready." (ad 19) is cut: the
+  café phone says it.
+- EP. 4: "With your say-so. I'll work on a copy..." (ad 23) is cut: the plan says "on a copy" and the card "run on a
+  copy".
+- Each episode title slams over its episode's first silent moment (the press and Listening), not before it.
+- The opening: the System window's figures count up while Theo speaks; the quests come up over "Look after them for
+  me."
+- Holds: the proof holds 2.5 s after its line; a slam lands on a beat where landing it on a bar line would cost more
+  than about 0.4 s; To Be Continued runs its phrase and about 1 s of the held note.
+
 ## Line sources
 `ad N` = the ad's processed line N (`video/ad/audio/voice/manifest.json`); `film` = the film's take (`video/v2/cues.json`);
 **NEW** = to record. Every line said *to* Barnaby is a held talk (the press, Listening, the words in the composer, the
@@ -25,17 +41,17 @@ release, the bubble); Barnaby never answers sooner than his beat.
 ## The script
 | # | Beat | Picture | Words | Reference | Sound |
 |---|---|---|---|---|---|
-| 1 | **Cold open** (Thu 23 Nov, 21:47) | Theo's 2009 Jobs page, crash zoom, tilt | Title, slammed in word by word: **THAT TIME I GOT SUMMONED INTO A BIKE SHOP'S 2009 BACK OFFICE** | isekai light-novel title | drum fill into a power-chord hit |
+| 1 | **Cold open** (Thu 19 Nov, 21:47) | Theo's 2009 Jobs page, crash zoom, tilt | Title, slammed in word by word: **THAT TIME I GOT SUMMONED INTO A BIKE SHOP'S 2009 BACK OFFICE** | isekai light-novel title | drum fill into a power-chord hit |
 | 2 | **The summoning** | Night, dark mode: Theo holds talk; the real connect plan; the System window over it | THEO (ad 1, first sentence): "I wrote it when I was fourteen, so be kind." Window: **[ THE SYSTEM ] You have been summoned into: Spokes & Sprockets Back Office v2.3 (2009). Skills found 23. Usable now 6. Need a key 16. Sealed 1. Scan time 9.1 s.** | Solo Leveling's System window | the System chime |
 | 3 | **The quest log** | Theo's README.txt in Notepad on his desktop; the System window lists it as quests | THEO (ad 1, second sentence): "Look after them for me." README: see below. Window: **[ NEW QUESTS ] from README.txt** | Solo Leveling (quests) | the chime |
 | 4 | **Title** | Barnaby's mark | **Barnaby.** A butler for the software you already run. | | the hit resolves |
-| 5 | **EP. 1 Ask** (Mon 08:52) | Title card; Martin's first press; the greeting; the question; the real answer (jobs due, Anika's row); the scouter locks on Anika's row | Title: **EP. 1: THE OWNER DOESN'T DO COMPUTERS, SO HE [JUST ASKS ME]** / MARTIN (ad 2): "I fix bikes. I don't do computers." / BARNABY (ad 4): "Good morning, Martin. Leave the computer to me." / MARTIN (ad 5): "Can you tell me what's due tomorrow, and are we short on anything?" / BARNABY (ad 6) / scouter: **SCAN: JOBS, TUE 24 NOV. DUE TOMORROW: 5. LOCK: JOB 4478. SHORT: BRAKE PADS, 1 OF 2.** / caption: **THE BRAKE PAD LEVEL... IT'S [UNDER TWO!]** | Dragon Ball's scouter | palm-muted chugs racing up, the squeal |
+| 5 | **EP. 1 Ask** (Mon 08:52) | Title card; Martin's first press; the greeting; the question; the real answer (jobs due, Anika's row); the scouter locks on Anika's row | Title: **EP. 1: THE OWNER DOESN'T DO COMPUTERS, SO HE [JUST ASKS ME]** / MARTIN (ad 2): "I fix bikes. I don't do computers." / MARTIN (ad 5): "Can you tell me what's due tomorrow, and are we short on anything?" / BARNABY (ad 6) / scouter: **SCAN: JOBS, TUE 24 NOV. DUE TOMORROW: 5. LOCK: JOB 4478. SHORT: BRAKE PADS, 1 OF 2.** / caption: **THE BRAKE PAD LEVEL... IT'S [UNDER TWO!]** | Dragon Ball's scouter | palm-muted chugs racing up, the squeal |
 | 6 | Quest cleared | README line 2 struck in brass; the System's banner | **QUEST CLEARED** | Solo Leveling | the chime |
-| 7 | **EP. 2 Unlock** (08:55) | Title card; the key card (click); the order card ("Yes."); the receipt; the text box | Title: **EP. 2: I DIDN'T HAVE THE KEY TO ORDER PARTS, SO I [ASKED FOR ONE]** / MARTIN (ad 7) / BARNABY (ad 8) / MARTIN (ad 9) "Go right ahead." + the click / BARNABY (ad 10) / MARTIN (ad 11) "Yes." / box: **BARNABY learned ORDER PARTS!** | Pokémon's text box (GBA, pixel art) | the move fanfare on the chip, doubled by guitar; a blip per box |
+| 7 | **EP. 2 Unlock** (08:55) | Title card; the key card (click); the order card (a silent click); the receipt; the text box | Title: **EP. 2: I DIDN'T HAVE THE KEY TO ORDER PARTS, SO I [ASKED FOR ONE]** / MARTIN (ad 7) / BARNABY (ad 8) / MARTIN (ad 9) "Go right ahead." + the click / the order card, answered by a silent click on its yes / box: **BARNABY learned ORDER PARTS!** | Pokémon's text box (GBA, pixel art) | the move fanfare on the chip, doubled by guitar; a blip per box |
 | 8 | Quest cleared | README line 3 struck | **QUEST CLEARED** | | the chime |
-| 9 | **EP. 3 Compose** | Title card; three hand-backs at speed (each card clicked); the offer; the three steps fuse into one card; Tom's card (click); the café phone lights | Title: **EP. 3: HE HANDED BACK THREE BIKES THE SAME WAY, SO I [FUSED THE STEPS]** / MARTIN (ad 12, 13, 14) / BARNABY (ad 15) / MARTIN (ad 16) "Can you?" / **FU... SION... [HA!]** / MARTIN (ad 18) "Tom's Brompton." / BARNABY (ad 19) "Tom's been texted, and it's marked ready." | Dragon Ball's Fusion | FU (kick, bass), SION (the chord), HA! (the band) |
+| 9 | **EP. 3 Compose** | Title card; three hand-backs as a montage (Sofia's held; Kwame's and Jana's cut in at the words, each card clicked); the offer; the three steps fuse into one card; Tom's card (click); the café phone lights | Title: **EP. 3: HE HANDED BACK THREE BIKES THE SAME WAY, SO I [FUSED THE STEPS]** / MARTIN (ad 12, 13, 14) / BARNABY (ad 15) / MARTIN (ad 16) "Can you?" / **FU... SION... [HA!]** / MARTIN (ad 18) "Tom's Brompton." (the phone says the rest) | Dragon Ball's Fusion | FU (kick, bass), SION (the chord), HA! (the band) |
 | 10 | Quest cleared | README line 4 struck | **QUEST CLEARED** | | the chime |
-| 11 | **EP. 4 Build** (16:14) | Title card; Theo's "Reports (coming soon!!)" crash zoom; the offer; the plan ticks on a copy; the Build card becomes a spell card; the click | Title: **EP. 4: THE REPORTS TAB HAS SAID "COMING SOON" SINCE 2011, SO I [WROTE IT]** / MARTIN (ad 20) / BARNABY (ad 22) "I could write it, if you like." / MARTIN (film) "You can do that?" / BARNABY (ad 23) / BARNABY (ad 24) / MARTIN (ad 25) "Mm-hmm. Add it." / BARNABY (ad 26) / caption: **I ACTIVATE IT... WITH A [CLICK]** / MARTIN (ad 27) "Ah... fussy." | Yu-Gi-Oh! spell card | a swell into the riff stab on the click |
+| 11 | **EP. 4 Build** (16:14) | Title card; Theo's "Reports (coming soon!!)" crash zoom; the offer; the plan ticks on a copy; the Build card becomes a spell card; the click | Title: **EP. 4: THE REPORTS TAB HAS SAID "COMING SOON" SINCE 2011, SO I [WROTE IT]** / MARTIN (ad 20) / BARNABY (ad 22) "I could write it, if you like." / MARTIN (film) "You can do that?" / BARNABY (ad 24) / MARTIN (ad 25) "Mm-hmm. Add it." / BARNABY (ad 26) / caption: **I ACTIVATE IT... WITH A [CLICK]** / MARTIN (ad 27) "Ah... fussy." | Yu-Gi-Oh! spell card | a swell into the riff stab on the click |
 | 12 | **The evolution** | Pixel art (240x160, scaled): Theo's back office flickering between forms, faster, the flash, the built Reports page | box: **What? THE SHOP'S BACK OFFICE is evolving!** / **Congratulations! Your SHOP'S BACK OFFICE evolved into BACK OFFICE + WORKLOAD REPORT!** | GBA (3rd gen) evolution | the evolution loop on the chip, the band on the reveal, the fanfare |
 | 13 | **The proof** | His question pinned over the hour bars, held level and quiet; the reassign; Theo's own Reports page | caption: **DEV: [31 HOURS.] HIS WEEK: 20.** / BARNABY (ad 28) / MARTIN (ad 29) "Good idea." | none | near silence |
 | 14 | Quest cleared | README line 5 struck | **ALL QUESTS CLEARED** | | the chime, bigger |

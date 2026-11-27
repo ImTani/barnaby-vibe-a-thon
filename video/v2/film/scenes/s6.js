@@ -138,12 +138,13 @@
         }
         return null;
       };
-      // his world opens out of the plan's working mark (or the plan, or the top bar's working chip) and closes back onto
-      // the plan (its working row: the plan's head has scrolled above the fold by then); the receipt (its visible part)
-      // and R11's summary of the reassign (its hours, then his words)
+      // his world opens out of the plan's working mark (or the plan's visible top, or the top bar's working chip) and
+      // closes back onto the plan (its working row: the plan's head has scrolled above the fold by then); the second opens
+      // out of the receipt's mark ("Added to the shop's back office", at the top of the column on the cut) and closes into
+      // R11's summary of the reassign (its hours, then his words)
       const PLAN_OPEN = [['plan_mark'], ['plan', [.07, .08]], ['head', [.07, .3]], ['chip', [.06, .5]]];
       const PLAN_CLOSE = [['plan', [.07, .7]], ['plan_mark'], ['chip', [.06, .5]]];
-      const RECEIPT = [['receipt', [.07, .3]], ['sticker', [.06, .08]], ['say', [.04, .12]], ['card', [.07, .06]]];
+      const RECEIPT = [['receipt', [.07, .06]], ['sticker', [.06, .08]], ['say', [.04, .12]], ['card', [.07, .06]]];
       // the working frame for the build (s=1.25 on his client: the whole thread, the composer, his window's left edge
       // and Theo's columns; rule 7), and the click's framing (on the buttons, <= 1.5)
       const FR = { on: 'desk:client', s: 1.25 };
@@ -178,11 +179,10 @@
           s.moment = 'synReassign';
           const fl = clamp((t - T.aClick - .05) / .7); if (fl > 0 && fl < 1) s.keys = { arch: { turn: 1, flash: +fl.toFixed(3) } };
         }
-        // row 6 writes straight into the band (the lead: no floor note in the 2 s to the Jobs page)
-        if (filed5 && !filed6 && t >= T.fCloud) {
-          s.pending = { row: 5, k: +clamp((t - T.fCloud) / .3).toFixed(3), yes: +clamp((t - T.f) / .2).toFixed(3) };
-          if (t >= T.fFile) s.landing = { row: 5, pen: 0, cloud: 0, note: 0, file: +clamp((t - T.fFile) / FILE).toFixed(4) };
-        }
+        // row 6 writes straight into the band (the lead: no time for a floor note before the Jobs page): the pen comes down
+        // to its row, signs it, and the counts tick to 11 of 24 as it files
+        if (filed5 && !filed6 && t >= T.fCloud) s.landing = { row: 5, band: true, pen: rollK(t, T.fCloud, T.f - T.fCloud),
+          sign: +clamp((t - T.f) / (T.fFile - T.f)).toFixed(4), file: +clamp((t - T.fFile) / FILE).toFixed(4) };
         s.moves = rollK(t, T.records, .9);
         return s;
       };
@@ -193,13 +193,6 @@
       const w2cam = t => (t < T.eFile ? into(t) : back(t));
       w2cam.moves = into.moves.concat(back.moves);
       const W2B = back.moves[0].a + back.d + .05;          // the workshop's colour comes up once the camera is home
-      // look/worlds2 martin-sheet's marks() appends the note it writes to #floor on every render and nothing removes it
-      // (the filed note and every earlier render's stay up; reported to the lead): keep only this render's note
-      const oneNote = (sh, st) => {
-        const d = sh.win().document, ns = d.querySelectorAll('#floor .note'), L = st.landing;
-        const keep = L && L.note > 0 && !(L.file > 0) ? 1 : 0;
-        for (let i = 0; i < ns.length - keep; i++) ns[i].remove();
-      };
       const w2a = w2('reports'), w2b = w2('workshop');
       // Martin's arrow on his sheet (rule 10: the same 2009 arrow); it clicks the card's "Give him the key"
       const PL = pointer('plan', { rest: [T.room, 1640, 1010] });
@@ -235,11 +228,11 @@
         { name: 'added', src: 'live/shop', at: T.click, cam: D.move(T.tab + .35, 'whole', 'card', { to: { on: DEV, s: 1.25 } }) },
         // 6.11 his world out of the receipt: the paper lifts, the room in ink, NEW; row 5 (rule 19); the hours ...
         { src: 'comp/martin-sheet', at: T.room, open: { from: elemIn('added', RECEIPT), d: .6 }, state: w2a, cam: w2cam,
-          build: l => { rv.pl1 = PL.draw(l); }, over: (t, l, lt, sh) => { oneNote(sh, w2a(t)); rv.pl1(t); } },
+          build: l => { rv.pl1 = PL.draw(l); }, over: t => rv.pl1(t) },
         // ... the workshop's colour up for the hours; "Good idea."; the assign card, clicked; row 6; the tickets move;
         // it closes back into his window
         { src: 'comp/martin-sheet', at: W2B, fi: .5, keepFi: true, close: { into: elemIn('jobs', RECEIPT), d: .6 }, state: w2b, cam: WIDE,
-          build: l => { rv.pl2 = PL.draw(l); }, over: (t, l, lt, sh) => { oneNote(sh, w2b(t)); rv.pl2(t); } },
+          build: l => { rv.pl2 = PL.draw(l); }, over: t => rv.pl2(t) },
         // 6.12 Theo's Jobs page: 4471 and 4472 to Priya; his window beside it
         { name: 'jobs', src: 'live/shop', at: T.jobs, cam: WIDE },
         // 6.13 the v2 chair: the empty chair, as v2 had it (no grade); scene 7 opens on x_chair_tuesday

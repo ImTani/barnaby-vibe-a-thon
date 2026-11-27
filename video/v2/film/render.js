@@ -23,7 +23,8 @@
  *                                                 stretch where something holds its picture for frames between changes
  *                                                 while it moves, with what was on screen and the lint's 'stepped'
  *                                                 entries; reads out/frames, --frames=<%05d.jpg pattern>, --video=<mp4>,
- *                                                 or --render (renders [t0, t1) at --scale=.25 to out/steps_frames);
+ *                                                 or --render (renders [t0, t1) at --scale=.25 into its own
+ *                                                 out/steps_frames_<f0>-<f1>_<id>, removed after the scan unless --keep);
  *                                                 --json=<file>, --no-page
  *   flags: --fps=24 --workers=2 --scale=1 --quality=92 --no-encode --resume (skip frames already on disk)
  *          --kinds=stepped,keys (lint: only those kinds)
@@ -208,7 +209,8 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`
 const fmt2 = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
 /** v5: the stepped-motion scan (lib/steps.js) of rendered frames over [a, b): out/frames (what the last render wrote),
- * --frames=<pattern %05d.jpg>, --video=<mp4>, or --render (renders [a, b) at --scale=.25 into out/steps_frames first).
+ * --frames=<pattern %05d.jpg>, --video=<mp4>, or --render (renders [a, b) at --scale=.25 into a folder of its own,
+ * out/steps_frames_<f0>-<f1>_<id>, so two scans can run at once; removed after the scan unless --keep).
  * Each run is printed with what is on screen then (the page's items, on the CURRENT clock: scan a render made on it)
  * and the static lint's 'stepped' entries over it; --json=<file> writes them; --no-page skips the page. */
 async function steps(a, b) {
@@ -217,15 +219,19 @@ async function steps(a, b) {
   let src;
   if (flags.video) src = { video: path.resolve(String(flags.video)), t0: a, t1: b };
   else if (flags.render) {
-    const d = path.join(OUT, 'steps_frames'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+    // each run its own folder (two scans at once no longer clear each other's frames), removed after the scan
+    // unless --keep
+    fs.mkdirSync(OUT, { recursive: true });
+    const d = fs.mkdtempSync(path.join(OUT, `steps_frames_${f0}-${f1}_`));
     await renderFrames(f0, f1, d, +(flags.scale || .25));
-    src = { frames: path.join(d, '%05d.jpg'), f0, f1 };
+    src = { frames: path.join(d, '%05d.jpg'), f0, f1, dir: d };
   } else {
     const pat = flags.frames ? path.resolve(String(flags.frames)) : path.join(OUT, 'frames', '%05d.jpg'), at = f => pat.replace('%05d', String(f).padStart(5, '0'));
     if (!fs.existsSync(at(f0)) || !fs.existsSync(at(f1 - 1))) throw new Error(`no frames ${f0}-${f1 - 1} at ${pat} (render them, or --render / --video=)`);
     src = { frames: pat, f0, f1 };
   }
   const t = Date.now(), runs = await scan(Object.assign({ fps: FPS }, src));
+  if (src.dir) { if (flags.keep) console.log('frames kept in', src.dir); else fs.rmSync(src.dir, { recursive: true, force: true }); }
   console.log(`steps ${fmt2(a)}-${fmt2(b)}: ${runs.length} stepped runs (${((Date.now() - t) / 1000).toFixed(0)} s; ${src.video ? src.video : src.frames}; clock ${String(CUES.version).slice(0, 24)})`);
   let k = null;
   if (!flags['no-page']) {

@@ -242,7 +242,7 @@
       const cmd = r.kind === 'cmd', fs = cmd ? (o.fsCmd || 20) : (o.fs || 17);
       const fill = cmd ? C.white : r.kind === 'ok' ? C.amber : r.kind === 'dim' ? C.mute : r.kind === 'note' ? C.whiteDim : C.amberLine;
       const t = text(rg, x, yy, r.t, { fill, 'font-size': fs, 'font-weight': cmd ? 600 : 400, style: 'white-space:pre' });
-      if (r.tail) text(rg, x + t.getComputedTextLength() + 16, yy, r.tail, { fill: C.mute, 'font-size': fs * .85, style: 'white-space:pre' });
+      if (r.tail) text(rg, x + t.getComputedTextLength() + 16, yy, r.tail, { fill: C.mute, 'font-size': o.fsTail || fs * .85, style: 'white-space:pre' });
       yy += lh;
     }
     g.dataset.rect = o.rect || 'cli';

@@ -188,17 +188,22 @@
   const R = () => window.FILM_RUN || null;
   /* a state object: undefined or {} = the approved (finished) frame, every key at its top; otherwise every key not given is 0 */
   const keyer = st => { const full = !st || !Object.keys(st).length; return (k, d = 0, top = 1) => st && st[k] != null ? st[k] : full ? top : d; };
-  const ORIGIN = [80, 72];                               // the origin bell's default centre (comp px); the CLI hangs off it
+  const ORIGIN = [84, 70];                               // the origin bell's default centre (comp px); the CLI hangs off it
+  /* the film's type floor: anything the viewer reads is at least 24 px at 1080 (it has to survive a phone) */
+  const TYPE = { cmd: 28, line: 24, lh: 38, path: 26, method: 24, count: 24, label: 26, note: 24 };
 
-  /* the CLI block hanging off the origin bell */
+  /* the CLI block hanging off the origin bell; o.shift scrolls it (px, negative = up) */
   function head(svg, st, rows, o = {}) {
     const at = Array.isArray(st.origin) ? st.origin : ORIGIN;
     const ring = st.working != null ? st.working : o.working;
-    H.origin(svg, at[0], at[1], { size: 30, ring, spin: (st.t || 0) * .8 });
-    H.cli(svg, at[0] + 40, at[1] + 8, rows, { lh: 30 });
+    H.origin(svg, at[0], at[1], { size: 38, ring, spin: (st.t || 0) * .8 });
+    const g = H.cli(svg, at[0] + 50, at[1] + 10, rows, { lh: TYPE.lh, fsCmd: TYPE.cmd, fs: TYPE.line, fsTail: TYPE.line });
+    if (o.shift) g.setAttribute('transform', `translate(0,${o.shift.toFixed(1)})`);
+    return g;
   }
+  /* the date and time, top right: context only, so it stays small */
   function clock(svg, w, str) {
-    const t = text(svg, w - 64, 80, str, { fill: C.mute, 'font-family': FONT.mono, 'font-size': 16, 'text-anchor': 'end' });
+    const t = text(svg, w - 64, 76, str, { fill: C.mute, 'font-family': FONT.mono, 'font-size': 18, 'text-anchor': 'end' });
     t.dataset.rect = 'clock';
   }
   /* an invisible outline of where something will be, for rects() (the engine frames on it before it's built) */
@@ -207,19 +212,34 @@
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     el('rect', { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), fill: 'none', 'data-rect': name }, svg);
   }
+  /* a state mark (filled = taken, outline = needs a key, crossed = kept shut), its baseline at y */
+  function markAt(g, x, y, state, fs) {
+    const sz = fs * .72, y0 = y - sz + 1;
+    el('rect', { x, y: y0, width: sz, height: sz, fill: state === 'lit' ? C.white : 'none', stroke: state === 'lit' ? C.white : C.amberLine, 'stroke-width': 1.6 }, g);
+    if (state === 'shut') { el('line', { x1: x, y1: y0, x2: x + sz, y2: y0 + sz, stroke: C.amber, 'stroke-width': 1.6 }, g); el('line', { x1: x + sz, y1: y0, x2: x, y2: y0 + sz, stroke: C.amber, 'stroke-width': 1.6 }, g); }
+  }
+  /* one film-size callout: a short leader from `from` to the label at `to`; method dim, path bright; optional notes
+     (lines under it, white). align 'left' (text starts at to.x) | 'right' (text ends at to.x) */
+  function callout2(svg, from, to, method, path, o = {}) {
+    const g = el('g', { 'font-family': FONT.mono }, svg), right = o.align === 'right', anchor = right ? 'end' : 'start';
+    el('circle', { cx: from[0], cy: from[1], r: 3.5, fill: C.white }, g);
+    el('polyline', { points: `${from[0]},${from[1]} ${right ? to[0] + 12 : to[0] - 12},${to[1] - 9}`, fill: 'none', stroke: C.whiteDim, 'stroke-width': 1.3 }, g);
+    if (right) { const t2 = text(g, to[0], to[1], path, { fill: C.white, 'font-size': TYPE.path, 'font-weight': 600, 'text-anchor': 'end' });
+      text(g, to[0] - t2.getComputedTextLength() - 12, to[1], method, { fill: C.mute, 'font-size': TYPE.method, 'text-anchor': 'end' }); }
+    else { const t1 = text(g, to[0], to[1], method, { fill: C.mute, 'font-size': TYPE.method });
+      text(g, to[0] + t1.getComputedTextLength() + 12, to[1], path, { fill: C.white, 'font-size': TYPE.path, 'font-weight': 600 }); }
+    (o.notes || []).forEach((nt, i) => text(g, to[0], to[1] + (i + 1) * 36, nt, { fill: C.white, 'font-size': TYPE.note, 'text-anchor': anchor }));
+    return g;
+  }
 
   /* ---------------------------------------------------------------- Thursday ------------------------------------- */
   /* the six he took (building.js: the ones open from the start), in the order they light: front to back */
   const SIX = W.state('handover').filter(a => a.state === 'lit').sort((a, b) => a.anchor[0] - b.anchor[0] || a.anchor[1] - b.anchor[1]).map(a => a.tool);
   const BX0 = -0.6, BX1 = 20 + 0.8 + 0.3;               // the plane's travel: in front of the shop to past the back wall's rise
-  const PLACE = {   // label positions: outside the model's silhouette, every leader short, none crossing
-    search:     [528, 334, 'right'],
-    mechanics:  [760, 262, 'right'],
-    parts_low:  [1400, 196, 'left'],
-    open_jobs:  [806, 712, 'right'],
-    jobs_due:   [884, 712, 'left'],
-    job_detail: [1236, 606, 'left'],
-  };
+  const VIEW = { cx: 880, cy: 520, s: 64 };             // the shop fills about three quarters of the width
+  const COL = { x: 1290, y: 652, lh: 40 };              // the survey column: bottom right, under the model's front edge
+  const FLY = 1.2;                                      // a row's slide into the column, in units of `lit`
+  const litAt = i => i * (SIX.length - FLY) / (SIX.length - 1);   // where on lit 0..6 brick i starts to light
   /* the file Synapse is reading when n endpoints have turned up (the real modules, in order, with the routes each one
      holds: theo-shared.js FILES, checked on disk); before the first route, the three without routes by the plane's x */
   function fileAt(n, bx, firstX) {
@@ -244,7 +264,7 @@
     el('rect', { x: 0, y: 0, width: w, height: h, fill: C.ground }, svg);
     el('rect', { x: 0, y: 0, width: w * .6, height: h, fill: d.lamp, opacity: ease(b * 1.4).toFixed(3) }, svg);
 
-    const px = 56, P = T0.projection({ cx: 930, cy: 452, s: px, yaw: -0.36, pitch: 0.6 });
+    const px = VIEW.s, P = T0.projection({ cx: VIEW.cx, cy: VIEW.cy, s: px, yaw: -0.36, pitch: 0.6 });
     const bx = building ? lerp(BX0, BX1, b) : null, popM = (BX1 - BX0) * .1 / (st.buildSecs || 2);
     extent(svg, P, [[0, 0], [20, 0], [20, 9], [0, 9]], H.WALL_H, 'model');
 
@@ -255,7 +275,7 @@
 
     // the model: everything a quiet outline until it's counted; the six turn white one by one
     const nLit = K('lit', 0, SIX.length), litK = {};
-    SIX.forEach((tool, i) => { const k = clamp01(nLit - i); if (k > 0) litK[tool] = k; });
+    SIX.forEach((tool, i) => { const k = clamp01((nLit - litAt(i)) / .5); if (k > 0) litK[tool] = k; });
     const sw = K('sweep'), wave = sw <= 0 ? null : sw >= 1 ? 99 : lerp(-1.5, 21.5, sw);
     const m = H.model(svg, { P, px, moment: 'handover', fidelity: 'modest', built: false, defs: d, keyOpacity: .62,
       allFound: true, bx, popM, litK, wave, shutK: K('counts') });
@@ -269,22 +289,34 @@
     head(svg, st, rows, { working: building ? 1 : 0 });
     clock(svg, w, `${Sh.when}  ${st.clock || Sh.time}`);
 
-    // the six, each named once where it lives
+    // the survey, a tidy column: "6 taken, read-only", each of the six sliding into its row as its brick lights (no
+    // leaders across the model), then what needs a key and what stays shut
+    const col = el('g', { 'font-family': FONT.mono }, svg);
+    const hk = clamp01(nLit / .4);
+    if (hk > 0) { const hg = el('g', { opacity: hk.toFixed(3) }, col); markAt(hg, COL.x, COL.y, 'lit', TYPE.count);
+      text(hg, COL.x + 30, COL.y, `${exposed} taken, read-only`, { fill: C.white, 'font-size': TYPE.count, 'font-weight': 600 }); hg.dataset.rect = 'taken'; }
     SIX.forEach((tool, i) => {
-      const k = clamp01(nLit - i); if (k <= 0 || !m.pos[tool]) return;
-      const [x, y, al] = PLACE[tool], [mth, path] = PATHS[tool];
-      const cg = H.callout(svg, m.pos[tool], [x, y], mth, path, { fs: 19, align: al });
-      if (k < 1) cg.setAttribute('opacity', k.toFixed(3));
-      cg.dataset.rect = 'six_' + tool;
+      const k = clamp01((nLit - litAt(i)) / FLY); if (k <= 0 || !m.pos[tool]) return;
+      const e = ease(k), x = COL.x + 30 - 70 * (1 - e), y = COL.y + (i + 1) * COL.lh + 6;
+      const rg = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`, opacity: e.toFixed(3) }, col);
+      const [mth, path] = PATHS[tool];
+      const t1 = text(rg, 0, 0, mth, { fill: C.mute, 'font-size': TYPE.method });
+      text(rg, t1.getComputedTextLength() + 12, 0, path, { fill: C.white, 'font-size': TYPE.path, 'font-weight': 600 });
+      rg.dataset.rect = 'six_' + tool;
     });
-    // the count line: under the model, right-aligned so it always fits
     const kc = clamp01(K('counts'));
-    if (kc > 0) { const cg = H.counts(svg, w - 64, 790, [['lit', `${exposed} taken, read-only`], ['key', `${needKey} need a key`], ['shut', `${shut} kept shut (${shutWhat})`]], { fs: 17, gap: 28, align: 'right', maxW: w - 128 - 900 }); if (kc < 1) cg.setAttribute('opacity', kc.toFixed(3)); }
+    if (kc > 0) {
+      const cg = el('g', { opacity: kc.toFixed(3) }, col), y0 = COL.y + (SIX.length + 1) * COL.lh + 18;
+      markAt(cg, COL.x, y0, 'key', TYPE.count); text(cg, COL.x + 30, y0, `${needKey} need a key`, { fill: C.amber, 'font-size': TYPE.count });
+      markAt(cg, COL.x, y0 + COL.lh, 'shut', TYPE.count); text(cg, COL.x + 30, y0 + COL.lh, `${shut} kept shut (${shutWhat})`, { fill: C.amber, 'font-size': TYPE.count });
+      cg.dataset.rect = 'counts';
+    }
+    col.dataset.rect = 'survey';
 
     // the words: his as he says them, then Barnaby's in their place
     const sayK = K('sayK');
-    if (sayK > 0) H.saysW(svg, 120, 892, Sh.barnaby, { fs: 46, lh: 60, maxW: 1240, k: sayK, breakAfter: ['the six'] });
-    else H.heardW(svg, 120, 900, 'THEO', Sh.theo, { fs: 27, indent: 96, maxW: 1240, k: K('heardK'), breakAfter: ['system.'] });
+    if (sayK > 0) H.saysW(svg, 120, 900, Sh.barnaby, { fs: 46, lh: 60, maxW: 1100, k: sayK, breakAfter: ['the six'] });
+    else H.heardW(svg, 120, 908, 'THEO', Sh.theo, { fs: 28, indent: 100, maxW: 1100, k: K('heardK'), breakAfter: ['system.'] });
   }
 
   /* ---------------------------------------------------------------- Lisbon --------------------------------------- */
@@ -317,8 +349,11 @@
   const QROWS = [['resolve', 'draft', 'receive'], ['stage', 'get_index', 'ingest_route', 'ask', 'net'], ['phone', 'look', 'inbox', 'events', 'state']];
   const QPOS = {}; QROWS.forEach((row, j) => row.forEach((tool, i) => { QPOS[tool] = [0.85 + i * 1.38 + (row.length === 3 ? 1.38 : 0), 0.75 + j * 1.35]; }));
   const rbPos = i => [RX0 + 0.8 + Math.floor(i / 4) * 1.0, 0.65 + (i % 4) * 1.0];
-  const GPU_AT = [1600, 668], QUEUE_AT = [1440, 150];          // callout labels (comp px, framing pull = 1)
   const SLAB = { x: [RX0 + 0.3, RX0 + 7.3], y: [RY[1] + 0.55, RY[1] + 1.3], z: [0, 0.3] };   // the big card, in front of the box
+  /* the two framings: the crew's memory alone (big, the disputes beside it), and both systems (pull = 1) */
+  const LV = { a: { cx: 610, cy: 530, s: 120, ox: 3.6, oy: 2.1 }, b: { cx: 930, cy: 540, s: 88, ox: 8.7, oy: 2.6 } };
+  const DISP = { x: 1170, y: 300, w: 690 };             // the disputes, beside the crew's memory (framing a)
+  const GPU_AT = [1560, 704], QUEUE_AT = [1466, 190];   // callout labels (comp px, framing b)
 
   /* a plate with a low rim, built behind the plane like the shop's walls */
   function plate(g, P, X2, Y2, bx) {
@@ -329,7 +364,7 @@
       .forEach(([a, bq]) => H.wallBuilt(g, P, a, bq, RIM, bx, st));
   }
   /* the big card: a slab in front of the render box, built behind the plane like the rest (bx); lit = white faces with
-     bloom -> its front face's middle (for the callout) */
+     bloom -> a point on its front face (for the callout) */
   function slab(g, P, bx, lit, bloom) {
     const [x0, xe] = SLAB.x, x1 = bx == null ? xe : Math.min(xe, bx), [y0, y1] = SLAB.y, [z0, z1] = SLAB.z;
     if (x1 <= x0) return null;
@@ -338,31 +373,45 @@
     const pt = q => P(...v[q]), faces = [{ n: [0, 0, 1], p: 'efgh' }, { n: [1, 0, 0], p: 'bcgf' }, { n: [0, 1, 0], p: 'cdhg' }, { n: [0, -1, 0], p: 'abfe' }, { n: [-1, 0, 0], p: 'daeh' }].filter(f => P.faceVisible(...f.n));
     if (lit > 0) {
       const c = P((x0 + x1) / 2, (y0 + y1) / 2, z1);
-      if (bloom) el('ellipse', { cx: c[0], cy: c[1] + 6, rx: 230, ry: 34, fill: C.white, opacity: (.2 * lit).toFixed(3), filter: bloom }, sg);
+      if (bloom) el('ellipse', { cx: c[0], cy: c[1] + 6, rx: 250, ry: 36, fill: C.white, opacity: (.2 * lit).toFixed(3), filter: bloom }, sg);
       faces.forEach(f => el('polygon', { points: f.p.split('').map(q => pt(q).map(nn => nn.toFixed(1)).join(',')).join(' '), fill: C.white, 'fill-opacity': ((f.n[2] ? .5 : f.n[0] ? .8 : .62) * lit).toFixed(3), stroke: 'none' }, sg));
     }
     ['ab', 'bc', 'cd', 'da', 'ef', 'fg', 'gh', 'he', 'ae', 'bf', 'cg', 'dh'].forEach(e => { const A = pt(e[0]), Bq = pt(e[1]);
       el('line', { x1: A[0], y1: A[1], x2: Bq[0], y2: Bq[1], stroke: lit > 0 ? C.amber : C.amberLine, 'stroke-width': 1.2 + .6 * lit, opacity: lit > 0 ? 1 : .7 }, sg); });
     return { frontMid: P(x0 + (xe - x0) * .72, y1, z0) };
   }
-  /* one pair of disputed deadlines, splitting: k 0..1 (the slab lands whole, then cracks and the halves part) */
+  /* one disputed deadline: k 0..1 (it lands whole, the first source's date; then it cracks and the other source's date
+     splits off beside it round a "≠"). Film-size type; a source too long for its half wraps. -> its height */
   function dispute(svg, x, y, wdt, c, k, name) {
-    if (k <= 0) return;
-    const g = el('g', { opacity: clamp01(k / .3).toFixed(3) }, svg), e = ease((k - .3) / .7), gap = 34 * e, hw = (wdt - gap) / 2, hh = 92;
-    text(g, x, y, c.what, { 'font-family': FONT.theo, 'font-size': 17, 'font-weight': 600, fill: C.whiteDim });
-    // whole, before it cracks: one deadline, the first source's date; then the second date splits off beside it
-    if (e <= 0) el('rect', { x, y: y + 14, width: wdt, height: hh, rx: 4, fill: 'rgba(255,90,60,.07)', stroke: 'rgba(255,90,60,.62)', 'stroke-width': 1.3 }, g);
+    if (k <= 0) return 0;
+    const g = el('g', { opacity: clamp01(k / .3).toFixed(3) }, svg), e = ease((k - .3) / .7), gap = 40 * e, hw = (wdt - gap) / 2;
+    text(g, x, y, c.what, { 'font-family': FONT.theo, 'font-size': 24, 'font-weight': 600, fill: C.whiteDim });
+    // lay both halves out once at their final width, so the card's height never changes as it splits
+    const fw = (wdt - 40) / 2 - 40, probe = el('g', { opacity: 0 }, g);
+    const lines = [c.a[0], c.b[0]].map(src => W2.wrap(probe, -9999, -9999, src, fw, 30, { 'font-family': FONT.theo, 'font-size': 24 }));
+    probe.remove();
+    const hh = 66 + 30 * Math.max(...lines) + 8;
+    if (e <= 0) el('rect', { x, y: y + 16, width: wdt, height: hh, rx: 5, fill: 'rgba(255,90,60,.07)', stroke: 'rgba(255,90,60,.62)', 'stroke-width': 1.5 }, g);
     [[c.a, x], [c.b, x + hw + gap]].forEach(([[src, date], hx], i) => {
       if (e <= 0 && i) return;
       const dx = (i ? 1 : -1) * 10 * e;
       const hg = el('g', { transform: `translate(${dx.toFixed(1)},0)` }, g);
-      if (e > 0) el('rect', { x: hx, y: y + 14, width: hw, height: hh, rx: 4, fill: 'rgba(255,90,60,.07)', stroke: 'rgba(255,90,60,.62)', 'stroke-width': 1.3 }, hg);
+      if (e > 0) el('rect', { x: hx, y: y + 16, width: hw, height: hh, rx: 5, fill: 'rgba(255,90,60,.07)', stroke: 'rgba(255,90,60,.62)', 'stroke-width': 1.5 }, hg);
       const tg = el('g', i ? { opacity: e.toFixed(3) } : {}, hg);
-      text(tg, hx + 18, y + 56, date, { 'font-family': FONT.theo, 'font-size': 27, 'font-weight': 700, fill: C.white });
-      text(tg, hx + 18, y + 86, src, { 'font-family': FONT.theo, 'font-size': 15, fill: '#B9AB96' });
+      text(tg, hx + 20, y + 62, date, { 'font-family': FONT.theo, 'font-size': 36, 'font-weight': 700, fill: C.white });
+      W2.wrap(tg, hx + 20, y + 96, src, fw, 30, { 'font-family': FONT.theo, 'font-size': 24, fill: '#C4B7A3' });
     });
-    if (e > 0) text(g, x + wdt / 2, y + 66, '≠', { 'font-family': FONT.theo, 'font-size': 26, 'font-weight': 700, fill: C.accent, 'text-anchor': 'middle', opacity: e.toFixed(3) });
+    if (e > 0) text(g, x + wdt / 2, y + 16 + hh / 2 + 12, '≠', { 'font-family': FONT.theo, 'font-size': 34, 'font-weight': 700, fill: C.accent, 'text-anchor': 'middle', opacity: e.toFixed(3) });
     g.dataset.rect = name;
+    return 16 + hh;
+  }
+  /* a plate's name, like a sign over its back-left corner (x, y): the name in white, what it is in the mute */
+  function label(svg, P, x, y, name, what, k, rect) {
+    if (k <= 0) return;
+    const p = P(x, y, RIM), g = el('g', { opacity: k.toFixed(3), 'font-family': FONT.mono }, svg);
+    text(g, p[0], p[1] - 112, name, { 'font-size': TYPE.label, 'font-weight': 600, fill: C.white });
+    text(g, p[0], p[1] - 82, what, { 'font-size': TYPE.note, fill: C.mute });
+    g.dataset.rect = rect;
   }
 
   /* st (comps/theo-lisbon-holo.html has the full list): build, buildSecs, lit, ready, sayK, dispute, strike, theo, pull,
@@ -375,10 +424,10 @@
     el('rect', { x: 0, y: 0, width: w * .6, height: h, fill: d.lamp, opacity: ease(b * 1.4).toFixed(3) }, svg);
 
     // the framing: the crew's memory alone, then (pull) both systems, the render box's place beside it
-    const pk = ease(K('pull')), sc = lerp(92, 84, pk);
-    const P = T0.projection({ cx: lerp(820, 960, pk), cy: lerp(440, 500, pk), s: sc, yaw: -0.36, pitch: 0.6, ox: lerp(3.6, 8.7, pk), oy: lerp(2.1, 2.6, pk) });
+    const pk = ease(K('pull')), sc = lerp(LV.a.s, LV.b.s, pk);
+    const P = T0.projection({ cx: lerp(LV.a.cx, LV.b.cx, pk), cy: lerp(LV.a.cy, LV.b.cy, pk), s: sc, yaw: -0.36, pitch: 0.6, ox: lerp(LV.a.ox, LV.b.ox, pk), oy: lerp(LV.a.oy, LV.b.oy, pk) });
     extent(svg, P, [[QX[0], QY[0]], [QX[1], QY[0]], [QX[1], QY[1]], [QX[0], QY[1]]], 1, 'quorum');
-    extent(svg, P, [[RX[0], RY[0]], [RX[1], RY[0]], [RX[1], RY[1]], [RX[0], RY[1]]], 1, 'renderbox');
+    extent(svg, P, [[RX[0], RY[0]], [RX[1], RY[0]], [RX[1], SLAB.y[1]], [RX[0], SLAB.y[1]]], 1, 'renderbox');
 
     // Quorum: the plate, its 13 (the real scan), the six he took lit
     const qx0 = QX[0] - .6, qx1 = QX[1] + .8 + .3, qbx = building ? lerp(qx0, qx1, b) : null, qPop = (qx1 - qx0) * .1 / (st.buildSecs || 1);
@@ -393,18 +442,16 @@
       qTop[a.tool] = H.brick(mg, P, a, { px: sc, size: .52, bloom: d.bloom, keyOpacity: .62, scale: pp < 1 ? H.popScale(pp) : 1, opacity: pp < 1 ? Math.min(1, pp * 2.5) : 1, fillK: qLitK[a.tool] }).top;
     }
     if (building) H.scan(svg, P, qbx, { y0: QY[0] - .5, y1: QY[1] + .5, z1: 1.7, opacity: Math.min(clamp01((qbx - qx0) / .4), clamp01((qx1 - .1 - qbx) / .5)) });
-    label(svg, P, QX[0], QY[1], D.q.name, 'the crew’s memory', clamp01(b * 3), 'quorum_label');
+    label(svg, P, QX[0], QY[0], D.q.name, 'the crew’s memory', clamp01(b * 3), 'quorum_label');
 
     // the render box: assembles beside it, 28 (the real scan), the six he can use lit; in front of it, the big card
     const rx0 = RX[0] - .6, rx1 = RX[1] + .8 + .3, rbx = box >= 1 ? null : lerp(rx0, rx1, box), rPop = (rx1 - rx0) * .1 / (st.boxSecs || 1.2);
-    let slabAt = null;
     if (box > 0) {
       const gk = clamp01(K('gpu'));
       plate(mg, P, RX, RY, rbx);
       const litC = K('boxLit', 0, 6), cLitK = {}; D.c.lit.forEach((tool, i) => { const k = clamp01(litC - i); if (k > 0) cLitK[tool] = k; });
       const cItems = D.c.eps.map((e, i) => ({ tool: e.tool, anchor: rbPos(i), state: cLitK[e.tool] ? 'lit' : 'key' }))
         .sort((a, c) => P.depth(a.anchor[0], a.anchor[1]) - P.depth(c.anchor[0], c.anchor[1]));
-
       for (const a of cItems) {
         const pp = H.popAt(rbx, a.anchor[0], rPop); if (pp <= 0) continue;
         H.brick(mg, P, a, { px: sc, size: .5, bloom: d.bloom, keyOpacity: .62, scale: pp < 1 ? H.popScale(pp) : 1, opacity: pp < 1 ? Math.min(1, pp * 2.5) : 1, fillK: cLitK[a.tool] });
@@ -418,46 +465,43 @@
         const cb = H.brick(mg, P, { tool: 'q' + i, anchor: qa, state: 'key' }, { px: sc, size: qs, z0, keyOpacity: .9, glow: .75, opacity: Math.min(1, k * 3) });
         stackTop = cb.top;
       }
-      slabAt = slab(mg, P, rbx, gk, d.bloom);
+      const slabAt = slab(mg, P, rbx, gk, d.bloom);
       if (boxing) H.scan(svg, P, rbx, { y0: RY[0] - .5, y1: SLAB.y[1] + .4, z1: 1.7, opacity: Math.min(clamp01((rbx - rx0) / .4), clamp01((rx1 - .1 - rbx) / .5)) });
-      label(svg, P, RX[0], RY[1], D.c.name, 'the render box', clamp01(box * 3), 'renderbox_label');
+      label(svg, P, RX[0], RY[0], D.c.name, 'the render box', clamp01(box * 3), 'renderbox_label');
       // what he read for his answer: the card (GET /system_stats) and the queue (GET /queue)
       const ss = D.c.eps.find(e => e.tool === 'system_stats'), gq = D.c.eps.find(e => e.tool === 'get_queue');
-      if (gk > 0 && slabAt) { const cg = H.callout(svg, slabAt.frontMid, [GPU_AT[0], GPU_AT[1]], ss.m, ss.p, { fs: 20, align: 'left', note: D.gpu, noteFill: C.white }); cg.setAttribute('opacity', gk.toFixed(3)); cg.dataset.rect = 'gpu'; }
-      if (qn > 0 && stackTop) {
-        const k = clamp01(qn), cg = H.callout(svg, stackTop, QUEUE_AT, gq.m, gq.p, { fs: 20, align: 'right', note: `${D.queued.length} queued`, noteFill: C.white });
-        text(cg, QUEUE_AT[0], QUEUE_AT[1] + 20 * 1.35 + 24, D.queued.join(', '), { 'font-family': FONT.mono, 'font-size': 14, fill: C.mute, 'text-anchor': 'end' });
-        cg.setAttribute('opacity', k.toFixed(3)); cg.dataset.rect = 'queue';
-      }
+      if (gk > 0 && slabAt) { const cg = callout2(svg, slabAt.frontMid, GPU_AT, ss.m, ss.p, { align: 'left', notes: [D.gpu] }); cg.setAttribute('opacity', gk.toFixed(3)); cg.dataset.rect = 'gpu'; }
+      if (qn > 0 && stackTop) { const cg = callout2(svg, stackTop, QUEUE_AT, gq.m, gq.p, { align: 'right', notes: [`${D.queued.length} queued`] }); cg.setAttribute('opacity', clamp01(qn).toFixed(3)); cg.dataset.rect = 'queue'; }
     }
 
-    // what he read the disputes from, and the two pairs splitting (gone once the frame opens out)
+    // what he read the disputes from, and the two deadlines splitting (gone once the frame opens out)
     const dk = K('dispute', 0, D.disputes.length), fade = 1 - clamp01(pk * 2.2);
     if (dk > 0 && fade > 0 && qTop.state) {
       const sv = D.q.eps.find(e => e.tool === 'state'), dg = el('g', { opacity: fade.toFixed(3) }, svg);
-      const cg = H.callout(dg, qTop.state, [1250, 372], sv.m, sv.p, { fs: 20, align: 'left' }); cg.setAttribute('opacity', clamp01(dk / .3).toFixed(3)); cg.dataset.rect = 'state';
-      D.disputes.forEach((c, i) => dispute(dg, 1250, 420 + i * 150, 560, c, clamp01(dk - i), 'dispute' + i));
+      const cg = callout2(dg, qTop.state, [DISP.x + 12, DISP.y], sv.m, sv.p, { align: 'left' }); cg.setAttribute('opacity', clamp01(dk / .3).toFixed(3)); cg.dataset.rect = 'state';
+      let y = DISP.y + 66;
+      D.disputes.forEach((c, i) => { y += dispute(dg, DISP.x, y, DISP.w, c, clamp01(dk - i), 'dispute' + i) + 44; });
     }
 
-    // Synapse, twice, hanging off the bell
-    const rows = [{ t: `$ synapse build --auto --local`, kind: 'cmd', tail: D.q.repo, dim: clamp01(box * 4) }];
-    const nq = building ? D.q.eps.filter(e => QPOS[e.tool][0] < qbx).length : D.q.found;
-    rows.push(building ? { t: `reading ${D.q.repo}, ${nq} endpoint${nq === 1 ? '' : 's'} so far`, kind: 'out', dim: clamp01(box * 4) }
-      : { t: `Extracted ${D.q.found} endpoints in ${D.q.time}`, kind: 'ok', dim: clamp01(box * 4) });
-    rows.push({ t: `MCP server ready: ${D.q.lit.length} tools${D.q.readOnly ? ', all read-only' : ''}`, kind: 'ok', k: building ? 0 : K('ready'), dim: clamp01(box * 4) });
+    // Synapse, hanging off the bell; for the render box the terminal scrolls on: Quorum's three lines go up and out
+    const scroll = ease(box * 5), nq = building ? D.q.eps.filter(e => QPOS[e.tool][0] < qbx).length : D.q.found;
+    const rows = [{ t: `$ synapse build --auto --local`, kind: 'cmd', tail: D.q.repo, k: 1 - scroll },
+      building ? { t: `reading ${D.q.repo}, ${nq} endpoint${nq === 1 ? '' : 's'} so far`, kind: 'out', k: 1 - scroll }
+        : { t: `Extracted ${D.q.found} endpoints in ${D.q.time}`, kind: 'ok', k: 1 - scroll },
+      { t: `MCP server ready: ${D.q.lit.length} tools${D.q.readOnly ? ', all read-only' : ''}`, kind: 'ok', k: (building ? 0 : K('ready')) * (1 - scroll) }];
     if (box > 0) {
       const nc = boxing ? D.c.eps.filter((e, i) => rbPos(i)[0] < rbx).length : D.c.found;
-      rows.push({ t: `$ synapse build --auto --local`, kind: 'cmd', tail: D.c.repo });
-      rows.push(boxing ? { t: `reading ${D.c.repo}, ${nc} endpoint${nc === 1 ? '' : 's'} so far`, kind: 'out' } : { t: `Extracted ${D.c.found} endpoints in ${D.c.time}`, kind: 'ok' });
+      rows.push({ t: `$ synapse build --auto --local`, kind: 'cmd', tail: D.c.repo, k: scroll });
+      rows.push(boxing ? { t: `reading ${D.c.repo}, ${nc} endpoint${nc === 1 ? '' : 's'} so far`, kind: 'out', k: scroll } : { t: `Extracted ${D.c.found} endpoints in ${D.c.time}`, kind: 'ok' });
       rows.push({ t: `MCP server ready: ${D.c.lit.length} tools${D.c.readOnly ? ', all read-only' : ''}`, kind: 'ok', k: boxing ? 0 : K('boxReady') });
     }
-    head(svg, st, rows, { working: building || boxing ? 1 : 0 });
+    head(svg, st, rows, { working: building || boxing ? 1 : 0, shift: -3 * TYPE.lh * scroll });
     clock(svg, w, `${S.lisbon.when}  ${st.clock || S.lisbon.time}`);
 
     // his words: the first line (and "sir" struck, "Theo" written in), then the render box's in its place
     const s2 = K('say2K'), s1 = K('sayK') * (1 - clamp01(s2 * 8));
     if (s1 > 0) {
-      const r = H.saysW(svg, 120, 908, D.say.quorum, { fs: 44, lh: 58, maxW: 1240, k: K('sayK'), breakAfter: ['in dispute.'] });
+      const r = H.saysW(svg, 120, 920, D.say.quorum, { fs: 44, lh: 58, maxW: 1240, k: K('sayK'), breakAfter: ['in dispute.'] });
       if (s1 < 1) r.g.setAttribute('opacity', s1.toFixed(3));
       const sir = r.words.find(x2 => /^sir\b/.test(x2.w)), sk = clamp01(K('strike')), tk = clamp01(K('theo'));
       if (sir && sk > 0) {
@@ -465,25 +509,15 @@
         el('line', { x1: sir.x - 3, y1: sir.y - sir.fs * .3, x2: sir.x - 3 + (sw + 6) * ease(sk), y2: sir.y - sir.fs * .3, stroke: C.amber, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, r.g);
         el('rect', { x: sir.x - 4, y: sir.y - sir.fs * .8, width: sw + 8, height: sir.fs, fill: 'none', 'data-rect': 'sir' }, r.g);
         if (tk > 0) {
-          const word = D.say.theo.replace(/[^A-Za-z]/g, ''), nch = tk * word.length, full = Math.floor(nch);
-          const tg = el('g', { 'data-rect': 'theo' }, r.g), tx = sir.x + sw / 2, ty = sir.y - sir.fs * 1.02;
-          const t1 = text(tg, tx, ty, word, { 'font-family': FONT.theo, 'font-size': 34, 'font-weight': 400, fill: C.amber, 'text-anchor': 'middle', opacity: 0 });
-          const wFull = t1.getComputedTextLength(); t1.remove();
-          const shown = word.slice(0, Math.ceil(nch));
-          const t2 = text(tg, tx - wFull / 2, ty, shown.slice(0, full), { 'font-family': FONT.theo, 'font-size': 34, 'font-weight': 400, fill: C.amber });
-          if (full < shown.length) { const a = nch - full; text(tg, tx - wFull / 2 + (full ? t2.getComputedTextLength() : 0), ty, shown[full], { 'font-family': FONT.theo, 'font-size': 34, 'font-weight': 400, fill: C.amber, opacity: a.toFixed(3) }); }
+          const word = D.say.theo.replace(/[^A-Za-z]/g, ''), nch = tk * word.length, whole = Math.floor(nch);
+          const tg = el('g', { 'data-rect': 'theo' }, r.g), tx = sir.x + sw / 2, ty = sir.y - sir.fs * 1.02, fa = { 'font-family': FONT.theo, 'font-size': 36, 'font-weight': 400, fill: C.amber };
+          const t1 = text(tg, tx, ty, word, Object.assign({ opacity: 0 }, fa)), wFull = t1.getComputedTextLength(); t1.remove();
+          const shown = word.slice(0, Math.ceil(nch)), t2 = text(tg, tx - wFull / 2, ty, shown.slice(0, whole), fa);
+          if (whole < shown.length) text(tg, tx - wFull / 2 + (whole ? t2.getComputedTextLength() : 0), ty, shown[whole], Object.assign({ opacity: (nch - whole).toFixed(3) }, fa));
         }
       }
     }
-    if (s2 > 0) H.saysW(svg, 120, 908, D.say.comfy, { fs: 44, lh: 58, maxW: 1240, k: s2, rect: 'say2', breakAfter: ['endpoints.'] });
-  }
-  /* a plate's name, at its front-left corner: the name in white, what it is in the mute */
-  function label(svg, P, x, y, name, what, k, rect) {
-    if (k <= 0) return;
-    const p = P(x, y, -0.3), g = el('g', { opacity: k.toFixed(3), 'font-family': FONT.mono }, svg);
-    const t = text(g, p[0] - 6, p[1] + 34, name, { 'font-size': 18, 'font-weight': 600, fill: C.white, 'text-anchor': 'end' });
-    text(g, p[0] - 6, p[1] + 56, what, { 'font-size': 15, fill: C.mute, 'text-anchor': 'end' });
-    g.dataset.rect = rect;
+    if (s2 > 0) H.saysW(svg, 120, 920, D.say.comfy, { fs: 44, lh: 58, maxW: 1240, k: s2, rect: 'say2', breakAfter: ['endpoints.'] });
   }
 
   window.THEO_SCENES = { handover, lisbon, lisbonData, handoverWide, handoverTall, buildTall, quorumTall, PATHS, SIX };

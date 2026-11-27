@@ -15,6 +15,8 @@
 /* THEO'S WORLD ON THURSDAY (film v4, scene 2): one visit, from the open to the close, 1920x1080. Opens out of the real
    app's working mark (the column card's bell, Theo's maximized dark window) and closes back into it. Drawn by
    lib/theo-scenes.js handover() from lib/theo.js; figures from film/data/film-run.js (the canonical run), never typed.
+   Framing is the comp's own: the shop fills about three quarters of the width; everything the viewer reads is at least
+   24 px at 1080 (CLI 28/24, the survey column 24/26), so no push is needed to read it.
 
    COMP.render(state)  redraws the frame. undefined or {} = the finished survey (every key 1). Otherwise every
    progress key you leave out is 0, except build (1). All progress keys are linear in time; the comp eases inside.
@@ -27,18 +29,20 @@
      sweep      0..1  "Twenty-three endpoints": a brightening wave through all 23 outlines, front to back; behind it
                       they stay a little brighter (counted)
      lit        0..6  the six read-only ones turning white one by one (front to back: search, mechanics, open_jobs,
-                      jobs_due, job_detail, parts_low), each with its GET callout; fractional = the next one fading in
+                      jobs_due, job_detail, parts_low), each one's GET sliding into the survey column (bottom right,
+                      under "6 taken, read-only") as its brick lights: no leaders across the model. Brick i starts at
+                      lit = 0.96 i, whitens over 0.5, its row slides in over 1.2; lit = 6 is all six settled
      ready      0..1  the third CLI line lands: "MCP server ready: 6 tools, all read-only"
-     counts     0..1  the count line (right-aligned under the model, so it fits): "6 taken, read-only", "16 need a key",
-                      "1 kept shut (deleting a job)"; the shut brick's cross draws with it
+     counts     0..1  the column's last two rows: "16 need a key", "1 kept shut (deleting a job)"; the shut brick's
+                      cross draws with them
      sayK       0..1  Barnaby's line word by word, white, with his bell; it replaces Theo's line at the same place
      working    0..1  override the working ring's opacity (default: 1 while build < 1, else 0)
      t          s     film seconds since the world opened: spins the working ring (0.8 turns a second)
      clock      str   the time beside the date, top right (default '21:47')
-     origin     [x,y] move the origin bell (and the CLI hanging off it) to this comp px; default [80, 72]
+     origin     [x,y] move the origin bell (and the CLI hanging off it) to this comp px; default [84, 70]
    COMP.rects()  -> { name: {x, y, w, h, cx, cy} } in comp px, for the current frame: origin (the bell, where the world
      opens out of and closes back into), cli, clock, model (the whole shop's extent, even before it's built), plane
-     (while building), say | heard, counts, six_<tool> (each callout, once lit).
+     (while building), say | heard, survey (the whole column), taken (its heading), six_<tool> (each row), counts.
    COMP.beats  named states for the review stills and a starting point for the scene (see below).
    Suggested timing (proposal 1): open 0.55 s out of the card's mark; build 2.0 s with the shimmer and 23 soft ticks;
    hold through "Right. Barnaby..." (heardK on his words); sweep on "Twenty-three endpoints"; lit 0 -> 6 over

@@ -13,7 +13,7 @@ copyrighted cues are fine because the ad is hosted on Drive for the judges only.
 | `scouter` | the scouter readout over the jobs list (Ask) | Dragon Ball's scouter beeps (the readout counting up) |
 | `learned` | "BARNABY learned ORDER PARTS!" (Unlock) | Pokémon's "learned a new move" jingle |
 | `fusion` | the three nodes fusing into one (Compose) | Dragon Ball's "Fu... sion... HA!" and its flash |
-| `magi` | the MAGI vote (Build) | Evangelion's NERV alarm, and the battle drums after it if you have them (`magi_drums`) |
+| `activate` | the Yu-Gi-Oh! card, activated by Martin's click (Build) | the card-activation sound, and the duel theme after it if you have it (`duel`) |
 | `evolve` | the evolution sequence (Build's result) | the 3rd-gen (GBA) evolution music |
 | `evolved` | "...evolved into BACK OFFICE + WORKLOAD REPORT!" | the congratulations fanfare after it |
 | `tbc` | the To Be Continued freeze on "Guilty." | "Roundabout", from just before the freeze |

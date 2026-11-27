@@ -138,18 +138,21 @@
   // APP3: what leaves the column as something takes its place: the welcome as the connecting plan or your first words
   // rise, the thread as New conversation's welcome rises (or an earlier one reopens). What was there stays, fading out
   // over the incoming rise (0.22 s, the app's ease), so the column is never empty for a frame between the two. It is a
-  // copy laid over the column where the original was; film mode draws it frame by frame in arrive().
-  const leaving = APP3 ? el('div', 'col-leaving') : null;
-  if (leaving) { leaving.setAttribute('aria-hidden', 'true'); leaving.inert = true; document.body.append(leaving); }
+  // copy laid under the column where the original was (the layer clips to the column; its inner holds the copies);
+  // film mode draws it frame by frame in arrive().
+  const leaving = APP3 ? el('div', 'col-leaving') : null, leavingIn = APP3 ? el('div', 'col-leaving-in') : null;
+  if (leaving) { leaving.setAttribute('aria-hidden', 'true'); leaving.inert = true; leaving.append(leavingIn); document.body.append(leaving); }
   let leaveTimer = null;
+  const leaveClear = () => { if (!leaving) return; leavingIn.textContent = ''; leavingIn.style.transform = ''; leaving.style.opacity = ''; leaving.classList.remove('going'); };
   function leaveColumn(nodes) {
     if (!leaving || (reduceMotion && !FILM)) return;   // reduced motion: the new simply takes its place
-    clearTimeout(leaveTimer); leaving.textContent = ''; leaving.classList.remove('going'); leaving.style.opacity = ''; leaving.style.transform = '';
-    const L = leaving.getBoundingClientRect(), copies = [];
+    clearTimeout(leaveTimer); leaveClear();
+    // what is in view; film mode also what is near it (the frame before may have been scrolled a little elsewhere)
+    const L = leaving.getBoundingClientRect(), copies = [], near = FILM ? 2 * L.height : 0;
     for (const n of nodes) {
       if (!n || !n.isConnected) continue;
       const r = n.getBoundingClientRect();
-      if (!r.height || r.bottom <= L.top || r.top >= L.bottom) continue;
+      if (!r.height || r.bottom <= L.top - near || r.top >= L.bottom + near) continue;
       const g = n.cloneNode(true);
       g.classList.remove('fresh', 'film-arrive'); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
       Object.assign(g.style, { position: 'absolute', left: `${(r.left - L.left).toFixed(2)}px`, top: `${(r.top - L.top).toFixed(2)}px`,
@@ -158,8 +161,8 @@
     }
     if (FILM) { S.leave = copies.length ? { copies, at: scroller.scrollTop + subY } : null; return; }   // arrive() draws them
     if (!copies.length) return;
-    leaving.append(...copies); leaving.classList.add('going');
-    leaveTimer = setTimeout(() => { leaving.textContent = ''; leaving.classList.remove('going'); }, 260);
+    leavingIn.append(...copies); leaving.classList.add('going');
+    leaveTimer = setTimeout(leaveClear, 260);
   }
   function helloLeaves() { if (APP3 && hello && hello.isConnected) leaveColumn([hello]); }
   // APP: an error says what happened and what to do next; the raw message is folded under Details
@@ -2571,7 +2574,7 @@
     arriveFrom() {
       film.settleView();
       heard.style.opacity = ''; heard.style.transform = '';
-      if (leaving) leaving.textContent = '';
+      leaveClear();
       S.leave = null;
       S.arrival = { from: scrollY(), had: new Set(columnItems()) };
     },
@@ -2616,14 +2619,15 @@
         p = G > 0 ? clamp01((t - D) / G) : 1;
         scrollToY(a.base + (to - a.base) * easeApp(p) + lift);
       }
-      // what the arrival replaced, where it was in the frame before, fading out as the new rises (together: never empty)
+      // what the arrival replaced, where it was in the frame before (opts.last: that frame's scroll, if not where the seek
+      // left it), fading out as the new rises (together: never empty)
       if (leaving) {
-        const lv = a.leave, k = lv ? easeApp(clamp01(t / RISE)) : 1;
+        const lv = a.leave, k = lv ? easeApp(clamp01(t / RISE)) : 1, last = opts.last != null ? +opts.last : null;
         if (lv && k < 1) {
-          if (!leaving.children.length) leaving.append(...lv.copies);
+          if (!leavingIn.children.length) leavingIn.append(...lv.copies);
           leaving.style.opacity = String(+(1 - k).toFixed(4));
-          leaving.style.transform = from != null && Math.abs(lv.at - from) > .001 ? `translateY(${(lv.at - from).toFixed(3)}px)` : '';
-        } else if (leaving.children.length) { leaving.textContent = ''; leaving.style.opacity = ''; leaving.style.transform = ''; }
+          leavingIn.style.transform = last != null && Math.abs(lv.at - last) > .001 ? `translateY(${(lv.at - last).toFixed(3)}px)` : '';
+        } else if (leavingIn.children.length) leaveClear();
       }
       return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: +scrollY().toFixed(3), rise: Math.min(1, t / RISE), glide: p, field: +H.h.toFixed(3) };
     },

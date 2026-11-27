@@ -612,10 +612,11 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
     (two keys at once); their later consequences still apply. A system the run connects (it has a
     `system.connecting`) is not in the replay's state until its `system.connected`, so a run starts on the first-run
     page, as the live app does.
-  - `arrive(sec, {glide, delay, from, to, nodes})` draws an arrival frame by frame: seek notes the column's scroll
-    just before its target event and after it, and what the event added; `arrive(sec)` puts each new bubble, kept
-    line, card, receipt, plan or sticker `sec` seconds into its 0.22s rise and the column `sec` into its 0.35s glide
-    (the app's ease). `arrive(1)` is the settled frame.
+  - `arrive(sec, {glide, delay, from, to, last, nodes})` draws an arrival frame by frame: seek notes the column's
+    scroll just before its target event and after it, and what the event added; `arrive(sec)` puts each new bubble,
+    kept line, card, receipt, plan or sticker `sec` seconds into its 0.22s rise and the column `sec` into its 0.35s
+    glide (the app's ease). `arrive(1)` is the settled frame. `last` is the scroll of the frame before (where what the
+    arrival replaced was seen); a `delay` below 0 carries on a glide already under way.
   - `await play(target)` plays in compressed time to the target, then freezes; `answer('a3', true, 'voice')` answers
     an open card by click (default) or voice.
   - `hover(name, {card})`, `press(name, {card})`, `release()` put the hover or pressed state on a named button

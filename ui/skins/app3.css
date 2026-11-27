@@ -383,6 +383,7 @@ body.touch .talk-hint { display: none; }
 /* what an arrival replaced (the welcome as the connecting plan rises, the thread as New conversation's welcome rises):
    a copy over the column where it was, fading out over the rise, so the column is never empty for a frame */
 .col-leaving { grid-area: main; position: relative; z-index: -1; min-height: 0; overflow: hidden; pointer-events: none; }   /* under the column: what replaces it comes in over it */
+.col-leaving-in { position: absolute; inset: 0; }   /* holds the copies; moved, if need be, while the layer clips */
 .col-leaving.going { animation: col-leave .22s var(--ease) forwards; }
 @keyframes col-leave { to { opacity: 0; } }
 

@@ -15,7 +15,7 @@ redistribution. Conversions to 48 kHz are cached as .npy under the gitignored .c
 v3 (the 305.05 s clock): a rubber `stamp` for Synapse's revision rows and the PASSED stamp (stamp()), the Build's four
 steps as four celeste ticks (tick()), and the opening's beds brought up where nobody speaks (`lift`, BED_LIFT).
 
-v4 (the 318.54 s clock, .demo/review/v3_fix/FIX_PLAN.md): Martin's wooden footsteps walking in (footsteps()), parcel tape
+v4 (the 316.54 s clock, .demo/review/v3_fix/FIX_PLAN.md): Martin's wooden footsteps walking in (footsteps()), parcel tape
 torn off a roll (tape()), the old shop keyboard built on key-bed clacks (old_keys(), keystroke()), the shop mouse's
 double-click (dblclick()), the hologram's scan shimmer with 23 soft ticks (shimmer()), the six lit endpoints (lit()),
 Barnaby's pencil on tracing paper (pencil()) and Synapse's pen (pen()), the Build's six ticks with the sixth the
@@ -581,11 +581,11 @@ def keystroke(seed):
 
 
 def dblclick(seed):
-    """The shop mouse's double-click (Theo opening Barnaby from the desktop icon): two clicks 0.12 s apart, the second
-    a touch lighter."""
+    """The shop mouse's double-click (Theo opening Barnaby from the desktop icon): two clicks 0.16 s apart (the
+    pointer's two presses in scene 2), the second a touch lighter."""
     a, oa = mouse(seed)
     b, ob = mouse(seed + 1, .85)
-    y = mix_at([(a, 0, 1.0), (b, .12 + oa - ob, .9)])
+    y = mix_at([(a, 0, 1.0), (b, .16 + oa - ob, .9)])
     return peak1(y), oa
 
 
@@ -1161,7 +1161,8 @@ PROCESS = {
               "500 Hz, +2 dB at 2 kHz; office room 18 %",
     "keystroke": "one key of the same keyboard pressed firmly (the Tab key): a key-bed clack +3 st, the plastic -2 st, "
                  "the return 85 ms later; office room 18 %",
-    "dblclick": "the shop mouse (as mouse_click) twice, 0.12 s apart, the second at 85 % weight; office room",
+    "dblclick": "the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's presses), the second at 85 % "
+                "weight; office room",
     "footsteps": "Martin's shoes on the back office's floorboards, a step every 0.55 s (+-0.04) over the cue: the sole's "
                  "weight (soft hit -8 st LP 700 Hz), the heel (the muffled wood knock -3 st LP 2.2 kHz) and the board "
                  "(the wood clack -9 st LP 1.6 kHz, 40 %); the boards creak under the third and fifth (rough wood -9 st "

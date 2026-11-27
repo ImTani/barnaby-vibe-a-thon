@@ -30,7 +30,7 @@ sum to the soundtrack), with sfx.wav also split into effects.wav and ambience.wa
   comes up 5 dB and the opening's beds 10 dB (foley.BED_LIFT; under the words both are as in v2.4); the end card
   re-strikes the final Dadd9 and picks it on softly across the 8.5 s fade; only recorded takes get their speaker's mic
   chain (is_take(): line 55 is a Kokoro placeholder until takes/55_Martin.wav lands; retake.py drops it in).
-- v4 (the 318.54 s clock, .demo/review/v3_fix/FIX_PLAN.md; SOUND.md "v4: the sound pass"): scene 1 is mixed with Martin
+- v4 (the 316.54 s clock, .demo/review/v3_fix/FIX_PLAN.md; SOUND.md "v4: the sound pass"): scene 1 is mixed with Martin
   at the PC (offscreen(): his parts-list line close, Theo's answers across the room at 0.45 and panned right, line 55
   from the doorway at 0.4); the handover's music resolves before the mug (Theo's handover beat plays over its last
   ring); the montage resolves into the lull, which has no music until the bar before the lamp; the end card's picked

@@ -11,8 +11,9 @@ action between lines is written out explicitly. Nothing overlaps (checked at the
 
 v4 (the clock of .demo/review/v3_fix/FIX_PLAN.md and the proposals' beat sheets in .demo/review/v3_fix/proposals/):
 - scenes 1-2 (proposal 1, with its five trims): the key drop is gone; Theo double-clicks the Barnaby icon, the window
-  opens maximized on the empty page, he connects the back office, the hologram builds, and after "Noted." he restores
-  the window into its slot, switches it to light and closes it (FIX_PLAN D1) before the lamp goes off;
+  opens maximized on the empty page, he connects the back office, the hologram builds under "Right. Barnaby...", and
+  after "Noted." he switches it to light, restores the window into its slot and closes it (FIX_PLAN D1) before the
+  lamp goes off;
 - scenes 3-4 (proposal 3): Martin opens Barnaby with a click on the pinned bell, the live line has its moment, the key
   card is clicked, the order is answered by voice, his world closes into the receipt and he clicks Purchase Orders;
 - scene 5 (proposal 5): the laps on the score's grid (quarters, eighths, triplets), the 3.3 s time-lapse after "Give
@@ -227,7 +228,8 @@ def build(T: Timeline) -> float:
     m("desktop_night", mk["close_tabs"] + closes[-1] + .35)   # trim b: the browser closes 0.35 s after the last tab
     # trim c: the hand leaves for the icon during the browser's close and double-clicks 0.38 s after the desktop shows
     fx("dblclick", m("barnaby_icon", mk["desktop_night"] + .38), gain=.5,
-       label="Theo double-clicks the Barnaby icon beside Shop System (the second click 0.12 s after the first)")
+       label="Theo double-clicks the Barnaby icon beside Shop System (the second click 0.16 s after the first, as the "
+             "pointer presses)")
     m("barnaby_open", mk["barnaby_icon"] + .17)            # FIX_PLAN rule 3: the busy ring from the second click (~0.5
     #                                                        s); the window grows 92 -> 100 % and fades in over 0.25 s,
     #                                                        MAXIMIZED; the client stays blank 0.3 s
@@ -246,7 +248,8 @@ def build(T: Timeline) -> float:
     fx("shimmer", m("holo_build", mk["reading"] + .55), dur=2.0, gain=.35,
        label="the hologram builds behind the scan plane: a rising shimmer with 23 soft ticks, one per endpoint")
     m("holo_built", mk["holo_build"] + 2.0)                # "Extracted 23 endpoints in 9.1 s"; the finished hologram holds
-    L(5, at=mk["holo_built"] + .15)                        # "Right. Barnaby - this is the shop's system..."
+    L(5, at=mk["holo_build"] + .15)                        # "Right. Barnaby - this is the shop's system..." (the lead, 27
+    #                                                        Nov: he starts as the shop builds, not 2 s after it)
     L(6, gap=1.0)                                          # protected: 1.0 s after "for me". "Twenty-three endpoints, sir."
     m("holo_sweep", on(6))                                 # all 23 outlines brighten in one sweep
     lit0 = T.word(6, "i've", on(6) + 1.86) + .14           # "I've taken the six that only read": the six turn white
@@ -263,12 +266,15 @@ def build(T: Timeline) -> float:
     #                                                        "nobody's given me any keys yet"
     assert mk["holo_close"] > mk["count_line"] + .1, "the hologram closes before its count line"
     L(8, gap=.6)                                           # "Noted."
-    # v4 (FIX_PLAN 3 and D1): after the protected beat, Theo hands it over: he restores the window into its slot
-    # beside the back office, switches it to light, and closes it, so Monday shows the bell pinned, not running
-    fx("mouse_click", m("slot_click", off(8) + 1.6), gain=.42,
-       label="Theo restores Barnaby's window into its slot beside the back office")
-    fx("mouse_click", m("theme_flip", mk["slot_click"] + .9), gain=.42,
-       label="he switches it to the light theme: his last act, handing it to Martin")
+    # v4 (FIX_PLAN 3 and D1): after the protected beat, Theo hands it over: he switches it to light (the sun), restores
+    # the window into its slot beside the back office, and closes it, so Monday shows the bell pinned, not running.
+    # The names slot_click and theme_flip are scene 2's first; sun_click and restore_click say what they are.
+    fx("mouse_click", m("slot_click", off(8) + 1.51), gain=.42,
+       label="Theo clicks the sun: the app turns light, his last act, handing it to Martin")
+    m("sun_click", mk["slot_click"])
+    fx("mouse_click", m("theme_flip", mk["slot_click"] + .99), gain=.42,   # the hand's trip from the sun, 0.99 s
+       label="he restores Barnaby's window into its slot beside the back office")
+    m("restore_click", mk["theme_flip"])
     fx("mouse_click", m("app_close", mk["theme_flip"] + 1.0), gain=.42,
        label="he closes it: the bell stays pinned on the taskbar")
     m("mug", mk["app_close"] + .3)                         # the mug in lamplight (cut as the window goes)

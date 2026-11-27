@@ -6,7 +6,9 @@
  *   G.SITE.html()            -> the whole site, every page, built once
  *   G.SITE.bind(el).render(s) -> shows s.page as of s.date (Thursday 19, Monday 23 or Tuesday 24 Nov: the Jobs page
  *                                and the banner date follow the day); applies s.reports ('soon' | 'built'), s.po, s.poHl,
- *                                s.reassign, s.handedBack (Monday afternoon's hand-backs: 0-4 bikes marked ready), s.marquee */
+ *                                s.reassign, s.handedBack (Monday afternoon's hand-backs: 0-4 bikes marked ready), s.marquee,
+ *                                and the pointer on Theo's nav: s.hover / s.press = 'nav:<page>' (hover: his own #ffffcc;
+ *                                press: the button goes in, with IE's dotted focus box until the next page loads) */
 (function (G) {
   'use strict';
   const D = G.SHOP;
@@ -107,14 +109,14 @@
         <span data-stat="open_jobs"><b>Open jobs:</b> ${st.open_jobs}</span>
         <span data-stat="ready_to_collect"><b>Ready to collect:</b> ${st.ready_to_collect}</span>
       </div>
-      <p class="updated">workload report added ${D.today.split('-').reverse().join('/')} by Barnaby &middot; approved by Martin</p>`;
+      <p class="updated">workload report added ${D.today.split('-').reverse().join('/')} 16:16 by Barnaby, approved by Martin</p>`;
   }
 
   function html() {
     const nav = NAV.map(([p, label]) => `<a data-p="${p}"${p === 'reports' ? ' class="soon"' : ''}>${label}</a>`).join('');
     const digits = '004127'.split('').map(c => `<i>${c}</i>`).join('');
     return `<div class="page site"><div class="s-page">
-      <div class="s-banner"><h1>Spokes &amp; Sprockets</h1><div class="sub">A Hartley family workshop &middot; est. 1987</div><div class="logo">${bannerSprocket()}</div><div class="date"></div></div>
+      <div class="s-banner"><h1>Spokes &amp; Sprockets</h1><div class="sub">A Hartley family workshop, est. 1987</div><div class="logo">${bannerSprocket()}</div><div class="date"></div></div>
       <div class="marquee"><span>*** SPRING TUNE-UP SPECIAL: full service just &pound;49.99!! *** Wheel builds done in house *** Ask about our loyalty card ***</span></div>
       <div class="s-nav">${nav}</div>
       <div class="s-content">
@@ -126,7 +128,7 @@
         <div class="sp" data-p="reports-soon">${reportsSoon()}</div>
         <div class="sp" data-p="reports-built">${reportsBuilt()}</div>
       </div>
-      <div class="s-foot"><span>Best viewed in IE7 at 1024&times;768 &middot; &copy; 2009 Theo H. &middot; <a>webmaster</a> &middot; <a>sign my guestbook!</a></span><span class="visits">You are visitor No. <span class="ctr">${digits}</span></span></div>
+      <div class="s-foot"><span>Best viewed in IE7 at 1024&times;768 | &copy; 2009 Theo H. | <a>webmaster</a> | <a>sign my guestbook!</a></span><span class="visits">You are visitor No. <span class="ctr">${digits}</span></span></div>
       <div class="badges">
         <span class="b88 a"><span>SPOKES &amp;<br><b>SPROCKETS</b></span></span>
         <span class="b88 b"><span>theo h.<br>webmaster</span></span>
@@ -157,7 +159,14 @@
         const day = dayOf(s.date || D.today);
         pages.forEach(p => { p.style.display = p.dataset.p === want && (!p.dataset.day || p.dataset.day === day) ? '' : 'none'; });
         dateEl.textContent = day;
-        nav.forEach(a => a.classList.toggle('on', a.dataset.p === s.page));
+        const ld = clamp(s.loading || 0);
+        nav.forEach(a => {
+          const id = 'nav:' + a.dataset.p;
+          a.classList.toggle('on', a.dataset.p === s.page);
+          a.classList.toggle('hot', s.hover === id);
+          a.classList.toggle('down', s.press === id);
+          a.classList.toggle('focus', s.press === id || (ld > 0 && s.hover === id));
+        });
         reportsLink.textContent = built ? 'Reports' : 'Reports (coming soon!!)';
         reportsLink.classList.toggle('soon', !built);
         // the new purchase order row

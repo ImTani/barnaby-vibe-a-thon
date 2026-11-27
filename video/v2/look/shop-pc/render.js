@@ -1,4 +1,6 @@
 /* Shop PC stills. Run from anywhere:  node video/v2/look/shop-pc/render.js [name ...]
+ *   node render.js v4       the v4 review stills (one per desktop moment, placeholder app frames), sheet, details
+ *   node render.js verify   every preset is a pure function of its state
  * Screenshots each preset at 1920x1080 into video/v2/look/frames/shop-pc-<nn>-<name>.png using
  * video/node_modules/puppeteer-core and the installed Chrome. Nothing is downloaded. */
 const fs = require('fs');
@@ -22,10 +24,105 @@ const STILLS = [
   ['07-shop-reports', 'state=shop-reports'],
   ['08-shop-jobs-after', 'state=shop-jobs-after'],
   ['09-barnaby-slot', 'state=barnaby'],
-  ['09b-barnaby-frame', 'state=barnaby-frame'],
   ['10-tabs-opening', 'state=tabs&tabs=shop,supplier,sms,xls&tabIn=.55&ram=.58&cpu=.34&time=21:46&cursor=700,300'],
   ['12-desktop-16x10', 'state=shop-jobs&lw=1280&lh=800', 1200],   // the 3D monitor is 16:10: same desktop, 80 more lines
 ];
+
+/* v4 review stills:  node render.js v4   -> frames/shop-pc-v4-<nn>-<moment>.png + shop-pc-v4-sheet.jpg + -details.png
+ * One per desktop moment the film uses (FIX_PLAN D1, D2, D6), with PLACEHOLDER app frames in Barnaby's window: the v3
+ * compact captures (film/assets/realapp_v3/compact) and the handover proposal's first-run shots (.demo/review/v3_fix/
+ * handover/shots, 1280x658 CSS at 1.5). A2's v4 captures replace them in the film. A missing frame leaves the client
+ * blank (the app's ground). */
+const ROOT = path.resolve(VIDEO, '..');
+const CAP = f => path.join(VIDEO, 'v2/film/assets/realapp_v3/compact', f);
+const HO = f => path.join(ROOT, '.demo/review/v3_fix/handover/shots', f);
+const V4 = [
+  // Thursday 21:47 (scene 2, D1): the icon, the open, maximised and dark, the handover into the slot in light, closed
+  ['01-thu-desktop', 'thu-desktop'],
+  ['02-thu-icon-selected', 'thu-desktop', null, { sel: 'barnaby', press: 'icon:barnaby' }],
+  ['03-thu-open', 'thu-open'],
+  ['04-thu-open-blank', 'thu-open', null, { barnabyK: 1, cursor: { x: 120, y: 125, busy: 260 } }],
+  ['05-thu-empty-max-dark', 'thu-empty', HO('10_dark_empty_panel_closed.png')],
+  ['06-thu-connected', 'thu-connected', HO('14_dark_connected_panel_speaking.png')],
+  ['07-thu-flip-light', 'thu-flip', HO('15_light_connected_panel.png')],
+  ['08-thu-restore-press', 'thu-flip', HO('15_light_connected_panel.png'), { hover: 'caps:max', press: 'caps:max', cursor: { x: 1219, y: 10 } }],
+  ['09-thu-restore-morph', 'thu-restore', HO('15_light_connected_panel.png')],
+  ['10-thu-slot-handover', 'thu-slot', CAP('R01_01_connected.png')],
+  ['11-thu-close-press', 'thu-close', CAP('R01_01_connected.png')],
+  ['12-thu-closed-pinned', 'thu-closed'],
+  // Monday 08:52-08:56 (scenes 3-4, D2): the pinned bell, one click, the slot, side by side, the order beside the receipt
+  ['13-mon-desktop-pinned', 'mon-desktop'],
+  ['14-mon-bell-hover', 'mon-bell-hover'],
+  ['15-mon-bell-press', 'mon-bell-hover', null, { press: 'tb:bell' }],
+  ['16-mon-open', 'mon-open'],
+  ['17-mon-open-blank', 'mon-open', null, { barnabyK: 1, cursor: { x: 337, y: 699, busy: 300 } }],
+  ['18-mon-side-by-side', 'mon-side', CAP('R02_02_greeting.png')],
+  ['19-mon-po-hover', 'mon-po-press', CAP('R03_05_key_given.png'), { press: null, focus: null }],
+  ['20-mon-po-press', 'mon-po-press', CAP('R03_05_key_given.png')],
+  ['21-mon-po-loading', 'mon-po-press', CAP('R03_05_key_given.png'), { press: null, loading: .45 }],
+  ['22-mon-po-beside-receipt', 'mon-po', CAP('R03_05_key_given.png')],
+  // Monday afternoon and dusk (scenes 5-6, D6)
+  ['23-mon-afternoon-1431', 'mon-afternoon-empty', CAP('R09_01_ask.png')],
+  ['24-dusk-jobs-1614', 'dusk-jobs', CAP('R09_01_ask.png')],
+  ['25-dusk-soon-press', 'dusk-soon-press', CAP('R09_03_can_you.png')],
+  ['26-dusk-reports-coming-soon', 'dusk-soon', CAP('R09_03_can_you.png')],
+  ['27-dusk-workload-1616', 'dusk-workload', CAP('R10_09_added.png')],
+  ['28-dusk-jobs-after-1621', 'dusk-jobs-after', CAP('R11_09_done.png')],
+  // Tuesday 08:34 (scene 7)
+  ['29-tue-morning', 'tue-morning', CAP('R12_01_sheet_top.png')],
+];
+/** 2x crops of the new pieces: [name, still, x, y, w, h] in 1920x1080 px. */
+const DETAILS = [
+  ['icon hover', '01-thu-desktop', 96, 110, 170, 170], ['icon selected', '02-thu-icon-selected', 96, 110, 170, 170],
+  ['icon, window open', '12-thu-closed-pinned', 96, 110, 170, 170],
+  ['bell pinned', '13-mon-desktop-pinned', 380, 1010, 270, 70], ['bell hover', '14-mon-bell-hover', 380, 1010, 270, 70],
+  ['bell pressed', '15-mon-bell-press', 380, 1010, 270, 70], ['bell running', '22-mon-po-beside-receipt', 380, 1010, 270, 70],
+  ['bell active', '18-mon-side-by-side', 380, 1010, 270, 70],
+  ['title bar, max', '06-thu-connected', 0, 0, 480, 60], ['restore pressed', '08-thu-restore-press', 1640, 0, 280, 60],
+  ['title bar, slot', '18-mon-side-by-side', 1170, 30, 460, 80], ['close pressed', '11-thu-close-press', 1640, 30, 280, 80],
+  ['nav hover', '19-mon-po-hover', 120, 340, 600, 80], ['nav pressed', '20-mon-po-press', 120, 340, 600, 80],
+  ['Reports tab pressed', '25-dusk-soon-press', 700, 340, 520, 80], ['tray and clock', '18-mon-side-by-side', 1640, 1010, 280, 70],
+];
+
+async function v4(page) {
+  const url = 'file:///' + path.join(HERE, 'index.html').replace(/\\/g, '/');
+  const fileUrl = f => 'file:///' + f.replace(/\\/g, '/');
+  const outs = [], shots = {};
+  let missing = 0;
+  await page.goto(`${url}?state=desktop&blur=0`, { waitUntil: 'load' });
+  await page.waitForSelector('body[data-ready="1"]', { timeout: 10000 });
+  for (const [name, preset, frame, extra = {}] of V4) {
+    const src = frame && fs.existsSync(frame) ? fileUrl(frame) : null;
+    if (frame && !src) { missing++; console.error('placeholder frame missing (blank client):', frame); }
+    await page.evaluate(async (preset, extra, src) => {
+      const s = pc.preset(preset, { ...extra, ...(src ? { appSrc: src } : {}) });
+      pc.render(s); await pc.pending(); pc.render(s);
+    }, preset, extra, src);
+    await new Promise(r => setTimeout(r, 60));
+    const out = path.join(OUT, `shop-pc-v4-${name}.png`);
+    const buf = await page.screenshot({ path: out });
+    shots[name] = buf.toString('base64'); outs.push([name, out]);
+    console.log(out);
+  }
+  // contact sheet: 4 across at 480x270
+  const names = outs.map(o => o[0]), rows = Math.ceil(names.length / 4);
+  await page.setViewport({ width: 1920, height: rows * 300, deviceScaleFactor: 1 });
+  await page.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,480px);grid-auto-rows:300px">${names.map(n => `<div style="position:relative"><img style="width:480px;height:270px;display:block" src="data:image/png;base64,${shots[n]}"><span style="position:absolute;left:4px;top:272px;font:600 15px Segoe UI;color:#ddd">${n}</span></div>`).join('')}</body>`);
+  const sheet = path.join(OUT, 'shop-pc-v4-sheet.jpg');
+  await page.screenshot({ path: sheet, type: 'jpeg', quality: 86 });
+  console.log(sheet);
+  // details: 2x crops
+  const crops = DETAILS.map(([label, n, x, y, w, h]) => ({ label, n, x, y, w, h }));
+  await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
+  await page.setContent(`<body style="margin:0;background:#1a1a1a;padding:10px;display:flex;flex-wrap:wrap;gap:14px;width:1900px;font:600 14px Segoe UI;color:#ddd">${crops.map(c => `<div><div style="width:${c.w * 2}px;height:${c.h * 2}px;overflow:hidden;position:relative;outline:1px solid #444"><img style="position:absolute;left:${-c.x * 2}px;top:${-c.y * 2}px;width:3840px;height:2160px;image-rendering:pixelated" src="data:image/png;base64,${shots[c.n]}"></div><div style="padding-top:3px">${c.label}</div></div>`).join('')}</body>`);
+  const dims = await page.evaluate(() => ({ h: document.body.scrollHeight }));
+  await page.setViewport({ width: 1920, height: dims.h + 20, deviceScaleFactor: 1 });
+  const det = path.join(OUT, 'shop-pc-v4-details.png');
+  await page.screenshot({ path: det });
+  console.log(det);
+  await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
+  if (missing) console.error(`${missing} placeholder frame(s) missing`);
+}
 
 /** A review sheet: the eight non-shop tabs, each as it looks when active, tiled 4x2 at 1920x1080. */
 async function sheet(page, out) {
@@ -49,7 +146,8 @@ async function sheet(page, out) {
  * 32/255 off; below that it's text antialiasing / glass-compositing noise (use ?blur=0 for bit-exact frames). */
 async function verify(page, browser) {
   const url = 'file:///' + path.join(HERE, 'index.html').replace(/\\/g, '/');
-  const names = ['desktop', 'start', 'tabs', 'tabs-parts', 'tabs-busy', 'shop-jobs', 'shop-po', 'shop-reports-soon', 'shop-reports', 'shop-jobs-after', 'shop-tuesday', 'barnaby', 'barnaby-frame'];
+  await page.goto(`${url}?state=desktop`, { waitUntil: 'load' });
+  const names = await page.evaluate(() => Object.keys(PC.STATES));   // every preset, v3 and v4
   let bad = 0;
   for (let i = 0; i < names.length; i++) {
     const a = names[i], b = names[(i + 5) % names.length];
@@ -57,7 +155,8 @@ async function verify(page, browser) {
     await page.waitForSelector('body[data-ready="1"]', { timeout: 10000 });
     await page.evaluate(a => pc.render(pc.preset(a)), a);
     const first = await page.screenshot({ encoding: 'base64' });
-    await page.evaluate((a, b) => { pc.render(pc.preset(b, { po: .3, poHl: .5, reassign: .9, handedBack: 2, scroll: 120, marquee: 333, start: .6, tabIn: .2, dim: .4, secs: 17 })); pc.render(pc.preset(a)); }, a, b);
+    await page.evaluate((a, b) => { pc.render(pc.preset(b, { po: .3, poHl: .5, reassign: .9, handedBack: 2, scroll: 120, marquee: 333, start: .6, tabIn: .2, dim: .4, secs: 17,
+      barnaby: 'max', barnabyK: .4, barnabyMax: .6, theme: 'dark', hover: 'nav:po', press: 'tb:bell', focus: 'desktop', sel: 'barnaby', bellPinned: true, glass: true, barnabyTray: true, loading: .3, cursor: { x: 100, y: 100, busy: 30 } })); pc.render(pc.preset(a)); }, a, b);
     const again = await page.screenshot({ encoding: 'base64' });
     const r = await page.evaluate(async (x, y) => {   // decode + compare off-DOM, in the same tab
       const load = s => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = 'data:image/png;base64,' + s; });
@@ -86,6 +185,7 @@ async function verify(page, browser) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: zoom ? 2 : 1 });
   if (want[0] === 'verify') { await verify(page, browser); await browser.close(); return; }
+  if (want[0] === 'v4') { await v4(page); await browser.close(); return; }
   if (!zoom && (!want.length || want.some(w => 'sheet'.includes(w) || w === 'sheet'))) await sheet(page, path.join(OUT, 'shop-pc-11-tab-pages-sheet.png'));
   if (zoom) {
     const [x, y, width, height] = zoom.clip;

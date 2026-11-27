@@ -109,7 +109,7 @@
     { id: 'bank', title: 'Bank', fav: () => FAV.bank(16), url: ['https://business.harbourcounty.co.uk', '/online/timeout'], zone: 'internet', ev: 'Harbour & County Bank plc [GB]' },
     { id: 'cal', title: 'Calendar', fav: () => FAV.cal(16), url: ['http://webmail.spokesandsprockets.co.uk', '/calendar/week'], zone: 'internet' },
   ];
-  const SITE_URL = { jobs: '/jobs', po: '/purchase-orders', reports: '/reports', parts: '/parts', mechanics: '/mechanics' };
+  const SITE_URL = { jobs: '/jobs', customers: '/customers', parts: '/parts', po: '/purchase-orders', mechanics: '/mechanics', invoices: '/invoices', reports: '/reports' };
 
   /* ------------------------------------------------------------------ defaults and presets ----------------------- */
   const DEFAULT = {
@@ -142,32 +142,83 @@
     loading: 0,              // 0..1 status-bar progress (0 = "Done")
     // overlays
     balloon: false,          // "low on memory" tray balloon
-    barnaby: 'off',          // Barnaby's slot: 'off' | 'slot' (dashed guide) | 'frame' (empty Aero window for his UI)
-    barnabyTray: false,      // his bell's place in the tray / on the taskbar
-    cursor: null,            // {x, y, busy: angle|false} in logical px
     dim: 0,                  // 0..1 screen dimming (the PC going to sleep at the end)
+    glass: false,            // window frames: false = opaque (this low-memory PC runs with Aero transparency off, so no
+                             // window shows what's behind its title bar); true = v3's clear glass
+    // Barnaby (see the STATE CONTRACT at the top)
+    barnaby: 'off',          // 'off' | 'max' | 'slot' ('frame' = 'slot')
+    barnabyK: 1,             // 0..1 the Windows 7 open (scale .92 -> 1 and fade in, about the window's centre)
+    barnabyMax: null,        // 0..1 the restore-down morph, 1 = the max rect, 0 = the slot rect; null = follows `barnaby`
+    theme: 'light',          // 'dark' | 'light': the client's blank ground before the app paints
+    appSrc: null,            // URL of the app frame drawn in the client; null = blank
+    bellPinned: false,       // the bell pinned to the taskbar (shown while Barnaby isn't running)
+    barnabyTray: null,       // the tray mark: null = while Barnaby runs
+    barnabyIcon: true,       // the "Barnaby" desktop shortcut, column 2 beside Shop System
+    // the pointer and what it touches
+    cursor: null,            // {x, y, busy: angle, kind: 'arrow' | 'hand'} in logical px; null only when off the frame
+    hover: null,             // target id ('tb:bell', 'icon:barnaby', 'nav:po', 'caps:max'...) or null
+    press: null,             // target id with the button down, or null
+    focus: null,             // 'barnaby' | 'browser' | 'desktop'; null = the top open window
   };
 
-  const MON = { date: '2026-11-23', time: '08:52' };
+  const MON = { date: '2026-11-23', time: '08:52', bellPinned: true };   // from Monday the bell is pinned (Theo pinned it)
   const NIGHT = { date: '2026-11-19', time: '21:47' };          // Theo's last week, the night before his last day
   const AFTERNOON = { handedBack: 4 };                          // Monday after scene 5: Sofia's, Kwame's, Jana's, Tom's bikes ready
   const ALL_TABS = TABS.map(t => t.id);
+  const SHOP = { browser: true, tabs: ['shop'], page: 'jobs' };
+  const THU = { ...NIGHT, browser: false, tabs: [], ram: .36, cpu: .07 };   // the nine tabs closed: the desktop at 21:47
+  const SLOT = { barnaby: 'slot', theme: 'light' };
   const STATES = {
     'desktop': { ...MON },
     'start': { ...MON, start: 1, orbGlow: 1 },
     'tabs': { ...NIGHT, browser: true, tabs: ALL_TABS, active: 'cal', ram: .93, cpu: .71, cursor: { x: 612, y: 404 } },
     'tabs-parts': { ...NIGHT, browser: true, tabs: ALL_TABS, active: 'parts', ram: .94, cpu: .64, cursor: { x: 516, y: 84 } },
     'tabs-busy': { ...NIGHT, time: '21:49', browser: true, tabs: ALL_TABS, active: 'cal', ram: .98, cpu: 1, notresp: true, balloon: true, cursor: { x: 640, y: 360, busy: 40 } },
-    'shop-jobs': { ...MON, browser: true, tabs: ['shop'], page: 'jobs', ram: .34, cpu: .09 },
-    'shop-po': { ...MON, time: '09:04', browser: true, tabs: ['shop'], page: 'po', po: 1, poHl: 1, ram: .35, cpu: .12 },
-    'shop-reports-soon': { ...MON, ...AFTERNOON, time: '16:08', browser: true, tabs: ['shop'], page: 'reports', reports: 'soon', ram: .34, cpu: .08 },
-    'shop-reports': { ...MON, ...AFTERNOON, time: '16:16', browser: true, tabs: ['shop'], page: 'reports', reports: 'built', ram: .36, cpu: .1 },
-    'shop-jobs-after': { ...MON, ...AFTERNOON, time: '16:21', browser: true, tabs: ['shop'], page: 'jobs', reports: 'built', reassign: .62, scroll: 144, ram: .35, cpu: .09 },   // scroll: the counters to Jana's 4488
-    // Tue 24 Nov, 08:34, Priya's first morning (scene 7; the 3D monitor's texture): the shop's own Tuesday Jobs page,
-    // her two wheel builds, the four bikes handed back on Monday collected that evening (Ready to collect: 4)
-    'shop-tuesday': { date: '2026-11-24', time: '08:34', browser: true, tabs: ['shop'], page: 'jobs', reports: 'built', scroll: 34, ram: .35, cpu: .09 },
-    'barnaby': { ...MON, browser: true, tabs: ['shop'], page: 'jobs', barnaby: 'slot', barnabyTray: true, ram: .36, cpu: .1 },
-    'barnaby-frame': { ...MON, browser: true, tabs: ['shop'], page: 'jobs', barnaby: 'frame', barnabyTray: true, ram: .36, cpu: .1 },
+    'shop-jobs': { ...MON, ...SHOP, ram: .34, cpu: .09 },
+    'shop-po': { ...MON, ...SHOP, time: '08:56', page: 'po', po: 1, poHl: 1, ram: .35, cpu: .12 },
+    'shop-reports-soon': { ...MON, ...AFTERNOON, ...SHOP, time: '16:14', page: 'reports', reports: 'soon', ram: .34, cpu: .08 },
+    'shop-reports': { ...MON, ...AFTERNOON, ...SHOP, time: '16:16', page: 'reports', reports: 'built', ram: .36, cpu: .1 },
+    'shop-jobs-after': { ...MON, ...AFTERNOON, ...SHOP, time: '16:21', reports: 'built', reassign: .62, scroll: 144, ram: .35, cpu: .09 },   // scroll: the counters to Jana's 4488
+    // Tue 24 Nov, 08:34, Priya's first morning (scene 7): the shop's own Tuesday Jobs page, her two wheel builds, the four
+    // bikes handed back on Monday collected that evening (Ready to collect: 4)
+    'shop-tuesday': { ...SHOP, date: '2026-11-24', time: '08:34', bellPinned: true, reports: 'built', scroll: 34, ram: .35, cpu: .09 },
+    'barnaby': { ...MON, ...SHOP, ...SLOT, ram: .36, cpu: .1 },
+    'barnaby-frame': { ...MON, ...SHOP, ...SLOT, ram: .36, cpu: .1 },
+
+    /* ---- v4: one preset per desktop moment the film uses (FIX_PLAN D1, D2, D6). Cursor positions are where the hand
+     * rests or presses in that moment; the film moves it with hand(). App frames are the film's (appSrc). ---- */
+    // Thursday 21:47 (scene 2): the nine tabs closed, the desktop; the double-click on the new icon; the window opens
+    // MAXIMISED and dark, the empty page, connected; after "Noted." Theo switches it to light (the app's own sun, top
+    // right), restores it down into its slot, closes it: Monday finds the bell pinned, not running.
+    'thu-desktop': { ...THU, secs: 31, hover: 'icon:barnaby', cursor: { x: 120, y: 125 } },
+    'thu-open': { ...THU, secs: 32, sel: 'barnaby', barnaby: 'max', barnabyK: .5, theme: 'dark', ram: .41, cpu: .38, cursor: { x: 120, y: 125, busy: 150 } },
+    'thu-empty': { ...THU, secs: 34, sel: 'barnaby', barnaby: 'max', theme: 'dark', ram: .44, cpu: .12, cursor: { x: 790, y: 560 } },
+    'thu-connected': { ...THU, secs: 52, sel: 'barnaby', barnaby: 'max', theme: 'dark', ram: .47, cpu: .1, cursor: { x: 1010, y: 318 } },
+    'thu-flip': { ...THU, time: '21:48', secs: 0, sel: 'barnaby', barnaby: 'max', theme: 'light', ram: .47, cpu: .1, cursor: { x: 1220, y: 47 } },
+    'thu-restore': { ...THU, time: '21:48', secs: 1, sel: 'barnaby', barnaby: 'slot', barnabyMax: .5, theme: 'light', hover: 'caps:max', ram: .47, cpu: .2, cursor: { x: 1219, y: 10 } },
+    'thu-slot': { ...THU, time: '21:48', secs: 2, sel: 'barnaby', ...SLOT, bellPinned: true, ram: .46, cpu: .1, cursor: { x: 1219, y: 10 } },
+    'thu-close': { ...THU, time: '21:48', secs: 4, sel: 'barnaby', ...SLOT, bellPinned: true, hover: 'caps:close', press: 'caps:close', ram: .46, cpu: .08, cursor: { x: 1237, y: 40 } },
+    'thu-closed': { ...THU, time: '21:48', secs: 5, sel: 'barnaby', bellPinned: true, ram: .37, cpu: .05, cursor: { x: 1237, y: 40 } },
+    // Monday 08:52 (scenes 3-4): Theo's Jobs page, the pinned bell; one click opens his window in its slot, light; it
+    // stays there all day. 08:56: the click on Theo's Purchase Orders, the order in beside Barnaby's receipt.
+    'mon-desktop': { ...MON, ...SHOP, secs: 0, ram: .34, cpu: .09, cursor: { x: 452, y: 540 } },
+    'mon-bell-hover': { ...MON, ...SHOP, secs: 2, ram: .34, cpu: .09, hover: 'tb:bell', cursor: { x: 337, y: 699 } },
+    'mon-open': { ...MON, ...SHOP, ...SLOT, secs: 3, barnabyK: .5, ram: .4, cpu: .41, cursor: { x: 337, y: 699, busy: 210 } },
+    'mon-side': { ...MON, ...SHOP, ...SLOT, secs: 6, ram: .42, cpu: .12, cursor: { x: 1228, y: 618 } },
+    'mon-po-press': { ...MON, ...SHOP, ...SLOT, time: '08:56', secs: 20, focus: 'browser', hover: 'nav:po', press: 'nav:po', ram: .42, cpu: .14, cursor: { x: 300, y: 251 } },
+    'mon-po': { ...MON, ...SHOP, ...SLOT, time: '08:56', secs: 21, page: 'po', po: 1, poHl: 1, focus: 'browser', hover: 'nav:po', ram: .43, cpu: .12, cursor: { x: 300, y: 251 } },
+    // Monday 14:20 (scene 5) and 14:31 (the empty afternoon desk): the Jobs page as the hand-backs land; his window open
+    'mon-afternoon': { ...MON, ...SHOP, ...SLOT, time: '14:20', secs: 12, ram: .41, cpu: .1, cursor: { x: 1228, y: 618 } },
+    'mon-afternoon-empty': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '14:31', secs: 40, ram: .41, cpu: .06, cursor: { x: 1228, y: 618 } },
+    // Monday 16:14-16:21 (scene 6): the question beside the Jobs page; the click on "Reports (coming soon!!)"; the
+    // Coming soon page; 16:16 the Workload report after "Yes, add it"; 16:21 the Jobs page after the reassign
+    'dusk-jobs': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '16:14', secs: 8, ram: .41, cpu: .08, cursor: { x: 1228, y: 618 } },
+    'dusk-soon-press': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '16:14', secs: 12, focus: 'browser', hover: 'nav:reports', press: 'nav:reports', ram: .41, cpu: .1, cursor: { x: 563, y: 251 } },
+    'dusk-soon': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '16:14', secs: 13, page: 'reports', reports: 'soon', focus: 'browser', hover: 'nav:reports', ram: .41, cpu: .09, cursor: { x: 563, y: 251 } },
+    'dusk-workload': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '16:16', secs: 31, page: 'reports', reports: 'built', ram: .43, cpu: .12, cursor: { x: 1180, y: 590 } },
+    'dusk-jobs-after': { ...MON, ...AFTERNOON, ...SHOP, ...SLOT, time: '16:21', secs: 9, reports: 'built', reassign: .62, scroll: 144, ram: .42, cpu: .09, cursor: { x: 1180, y: 590 } },
+    // Tuesday 08:34 (scene 7): Priya's first morning; Martin left his window open for her
+    'tue-morning': { ...SHOP, ...SLOT, date: '2026-11-24', time: '08:34', secs: 20, bellPinned: true, reports: 'built', scroll: 34, ram: .38, cpu: .08, cursor: { x: 1228, y: 618 } },
   };
 
   /* ------------------------------------------------------------------ gadgets ------------------------------------ */
@@ -279,6 +330,11 @@
       const d = h('div', 'dicon', `<div class="img">${svg}</div><div class="lbl">${label}</div>`, icons);
       d.dataset.id = id; return d;
     });
+    // Barnaby's shortcut, column 2 beside Shop System (Theo installed it on Thursday): the app's own icon + the badge
+    const bIcon = h('div', 'dicon bicon', `<div class="img">${I.bellApp(48)}${I.shortcutBadge(48)}</div><div class="lbl">Barnaby</div>`, icons);
+    bIcon.dataset.id = 'barnaby';
+    parts.icons.push(bIcon);
+    parts.bIcon = bIcon;
 
     // gadgets (right edge, top down, as Win7 lays them out)
     const gad = h('div', 'gadgets', null, root);
@@ -296,15 +352,15 @@
     const bw = buildBrowser(root, LW, LH, TB);
     parts.browser = bw;
 
-    // Barnaby's slot
+    // Barnaby's window: one window, maximised (Thursday) or in its slot (from Monday); always above Theo's browser
     const slotG = barnabyGeom(LW, LH, TB);
-    const slot = h('div', 'barnaby-slot', null, root);
-    Object.assign(slot.style, { left: slotG.x + 'px', top: slotG.y + 'px', width: slotG.w + 'px', height: slotG.h + 'px' });
-    slot.innerHTML = `<div class="frame glass glass-tint"></div>
-      <div class="titlebar"><span class="ttext">Barnaby</span><div class="caps"><i class="mn"></i><i class="mx"></i><i class="x"></i></div></div>
-      <div class="client" id="barnaby-client"></div>
-      <div class="guide"><b>Barnaby's window</b><span>#barnaby-slot</span><code>logical ${slotG.x},${slotG.y} &middot; ${slotG.w}&times;${slotG.h}</code><code>at 1920&times;1080: ${slotG.x * 1.5},${slotG.y * 1.5} &middot; ${slotG.w * 1.5}&times;${slotG.h * 1.5}</code><code>client: #barnaby-client</code><span class="who">(his identity: video/v2/look/identity/)</span></div>`;
-    parts.slot = slot;
+    const bwn = h('div', 'win bwin', null, root);
+    bwn.innerHTML = `<div class="frame"></div>
+      <div class="titlebar"><span class="ticon">${I.bellFav(16)}</span><span class="ttext">Barnaby</span><div class="caps"><i class="mn"></i><i class="mx"></i><i class="x"></i></div></div>
+      <div class="client" id="barnaby-client"><div class="ground"></div><img class="app-frame" alt="" decoding="sync"></div>`;
+    const q = sel => bwn.querySelector(sel);
+    parts.bwin = { el: bwn, title: q('.titlebar'), ticon: q('.ticon'), caps: q('.caps'), mn: q('.caps .mn'), mx: q('.caps .mx'), x: q('.caps .x'),
+      client: q('.client'), ground: q('.client .ground'), img: q('img.app-frame'), pend: Promise.resolve() };
 
     // Start menu
     parts.start = buildStart(root, TB);
@@ -318,27 +374,86 @@
     parts.balloon = bal;
 
     // cursor
-    const cur = h('div', 'cursor', `<svg class="arrow" width="20" height="28" viewBox="0 0 20 28"><path d="M1.5 1.5 L1.5 21.5 L6.2 17 L9.4 24.8 L12.6 23.4 L9.5 15.9 L15.8 15.9Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg><span class="busy"></span>`, root);
+    const cur = h('div', 'cursor', `<svg class="arrow" width="20" height="28" viewBox="0 0 20 28"><path d="M1.5 1.5 L1.5 21.5 L6.2 17 L9.4 24.8 L12.6 23.4 L9.5 15.9 L15.8 15.9Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg><span class="hand">${I.handCursor()}</span><span class="busy"></span>`, root);
     parts.cursor = cur;
+    parts.busy = cur.querySelector('.busy');
 
     // dimmer (sleep)
     parts.dim = h('div', 'dimmer', null, root);
+    parts.root = root;
 
     const api = {
       el: root, LW, LH, TABS, STATES, DEFAULT,
-      /** Barnaby's slot in logical px (multiply by your scale; 1.5 at 1920x1080). */
+      /** Barnaby's slot window in logical px (multiply by your scale; 1.5 at 1920x1080). */
       barnabySlot: slotG,
-      barnabyClient: slot.querySelector('#barnaby-client'),
+      barnabyClient: parts.bwin.client,
       render(s) { renderAll(parts, { ...DEFAULT, ...s }, LW, LH, TB); },
       preset(name, extra = {}) { return { ...DEFAULT, ...(STATES[name] || {}), ...extra }; },
+      /** Resolves when the app frame of the last render() is decoded. */
+      pending() { return parts.bwin.pend; },
+      /** Element boxes from the last render(), logical px: { id: {x, y, w, h, cx, cy} } (see the contract). */
+      boxes() { return measure(parts, root, LW); },
     };
     return api;
   }
 
-  /** Where Barnaby's window sits (logical px): to the right, over the gadgets, clear of Theo's nav bar. */
-  function barnabyGeom(LW, LH, TB) {
-    const w = 476, hgt = LH - TB - 64;
-    return { x: LW - w - 14, y: 30, w, h: hgt };
+  /* ------------------------------------------------------------------ Barnaby's window geometry ------------------ */
+  /** The slot (logical px): to the right, over the gadgets, clear of Theo's nav bar. Client 460x578: the compact app. */
+  function barnabyGeom(LW) {
+    return { x: LW - 490, y: 30, w: 476, h: 616 };
+  }
+  /** The window at morph m (1 = maximised, 0 = in its slot): rect, title bar, border, corner radius, client. */
+  function barnabyRect(m, LW, LH, TB) {
+    const s = barnabyGeom(LW), M = { x: 0, y: 0, w: LW, h: LH - TB };
+    const g = { x: lerp(s.x, M.x, m), y: lerp(s.y, M.y, m), w: lerp(s.w, M.w, m), h: lerp(s.h, M.h, m),
+      t: lerp(30, 23, m), b: lerp(8, 0, m), r: lerp(7, 0, m) };
+    g.client = { x: g.x + g.b, y: g.y + g.t, w: g.w - 2 * g.b, h: g.h - g.t - g.b };
+    return g;
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
+  const easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+  /** The rects of both resting states without a render (for 1280x720 unless given). */
+  function geomAt(LW = 1280, LH = 720, TB = 40) {
+    const pick = g => ({ x: g.x, y: g.y, w: g.w, h: g.h, title: { x: g.x + g.b, y: g.y, w: g.w - 2 * g.b, h: g.t }, client: g.client });
+    return { max: pick(barnabyRect(1, LW, LH, TB)), slot: pick(barnabyRect(0, LW, LH, TB)) };
+  }
+
+  /** A running clock: base 'HH:MM[:SS]' + dt seconds -> {time: 'HH:MM', secs}. */
+  function tick(base, dt = 0) {
+    const [hh, mm, ss = 0] = String(base).split(':').map(Number);
+    const t = (((hh * 3600 + mm * 60 + ss + Math.floor(dt + 1e-6)) % 86400) + 86400) % 86400;
+    const p2 = n => String(n).padStart(2, '0');
+    return { time: `${p2(Math.floor(t / 3600))}:${p2(Math.floor(t / 60) % 60)}`, secs: t % 60 };
+  }
+  /** The busy ring's angle at film time t (about one turn a second, as Windows spins it). */
+  const busyAngle = t => +(((t * 360) % 360 + 360) % 360).toFixed(1);
+
+  /** Boxes, measured in the page and mapped back to logical px; Barnaby's window measured at rest (open scale lifted). */
+  function measure(P, root, LW) {
+    const R = root.getBoundingClientRect(), k = R.width / LW || 1, out = {};
+    const r2 = v => Math.round(v * 100) / 100;
+    const put = (id, el) => {
+      if (!el) return;
+      const b = el.getBoundingClientRect();
+      if (!b.width && !b.height) return;
+      const x = (b.left - R.left) / k, y = (b.top - R.top) / k, w = b.width / k, hh = b.height / k;
+      out[id] = { x: r2(x), y: r2(y), w: r2(w), h: r2(hh), cx: r2(x + w / 2), cy: r2(y + hh / 2) };
+    };
+    const W = P.bwin, tf = W.el.style.transform;
+    W.el.style.transform = 'none';
+    put('win:barnaby', W.el); put('win:barnaby:title', W.title); put('win:barnaby:client', W.client); put('win:barnaby:icon', W.ticon);
+    put('caps:min', W.mn); put('caps:max', W.mx); put('caps:close', W.x);
+    W.el.style.transform = tf;
+    put('tb:bell', P.tb.bTb); put('tb:web', P.tb.web); put('tray:bell', P.tb.bTray); put('clock', P.tb.clock);
+    P.icons.forEach(e => put('icon:' + e.dataset.id, e));
+    const B = P.browser;
+    put('win:browser', B.win); put('win:browser:page', B.win.querySelector('.page-host'));
+    B.pages.shop.querySelectorAll('.s-nav a[data-p]').forEach(a => put('nav:' + a.dataset.p, a));
+    put('row:po3', B.pages.shop.querySelector('tr.po-new'));
+    B.pages.shop.querySelectorAll('.sp tr[data-job]').forEach(tr => { if (!out['row:' + tr.dataset.job]) put('row:' + tr.dataset.job, tr); });
+    return out;
   }
 
   function browserGeom(LW, LH, TB, max) {
@@ -348,7 +463,7 @@
 
   function buildBrowser(root, LW, LH, TB) {
     const win = h('div', 'win browser', null, root);
-    win.innerHTML = `<div class="frame glass glass-tint"></div>
+    win.innerHTML = `<div class="frame"></div>
       <div class="titlebar"><span class="ticon">${I.globe(16)}</span><span class="ttext"></span><div class="caps"><i class="mn"></i><i class="mx"></i><i class="x"></i></div></div>
       <div class="navrow">
         <div class="navbtns"><span class="bk">${ICO.back(27)}</span><span class="fw">${ICO.fwd(23)}</span></div>
@@ -456,11 +571,11 @@
         <div class="tb-btn" data-id="files" style="--glow:rgba(250,210,110,.7)">${I.folder(32, { papers: 1 })}</div>
         <div class="tb-btn" data-id="media" style="--glow:rgba(255,160,60,.7)">${I.media(30)}</div>
         <div class="tb-btn" data-id="sheet" style="--glow:rgba(110,210,120,.7)">${I.sheetApp(30)}</div>
-        <div class="tb-btn barnaby-tb" data-id="barnaby"><span class="slot-mark"></span></div>
+        <div class="tb-btn barnaby-tb" data-id="barnaby" style="--glow:rgba(240,186,84,.78);--hot:rgba(255,206,110,.62)">${I.bellApp(32)}</div>
       </div>
       <div class="tray">
         <span class="ti up">${ICO.upArrow(14)}</span>
-        <span class="ti barnaby-tray"><span class="slot-mark"></span></span>
+        <span class="ti barnaby-tray">${I.bellFav(16)}</span>
         <span class="ti">${I.sprocket(16, { teeth: 12 })}</span>
         <span class="ti">${ICO.shield(15)}</span>
         <span class="ti">${ICO.net(16)}</span>
@@ -469,7 +584,7 @@
         <div class="showdesk"></div>
       </div>`;
     return { el: tb, orb: tb.querySelector('.orb'), web: tb.querySelector('[data-id="web"]'), bTb: tb.querySelector('.barnaby-tb'),
-      bTray: tb.querySelector('.barnaby-tray'), t: tb.querySelector('.clock .t'), d: tb.querySelector('.clock .d') };
+      bTray: tb.querySelector('.barnaby-tray'), clock: tb.querySelector('.clock'), t: tb.querySelector('.clock .t'), d: tb.querySelector('.clock .d') };
   }
 
   /** The Start orb's glyph: a white sprocket, so the orb is the shop's own and not anyone's flag. */
@@ -506,27 +621,49 @@
     P.gad.ramT.setAttribute('fill', ram > .795 ? '#ff7a5a' : '#8dff9a');
     P.gad.cpuT.setAttribute('fill', cpu > .795 ? '#ff7a5a' : '#8dff9a');
 
-    // desktop icons
-    P.icons.forEach(e => e.classList.toggle('sel', e.dataset.id === s.sel));
+    P.root.classList.toggle('glassy', !!s.glass);
+    const hot = id => s.hover === id, down = id => s.press === id;
+
+    // who has focus: the top open window unless the state says
+    const mode = s.barnaby === 'slot' || s.barnaby === 'frame' ? 'slot' : s.barnaby === 'max' ? 'max' : 'off';
+    const run = mode !== 'off';
+    const K = run ? clamp(s.barnabyK == null ? 1 : +s.barnabyK) : 0;
+    const B = P.browser, open = s.browser && s.tabs.length > 0;
+    let focus = s.focus || (run && K >= .5 ? 'barnaby' : open ? 'browser' : 'desktop');
+    if (s.start > .5) focus = 'start';
+
+    // desktop icons: hover, selection (grey once the desktop loses focus), the press
+    P.bIcon.style.display = s.barnabyIcon ? '' : 'none';
+    P.icons.forEach(e => {
+      const id = 'icon:' + e.dataset.id, sel = e.dataset.id === s.sel || down(id);
+      e.classList.toggle('sel', sel);
+      e.classList.toggle('hot', hot(id));
+      e.classList.toggle('down', down(id));
+      e.classList.toggle('lost', sel && focus !== 'desktop');
+    });
 
     // browser
-    const B = P.browser, open = s.browser && s.tabs.length > 0;
     B.win.style.display = open ? '' : 'none';
     if (open) renderBrowser(B, s, LW, LH, TB);
+    B.win.classList.toggle('inactive', focus !== 'browser');
     P.tb.web.classList.toggle('run', open);
-    P.tb.web.classList.toggle('active', open && !(s.start > .5) && s.barnaby === 'off');
+    P.tb.web.classList.toggle('active', open && focus === 'browser');
     P.tb.web.classList.toggle('stack', open && s.tabs.length > 1);
 
-    // Barnaby
-    const slot = P.slot;
-    slot.style.display = s.barnaby === 'off' ? 'none' : '';
-    slot.classList.toggle('as-slot', s.barnaby === 'slot');
-    slot.classList.toggle('as-frame', s.barnaby === 'frame');
-    B.win.classList.toggle('inactive', s.barnaby !== 'off' || s.start > .5);
-    P.tb.bTb.style.display = s.barnabyTray && s.barnaby !== 'off' ? '' : 'none';
-    P.tb.bTb.classList.toggle('run', s.barnaby !== 'off');
-    P.tb.bTb.classList.toggle('active', s.barnaby !== 'off');
-    P.tb.bTray.style.display = s.barnabyTray ? '' : 'none';
+    // Barnaby: the taskbar button (pinned, hover, pressed, running, active), the tray, the window
+    const tb = P.tb.bTb;
+    tb.style.display = run || s.bellPinned ? '' : 'none';
+    tb.classList.toggle('run', run);
+    tb.classList.toggle('active', run && focus === 'barnaby');
+    tb.classList.toggle('hot', hot('tb:bell'));
+    tb.classList.toggle('down', down('tb:bell'));
+    P.tb.bTray.style.display = (s.barnabyTray == null ? run : s.barnabyTray) ? '' : 'none';
+    const W = P.bwin;
+    W.el.style.display = run && K > 0 ? '' : 'none';
+    if (run) {
+      const mRaw = s.barnabyMax == null ? (mode === 'max' ? 1 : 0) : clamp(+s.barnabyMax);
+      renderBarnaby(W, s, easeInOutCubic(mRaw), K, focus === 'barnaby', hot, down, LW, LH, TB);
+    }
 
     // Start menu: Win7 fades it in while it rises a few px
     const st = clamp(s.start);
@@ -540,13 +677,51 @@
     // balloon, cursor, dim
     P.balloon.style.display = s.balloon ? '' : 'none';
     if (s.cursor) {
+      const c = s.cursor, busy = c.busy !== undefined && c.busy !== null && c.busy !== false;
+      const kind = busy ? 'arrow' : c.kind || (/^nav:/.test(s.hover || '') ? 'hand' : 'arrow');
       P.cursor.style.display = '';
-      P.cursor.style.left = s.cursor.x + 'px'; P.cursor.style.top = s.cursor.y + 'px';
-      const busy = P.cursor.querySelector('.busy');
-      busy.innerHTML = s.cursor.busy !== undefined && s.cursor.busy !== false ? I.busyRing(22, +s.cursor.busy || 0) : '';
+      P.cursor.style.left = c.x + 'px'; P.cursor.style.top = c.y + 'px';
+      P.cursor.classList.toggle('is-hand', kind === 'hand');
+      P.busy.innerHTML = busy ? I.busyRing(22, +c.busy || 0) : '';
     } else P.cursor.style.display = 'none';
     P.dim.style.opacity = clamp(s.dim);
     P.dim.style.display = s.dim > 0 ? '' : 'none';
+  }
+
+  /** Barnaby's window at morph m (eased; 1 = max) and open k (linear), its focus, caption hover/press, client. */
+  function renderBarnaby(W, s, m, K, active, hot, down, LW, LH, TB) {
+    const g = barnabyRect(m, LW, LH, TB), st = W.el.style, f = n => n.toFixed(2) + 'px';
+    Object.assign(st, { left: f(g.x), top: f(g.y), width: f(g.w), height: f(g.h), padding: `0 ${f(g.b)} ${f(g.b)}`,
+      borderRadius: `${f(g.r)} ${f(g.r)} ${f(g.r * .57)} ${f(g.r * .57)}` });
+    // the frame's shadow belongs to a normal window; a maximised one has none
+    const a = 1 - m;
+    st.boxShadow = a < .01 ? 'none' : active
+      ? `0 0 0 1px rgba(0,0,0,${(.66 * a).toFixed(3)}), inset 0 0 0 1px rgba(255,255,255,${(.55 * a).toFixed(3)}), 0 8px 30px 4px rgba(0,0,0,${(.55 * a).toFixed(3)})`
+      : `0 0 0 1px rgba(0,0,0,${(.5 * a).toFixed(3)}), inset 0 0 0 1px rgba(255,255,255,${(.45 * a).toFixed(3)}), 0 4px 16px rgba(0,0,0,${(.38 * a).toFixed(3)})`;
+    W.el.classList.toggle('inactive', !active);
+    W.el.classList.toggle('maxed', m > .5);
+    W.title.style.height = f(g.t);
+    W.title.style.paddingLeft = f(lerp(1, 6, m));
+    Object.assign(W.caps.style, { right: f(lerp(-2, 2, m)), top: f(lerp(-1, 0, m)), height: f(lerp(20, 19, m)) });
+    W.mx.classList.toggle('rs', m > .5);                     // maximised: the middle button restores down
+    [['caps:min', W.mn], ['caps:max', W.mx], ['caps:close', W.x]].forEach(([id, e]) => {
+      e.classList.toggle('hot', hot(id)); e.classList.toggle('down', down(id));
+    });
+    // the Windows 7 open: .92 -> 1 about its own centre, fading in (and back for the close)
+    if (K < 1) {
+      st.transform = `scale(${(.92 + .08 * easeOutCubic(K)).toFixed(4)})`;
+      st.opacity = (1 - Math.pow(1 - K, 2)).toFixed(4);
+    } else { st.transform = ''; st.opacity = ''; }
+    // the client: the app's ground, then the app frame once it paints
+    W.ground.style.background = s.theme === 'dark' ? '#1F1E1C' : '#F6F4EE';
+    W.client.classList.toggle('dark', s.theme === 'dark');
+    if (s.appSrc) {
+      if (W.img.getAttribute('src') !== s.appSrc) {
+        W.img.setAttribute('src', s.appSrc);
+        W.pend = W.img.decode().catch(() => {});
+      }
+      W.img.style.display = 'block';
+    } else { W.img.style.display = 'none'; W.pend = Promise.resolve(); }
   }
 
   function renderBrowser(B, s, LW, LH, TB) {
@@ -586,7 +761,10 @@
     const Z = { intranet: [ICO.zone(14), 'Local intranet | Protected Mode: Off'], internet: [I.globe(14), 'Internet | Protected Mode: On'], computer: [ICO.zone(14), 'Computer | Protected Mode: Off'] }[tdef.zone];
     B.zoneIco.innerHTML = Z[0]; B.zoneText.textContent = Z[1];
     const ld = clamp(s.loading);
-    B.stText.textContent = s.notresp ? 'Waiting for http://webmail.spokesandsprockets.co.uk/...' : ld > 0 ? `Opening page ${tdef.url[0]}${rest}...` : 'Done';
+    // IE shows a link's address in the status bar while the pointer is on it
+    const link = act === 'shop' && /^nav:/.test(s.hover || '') ? SITE_URL[s.hover.slice(4)] : null;
+    B.stText.textContent = s.notresp ? 'Waiting for http://webmail.spokesandsprockets.co.uk/...' : ld > 0 ? `Opening page ${tdef.url[0]}${rest}...`
+      : link ? tdef.url[0] + link : 'Done';
     B.prog.style.display = ld > 0 || s.notresp ? '' : 'none';
     B.progI.style.width = (s.notresp ? 38 : ld * 100) + '%';
     // the page
@@ -600,5 +778,5 @@
     B.thumb.style.top = (pos * (1 - frac) * 100) + '%';
   }
 
-  G.PC = { build, DEFAULT, STATES, TABS, browserGeom, barnabyGeom };
+  G.PC = { build, DEFAULT, STATES, TABS, browserGeom, barnabyGeom, barnabyRect, geom: geomAt(), geomAt, tick, busyAngle };
 })(window);

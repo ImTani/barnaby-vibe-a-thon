@@ -12,14 +12,19 @@
     tabs-parts         ... the Parts list tab active ("it's the one with the spanner")
     tabs-busy          ... (Not Responding), low-memory balloon, busy cursor
     shop-jobs          Monday: Theo's back office, Jobs page, "Reports (coming soon!!)"
-    shop-po            ... Purchase Orders with Barnaby's PO #3 just in (highlighted)
-    shop-reports-soon  ... 16:08, after scene 5's hand-backs: the Reports page as Theo left it (coming soon!!)
+    shop-po            ... 08:56, Purchase Orders with Barnaby's PO #3 just in (highlighted)
+    shop-reports-soon  ... 16:14, after scene 5's hand-backs: the Reports page as Theo left it (coming soon!!)
     shop-reports       ... after the build: the nav says "Reports"; Barnaby's workload report in Theo's style
     shop-jobs-after    ... Jobs again, Dev's two wheel builds moving to Priya (highlighted); the four bikes handed
                        back that afternoon (Sofia, Kwame, Jana, Tom) are ready
     shop-tuesday       Tue 24 Nov 08:34: the Jobs page that morning (Priya's two jobs; Monday's hand-backs collected)
-    barnaby            ... Barnaby's slot marked out (dashed guide with coordinates)
-    barnaby-frame      ... the slot as an empty Aero window, ready for his UI
+    barnaby, barnaby-frame   ... Barnaby's window in its slot (empty client: add &appSrc=<frame url>)
+
+  V4 PRESETS (one per desktop moment the film uses; the STATE CONTRACT at the top of os.js documents every key)
+    thu-desktop thu-open thu-empty thu-connected thu-flip thu-restore thu-slot thu-close thu-closed
+    mon-desktop mon-bell-hover mon-open mon-side mon-po-press mon-po mon-afternoon mon-afternoon-empty
+    dusk-jobs dusk-soon-press dusk-soon dusk-workload dusk-jobs-after tue-morning
+    e.g. ?state=thu-empty&appSrc=<url of the dark empty page>     ?state=mon-open&barnabyK=.3&cursor=337,699,90
 
   ANY STATE KEY can be overridden in the URL (see PC.DEFAULT in os.js), e.g.
     ?state=tabs&ram=.6&cpu=.3&tabs=shop,supplier,sms,xls&tabIn=.4      (a tab opening, needle mid-climb)
@@ -27,22 +32,22 @@
     ?state=shop-jobs&handedBack=2                                      (scene 5 midway: Sofia's and Kwame's bikes marked ready)
     ?state=desktop&start=.5                                            (the Start menu half-faded in)
     ?state=desktop&time=07:15&secs=20&dim=.6                           (time-lapse / going to sleep)
-    cursor=x,y[,busyAngle]   tabs=comma,list   lw=1280&lh=800 (16:10, the 3D monitor's panel shape; 1920x1200 window)
+    cursor=x,y[,busyAngle][,hand]   tabs=comma,list   lw=1280&lh=800 (16:10, the 3D monitor's panel shape; 1920x1200 window)
+    hover=tb:bell  press=nav:po  focus=browser  barnaby=max|slot|off  barnabyK=.5  barnabyMax=.5  theme=dark  appSrc=<url>
     blur=0   no backdrop blur behind the glass: bit-exact frames (the blur adds faint compositing noise between renders)
 
   FILM USE (pure function of state; no CSS animation anywhere):
     const pc = PC.build(el, {lw: 1280, lh: 720}); el.style.transform = 'scale(1.5)';
     pc.render(pc.preset('tabs', {ram: lerp(.4, .93, k)}));
 
-  BARNABY'S SLOT: #barnaby-slot, logical x=790 y=30 w=476 h=616 (at 1920x1080: x=1185 y=45, 714x924), the right-hand
-  side over the gadget column, clear of Theo's nav bar. Mount his UI in pc.barnabyClient (#barnaby-client: the
-  client area inside an Aero frame titled "Barnaby"), or replace the whole slot. Taskbar button and tray slots:
-  .barnaby-tb, .barnaby-tray (dashed circles; shown with barnabyTray=1).
+  BARNABY'S WINDOW: maximised (client 0,23 1280x657) or in its slot 790,30 476x616 (client 798,60 460x578; at 1920x1080
+  x=1185 y=45, 714x924). The app frame goes in with state.appSrc (or the film's legacy pcApp() into pc.barnabyClient).
+  pc.boxes() gives every target's rect (taskbar bell, desktop icon, nav links, client, title bar, caption buttons).
 -->
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Shop PC · look-dev</title>
+<title>Shop PC, look-dev</title>
 <link rel="stylesheet" href="os.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="pages.css">
@@ -70,7 +75,8 @@
   for (const [k, v] of q) {
     if (['state', 'lw', 'lh', 'scale', 'blur'].includes(k) || !(k in PC.DEFAULT)) continue;
     if (k === 'tabs') s.tabs = v ? v.split(',') : [];
-    else if (k === 'cursor') { const [x, y, b] = v.split(','); s.cursor = v ? { x: +x, y: +y, ...(b != null ? { busy: +b } : {}) } : null; }
+    else if (k === 'cursor') { const [x, y, b, kind] = v.split(','); s.cursor = v ? { x: +x, y: +y, ...(b != null && b !== '' ? { busy: +b } : {}), ...(kind ? { kind } : {}) } : null; }
+    else if (v === 'null') s[k] = null;
     else if (v === 'true' || v === 'false') s[k] = v === 'true';
     else if (v !== '' && !isNaN(+v) && typeof PC.DEFAULT[k] !== 'string') s[k] = +v;
     else s[k] = v;

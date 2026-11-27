@@ -30,8 +30,8 @@
       ['bottle', 'Mineral brake oil 100ml', '6.10', 'out', 'OUT OF STOCK'],
     ];
     return `<div class="page sup">
-      <div class="top"><div class="logo">NORTHGATE<b>&#9679;</b><small>cycle supply &middot; TRADE COUNTER</small></div>
-        <div class="acct">Account: <b>SPOKES &amp; SPROCKETS (HAR014)</b><br>Basket: 0 items &middot; <u>Log out</u></div></div>
+      <div class="top"><div class="logo">NORTHGATE<b>&#9679;</b><small>cycle supply, TRADE COUNTER</small></div>
+        <div class="acct">Account: <b>SPOKES &amp; SPROCKETS (HAR014)</b><br>Basket: 0 items | <u>Log out</u></div></div>
       <div class="menu"><a>Home</a><a class="on">Brakes</a><a>Drivetrain</a><a>Wheels</a><a>Tyres &amp; Tubes</a><a>Workshop</a><a>Clearance!</a><a>My account</a></div>
       <div class="body">
         <div class="side"><h4>Brakes</h4>Disc pads<br>Rim brake blocks<br>Rotors<br>Cables &amp; hose<br>Fluids &amp; bleed kits<br>Levers<br><h4 style="margin-top:8px">Quick order</h4>Code: <span class="inp"></span><br><span class="mini-btn">Add</span></div>
@@ -56,7 +56,7 @@
     const log = [...D.texts, ...OLDER_TEXTS].sort((a, b) => (a.sent_at < b.sent_at ? 1 : -1))
       .map(t => `<div class="msg"><i>${esc(t.sent_at.slice(0, 16))}</i><b>${esc(t.customer)}</b><br>${esc(t.message)}</div>`).join('');
     return `<div class="page sms">
-      <div class="top"><span class="logo">SMS<b>box</b></span><small>business texting from your PC &middot; since 2006</small><span class="cred">Credits: 14</span></div>
+      <div class="top"><span class="logo">SMS<b>box</b></span><small>business texting from your PC since 2006</small><span class="cred">Credits: 14</span></div>
       <div class="body">
         <div class="compose">
           <div class="warn">${I.ICO.warn(14)} Your credits are running low. <u>Buy 500 more for &pound;29</u></div>
@@ -107,7 +107,7 @@
       return `<tr><td><u>INV-${String(i.id).padStart(4, '0')}</u></td><td>${esc(i.customer)}</td><td>${ukDate(i.created)}</td><td class="r">&pound;${(+i.amount).toFixed(2)}</td><td><span class="pill ${days > 30 ? 'od' : 'due'}">${days > 30 ? `Overdue ${days} days` : 'Due'}</span></td><td><u>Send reminder</u></td></tr>`;
     }).join('');
     return `<div class="page inv">
-      <div class="top"><span class="logo">ledger<b>book</b> <small>online accounts</small></span><span class="who">Spokes &amp; Sprockets &middot; <u>Settings</u> &middot; <u>Sign out</u></span></div>
+      <div class="top"><span class="logo">ledger<b>book</b> <small>online accounts</small></span><span class="who">Spokes &amp; Sprockets | <u>Settings</u> | <u>Sign out</u></span></div>
       <div class="trial">Your free trial ended <b>412 days ago</b>. Some features are read-only. <u>Upgrade now</u></div>
       <div class="body">
         <div class="side"><div>Dashboard</div><div class="on">Sales invoices</div><div>Quotes</div><div>Bills</div><div>Bank</div><div>VAT return</div><div>Contacts</div><div>Reports</div></div>
@@ -148,7 +148,7 @@
       [0, 'Northgate Cycle Supply', 'WINTER CLEARANCE - up to 40% off!!', '14/11', false, false],
     ];
     return `<div class="page mailp">
-      <div class="top"><span class="logo">${I.mail(22)} Shop mail</span><span class="sb">Search mail...</span><span class="who">shop@spokesandsprockets.co.uk &middot; <u>Options</u> &middot; <u>Sign out</u></span></div>
+      <div class="top"><span class="logo">${I.mail(22)} Shop mail</span><span class="sb">Search mail...</span><span class="who">shop@spokesandsprockets.co.uk | <u>Options</u> | <u>Sign out</u></span></div>
       <div class="body">
         <div class="side"><div class="new">New message</div><div class="f on">Inbox (4)</div><div class="f">Drafts (2)</div><div class="f">Sent</div><div class="f">Junk (213)</div><div class="f">Deleted</div><div class="f sm">Folders</div><div class="f sub">suppliers</div><div class="f sub">customers</div><div class="f sub">THEO - SYSTEM STUFF</div></div>
         <div class="list"><div class="tools"><u>Delete</u> &nbsp; <u>Junk</u> &nbsp; <u>Reply</u> &nbsp; <u>Forward</u> &nbsp; <u>Move to &#9662;</u><span style="float:right">1&ndash;12 of 1,904</span></div>
@@ -159,7 +159,7 @@
 
   function bank() {
     return `<div class="page bank">
-      <div class="top"><div class="logo">Harbour &amp; County<small>BUSINESS ONLINE BANKING</small></div><div class="out">${I.ICO.lock(14)} Secure area &middot; <u>Help</u> &middot; <u>Contact us</u></div></div>
+      <div class="top"><div class="logo">Harbour &amp; County<small>BUSINESS ONLINE BANKING</small></div><div class="out">${I.ICO.lock(14)} Secure area | <u>Help</u> | <u>Contact us</u></div></div>
       <div class="body">
         <div class="card login"><h4>You have been logged out</h4>
           <div class="timeout">${I.ICO.warn(16)}<span>For your security you were logged out after <b>10 minutes</b> without activity. Please log in again.</span></div>

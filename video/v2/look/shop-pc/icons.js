@@ -192,6 +192,31 @@
       <g transform="rotate(${a} 11 11)"><circle cx="11" cy="11" r="8" fill="none" stroke="url(#${g})" stroke-width="3.4" stroke-dasharray="30 20.3" stroke-linecap="round"/></g></svg>`;
   }
 
+  /* Barnaby's own artwork, copied path for path from the real app (ui/assets/): the only non-2009 thing on this PC.
+   * The masks get a fresh id per copy (a mask inside a hidden copy would otherwise blank every later one). */
+  const TIE64 = `<path d="M22.4 31.6 L29.6 36.4 L22.4 41.2 Z M41.6 31.6 L34.4 36.4 L41.6 41.2 Z" fill="#000" stroke="#000" stroke-width="2.6" stroke-linejoin="round"/><rect x="29.2" y="33.4" width="5.6" height="6" rx="2" fill="#000"/>`;
+  const BELL64 = m => `<circle cx="32" cy="14.5" r="5.6"/><path d="M10.5 45.2 A21.5 21.5 0 0 1 53.5 45.2 Z" mask="url(#${m})"/><rect x="5" y="48.6" width="54" height="6.6" rx="3.3"/>`;
+  /** ui/assets/barnaby-app-icon.svg: the mark in ivory on a brass rounded square (desktop 48, taskbar 32). */
+  function bellApp(s = 48) {
+    const m = uid('bta');
+    return `<svg width="${s}" height="${s}" viewBox="0 0 512 512"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/>${TIE64}</mask></defs>
+      <rect width="512" height="512" rx="116" fill="#AA7C27"/><g transform="translate(76 70) scale(5.625)" fill="#FFF8EB">${BELL64(m)}</g></svg>`;
+  }
+  /** ui/assets/favicon.svg: the 16-pixel mark in ivory on a brass square (title bar, tray). */
+  function bellFav(s = 16) {
+    const m = uid('btf');
+    return `<svg width="${s}" height="${s}" viewBox="0 0 16 16"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16"><rect width="16" height="16" fill="#fff"/>
+      <path d="M5.9 8.4 L7.5 9.35 L5.9 10.3 Z M10.1 8.4 L8.5 9.35 L10.1 10.3 Z" fill="#000"/><rect x="7.35" y="8.85" width="1.3" height="1" rx=".4" fill="#000"/></mask></defs>
+      <rect width="16" height="16" rx="3.6" fill="#AA7C27"/><g fill="#FFF8EB"><circle cx="8" cy="4.1" r="1.25"/><path d="M3.4 11.3 A4.6 4.6 0 0 1 12.6 11.3 Z" mask="url(#${m})"/><rect x="2.4" y="12" width="11.2" height="1.6" rx=".8"/></g></svg>`;
+  }
+
+  /** Win7-era "link select" pointer look-alike (original drawing): a white glove, index finger up; hot spot at the
+   * fingertip, (6, 1) in its own px. */
+  function handCursor() {
+    return `<svg width="20" height="24" viewBox="0 0 20 24"><path d="M4.4 2.6 A1.5 1.5 0 0 1 7.4 2.6 V8.4 A1.4 1.4 0 0 1 10.2 8.6 V9.2 A1.4 1.4 0 0 1 13 9.6 V10.2 A1.3 1.3 0 0 1 15.6 10.6 V16 C15.6 19.2 13.8 21.6 10.8 21.6 H9 C7.4 21.6 6.3 20.9 5.4 19.6 L1.4 13.9 A1.35 1.35 0 0 1 3.6 12.3 L4.4 13.4 Z" fill="#fff" stroke="#000" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M7.4 8.4 V12.6 M10.2 9.2 V12.8 M13 10.2 V13" stroke="#000" stroke-width=".9" stroke-linecap="round"/></svg>`;
+  }
+
   /** Photo viewer: a framed landscape. */
   function photo(s = 32) {
     const a = uid('ph');
@@ -251,5 +276,5 @@
     blank: (s = 16) => ICO.page(s),
   };
 
-  G.ICONS = { uid, gearPath, circ, spider, sprocket, shortcutBadge, folder, bin, doc, globe, mail, sheetApp, media, cards, calc, palette, disc, spanner, invoice, busyRing, photo, bikeTile, ICO, FAV };
+  G.ICONS = { uid, gearPath, circ, spider, sprocket, shortcutBadge, folder, bin, doc, globe, mail, sheetApp, media, cards, calc, palette, disc, spanner, invoice, busyRing, photo, bikeTile, bellApp, bellFav, handCursor, ICO, FAV };
 })(window);

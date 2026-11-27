@@ -70,7 +70,7 @@ def main() -> int:
             os.environ["SPOKES_TODAY"] = TODAY
 
     try:
-        # Monday 23 Nov, morning: the seed as it is (08:52 and the 09:04 order)
+        # Monday 23 Nov, morning: the seed as it is (08:52, and the 08:56 order)
         seed.seed()
         week_start, week_end = services.week_bounds()
         data = {
@@ -87,7 +87,7 @@ def main() -> int:
             "takings": services.takings_on(TODAY),
             # what the real run did next (video/data.js turns 2 and 4)
             "new_po": {"id": 3, "part": "Brake pads (Shimano resin, pair)", "quantity": 10, "supplier": "Madison",
-                       "status": "ordered", "created": f"{TODAY} 09:04:12"},
+                       "status": "ordered", "created": f"{TODAY} 08:56:12"},
             "reassigned": {"to": "Priya", "jobs": [4471, 4472]},
         }
 

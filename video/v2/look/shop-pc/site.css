@@ -14,6 +14,9 @@
 .pc .site .s-nav a { display: inline-block; color: #00e; text-decoration: underline; padding: 2px 9px; margin: 1px 1px; background: linear-gradient(#fff, #e3e0d8); border: 2px outset #f4f4f4; font-size: 11px; }
 .pc .site .s-nav a.on { border-style: inset; background: #ece9d8; color: #551a8b; font-weight: bold; }
 .pc .site .s-nav a.soon { color: #888; }
+.pc .site .s-nav a.hot { background: linear-gradient(#fffff2, #ffffcc); }                            /* +film: Theo's own #ffffcc (his table rows) */
+.pc .site .s-nav a.down { border-style: inset; background: #ece9d8; }                                  /* the button goes in */
+.pc .site .s-nav a.focus { outline: 1px dotted #000; outline-offset: -4px; }                          /* IE's focus box on a clicked link */
 .pc .site .s-content { padding: 10px 12px 14px; background: #fff; min-height: 300px; }   /* real app: 380px; +film: 300 so the footer shows on a 720-line desktop */
 .pc .site h2 { margin: 0 0 8px; font: bold 15px Verdana; color: #1d4a77; border-bottom: 1px dotted #1d4a77; padding-bottom: 3px; }
 .pc .site h3 { margin: 14px 0 6px; font: bold 12px Verdana; color: #1d4a77; }

@@ -18,22 +18,33 @@
 .pc .dicon .img svg + svg { filter: none; }
 .pc .dicon .lbl { color: #fff; text-align: center; font-size: 12px; line-height: 14px; max-height: 28px; overflow: hidden; word-break: break-word;
   text-shadow: 0 0 3px #000, 0 1px 2px #000, 1px 1px 1px rgba(0,0,0,.9); }
+.pc .dicon.hot { background: linear-gradient(rgba(190,225,255,.22), rgba(150,200,250,.10)); border-color: rgba(200,228,255,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .pc .dicon.sel { background: linear-gradient(rgba(150,200,255,.42), rgba(110,170,240,.30)); border-color: rgba(190,225,255,.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.pc .dicon.sel.hot { background: linear-gradient(rgba(170,214,255,.52), rgba(120,180,245,.38)); border-color: rgba(205,232,255,.9); }
+.pc .dicon.down { background: linear-gradient(rgba(120,180,245,.50), rgba(90,150,225,.40)); }
+.pc .dicon.sel.lost { background: linear-gradient(rgba(214,218,224,.30), rgba(196,201,208,.24)); border-color: rgba(236,239,243,.5); box-shadow: none; }   /* selected, desktop not focused: grey */
 .pc .dicon.sel .lbl { max-height: none; }
+.pc .dicon.bicon { position: absolute; left: 81px; top: 88px; }   /* column 2, beside Shop System: logical 84,92 */
 
-/* ---------- Aero glass ---------- */
+/* ---------- Aero frames ----------
+ * This low-memory 2009 PC runs Aero with transparency OFF: every window frame is opaque (a title bar never shows what's
+ * behind it). state.glass = true brings back v3's clear glass (.glassy). The Start menu and the taskbar stay glass. */
 .pc .glass { backdrop-filter: blur(5px) saturate(1.2); }
-.pc .glass-tint { background:
+.pc .win > .frame { background:
+  linear-gradient(110deg, rgba(255,255,255,0) 0 14%, rgba(255,255,255,.16) 17%, rgba(255,255,255,0) 22% 41%, rgba(255,255,255,.10) 44%, rgba(255,255,255,0) 48% 70%, rgba(255,255,255,.07) 73%, rgba(255,255,255,0) 77%),
+  linear-gradient(#c4d9ef, #aac6e5 28px, #a0c0e2); }
+.pc .win.inactive > .frame { background: linear-gradient(#e6edf5, #d8e2ed 28px, #d2dce9); }
+.pc.glassy .win > .frame { backdrop-filter: blur(5px) saturate(1.2); background:
   linear-gradient(110deg, rgba(255,255,255,0) 0 14%, rgba(255,255,255,.22) 17%, rgba(255,255,255,0) 22% 41%, rgba(255,255,255,.14) 44%, rgba(255,255,255,0) 48% 70%, rgba(255,255,255,.10) 73%, rgba(255,255,255,0) 77%),
   linear-gradient(rgba(170,210,245,.60), rgba(120,175,225,.52) 40px, rgba(110,165,220,.50)); }
-.pc .win.inactive > .frame, .pc .barnaby-slot.inactive > .frame { background: linear-gradient(rgba(220,230,240,.72), rgba(196,210,226,.68)); }
+.pc.glassy .win.inactive > .frame { background: linear-gradient(rgba(220,230,240,.72), rgba(196,210,226,.68)); }
 
 /* ---------- windows (Aero frame) ---------- */
 .pc .win { position: absolute; z-index: 10; border-radius: 7px 7px 4px 4px; padding: 0 8px 8px; display: flex; flex-direction: column;
   box-shadow: 0 0 0 1px rgba(0,0,0,.66), inset 0 0 0 1px rgba(255,255,255,.55), 0 8px 30px 4px rgba(0,0,0,.55); }
 .pc .win.inactive { box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.45), 0 4px 16px rgba(0,0,0,.38); }
 .pc .win.max { border-radius: 0; padding: 0; box-shadow: none; }
-.pc .win > .frame, .pc .barnaby-slot > .frame { position: absolute; inset: 0; border-radius: inherit; z-index: -1; }
+.pc .win > .frame { position: absolute; inset: 0; border-radius: inherit; z-index: -1; }
 .pc .win > *:not(.frame) { position: relative; }
 .pc .titlebar { height: 29px; display: flex; align-items: center; padding: 0 0 0 1px; position: relative; flex: none; }
 .pc .win.max .titlebar { height: 23px; padding-left: 6px; }
@@ -50,7 +61,16 @@
 .pc .caps i.mn::after { width: 10px; height: 3px; margin-top: 3px; background: #fff; box-shadow: 0 0 0 1px #34465a; border-radius: 1px; }
 .pc .caps i.mx::after { width: 11px; height: 8px; border: 2px solid #fff; border-top-width: 3px; box-shadow: 0 0 0 1px #34465a, inset 0 0 0 1px #34465a; }
 .pc .caps i.x::after { content: "\2715"; font: 700 12px/1 "Segoe UI", Arial, sans-serif; color: #fff; text-shadow: 0 0 1px #4a0a00, 0 0 2px #4a0a00, 1px 1px 0 #6a1405; }
-.pc .win.inactive .caps i { opacity: .72; }
+.pc .caps i.mx.rs::after { width: 8px; height: 7px; border: 1.5px solid #fff; border-top-width: 2.5px; margin: 2px 0 0 -2px; box-shadow: 0 0 0 1px #34465a; }
+.pc .caps i.mx.rs::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 7px; transform: translate(-50%, -50%); margin: -2px 0 0 2px;
+  border: 1.5px solid #fff; border-top-width: 2.5px; box-shadow: 0 0 0 1px #34465a; clip-path: polygon(-20% -40%, 120% -40%, 120% 140%, 70% 140%, 70% 30%, -20% 30%); }
+.pc .caps i.hot { background: radial-gradient(ellipse 70% 60% at 50% 100%, rgba(120,220,255,.95), rgba(120,220,255,0) 80%),
+  linear-gradient(rgba(255,255,255,.75), rgba(200,235,255,.45) 46%, rgba(70,170,235,.55) 52%, rgba(160,225,255,.75)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 0 6px rgba(120,210,255,.7); }
+.pc .caps i.x.hot { background: radial-gradient(ellipse 70% 60% at 50% 100%, rgba(255,190,150,.95), rgba(255,190,150,0) 80%),
+  linear-gradient(#f6c4b6, #e8826a 45%, #d8401c 52%, #ea7a52); box-shadow: inset 0 0 0 1px rgba(255,225,215,.75), 0 0 7px rgba(255,120,80,.75); }
+.pc .caps i.down { background: linear-gradient(rgba(90,140,190,.75), rgba(60,110,170,.65) 50%, rgba(30,80,140,.7) 52%, rgba(80,140,200,.7)); box-shadow: inset 0 1px 3px rgba(0,20,60,.55); }
+.pc .caps i.x.down { background: linear-gradient(#c8705a, #b0391c 50%, #8f2408 52%, #b4472a); box-shadow: inset 0 1px 3px rgba(60,0,0,.6); }
+.pc .win.inactive .caps i:not(.hot):not(.down) { opacity: .72; }
 .pc .win .client { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #fff; }
 
 /* ---------- browser chrome (an IE8-era look-alike, original glyphs) ---------- */
@@ -215,8 +235,19 @@
 .pc .clock { padding: 0 10px 0 8px; text-align: center; color: #fff; font-size: 12px; line-height: 15px; text-shadow: 0 0 4px rgba(0,0,0,.95), 0 0 1px #000; display: flex; flex-direction: column; justify-content: center; }
 .pc .showdesk { width: 15px; height: 100%; margin-left: 2px; border-left: 1px solid rgba(0,0,0,.55); box-shadow: inset 1px 0 0 rgba(255,255,255,.3);
   background: linear-gradient(rgba(255,255,255,.2), rgba(255,255,255,.05)); }
-.pc .slot-mark { display: block; width: 18px; height: 18px; border: 1.5px dashed rgba(255,214,120,.95); border-radius: 50%; background: rgba(255,200,90,.18); }
-.pc .tb-btn.barnaby-tb .slot-mark { width: 28px; height: 28px; border-radius: 6px; }
+/* hover and press on a taskbar button: Windows 7's frame with a glow in the icon's own colour (--hot) */
+.pc .tb-btn.hot { border-color: rgba(0,0,0,.5); background: radial-gradient(ellipse 60% 70% at 50% 100%, var(--hot, rgba(150,210,255,.55)), rgba(255,255,255,0) 75%),
+  linear-gradient(rgba(255,255,255,.30), rgba(255,255,255,.10) 50%, rgba(255,255,255,.04) 51%, rgba(255,255,255,.14));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.42), 0 0 6px rgba(255,255,255,.12); }
+.pc .tb-btn.run.hot, .pc .tb-btn.active.hot { background: radial-gradient(ellipse 60% 70% at 50% 100%, var(--hot, rgba(150,210,255,.6)), rgba(255,255,255,0) 75%),
+  linear-gradient(rgba(255,255,255,.50), rgba(255,255,255,.22) 50%, rgba(255,255,255,.12) 51%, rgba(255,255,255,.28));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -9px 12px -4px var(--glow, rgba(140,210,255,.6)); }
+.pc .tb-btn.down { border-color: rgba(0,0,0,.62); background: radial-gradient(ellipse 60% 70% at 50% 100%, var(--hot, rgba(150,210,255,.4)), rgba(255,255,255,0) 70%),
+  linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.08) 50%, rgba(0,0,0,.02) 51%, rgba(255,255,255,.06));
+  box-shadow: inset 0 1px 4px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.18); }
+.pc .tb-btn.down svg { transform: translateY(1px); }
+.pc .tb-btn.barnaby-tb svg { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.6)); }
+.pc .tray .barnaby-tray svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.7)); }
 
 /* ---------- tray balloon ---------- */
 .pc .balloon { position: absolute; z-index: 120; width: 318px; padding: 10px 26px 12px 12px; border-radius: 5px; border: 1px solid #6c6c6c;
@@ -226,24 +257,25 @@
 .pc .balloon .bx { position: absolute; right: 8px; top: 7px; font: 700 10px/1 Arial; color: #777; }
 .pc .balloon .bt { padding-left: 23px; line-height: 16px; }
 
-/* ---------- Barnaby's slot ---------- */
-.pc .barnaby-slot { position: absolute; z-index: 50; border-radius: 7px 7px 4px 4px; padding: 0 8px 8px; display: flex; flex-direction: column; }
-.pc .barnaby-slot .titlebar .ttext { margin-left: 0; }
-.pc .barnaby-slot .client { flex: 1; position: relative; background: #f3efe6; box-shadow: 0 0 0 1px rgba(40,60,90,.6); }
-.pc .barnaby-slot.as-frame { box-shadow: 0 0 0 1px rgba(0,0,0,.66), inset 0 0 0 1px rgba(255,255,255,.55), 0 8px 30px 4px rgba(0,0,0,.55); }
-.pc .barnaby-slot .guide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; font-size: 12px; }
-.pc .barnaby-slot .guide b { font-size: 17px; letter-spacing: .02em; }
-.pc .barnaby-slot .guide code { font: 11px/1.4 Consolas, monospace; }
-.pc .barnaby-slot.as-slot { border: 2px dashed rgba(255,214,120,.95); background: repeating-linear-gradient(-45deg, rgba(255,200,90,.13) 0 14px, rgba(255,200,90,.05) 14px 28px), rgba(20,12,2,.42); }
-.pc .barnaby-slot.as-slot > .frame, .pc .barnaby-slot.as-slot .titlebar, .pc .barnaby-slot.as-slot .client { display: none; }
-.pc .barnaby-slot.as-slot .guide { color: #ffe2a8; text-shadow: 0 1px 2px #000; }
-.pc .barnaby-slot.as-slot .guide code { color: #fff3d6; }
-.pc .barnaby-slot.as-frame .guide { top: 29px; left: 8px; right: 8px; bottom: 8px; color: #8a7a5c; }
-.pc .barnaby-slot .guide .who { font-size: 11px; opacity: .85; }
+/* ---------- Barnaby's window ----------
+ * One window; os.js sets its rect, padding, corners, title bar height and caption offsets every frame (max <-> slot
+ * morph) and the open's scale and fade. Always above Theo's browser. Opaque title bar with the 16 px bell. */
+.pc .bwin { z-index: 50; transform-origin: 50% 50%; }   /* no will-change: a fixed raster scale would go soft under the film camera */
+.pc .bwin .titlebar .ticon { display: flex; margin-right: 6px; }
+.pc .bwin .titlebar .ticon svg { display: block; }
+.pc .bwin .titlebar .ttext { margin-left: -4px; }
+.pc .bwin .client { position: relative; flex: 1; min-height: 0; overflow: hidden; background: none; box-shadow: 0 0 0 1px rgba(40,60,90,.55); }
+.pc .bwin.maxed .client { box-shadow: none; }
+.pc .bwin .client .ground { position: absolute; inset: 0; }
+.pc .bwin .client .app-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
 /* ---------- cursor, dimmer ---------- */
 .pc .cursor { position: absolute; z-index: 200; width: 0; height: 0; pointer-events: none; }
 .pc .cursor .arrow { position: absolute; left: 0; top: 0; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.45)); }
 .pc .cursor .busy { position: absolute; left: 11px; top: 14px; display: block; }
+.pc .cursor .hand { position: absolute; left: -6px; top: -1px; display: none; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.45)); }
+.pc .cursor .hand svg { display: block; }
+.pc .cursor.is-hand .hand { display: block; }
+.pc .cursor.is-hand .arrow { display: none; }
 .pc .dimmer { position: absolute; inset: 0; z-index: 300; background: #000; pointer-events: none; }
-.pc.noblur .glass, .pc.noblur .taskbar { backdrop-filter: none; }
+.pc.noblur .glass, .pc.noblur .taskbar, .pc.noblur .win > .frame { backdrop-filter: none; }

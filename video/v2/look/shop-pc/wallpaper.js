@@ -93,7 +93,7 @@ ${bolts}
 <g opacity=".5">
   <circle cx="${cx + 40}" cy="${cy + 30}" r="16" fill="#9fe6ff" opacity=".18"/><circle cx="${cx + 130}" cy="${cy + 122}" r="30" fill="#ffd36a" opacity=".1"/>
   <circle cx="${cx + 190}" cy="${cy + 182}" r="9" fill="#bdf" opacity=".25"/><polygon points="${hex(cx + 260, cy + 250, 22)}" fill="#7fc8ff" opacity=".12"/></g>
-<text x="${cx}" y="536" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-size="13" letter-spacing="4.2" fill="#ffe680" opacity=".92">A HARTLEY FAMILY WORKSHOP · EST. 1987</text>
+<text x="${cx}" y="536" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-size="13" letter-spacing="4.2" fill="#ffe680" opacity=".92">A HARTLEY FAMILY WORKSHOP, EST. 1987</text>
 <g font-family="Trebuchet MS, Verdana, sans-serif" font-style="italic" font-weight="700" font-size="50" text-anchor="middle">
   <text x="${cx}" y="584" fill="#03213f" opacity=".55" filter="url(#wpB3)" dx="3" dy="4">Spokes &amp; Sprockets</text>
   <text x="${cx}" y="584" fill="url(#wpWord)" stroke="#0c3c6a" stroke-width=".6">Spokes &amp; Sprockets</text>

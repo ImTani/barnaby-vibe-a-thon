@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>The film's Synapse layer (v4): the title band and Synapse's marks, no plan</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>The film's Synapse layer (v5): the title band and Synapse's marks, no plan</title>
 <!-- v4. Martin's page is one drawing sheet: look/worlds2/comps/martin-sheet.html ('comp/martin-sheet') draws the band,
      the plan and Synapse's marks together, so a plan shot needs no overlay. This page is the same sheet with no plan and
      no ground (look/worlds2/comps/lib/martin-sheet.js mounted with {plan: false}): the title band, Synapse's pen, the
@@ -7,6 +7,9 @@
      lays it over a shot's layer, transparent). Its state is the sheet's band and landing keys:
        {clock, day, upto, pending, landing: {row, pen, cloud, note, file}}   (documented in martin-sheet.html)
      A v3 state ({rev: 'A'..'F', row}) is read as upto = the revision's row, so a v3 scene still draws its band.
+     v5: the band's three cells (CAN USE is the fifth row of who drew it, decision 6); the dot key under the plan goes
+     with the plan, so it is not drawn here; the pen, the cloud and the note at a hand's pace (martin-sheet.html: the
+     natural durations, COMP.natural()).
      COMP.box() is the band's box. Figures: look/synapse/data/run.js via revisions.js (derived from the canonical run). -->
 <link rel="stylesheet" href="../../look/worlds2/comps/lib/martin-sheet.css">
 <style>html, body { background: transparent !important; }</style>
@@ -37,7 +40,7 @@
     return SH.render(st);
   }
   function box() { const r = host.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
-  window.COMP = { render, box, rects: SH.rects, record: SH.record };
+  window.COMP = { render, box, rects: SH.rects, record: SH.record, hand: SH.hand, natural: SH.natural };
   document.fonts.ready.then(() => { render({ upto: 0 }); document.body.dataset.ready = '1'; });
 })();
 </script>

@@ -94,15 +94,7 @@
         // 4.2 his world out of the "Fitting the new key" bell: the key turns at the back door; rule 19 (into the back
         // half with the cloud, back out to the band as the note files); the order card; closes into the order receipt
         { src: 'comp/martin-sheet', at: T.world, open: { from: BELL, d: .6 }, close: { into: RECEIPT, d: .6 }, state: sheetState,
-          cam: t => (t < T.file ? into(t) : back(t)),
-          // WORKAROUND (reported to the lead for A4): martin-sheet.js marks() appends the note to #floor on every render
-          // and never removes it, so notes from earlier renders stay on the sheet (over the order card). Keep only the
-          // newest, and only while the state has a note on the floor (not yet filing). Harmless once the comp clears it.
-          over: (t, l, lt, s) => {
-            const notes = s.win().document.querySelectorAll('#floor > .note'), L = sheetState(t).landing;
-            const want = !!(L && L.note > 0 && !(L.file > 0));
-            notes.forEach((n, i) => { if (!want || i < notes.length - 1) n.remove(); });
-          } },
+          cam: t => (t < T.file ? into(t) : back(t)) },
         // 4.3 the whole screen: the receipt in his window; the click on Theo's Purchase Orders; order 3 slides in
         { src: 'live/shop', at: T.close, cam: [960, 540, 1] },
       ], E, { scene: 4, desk: D });

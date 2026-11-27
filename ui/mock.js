@@ -219,7 +219,7 @@
     /* the column's scroll: a number of px from the top, 'top', 'bottom', or a selector/name to bring into view */
     scroll(to) { return B.film ? B.film.scroll(to, find) : 0; },
     /* the time of day printed on receipts and kept decisions ("16:16"); and the word for today ("today", "yesterday") */
-    clock: text => B.film && B.film.clock(text),
+    clock: (text, byCard) => B.film && B.film.clock(text, byCard),   // byCard: {a1: '08:55'}, a card's own time
     today: word => B.film && B.film.today(word),
     /* the live timers: elapsed(41) sets the moment so the live line reads 0:41 (the plan's times follow);
        timer('1:28') overrides the text of every live timer; timer('') clears it */

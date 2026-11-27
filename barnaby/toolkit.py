@@ -181,12 +181,15 @@ def _same(a: Any, ident: Any) -> bool:
 def known_as(word: str, ident: Any) -> dict[str, Any] | None:
     """The newest record seen for `<word> <ident>`, as {"name": ..., "price": ...}: a record carrying
     "<word>_id": ident and "<word>" (or "<word>_name"), or one with "id": ident from a call about <word>s."""
+    key = word.replace(" ", "_")
     for tool, content in reversed(SEEN):
-        about = word.replace(" ", "_") in tool.lower()
+        about = key in tool.lower()
         for r in _records(content):
             name = None
-            if _same(r.get(f"{word}_id"), ident):
-                name = r.get(word) or r.get(f"{word}_name")
+            if _same(r.get(f"{key}_id"), ident):
+                name = r.get(word) or r.get(f"{key}_name")
+                if not name and _own_id(r) == f"{key}_id":     # the record is that thing: a job's part line,
+                    name = next((r[k] for k in _NAMES if isinstance(r.get(k), str) and r[k].strip()), None)   # {"part_id": 1, "name": "Brake pads…"}
             elif about and _same(r.get("id"), ident):
                 name = next((r[k] for k in _NAMES if isinstance(r.get(k), str) and r[k].strip()), None)
             if isinstance(name, str) and name.strip():

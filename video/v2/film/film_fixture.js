@@ -1,120 +1,191 @@
 /* The film's fixture: the canonical real run (ui/fixtures/demo-run.json) with the film's words in the thread.
- * The film's disclosure says "the app screens and cards are the real app's; the words are the film's", so only the
- * visible thread text changes: Martin's requests become his spoken lines (marked via: 'voice', as transcripts) and
- * Barnaby's say lines become his film lines at the same beats. Every card, fact, figure, plan step, receipt, sticker
- * and timestamp of the real run stays as recorded. Where the film has a line the run had no event for, one is added
- * the way the real app would show it:
- *   R2   Martin's "Right. Barnaby, is it?" and "Good morning, Martin." are a turn of their own before his question;
- *   R9   "I could write it, if you like." closes the question's turn, and "You can do that?" opens the turn the
- *        build runs in ("With your say-so…");
- *   R10  "That one needs your click, Martin…" is the say the server makes when a spoken yes meets a card that needs a
- *        click (barnaby/policy.py), between the Build card and the click. Martin's "Mm-hmm. Add it." is that spoken
- *        yes, so it is not a bubble.
- * Added events take the time of the real event they follow (or a moment between two), turns and event ids are
- * renumbered, and every changed or added event carries data.film_line (its number in barnaby_v3.en.srt).
- * Lines the film speaks where the app keeps no words (a click, a spoken yes) stay off the thread: "Go right ahead.",
- * "Yes.", "Mm-hmm. Add it.", "Ah… fussy.". The run's own lines where the film has none are kept as recorded.
+ * The film's small print says "the app screens and cards are the real app's; the words are the film's", so the thread
+ * shows what the film says and nothing else: what someone says to Barnaby while holding Hold to talk (Theo: Space) is
+ * their bubble, and Barnaby's lines are his film lines at the same beats. Every card, fact, figure, plan step,
+ * receipt, sticker and timestamp of the real run stays as recorded. FIX_PLAN.md section 4 item 5 (film v4):
+ *   - Thursday: Theo's "Right. Barnaby — this is the shop's system…" is his bubble before Barnaby's first words, which
+ *     are line 7 ("Twenty-three endpoints, sir…"); "It's Theo. And don't call my uncle sir…" and "Noted." follow.
+ *   - Monday: Martin's first bubble is "Barnaby, is it?" ("Right." he says to himself as he clicks the bell); his
+ *     requests are his spoken lines; the order (a2) is answered by voice ("Yes."), so its receipt says so. The order
+ *     card names the part, the supplier and the cost as Martin's plan does (video/v2/look/synapse/data/run.js: the
+ *     purchase order the run made and the seed's price), where the run's card said "10 × part 1" (the toolkit now
+ *     names a part read as a line on a job).
+ *   - Lines Barnaby never says aloud are dropped ("I can order parts now.", the post-order confirmation, the run's
+ *     own words around the keys and the hand-backs, "The weekly workload report is ready."...). The reassign's summary
+ *     stays, without the "sir" ("Done. Both wheel builds are now Priya's…").
+ *   - Scene 5: "Sofia's bike's done.", "Kwame's.", "And Jana's.", "Can you?", "Tom's Brompton." and Barnaby's lines
+ *     20, 24, 26, 28, so the 14:20 thread ends as the film does.
+ *   - The Build: Martin's "Mm-hmm. Add it." is his bubble (a spoken yes on a card that needs a click), then "That one
+ *     needs your click, Martin…" (the server's answer to it, barnaby/policy.py).
+ *   - Tuesday: Priya's two turns, her words and his, no tool calls, no figures beyond what he says.
+ * Added events take the time of the real event they follow (or a moment between two); turns and event ids are
+ * renumbered; every changed or added event carries data.film_line (its caption number in the SRT used).
+ * Lines spoken while clicking, or as a yes that works, stay off the thread: "Go right ahead.", "Yes.", "Go on.",
+ * "Ah… fussy.", "Good idea." is a request (his bubble).
  *
  *   node video/v2/film/film_fixture.js            write video/v2/film/assets/film-run.json, print what changed
  *   node video/v2/film/film_fixture.js --check    fail if film-run.json is not what this script writes
- * The film's text comes from barnaby_v3.en.srt by caption number and must match video/v2/cues.json word for word. */
+ *   --srt=<file>   the captions (default: barnaby_v4.en.srt when it exists, else barnaby_v3.en.srt)
+ * Lines are found in the SRT by their words (so a renumbered SRT still lines up) and must match video/v2/cues.json. */
 const fs = require('fs'), path = require('path');
 const HERE = __dirname, ROOT = path.resolve(HERE, '../..', '..');
 const SRC = path.join(ROOT, 'ui/fixtures/demo-run.json');
-const SRT = path.join(HERE, 'barnaby_v3.en.srt');
+const argSrt = (process.argv.find(a => a.startsWith('--srt=')) || '').slice(6);
+const SRT = argSrt ? path.resolve(argSrt) : ['barnaby_v4.en.srt', 'barnaby_v3.en.srt'].map(f => path.join(HERE, f)).find(f => fs.existsSync(f));
 const CUES = path.join(ROOT, 'video/v2/cues.json');
 const OUT = path.join(HERE, 'assets/film-run.json');
+const RUNJS = path.join(ROOT, 'video/v2/look/synapse/data/run.js');   // A4's figures, derived from the same run (derive.js)
 const fail = m => { console.error('film_fixture: ' + m); process.exit(1); };
 
-// the film's lines, by caption number: {who, text}, checked against cues.json
+// the film's lines from the SRT: [{n, who, text}], each checked against cues.json
 function filmLines() {
   const blocks = fs.readFileSync(SRT, 'utf8').replace(/\r/g, '').trim().split(/\n\n+/);
-  const lines = {};
+  const lines = [];
   for (const b of blocks) {
     const [n, , ...txt] = b.split('\n');
     const m = /^([A-Z]+): ([\s\S]*)$/.exec(txt.join(' '));
-    if (m) lines[+n] = { who: m[1][0] + m[1].slice(1).toLowerCase(), text: m[2].trim() };
+    if (m) lines.push({ n: +n, who: m[1][0] + m[1].slice(1).toLowerCase(), text: m[2].trim() });
   }
   const voice = JSON.parse(fs.readFileSync(CUES, 'utf8')).voice;
-  for (const [n, l] of Object.entries(lines)) {
-    if (!voice.some(v => v.who === l.who && v.text === l.text)) fail(`caption ${n} (${l.who}: "${l.text}") is not a line in cues.json`);
-  }
+  for (const l of lines) if (!voice.some(v => v.who === l.who && v.text === l.text)) fail(`caption ${l.n} (${l.who}: "${l.text}") is not a line in cues.json`);
   return lines;
 }
 
 function build() {
-  const L = filmLines();
-  const line = (n, who) => { const l = L[n]; if (!l) fail(`no caption ${n}`); if (l.who !== who) fail(`caption ${n} is ${l.who}'s, not ${who}'s`); return l.text; };
+  const LINES = filmLines();
+  const norm = s => s.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
+  // a line by who says it and its first words
+  const line = (who, start) => {
+    const hits = LINES.filter(l => l.who === who && norm(l.text).startsWith(norm(start)));
+    if (hits.length !== 1) fail(`${hits.length} ${who} lines start "${start}" in ${path.basename(SRT)}`);
+    return hits[0];
+  };
   const run = JSON.parse(fs.readFileSync(SRC, 'utf8'));
   const E = run.events.map(e => JSON.parse(JSON.stringify(e)));
   const at = (pred, from = 0) => { for (let i = from; i < E.length; i++) if (pred(E[i])) return E[i]; fail('the run has changed shape: ' + pred); };
   const after = (ev, pred) => at(pred, E.indexOf(ev) + 1);
   const before = (ev, pred) => { for (let i = E.indexOf(ev) - 1; i >= 0; i--) if (pred(E[i])) return E[i]; fail('the run has changed shape: ' + pred); };
   const isStart = e => e.type === 'turn.start';
-  // the turns, found by what happens in them
+  // the turns, found by what happens in them (the run's first turn, Barnaby's introduction, has no turn.start)
   const connected = at(e => e.type === 'system.connected');
+  const t1say = after(connected, e => e.type === 'say');
   const t1end = after(connected, e => e.type === 'turn.end');
   const tDue = after(t1end, isStart);                                   // "which repairs are due tomorrow"
   const tOrder = after(tDue, isStart);                                  // the brake pads
+  const tSofia = after(tOrder, isStart), tKwame = after(tSofia, isStart), tJana = after(tKwame, isStart), tTom = after(tJana, isStart);
   const b0 = at(e => e.type === 'growth.build.started');
   const tBuild = before(b0, isStart);                                   // "who's overloaded"
   const tMove = after(b0, isStart);                                     // the wheel builds to Priya
+  if (tBuild !== after(tTom, isStart)) fail('the run has changed shape: a turn between Tom\'s and the build');
   const buildCard = after(tBuild, e => e.type === 'approval.requested' && e.data.category === 'build');
-  // the distinct say lines of a turn (a say recorded twice, before and after the turn's result, is one line)
-  const saysOf = t => {
-    const out = [];
-    for (let i = E.indexOf(t) + 1; i < E.length && !isStart(E[i]); i++) if (E[i].type === 'say' && !out.includes(E[i].data.text)) out.push(E[i].data.text);
-    return out;
-  };
+  const order = after(tOrder, e => e.type === 'approval.requested' && e.data.category === 'order');
+  const tomCard = after(tTom, e => e.type === 'approval.requested' && /4481/.test(e.data.title || ''));
+  // a turn's events up to the next turn.start (the intro: from the connection to its turn.end)
+  const span = t => { const out = []; for (let i = E.indexOf(t) + (isStart(t) ? 1 : 0); i < E.length && !isStart(E[i]); i++) out.push(E[i]); return out; };
+  const saysOf = t => [...new Set(span(t).filter(e => e.type === 'say').map(e => e.data.text))];
   const changes = [];
-  const say = (t, ordinal, n) => {                                     // the turn's nth distinct line becomes caption n
-    const texts = saysOf(t), from = texts[ordinal];
-    if (from == null) fail(`turn "${t.data.text}" has no line ${ordinal + 1}`);
-    const to = line(n, 'Barnaby');
-    for (let i = E.indexOf(t) + 1; i < E.length && !(isStart(E[i]) && E[i] !== t); i++) {
-      if (E[i].type === 'say' && E[i].data.text === from) { E[i].data.text = to; E[i].data.film_line = n; }
-    }
-    changes.push([n, 'Barnaby', from, to]);
+  const mark = (ev, l) => { ev.data.film_line = l.n; };
+  // a turn's distinct lines, in order: each becomes a film line (by its first words), stays ('keep' or a function of
+  // the text) or is dropped (null: Barnaby never says it aloud)
+  const lines = (t, plan) => {
+    const texts = saysOf(t);
+    if (texts.length !== plan.length) fail(`turn "${(t.data.text || 'intro').slice(0, 40)}" has ${texts.length} lines, the plan ${plan.length}`);
+    const ev = span(t);
+    texts.forEach((from, k) => {
+      const p = plan[k], hits = ev.filter(e => e.type === 'say' && e.data.text === from);
+      if (p === null) { hits.forEach(e => E.splice(E.indexOf(e), 1)); changes.push(['-', 'Barnaby', from, '(dropped: never said aloud)']); return; }
+      if (p === 'keep') return;
+      if (typeof p === 'function') { const to = p(from); hits.forEach(e => { e.data.text = to; }); changes.push(['~', 'Barnaby', from, to]); return; }
+      const l = line('Barnaby', p);
+      hits.forEach(e => { e.data.text = l.text; mark(e, l); });
+      changes.push([l.n, 'Barnaby', from, l.text]);
+    });
   };
-  const ask = (t, n) => { changes.push([n, 'Martin', t.data.text, line(n, 'Martin')]); Object.assign(t.data, { text: line(n, 'Martin'), via: 'voice', film_line: n }); };
-  const ev = (type, ts, data) => ({ type, data, ts, added: true });
-  const insert = (where, evs, what) => { E.splice(E.indexOf(where) + 1, 0, ...evs); changes.push(...evs.filter(e => e.data.film_line).map(e => [e.data.film_line, e.type === 'say' ? 'Barnaby' : 'Martin', `(added: ${what})`, e.data.text])); };
+  const ask = (t, who, start, edit) => { const l = line(who, start), text = edit ? edit(l.text) : l.text; changes.push([l.n, who, t.data.text, text]); Object.assign(t.data, { text, via: 'voice', film_line: l.n }); };
+  const ev = (type, ts, data, extra) => ({ type, data, ts, added: true, ...extra });
+  const insertAt = (k, evs, what) => { E.splice(k, 0, ...evs); changes.push(...evs.filter(e => e.data.film_line).map(e => [e.data.film_line, e.data.who || (e.type === 'say' ? 'Barnaby' : '?'), `(added: ${what})`, e.data.text])); };
+  const turnStart = (ts, who, l, edit, extra) => ev('turn.start', ts, { turn: 0, text: edit ? edit(l.text) : l.text, via: 'voice', who, film_line: l.n }, extra);
+  const sayEv = (ts, l) => ev('say', ts, { turn: 0, text: l.text, final: true, film_line: l.n });
+  const endEv = ts => ev('turn.end', ts, { turn: 0 });
 
-  // R2: the greeting as a turn of its own, then his question and the answer
+  // Thursday, after the connection: Theo's line is his bubble, Barnaby's first words are line 7; then "It's Theo." and
+  // "Noted." (both said while Theo holds Space)
+  lines(connected, ['Twenty-three endpoints, sir']);
+  insertAt(E.indexOf(connected) + 1, [turnStart(connected.ts, 'Theo', line('Theo', 'Right. Barnaby — this is the shop'), null, { adopt: true })], 'Theo to Barnaby');   // before his first look
+  const t1endNow = after(connected, e => e.type === 'turn.end');
+  insertAt(E.indexOf(t1endNow) + 1, [                                   // (at the run's own moment: the film's clock sets the time)
+    turnStart(t1endNow.ts, 'Theo', line('Theo', "It's Theo.")),
+    sayEv(t1endNow.ts, line('Barnaby', 'Noted.')),
+    endEv(t1endNow.ts),
+  ], 'Theo corrects him');
+
+  // Monday 08:52: the greeting as a turn of its own ("Right." is to himself, as he clicks the bell)
   const g = tDue.ts;
-  insert(t1end, [
-    ev('turn.start', g, { turn: 0, text: line(10, 'Martin'), via: 'voice', film_line: 10 }),
-    ev('say', g, { turn: 0, text: line(11, 'Barnaby'), final: true, film_line: 11 }),
-    ev('turn.end', g, { turn: 0 }),
+  insertAt(E.indexOf(tDue), [
+    turnStart(g, 'Martin', line('Martin', 'Right. Barnaby, is it?'), s => s.replace(/^Right\.\s*/, '')),
+    sayEv(g, line('Barnaby', 'Good morning, Martin.')),
+    endEv(g),
   ], 'the greeting');
-  ask(tDue, 12); say(tDue, 0, 13);
-  // R3: the order; "I can order parts now." and the order's receipt line are the run's own
-  ask(tOrder, 14); say(tOrder, 0, 15); say(tOrder, 2, 17);
-  // R9-R11: the question, the offer, "You can do that?", the build; the explanation, the click reminder, Dev's hours
-  const texts8 = saysOf(tBuild);
-  if (texts8.length !== 4) fail(`the build turn has ${texts8.length} lines, expected 4`);
-  ask(tBuild, 29); say(tBuild, 0, 30); say(tBuild, 1, 34); say(tBuild, 3, 38);
+  ask(tDue, 'Martin', "Can you tell me what's due tomorrow"); lines(tDue, ['Five bikes due tomorrow']);
+  // 08:55: the key by click, the order by voice ("Yes.")
+  ask(tOrder, 'Martin', 'Alright, order ten from Madison'); lines(tOrder, ["I can't order parts myself yet", null, 'Ten pairs from Madison', null]);
+  const orderYes = after(order, e => e.type === 'approval.resolved' && e.data.id === order.data.id);
+  orderYes.data.via = 'voice'; orderYes.data.film_via = 'voice'; changes.push(['~', 'Martin', `${order.data.id} answered by ${'click'}`, 'by voice ("Yes.")']);
+  {                                                                     // the card names what it orders, as the plan does
+    const src = fs.readFileSync(RUNJS, 'utf8'), R = JSON.parse(src.slice(src.indexOf('{', src.indexOf('SYNAPSE_RUN')), src.lastIndexOf('}') + 1));
+    const o = R.order, c = R.cards && R.cards.order;
+    if (!o || !c || c.id !== order.data.id) fail('run.js has no order card for ' + order.data.id);
+    const item = `${o.qty} × ${o.part}`, was = order.data.ask;
+    Object.assign(order.data, { ask: c.ask, thing: `${item} from ${o.supplier}`, title: order.data.title.replace(/: .*$/, ': ' + item),
+      facts: [['Item', item], ['From', o.supplier], ['Cost', `${o.total} (${o.each} each)`]], film_card: 'video/v2/look/synapse/data/run.js' });
+    changes.push(['~', 'card', `${order.data.id}: ${was}`, `${c.ask} From ${o.supplier}, ${o.total} (${o.each} each)`]);
+  }
+  // 14:20: the hand-backs
+  ask(tSofia, 'Martin', "Barnaby — Sofia's bike's done."); lines(tSofia, ["I'll need to text her and mark it ready", null, null, null]);
+  ask(tKwame, 'Martin', "Kwame's."); lines(tKwame, [null, null]);
+  ask(tJana, 'Martin', "And Jana's."); lines(tJana, [null, "That's three bikes handed back"]);
+  ask(tTom, 'Martin', 'Can you?'); lines(tTom, ['Give me a moment.', null, null, "Tom's been texted"]);
+  const tomAsk = before(tomCard, e => e.type === 'tool.call');          // his step for Tom: "Tom's Brompton." opens it
+  insertAt(E.indexOf(tomAsk), [turnStart(tomAsk.ts, 'Martin', line('Martin', "Tom's Brompton."))], "Tom's Brompton");
+  // 16:14: the question, the offer, "You can do that?", the build; the explanation, "Mm-hmm. Add it.", the reminder
+  ask(tBuild, 'Martin', "Okay, who's got too much on this week?");
+  lines(tBuild, ["The system can't tell me", 'Done. It adds up', null, "Dev's carrying"]);
   const first = after(tBuild, e => e.type === 'say'), next = after(first, e => e.type !== 'say');
-  const t = k => +(first.ts + (next.ts - first.ts) * k).toFixed(3);   // moments between his first line and the build
-  insert(first, [
-    ev('say', t(.2), { turn: 0, text: line(31, 'Barnaby'), final: true, film_line: 31 }),
-    ev('turn.end', t(.3), { turn: 0 }),
-    ev('turn.start', t(.4), { turn: 0, text: line(32, 'Martin'), via: 'voice', film_line: 32 }),
-    ev('say', t(.8), { turn: 0, text: line(33, 'Barnaby'), final: true, film_line: 33 }),
+  const tt = k => +(first.ts + (next.ts - first.ts) * k).toFixed(3);   // moments between his first line and the build
+  insertAt(E.indexOf(first) + 1, [
+    sayEv(tt(.2), line('Barnaby', 'I could write it')),
+    endEv(tt(.3)),
+    turnStart(tt(.4), 'Martin', line('Martin', 'You can do that?')),
+    sayEv(tt(.8), line('Barnaby', 'With your say-so.')),
   ], 'the offer');
-  insert(buildCard, [ev('say', buildCard.ts, { text: line(36, 'Barnaby'), final: true, film_line: 36 })], 'a spoken yes on a card that needs a click');
-  ask(tMove, 39);
+  insertAt(E.indexOf(buildCard) + 1, [
+    turnStart(buildCard.ts, 'Martin', line('Martin', 'Mm-hmm. Add it.')),
+    sayEv(buildCard.ts, line('Barnaby', 'That one needs your click')),
+  ], 'a spoken yes on a card that needs a click');
+  // 16:21: "Good idea."; the keys and the two records are on his plan; the summary stays, without "sir"
+  ask(tMove, 'Martin', 'Good idea.');
+  lines(tMove, [null, null, null, s => s.replace(/^Done, sir\. /, 'Done. ')]);
+  // Tuesday 08:34: Priya's two turns, the next morning
+  const last = E[E.length - 1], tue = +(last.ts + 20 * 3600).toFixed(3);
+  E.push(
+    turnStart(tue, 'Priya', line('Priya', "So you're why")), sayEv(tue + 4.6, line('Barnaby', 'Guilty.')), endEv(tue + 9.1),
+    turnStart(tue + 12.6, 'Priya', line('Priya', 'Fair. What else')), sayEv(tue + 13.3, line('Barnaby', 'Your jobs, the parts they need')), endEv(tue + 21.3));
+  for (const e of E.slice(-6)) if (e.data.film_line) changes.push([e.data.film_line, e.data.who || 'Barnaby', '(added: Tuesday)', e.data.text]);
 
-  // turns and ids renumbered in order: a run's turn moves up by the turns added before it; an added event is in the
-  // turn it sits in (an added turn.start opens the next number)
+  // turns and ids renumbered in order: a run's turn moves up by the turns added before it; an added turn.start opens
+  // the next number, except one that only gives a turn without a start its opening words (adopt)
   let shift = 0, cur = 0;
   E.forEach((e, i) => {
-    if (e.added) { if (isStart(e)) { shift++; cur++; } if ('turn' in e.data) e.data.turn = cur; delete e.added; }
-    else if (e.data && e.data.turn != null) { e.data.turn += shift; cur = e.data.turn; }
+    if (e.added) {
+      if (isStart(e) && e.adopt) { const nx = E.slice(i + 1).find(x => !x.added && x.data && x.data.turn != null); cur = nx ? nx.data.turn + shift : cur + 1; }
+      else if (isStart(e)) { shift++; cur++; }
+      if ('turn' in e.data) e.data.turn = cur;
+      delete e.added; delete e.adopt;
+    } else if (e.data && e.data.turn != null) { e.data.turn += shift; cur = e.data.turn; }
     e.id = i + 1;
   });
-  const outRun = { ...run, film: { source: 'ui/fixtures/demo-run.json', words: 'video/v2/film/barnaby_v3.en.srt', script: 'video/v2/film/film_fixture.js',
-    note: 'The real run with the film\'s words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s. data.film_line is the caption number.' }, events: E };
+  const outRun = { ...run, film: { source: 'ui/fixtures/demo-run.json', words: path.relative(ROOT, SRT).replace(/\\/g, '/'), script: 'video/v2/film/film_fixture.js',
+    note: 'The real run with the film\'s words in the thread (FIX_PLAN section 4 item 5); every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s, except the order\'s answer (by voice, as the film has it). data.film_line is the caption number.' }, events: E };
   const ascii = JSON.stringify(outRun, null, 1).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));   // as the source is written
   return { json: ascii + '\n', changes, events: E.length, added: E.length - run.events.length };
 }
@@ -122,10 +193,10 @@ function build() {
 const { json, changes, events, added } = build();
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(OUT) || fs.readFileSync(OUT, 'utf8') !== json) fail('assets/film-run.json is stale: run node video/v2/film/film_fixture.js');
-  console.log('film-run.json is current');
+  console.log(`film-run.json is current (${path.basename(SRT)})`);
 } else {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, json);
-  for (const [n, who, from, to] of changes) console.log(`${String(n).padStart(2)} ${who.padEnd(7)} ${from.slice(0, 60).padEnd(60)} -> ${to.slice(0, 70)}`);
-  console.log(`wrote ${path.relative(ROOT, OUT)}: ${events} events (${added} added), ${changes.length} lines from the film`);
+  for (const [n, who, from, to] of changes) console.log(`${String(n).padStart(2)} ${who.padEnd(7)} ${String(from).slice(0, 56).padEnd(56)} -> ${String(to).slice(0, 72)}`);
+  console.log(`wrote ${path.relative(ROOT, OUT)} from ${path.basename(SRT)}: ${events} events (${added >= 0 ? added + ' more' : -added + ' fewer'} than the run), ${changes.length} changes`);
 }

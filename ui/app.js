@@ -61,7 +61,7 @@
 
   const S = { systems: [], calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), busy: false,
     now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null,
-    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today', walk: [],
+    frozen: false, offset: 0, timerText: '', clockText: '', clockKeys: {}, todayWord: 'today', walk: [],
     panelWanted: !PRESENT || params.has('panel'), panelChosen: false, changes: [], yeses: [], changeTimes: {}, arrival: null };
   const messages = $('#messages'), trace = $('#trace'), cards = $('#cards');
   const convo = messages.parentElement;
@@ -788,7 +788,9 @@
     card.remove(); (out.tagName === 'LI' ? messages : cards).append(out);
     return true;
   }
-  function stampTime(n) { const t = el('span', 'stamp', clock()); t.dataset.ts = S.now; n.append(t); return t; }
+  function stampTime(n, key) {                       // the time on a receipt or a kept line (film: per card, clock())
+    const t = el('span', 'stamp', (key && S.clockKeys[key]) || clock()); t.dataset.ts = S.now; if (key) t.dataset.key = key; n.append(t); return t;
+  }
   function keptLine(a, cat, yes, via) {
     const li = el('li', `msg decision kept ${yes ? 'yes' : 'no'} cat-${cat}`); li.dataset.who = 'You'; li.dataset.turn = S.turn;
     const text = el('div', 'text'), thing = thingOf(a, cat);
@@ -801,7 +803,7 @@
     if (w0 && !(yes && /^(message|shortcut)$/.test(cat)) && (VERB[w0.toLowerCase()] || /ing$/.test(w0))) what = lowerFirst(what);
     text.append(el('b', 'said', said)); if (what) text.append(el('span', 'sep', ': '), el('span', 'thing', what));
     if (via === 'voice') text.append(el('span', 'via', ' (by voice)'));
-    li.append(text); stampTime(li);
+    li.append(text); stampTime(li, a.id);
     return li;
   }
   function receiptShell(cat, title, sub, a) {
@@ -809,7 +811,7 @@
     const head = el('div', 'head'), tile = el('span', 'tile'); tile.append(icon(CATS[cat].icon), icon('done', 'badge'));
     const hd = el('div', 'hd'); hd.append(el('h3', 'title', title), el('span', 'kind-line', sub));
     head.append(tile, hd); r.append(head);
-    const right = el('div', 'r-right'); head.append(right); stampTime(right);
+    const right = el('div', 'r-right'); head.append(right); stampTime(right, a.id);
     r.setAttribute('aria-label', title);
     return r;
   }
@@ -2085,9 +2087,9 @@
       else { const n = find(to); if (n) n.scrollIntoView({ block: 'center' }); }
       updatePin(); return scroller.scrollTop;
     },
-    clock(text) {
-      S.clockText = text || '';
-      document.querySelectorAll('.stamp').forEach(s => { if (S.clockText) s.textContent = S.clockText; else { const d = new Date(+s.dataset.ts); s.textContent = `${two(d.getHours())}:${two(d.getMinutes())}`; } });
+    clock(text, byCard) {                      // byCard: {a1: '08:55', a2: '08:56'}, a card's own time over `text`
+      S.clockText = text || ''; S.clockKeys = byCard && typeof byCard === 'object' ? { ...byCard } : {};
+      document.querySelectorAll('.stamp').forEach(s => { const k = s.dataset.key && S.clockKeys[s.dataset.key]; if (k || S.clockText) s.textContent = k || S.clockText; else { const d = new Date(+s.dataset.ts); s.textContent = `${two(d.getHours())}:${two(d.getMinutes())}`; } });
     },
     today(word) { S.todayWord = word || 'today'; renderInspector(); renderMap(); },
     elapsed(sec) { const t0 = liveStart(); S.offset = (t0 != null ? t0 : S.now) + sec * 1000 - S.now; tick(); },

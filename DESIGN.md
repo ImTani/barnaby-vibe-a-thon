@@ -583,7 +583,8 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
     `listen(true)` (Hold to talk held), `type(selector | label, text)` (the connect form, a keystroke at a time).
   - The floor plan's "Just now" shows only the current day's walk (any `today()` other than "today" clears it) and,
     live, only within 15 minutes of his last call while nothing is running.
-  - `clock('16:16')` sets the time on receipts and kept lines; `today('yesterday')` the word for when keys were
+  - `clock('16:16', {a1: '08:55'})` sets the time on receipts and kept lines (a card's own time by its id, over the
+    default); `today('yesterday')` the word for when keys were
     given; `elapsed(41)` sets the moment so the live line reads 0:41 (the plan follows); `timer('1:28')` overrides
     every live timer's text; `phase(seconds)` sets the frame of his working mark and the listening bars.
   - `await done()` resolves when the frame is settled (fonts, two frames): call it before each capture.

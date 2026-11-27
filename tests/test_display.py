@@ -456,6 +456,26 @@ def test_an_order_card_names_the_item_the_supplier_and_the_cost(monkeypatch):
     assert (unknown["ask"], unknown["facts"]) == ("Order 3 × part 7?", [["Item", "3 × part 7"]])
 
 
+def test_an_order_names_a_part_seen_as_a_line_on_a_job(monkeypatch):
+    """The recorded run: Barnaby read Anika's job, whose parts are lines {"part_id": 1, "name": ...}, then ordered part
+    1. The card names the part ("part 1" was the bug); a record whose own id is another (a job carrying a part_id
+    and a name of its own) doesn't name it."""
+    from barnaby.toolkit import WorkerState, gate
+    _, cards = world(monkeypatch, exposed=["POST /api/purchase-orders"])
+    job = {"job": {"job_id": 4478, "work": "Brake service", "customer_id": 3, "customer": "Anika Banerjee"},
+           "parts": [{"part_id": 1, "sku": "BP-SH-RES", "name": "Brake pads (Shimano resin, pair)", "qty_needed": 2,
+                      "in_stock": 1}, {"part_id": 10, "sku": "FLD-DOT51", "name": "Brake fluid DOT 5.1 (500ml)",
+                                       "qty_needed": 1, "in_stock": 3}]}
+    looked_up(WorkerState(), "job_detail", [job])
+    asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 1, "quantity": 10}))
+    pads = cards.shown[-1]
+    assert pads["facts"][0] == ["Item", "10 × Brake pads (Shimano resin, pair)"]
+    assert pads["ask"] == "Order 10 pairs of brake pads?" and "part 1" not in pads["title"]
+    looked_up(WorkerState(), "jobs_open", [{"job_id": 4490, "part_id": 7, "name": "Bottom bracket job"}])
+    asyncio.run(gate("mcp__shop__create_purchase_order", {"part_id": 7, "quantity": 2}))
+    assert cards.shown[-1]["facts"][0] == ["Item", "2 × part 7"]
+
+
 def test_a_record_card_shows_what_changes_from_what_to_what(monkeypatch):
     from barnaby.toolkit import WorkerState, gate
     _, cards = world(monkeypatch, exposed=["POST /api/jobs/{job_id}/status", "POST /api/jobs/{job_id}/assign",

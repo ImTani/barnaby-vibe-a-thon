@@ -324,7 +324,10 @@ async function steps(a, b) {
   } else if (mode === 'clicks') {
     const k = await worker(0, .25);
     const c = await k.p.evaluate(() => (window.POINTERS || []).map(P => ({ machine: P.machine, scene: P.scene ? P.scene.id : null,
-      clicks: P.plan().clicks.map(c => ({ t: +c.t.toFixed(3), presses: c.presses.map(x => +x.toFixed(3)), releases: c.releases.map(x => +x.toFixed(3)), target: c.target, name: c.name, double: c.double, hold: c.hold, x: +c.x.toFixed(1), y: +c.y.toFixed(1) })) })));
+      clicks: P.plan().clicks.map(c => Object.assign({ t: +c.t.toFixed(3), presses: c.presses.map(x => +x.toFixed(3)), releases: c.releases.map(x => +x.toFixed(3)), target: c.target, name: c.name, double: c.double, hold: c.hold, x: +c.x.toFixed(1), y: +c.y.toFixed(1) },
+        // v5: a held line (P.talk): its line, whether the press and release are the clock's talk beat (talk<n>,
+        // talk<n>_up) or the speech (v4), and its bubble
+        c.line != null ? { line: c.line, beat: c.beat, bubble: c.bubble != null ? +(+c.bubble).toFixed(3) : null } : {})) })));
     // --keys: {pointers, keys} (the keystrokes of cues.json's typing schedules too, for one foley pass)
     if (flags.keys) console.log(JSON.stringify({ pointers: c, keys: require('./lib/keys.js').load(CUES).keysIn().map(k => Object.assign(k, { t: +k.t.toFixed(4) })) }, null, 1));
     else console.log(JSON.stringify(c, null, 1));

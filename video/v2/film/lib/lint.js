@@ -229,7 +229,8 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
       if (s.field && !s.shortcuts) {
         let trs = [];
         try { trs = s.set ? [(G.APP_TRACKS || {})[s.set] || ((G.APP_TRACK_SETS || []).includes(s.set) ? G.appTrack(s.set) : null)]
-          : (G.APP_TRACK_SETS || []).map(x => G.appTrack(x)).filter(tr => tr.ok && tr.t0 <= s.t1 + .1 && tr.t1 >= s.t0 - .1); } catch (e) { }
+          : (G.APP_TRACK_SETS || []).map(x => G.appTrack(x)).concat(Object.values(G.APP_TRACKS || {}))
+            .filter((tr, i, A) => tr.ok && A.indexOf(tr) === i && tr.t0 <= s.t1 + .1 && tr.t1 >= s.t0 - .1); } catch (e) { }
         for (const tr of trs.filter(x => x && x.ok)) for (let f = Math.floor(s.t0 * 24) - 2; f <= Math.ceil(s.t1 * 24) + 2; f++) {
           const t = f / 24; if (!tr.covers(t)) continue;
           const fr = tr.at(t), ty = fr && fr.state && fr.state.typed; if (!ty || !(s.field in ty)) continue;

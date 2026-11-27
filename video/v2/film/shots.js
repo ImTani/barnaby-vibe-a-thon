@@ -69,7 +69,8 @@
  *   P.click(t, target)          press at t: the hand travels 0.6-1.0 s (by distance; o.d to choose), eased on a slight
  *                               arc, arrives >= 0.15 s before the press, button down 0.12 s, then rests there
  *   P.dblclick(t, target)       two presses 0.16 s apart (Theo's desktop icon)
- *   P.hold(a, b, target)        press at a, release at b (rule 11)   P.talk(n[, 'app:talk'])  = hold(V(n), VE(n), ...)
+ *   P.hold(a, b, target)        press at a, release at b (rule 11)   P.talk(n[, 'app:talk'])  = hold(talk<n>,
+ *                               talk<n>_up, ...) on the v5 clock (its talk beat, below), else hold(V(n), VE(n), ...)
  *   P.to(t, target)             arrive at t (a rest off text)        P.busy(a, b)  the busy ring
  *   P.hide(t) / P.show(t, at) / P.jump(t, at)   only on a cut (the lint warns otherwise)
  *   P(t) -> {x, y, busy, down, hidden, hover, pressed}   P.cursor(t) -> the page's cursor key   P.clicks -> [{t,
@@ -160,6 +161,19 @@
  *   (keys) checks each capture shows its field as the keys type it, and that every key has its sound (a cue with
  *   keys: <id>, as layout.py writes them, or one key cue within 30 ms); render.js keys [t0 t1] lists every key,
  *   render.js clicks --keys prints {pointers, keys} for one foley pass.
+ *
+ *   For the captures (capture_app.js): type each field from the same schedule (typedFields(t, {kb}) at the frame's
+ *   film time: every key at or before it) and write it as the frame's state.typed {name, repo, base_url}; the keys
+ *   check compares every film frame the track covers with the schedule (a frame early or late is reported).
+ *
+ * THE TALK BEAT (decision 4: press, "Listening..." ~0.7 s, then the words)  P.talk(n, target) presses on the clock's
+ *   own beat for held line n: marks talk<n> (the press, ~0.72 s before the first word) and talk<n>_up (the release,
+ *   0.12 s after the last), else the cues.json talk entry ({line, who, how, press, listening, heard, speech, release,
+ *   bubble}); on a clock without them (v4) from the line's onset to its end, as before. x.lead / x.tail still shift
+ *   the press and the release on top. talkBeat(n) -> {press, release, bubble, listening, heard, how, who} | null. A
+ *   line the clock holds with Space (how: 'space', Theo) gets a lint note (hand) if a pointer holds it. render.js
+ *   clicks reports each held line's presses and releases with {line, beat: 'clock' | 'speech', bubble}.
+ *     P.talk(11)                       // Martin: presses at talk11 (117.55), releases at talk11_up (122.00)
  *
  * STEPPED MOTION  lint kind 'stepped': a Blender sequence held 2+ film frames a frame (no blend), an app track (or the
  *   capture's own scroll and glides) changing only every N >= 2 film frames, a number in a live page's or a comp's

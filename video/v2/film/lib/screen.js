@@ -118,6 +118,16 @@ function captureInfo(key) {
 
 /* ================================================================================================ the pointer ===== */
 const POINTERS = [];
+/** v5: the clock's talk beat for held line n: marks talk<n> (the press), talk<n>_up (the release), bubble<n>, else
+ * the cues.json talk entry ({line, who, how: 'mouse' | 'space', press, listening, heard, speech, release, bubble});
+ * null when the clock has neither (v4). */
+function talkBeat(n) {
+  const m = CUES.marks || {}, tk = (CUES.talk || []).find(x => +x.line === +n) || null;
+  const press = m['talk' + n] != null ? m['talk' + n] : tk && tk.press, release = m['talk' + n + '_up'] != null ? m['talk' + n + '_up'] : tk && tk.release;
+  if (press == null || release == null) return null;
+  return { line: n, press, release, bubble: m['bubble' + n] != null ? m['bubble' + n] : tk ? tk.bubble : null,
+    listening: tk ? tk.listening : null, heard: tk ? tk.heard : null, how: tk ? tk.how : null, who: tk ? tk.who : null };
+}
 /** pointer(machine, o): the one cursor of a machine (see shots.js). o.rest [t, x, y] where it is when the scene starts
  * (desk: the desktop's logical px; layer: the comp's px); o.space 'desk' | 'layer'; o.unit frame px per unit at s=1. */
 function pointer(machine, o = {}) {
@@ -140,9 +150,15 @@ function pointer(machine, o = {}) {
   /** Press at a and hold the button down until b (rule 11: Martin and Priya hold "Hold to talk" for the whole line;
    * the release lands the bubble). Arrives >= 0.15 s before a; the hand may rest there afterwards. */
   P.hold = (a, b, target, x) => add('click', a, target, Object.assign({ down: Math.max(.12, b - a), hold: true }, x));
-  /** Voice line n said through the app: hold `target` (default 'app:talk', the capture's box for "Hold to talk") from
-   * the line's onset to its end (x.lead / x.tail shift the press and the release). */
-  P.talk = (n, target = 'app:talk', x = {}) => P.hold(V(n) - (x.lead || 0), VE(n) + (x.tail || 0), target, Object.assign({ name: x.name || 'talk' }, x));
+  /** Voice line n said through the app: hold `target` (default 'app:talk', the capture's box for "Hold to talk").
+   * v5: on the clock's own talk beat when it has one (marks talk<n> and talk<n>_up, or cues.json talk: the press
+   * ~0.72 s before the first word, the release 0.12 s after the last); else (v4) from the line's onset to its end.
+   * x.lead / x.tail shift the press earlier and the release later on top of either. */
+  P.talk = (n, target = 'app:talk', x = {}) => {
+    const b = talkBeat(n);
+    const a = (b ? b.press : V(n)) - (x.lead || 0), z = (b ? b.release : VE(n)) + (x.tail || 0);
+    return P.hold(a, z, target, Object.assign({ name: x.name || 'talk', line: n, beat: b ? 'clock' : 'speech', bubble: b ? b.bubble : null, space: !!(b && b.how === 'space') }, x));
+  };
   /** The busy ring (arrow with a spinning ring) from a to b. */
   P.busy = (a, b) => add('busy', a, null, { b });
   /** Leave by a cut: hidden from t (lint warns unless t is a cut in every shot showing this machine). */
@@ -197,10 +213,12 @@ function pointer(machine, o = {}) {
         cur = p;
       }
       if (a.kind === 'click') {
+        if (a.space) notes.push(`talk at ${a.t.toFixed(2)}: line ${a.line} is held with Space on the clock (cues.json talk: how space), not by the pointer`);
         const presses = a.double ? [[a.t, a.t + .08], [a.t + .16, a.t + .24]] : [[a.t, a.t + (a.down || .12)]];
         presses.forEach(d => downs.push(d));
         clicks.push({ t: a.t, x: cur[0], y: cur[1], target: typeof a.target === 'string' ? a.target : null, name: a.name || (typeof a.target === 'string' ? a.target : null), double: !!a.double,
-          hold: !!a.hold, presses: presses.map(d => d[0]), releases: presses.map(d => d[1]) });
+          hold: !!a.hold, presses: presses.map(d => d[0]), releases: presses.map(d => d[1]),
+          line: a.line != null ? a.line : null, beat: a.beat || null, bubble: a.bubble != null ? a.bubble : null });
         hovers.push({ a: arrive, b: Infinity, target: a.target, name: a.name || a.target });     // until the hand leaves
         free = presses[presses.length - 1][1] + .12;
       } else {
@@ -466,6 +484,6 @@ function tick(base, dt = 0) {
   return { time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, secs: T % 60 };
 }
 
-Object.assign(G, { appTrack, APP_TRACKS: TRACKS, captureInfo, pointer, POINTERS, desk, DESKS, camMove, camHold, planCam, screenCam, winOpen, winClose, tick,
+Object.assign(G, { appTrack, APP_TRACKS: TRACKS, captureInfo, pointer, POINTERS, talkBeat, desk, DESKS, camMove, camHold, planCam, screenCam, winOpen, winClose, tick,
   SCREEN_CAP, PLAN_CAP, CAM_RATE: RATE, PAN_RATE });
 })(window);

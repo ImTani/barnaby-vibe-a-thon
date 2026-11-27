@@ -768,7 +768,7 @@ body.overlay .input { margin-bottom: 10px; }
   #toggle-map { width: 40px; padding: 0; justify-content: center; }
   #toggle-map .ico { width: 20px; height: 20px; }
   /* while he works, the status takes the chip's place */
-  body:is(.s-thinking, .s-growing, .s-listening):not(.overlay):not(.present) .status { display: flex; flex: 1 1 auto; max-width: none; margin-left: 4px; }
+  body:is(.s-thinking, .s-growing, .s-listening):not(.overlay):not(.present:not(.present-top)) .status { display: flex; flex: 1 1 auto; max-width: none; margin-left: 4px; }
   body:is(.s-thinking, .s-growing, .s-listening):not(.overlay) .systems-chips { display: none; }
   .card.choice .head, .receipt .head { gap: 12px; padding: 16px 16px 0; }
   .card.choice .body { padding: 0 16px; }

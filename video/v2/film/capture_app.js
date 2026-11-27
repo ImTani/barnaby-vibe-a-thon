@@ -1,4 +1,9 @@
-/* The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
+/* v4 (FIX_PLAN rule 12): `--track` captures the real app as 24 fps tracks keyed to the v4 clock, for the engine's
+ * appTrack(set): assets/realapp_v4/track/<set>/manifest.json. The sets, their stretches and states are in trackPlan()
+ * below (r0, r0slot, r0slot_top, s3, s4, s5, r9, r10, r11, r12, r12alt, r13). No backend: a static server in this
+ * process. The v3 notes follow; `--stills` keeps that mode, writing to assets/realapp_v4/stills (never realapp_v3).
+ *
+ * The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
  * image sequences, from the app's film mode (DESIGN.md, "Presentation and film modes"): `?mock=1&film` replays a run
  * and freezes at any event; window.barnabyFilm sets the clock, the live timers, hover and pressed, the side panel and
  * "What he can do". Nothing in ui/ is changed. The run: the canonical real run (ui/fixtures/demo-run.json, 26 Nov,
@@ -38,7 +43,7 @@ const { spawn, execFileSync } = require('child_process');
 const HERE = __dirname, VIDEO = path.resolve(HERE, '../..'), ROOT = path.resolve(VIDEO, '..');
 const puppeteer = require(path.join(VIDEO, 'node_modules/puppeteer-core'));
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const OUT = path.join(HERE, 'assets', 'realapp_v3');
+const OUT = path.join(HERE, 'assets', 'realapp_v4', 'stills');   // v3's frames (realapp_v3) are never written
 const PORT = 8730, APP = `http://127.0.0.1:${PORT}/`;
 const RUN = '/ui/fixtures/demo-run.json';          // the canonical real run (R1)
 const FIXTURE = '/capture/film-run.json';          // served by this script from assets/film-run.json: the same run with
@@ -49,7 +54,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}`)); return a ? (a.split('=')[1] || true) : null; };
 
 const SIZES = {
-  compact: { query: 'present=compact', vp: { width: 460, height: 578, deviceScaleFactor: 2 } },
+  compact: { query: 'present=compact', vp: { width: 460, height: 578, deviceScaleFactor: 3 } },
   full: { query: 'present', vp: { width: 1280, height: 720, deviceScaleFactor: 2 } },
 };
 // the film's canon for each screen (PLAN.md section 4; scene headers in film/scenes/s*.js)
@@ -602,7 +607,7 @@ async function sheet(browser, manifest) {
   await page.close();
 }
 
-(async () => {
+async function stills() {
   const onlyR = arg('only') ? String(arg('only')).split(',').map(s => s.trim().toUpperCase()) : null;
   const sizes = arg('size') ? [String(arg('size'))] : Object.keys(SIZES);
   const sheetOnly = !!arg('sheet');
@@ -673,4 +678,352 @@ async function sheet(browser, manifest) {
     console.log('stopped barnaby serve;', (await get(APP)) ? 'STILL ANSWERING' : `:${PORT} closed`);
     fs.rmSync(state, { recursive: true, force: true });
   }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+}
+
+// ════════════════════════════════════ v4: the real app as 24 fps tracks (FIX_PLAN rule 12) ════════════════════════════
+// node video/v2/film/capture_app.js --track[=r0,s3,...] [--sheet-only]
+// Each set is the app as the film shows it over stretches of the v4 clock (video/v2/cues.json marks and voice times):
+// the state at every film frame (24 fps) is a function of film time: which event of the fixture it is at (seek), the
+// live timers (elapsed), the bell's working loop and the listening bars (phase = film seconds), Hold to talk held (rule
+// 11: pressed for the whole line, hovered just before; Theo holds Space: no hover), hover and press on the button the
+// hand goes to (rule 10: hovered from 0.3 s before, down 0.12 s), a new bubble's or card's rise and the column's glide
+// (arrive), the sheet, the side panel, the theme, the connect form a keystroke at a time. A frame is written only when
+// it differs from the one before (the engine shows the last frame at or before a film time: appTrack in shots.js).
+// Writes assets/realapp_v4/track/<set>/{f<frame>.png, manifest.json, _sheet.jpg}. One static server (127.0.0.1, this
+// process, stopped after), one headless Chrome; no backend (the replay is the app's own mock mode).
+const TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');
+const FPS = 24;
+const TSIZE = { compact: { width: 460, height: 578, deviceScaleFactor: 3 }, max: { width: 1280, height: 657, deviceScaleFactor: 2 } };
+const QUORUM = '/capture/quorum-connect.json';      // Lisbon: Theo's new Barnaby, then his Connect (system.connecting)
+// the boxes every frame names where they exist (the scenes aim the pointer at them): the last visible match, CSS px
+const TBOXES = {
+  talk: '#talk', bell: '.act.live .act-line .bmark.work, .msg.pending .act-line .bmark.work, .plan.live .plan-head > .bmark',
+  live: '.act.live .act-line, .msg.pending .act-line, .plan.live .plan-head', plan: '.plan', plan_mark: '.plan .plan-head > .bmark',
+  card: '.card.choice', primary: '.card.choice .actions .primary', secondary: '.card.choice .actions .secondary',
+  receipt: '.receipt, .msg.decision.kept', bubble: '.msg.user', say: '.msg.barnaby:not(.pending):not(.intro)', sticker: '.sticker',
+  theme: '.icon-btn.theme', whatcan: '#toggle-map', whatcan_panel: '.imore', panel: '#inspector', changes: '#inspector .irow.change',
+  connect: '.connect-first', connect_panel: '.iconnect', connect_submit: '#connect-form button[type="submit"]',
+  field_name: '#connect-form [name="name"]', field_repo: '#connect-form [name="repo"]', field_url: '#connect-form [name="base_url"]',
+  progress: '#connect-form .cprog', sheet: '#map', close_sheet: '#close-map', chip: '.sys-chip', welcome: '.msg.intro > .bmark', column: 'main.grid',
+};
+const PRESS_SEL = { talk: '#talk', connect: '.connect-first', connect_submit: '#connect-form button[type="submit"]', theme: '.icon-btn.theme', whatcan: '#toggle-map' };
+// the canon times printed on receipts and kept lines (by card) and on Changes (CONTINUITY.md, D6)
+const STAMPS = { a1: '08:55', a2: '08:56', a3: '14:20', a4: '14:20', a5: '14:20', a6: '14:20', a7: '14:20', a8: '14:20', a9: '14:20', a10: '14:20',
+  a11: '14:20', a12: '14:20', a13: '16:16', a14: '16:21', a15: '16:21', a16: '16:21' };
+const CHANGES_TUE = { 'connect:shop': 'Thu 21:47', a1: 'Mon 08:55', a3: 'Mon 14:20', a11: 'Mon 14:20', a13: 'Mon 16:16', a14: 'Mon 16:21' };
+
+function trackPlan() {
+  const cues = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'cues.json'), 'utf8'));   // video/v2/cues.json
+  if (!/^4\./.test(String(cues.version))) throw new Error('cues.json is not the v4 clock: ' + String(cues.version).slice(0, 40));
+  const M = k => { const v = cues.marks[k]; if (v == null) throw new Error('no mark ' + k); return v; };
+  const norm = x => x.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
+  const V = (who, start) => { const v = cues.voice.filter(x => x.who === who && norm(x.text).startsWith(norm(start))); if (v.length !== 1) throw new Error(`${v.length} ${who} lines "${start}"`); return { on: v[0].speech[0], off: v[0].speech[1] }; };
+  const scene = n => cues.scenes.find(x => x.id === n);
+  const E = JSON.parse(fs.readFileSync(FILM_RUN, 'utf8')).events;
+  const need = (i, what) => { if (i < 0) throw new Error('the fixture has no ' + what); return i; };
+  const fl = (n, type) => need(E.findIndex(e => e.data.film_line === n && (!type || e.type === type)), 'film line ' + n);
+  const after = (i, p) => { for (let k = i + 1; k < E.length; k++) if (p(E[k])) return k; throw new Error('nothing after ' + i); };
+  const asked = id => need(E.findIndex(e => e.type === 'approval.requested' && e.data.id === id), id);
+  const type1 = t => need(E.findIndex(e => e.type === t), t);
+  const I = { conn: type1('system.connecting'), L7: fl(7), L8: fl(8), L9: fl(9), G: fl(10), Gs: fl(11), Due: fl(12), Ord: fl(14), OrdSay: fl(15),
+    a1: asked('a1'), Sofia: fl(19), SofiaSay: fl(20), B29: fl(29), S30: fl(30), S31: fl(31), S32: fl(32), S33: fl(33), B0: type1('growth.build.started'),
+    Tested: type1('growth.build.tested'), A13: asked('a13'), Mm: fl(35), S36: fl(36), Bdone: type1('growth.build.done'), Move: fl(39), P40: fl(40), S41: fl(41) };
+  Object.assign(I, { L7end: after(I.L7, e => e.type === 'turn.end'), ThuEnd: after(I.L9, e => e.type === 'turn.end'), Gend: after(I.Gs, e => e.type === 'turn.end'),
+    DueCall: after(I.Due, e => e.type === 'tool.call'), DueEnd: after(I.Due, e => e.type === 'turn.end'), a1r: after(I.a1, e => e.type === 'approval.resolved'),
+    OrdEnd: after(I.Ord, e => e.type === 'turn.end'), TomEnd: I.B29 - 1, S31end: after(I.S31, e => e.type === 'turn.end'),
+    MoveEnd: after(I.Move, e => e.type === 'turn.end'), P41end: after(I.S41, e => e.type === 'turn.end'), P42: fl(42), S43: fl(43) });
+  if (E[I.TomEnd].type !== 'turn.end') throw new Error('no turn.end before the build question');
+  const a2 = asked('a2');
+  // an event's moment in the run (seconds after another), and the last event of a stretch the run had reached by then
+  const runT = (i, i0) => E[i].ts - E[i0].ts;
+  const byRun = (i0, i1, filmT0, run0 = 0) => t => { let k = i0; for (let i = i0; i <= i1; i++) if (runT(i, i0) <= run0 + (t - filmT0) + 1e-6) k = i; return { index: k }; };
+  // hover then press on a button at a click (rule 10): [click - .3, click) hovered, [click, click + .12) down
+  const click = (t, c, box, sel) => (t >= c - .3 && t < c ? { hover: { box, sel } } : t >= c && t < c + .12 ? { press: { box, sel } } : null);
+  // Hold to talk for a line (rule 11): hovered .3 s before its onset, held to its end (the bubble lands at end + .1);
+  // Theo holds Space instead (no hover, the button shows held all the same)
+  const tk = { box: 'talk', sel: '#talk' };
+  const talk = (t, L, space) => (!space && t >= L.on - .3 && t < L.on ? { hover: tk } : t >= L.on && t < L.off ? { listen: true, press: space ? null : tk, hover: space ? null : tk } : null);
+  const first = (...xs) => xs.find(Boolean) || {};
+  const S4 = scene(4).start, S5 = scene(5).start, S7 = scene(7).start;
+  const clicks = [M('slot_click'), M('theme_flip'), M('app_close')].sort((x, y) => x - y);
+  const THEME = clicks[0], RESTORE = clicks[1], CLOSE = clicks[2];   // the lead: the sun first, then restore, then close
+  const L = { 7: V('Barnaby', 'Twenty-three endpoints'), 8: V('Theo', "It's Theo."), 9: V('Barnaby', 'Noted.'), m9: V('Martin', 'Right. Barnaby, is it?'),
+    10: V('Barnaby', 'Good morning'), 11: V('Martin', 'Can you tell me'), 13: V('Martin', 'Alright, order ten'), 14: V('Barnaby', "I can't order parts"),
+    19: V('Martin', "Barnaby — Sofia's"), 20: V('Barnaby', "I'll need to text her"), 29: V('Martin', "Okay, who's got"), 30: V('Barnaby', "The system can't tell me"),
+    31: V('Barnaby', 'I could write it'), 32: V('Martin', 'You can do that?'), 33: V('Barnaby', 'With your say-so'), 35: V('Martin', 'Mm-hmm. Add it.'),
+    36: V('Barnaby', 'That one needs your click'), 40: V('Priya', "So you're why"), 41: V('Barnaby', 'Guilty.'), 42: V('Priya', 'Fair. What else'), 43: V('Barnaby', 'Your jobs') };
+  const T = {};
+  // ── r0, Thursday 21:47, Theo's first run: the maximized window, dark ──
+  const NAME = "the shop's back office", REPO = 'C:\\Shop\\BackOffice', URL = 'http://localhost:8101';
+  T.r0 = { size: 'max', theme: 'dark', query: 'theme=dark', fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+    about: 'Thursday 21:47, Theo\'s first run, maximized, dark: the empty page, Connect a system, the form typed, Connect, connecting; then (after his world) connected with the side panel, Space held for "It\'s Theo...", "Noted.", the theme switch (the sun) and the light page',
+    ranges: [[M('bell_arrive') - .05, M('reading') + .62], [M('holo_close') - .05, RESTORE + .3]],
+    state: t => {
+      const cc = M('connect_click'), ty = M('theo_types'), ff = M('fields_filled'), cp = M('connect_press');
+      if (t < cp + .12) {
+        const typed = t < ty ? { name: '' } : t < ff ? { name: NAME.slice(0, Math.min(NAME.length, 1 + Math.floor((t - ty) / (1.3 * .95 / NAME.length)))) } : { name: NAME, repo: REPO, base_url: URL };
+        return { seek: { index: -1 }, panel: 'auto', sheet: t >= cc + .12, type: t >= cc + .12 ? typed : null,
+          focus: t >= cc + .12 ? (t < ff ? '#connect-form [name="name"]' : '#connect-form [name="base_url"]') : null,
+          ...first(click(t, cc, 'connect', '.connect-first'), click(t, cp, 'connect_submit', PRESS_SEL.connect_submit)) };
+      }
+      if (t < M('holo_close') - .2) return { seek: { index: I.conn }, panel: 'auto', sheet: true, type: { name: NAME, repo: REPO, base_url: URL }, elapsed: t - (cp + .12) };
+      const base = { panel: 'auto', sheet: false, theme: t >= THEME + .12 ? 'light' : 'dark' };
+      const st = t < L[7].off ? { seek: { index: I.L7 } } : t < L[8].off + .1 ? { seek: { index: I.L7end } } : t < L[9].on ? { seek: { index: I.L8 }, elapsed: t - (L[8].off + .1) }
+        : t < L[9].off ? { seek: { index: I.L9 } } : { seek: { index: I.ThuEnd } };
+      return { ...base, ...st, ...first(talk(t, L[8], true), click(t, THEME, 'theme', PRESS_SEL.theme)) };
+    } };
+  // Thursday at the slot's size (after the restore, until he closes it): the window Martin opens on Monday
+  T.r0slot = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+    about: 'Thursday, restored into the slot (460x578), light: the connected thread, until he closes it', ranges: [[RESTORE - .05, CLOSE + .35]],
+    state: () => ({ seek: { index: I.ThuEnd } }) };
+  T.r0slot_top = { ...T.r0slot, query: 'present=compact&top=1&theme=light', about: T.r0slot.about + ' (with the top bar, as r12 has it)' };
+  // ── s3, Monday 08:52: the window opens on Thursday's thread; "Barnaby, is it?", the greeting, his question, the live line ──
+  T.s3 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['08:52', STAMPS],
+    about: 'Monday 08:52: Thursday\'s thread, "Barnaby, is it?" (held from his name, ask_app), "Good morning, Martin.", his question held, his bubble, Thinking, the live line until his world opens',
+    ranges: [[M('open_paint') - .05, M('walk') + .8]],
+    state: t => {
+      const st = t < M('ask_hi') ? { seek: { index: I.ThuEnd } } : t < L[10].on ? { seek: { index: I.G }, elapsed: t - M('ask_hi') }
+        : t < L[10].off ? { seek: { index: I.Gs } } : t < M('ask_bubble') ? { seek: { index: I.Gend } }
+        : t < M('ask_live') ? { seek: { index: I.Due }, elapsed: t - M('ask_bubble') }
+        : { seek: byRun(I.DueCall, I.DueEnd - 1, M('ask_live'))(t), elapsed: t - M('ask_live') };
+      return { ...st, ...first(talk(t, { on: M('ask_app'), off: L.m9.off }), talk(t, L[11])) };
+    } };
+  // ── s4, 08:55-08:56: his order held, the key card rises, "Give him the key", Fitting the new key; then the receipt ──
+  T.s4 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['08:56', STAMPS],
+    about: 'Monday 08:55: the answer, his order held, his bubble, the offer, the key card (rise and glide), hover and press "Give him the key", the key given and "Fitting the new key" until his world opens; 08:56: his world closes into the order receipt (answered by voice)',
+    ranges: [[S4 - .05, M('unlock_plan') + .8], [M('close_po') - .05, S5 + .05]],
+    state: t => {
+      const ck = M('click_unlock'), card = '#card-a1 .actions .primary';
+      if (t >= M('close_po') - .2) return { seek: { index: I.OrdEnd } };
+      const st = t < L[13].off + .1 ? { seek: { index: I.DueEnd } } : t < L[14].on ? { seek: { index: I.Ord }, elapsed: t - (L[13].off + .1) }
+        : t < M('unlock_card') ? { seek: { index: I.OrdSay } } : t < ck + .12 ? { seek: 'a1', open: ['a1'] }
+        : { seek: byRun(I.a1r, a2 - 1, ck + .12)(t), elapsed: runT(I.a1r, I.Ord) + (t - (ck + .12)) };
+      return { ...st, ...first(talk(t, L[13]), click(t, ck, 'primary', card)) };
+    } };
+  // ── s5, 14:20: the morning's thread; "Barnaby, Sofia's bike's done." held; his first words as his world opens ──
+  T.s5 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['14:20', STAMPS],
+    about: 'Monday 14:20: the morning\'s thread, "Barnaby, Sofia\'s bike\'s done." held, his bubble, "I\'ll need to text her..." as his world opens',
+    ranges: [[S5 - .05, M('compose_world') + .8]],
+    state: t => ({ ...(t < L[19].off + .1 ? { seek: { index: I.OrdEnd } } : t < L[20].on ? { seek: { index: I.Sofia }, elapsed: t - (L[19].off + .1) } : { seek: { index: I.SofiaSay } }),
+      ...first(talk(t, L[19])) }) };
+  // ── r9, 16:14: the afternoon thread (the lull, the lamp), his question held, the offer, "You can do that?", the plan ──
+  const t9 = M('tick1');                               // the plan rises with "Make a copy" ticked; the run's own clock from there
+  T.r9 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:14', STAMPS],
+    about: 'Monday 14:31 to 16:14: the 14:20 thread through the lull and the lamp, "Okay, who\'s got too much on this week?" held, his two lines, "You can do that?" held, "With your say-so...", the plan on a copy at 1x (19 of 19 at tick2) until his world opens',
+    ranges: [[M('lull') - .05, M('build_world') + .8]],
+    state: t => {
+      const st = t < L[29].off + .1 ? { seek: { index: I.TomEnd } } : t < L[30].on ? { seek: { index: I.B29 }, elapsed: t - (L[29].off + .1) }
+        : t < L[31].on ? { seek: { index: I.S30 } } : t < L[31].off ? { seek: { index: I.S31 } } : t < L[32].off + .1 ? { seek: { index: I.S31end } }
+        : t < L[33].on ? { seek: { index: I.S32 }, elapsed: t - (L[32].off + .1) } : t < t9 ? { seek: { index: I.S33 } }
+        : { seek: byRun(I.B0, I.Tested - 1, t9)(t), elapsed: t - t9 };
+      return { ...st, ...first(talk(t, L[29]), talk(t, L[32])) };
+    } };
+  // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, "Mm-hmm. Add it." held, the reminder, the click ──
+  const E6 = t => runT(I.Tested, I.B0) + (t - M('tick6'));   // the run's clock, landing "23 of 23" on tick6, at 1x
+  T.r10 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:16', STAMPS],
+    about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x), 23 of 23 at tick6, the card and his explanation at build_card, the scroll down to its buttons, "Mm-hmm. Add it." held, the reminder, hover and press "Yes, add it" on "fussy", Adding it, then (on the cut at reload) Added',
+    ranges: [[M('build_close') - .05, M('new_room') + .8]],
+    state: t => {
+      const ck = M('click_build'), card = '#card-a13 .actions .primary';
+      let st;
+      if (t < M('build_card')) st = { seek: { index: Math.min(I.Tested, byRun(I.B0, I.Tested, M('tick6'), runT(I.Tested, I.B0))(t).index) }, elapsed: E6(t) };
+      else if (t < L[35].off + .1) st = { seek: 'a13', open: ['a13'], elapsed: E6(t), scroll: { t0: M('build_shall'), dur: .9, to: 'foot:#card-a13' } };
+      else if (t < L[36].on) st = { seek: { index: I.Mm }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
+      else if (t < ck + .12) st = { seek: { index: I.S36 }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
+      else if (t < M('reload')) st = { seek: 'a13+', elapsed: E6(t) };
+      else st = { seek: { index: I.Bdone } };
+      return { ...st, ...first(talk(t, L[35]), t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) };
+    } };
+  // ── r11, 16:21: the Jobs desk with his window: the reassign done ("Done. Both wheel builds are now Priya's...") ──
+  T.r11 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:21', STAMPS],
+    about: 'Monday 16:21: both records answered and his summary, beside Theo\'s Jobs page', ranges: [[M('build_jobsflip') - .05, M('s6_chair') + .05]],
+    state: () => ({ seek: { index: I.MoveEnd } }) };
+  // ── r12, Tuesday 08:34: Priya, with the top bar: her question held, "Guilty.", What he can do, the sheet ──
+  const r12 = alt => ({ size: 'compact', theme: 'light', query: 'present=compact&top=1&theme=light', fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
+    about: alt ? 'Tuesday 08:34 (alternative): as r12, but "Fair. What else can this thing do?" is held on Hold to talk and the reply lands (no click on What he can do)'
+      : 'Tuesday 08:34: Monday\'s thread, "So you\'re why..." held, her bubble, "Guilty...", then hover and press What he can do (the top bar\'s plan icon) and the sheet at its top until her world opens',
+    ranges: [[S7 - .05, M('priya_world') + .8]],
+    state: t => {
+      const pc = M('priya_click');
+      const st = t < L[40].off + .1 ? { seek: { index: I.MoveEnd } } : t < L[41].on ? { seek: { index: I.P40 }, elapsed: t - (L[40].off + .1) }
+        : t < L[41].off ? { seek: { index: I.S41 } } : !alt || t < L[42].off + .1 ? { seek: { index: I.P41end } }
+        : t < L[43].on ? { seek: { index: I.P42 }, elapsed: t - (L[42].off + .1) } : { seek: { index: I.S43 } };
+      return { ...st, sheet: !alt && t >= pc + .12, ...first(talk(t, L[40]), alt ? talk(t, L[42]) : click(t, pc, 'whatcan', PRESS_SEL.whatcan)) };
+    } });
+  T.r12 = r12(false); T.r12alt = r12(true);
+  // ── r13, Lisbon Tue 09:39: Theo's new Barnaby, dark: the welcome, Connect a system, the form, Connect, connecting ──
+  const QN = 'quorum', QR = '/home/theo/crew/quorum', QU = 'http://localhost:8001';
+  T.r13 = { size: 'compact', theme: 'dark', query: 'present=compact&theme=dark', fixture: QUORUM, clock: ['09:40', {}],
+    about: 'Lisbon, Tuesday 09:39, dark: the welcome, hover and press Connect a system, the form (the name typed, the folder pasted, the address typed), hover and press Connect, connecting (Reading quorum...) until his world opens. No connected frame: there is no recorded run of this connection',
+    ranges: [[M('realapp') - .05, M('theo_world') + .8]],
+    state: t => {
+      const cc = M('lis_connect_click'), ty = M('typing'), pa = M('paste'), cp = M('connect'), u0 = pa + .45;
+      const nameN = Math.min(QN.length, Math.max(0, 1 + Math.floor((t - ty) / .12))), urlN = Math.min(QU.length, Math.max(0, 1 + Math.floor((t - u0) / (1.15 / QU.length))));
+      const typed = { name: t >= ty ? QN.slice(0, nameN) : '', repo: t >= pa ? QR : '', base_url: t >= u0 ? QU.slice(0, urlN) : '' };
+      if (t < cp + .12) return { seek: { index: -1 }, sheet: t >= cc + .12, type: t >= cc + .12 ? typed : null,
+        focus: t < cc + .12 ? null : t < ty + 1.1 ? '#connect-form [name="name"]' : t < pa + .35 ? '#connect-form [name="repo"]' : '#connect-form [name="base_url"]',
+        ...first(click(t, cc, 'connect', '.connect-first'), t >= M('connect_hover') && t < cp ? { hover: { box: 'connect_submit', sel: PRESS_SEL.connect_submit } } : null, click(t, cp, 'connect_submit', PRESS_SEL.connect_submit)) };
+      return { seek: { index: 0 }, sheet: true, type: { name: QN, repo: QR, base_url: QU }, elapsed: t - (cp + .12) };
+    } };
+  return { T, version: cues.version };
+}
+
+// ── in the page: apply a frame's state (everything but the seek); what it shows, for the manifest and the dedupe ──
+function applyFrame(o) {
+  const F = window.barnabyFilm, sc = document.querySelector('main.grid');
+  if (o.theme) F.theme(o.theme);
+  F.panel(o.panel == null ? false : o.panel);
+  if (!!o.sheet !== !document.getElementById('map').hidden) F.sheet(!!o.sheet);
+  if (o.type) for (const [k, v] of Object.entries(o.type)) { const n = document.querySelector(`#connect-form [name="${k}"]`); if (n && n.value !== v) F.type(`#connect-form [name="${k}"]`, v); }
+  const want = o.focus ? document.querySelector(o.focus) : null;
+  if (want && document.activeElement !== want) want.focus({ preventScroll: true });
+  if (!want && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  if (o.elapsed != null) F.elapsed(o.elapsed);
+  F.phase(o.phase);
+  if (!!o.listen !== document.getElementById('talk').classList.contains('on') || o.listen) F.listen(!!o.listen);   // a seek may reset the status
+  document.querySelectorAll('.film-hover, .film-press').forEach(n => n.classList.remove('film-hover', 'film-press'));
+  const h = o.press || o.hover;
+  if (h) { const n = document.querySelector(h.sel); if (n) { n.classList.add('film-hover'); if (o.press) n.classList.add('film-press'); } }
+  const r = F.arrive(o.arriveSec, { from: o.from, to: o.to });          // the newest arrival's rise, the column's glide
+  if (o.scrollPx != null) sc.scrollTop = o.scrollPx;                     // or a scroll the frame asks for
+  const shown = n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.closest('[hidden]') && ![...function* () { for (let e = n; e; e = e.parentElement) yield e; }()].some(e => getComputedStyle(e).display === 'none');
+  return F.done().then(() => ({ scroll: sc.scrollTop, arrive: r,
+    animating: [...document.querySelectorAll('.live .bmark.work, .talk.on')].some(shown),
+    sig: JSON.stringify([sc.innerText.length, [...document.querySelectorAll('.act-time, .plan-time, .ps-time')].map(n => n.textContent).join('|'),
+      [...document.querySelectorAll('#connect-form input')].map(i => i.value).join('|'), document.activeElement && document.activeElement.name,
+      document.documentElement.dataset.theme, document.body.className, document.getElementById('map').hidden, Math.round(sc.scrollTop),
+      document.getElementById('status-text').textContent, document.querySelector('#connect-form .cprog') && document.querySelector('#connect-form .cprog').textContent]) }));
+}
+
+async function tracks() {
+  const { T, version } = trackPlan();
+  const want = typeof arg('track') === 'string' ? String(arg('track')).split(',').map(x => x.trim().toLowerCase()) : Object.keys(T);
+  for (const k of want) if (!T[k]) throw new Error(`no set ${k} (sets: ${Object.keys(T).join(', ')})`);
+  execFileSync(process.execPath, [path.join(HERE, 'film_fixture.js'), '--check'], { stdio: 'inherit' });   // film-run.json is current
+  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const quorum = JSON.stringify({ state_before: { systems: [] }, events: [{ id: 1, type: 'system.connecting', ts: 1795770000, data: { system: 'quorum', title: 'quorum', repo: '/home/theo/crew/quorum' } }] });
+  const srv = http.createServer((rq, rs) => {
+    let u = decodeURIComponent(new URL(rq.url, 'http://x').pathname);
+    const send = (body, type) => { rs.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); rs.end(body); };
+    if (u === '/') u = '/ui/index.html';
+    if (u === FIXTURE) return send(fs.readFileSync(FILM_RUN), 'application/json');
+    if (u === QUORUM) return send(quorum, 'application/json');
+    if (u.startsWith('/capture/sheet/')) { const f = path.join(TRACK_OUT, u.slice('/capture/sheet/'.length)); if (fs.existsSync(f)) return send(fs.readFileSync(f), MIME[path.extname(f)]); rs.writeHead(404); return rs.end(); }
+    if (u.startsWith('/api/')) { rs.writeHead(503); return rs.end(); }
+    const f = path.join(ROOT, u);
+    if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rs.writeHead(404); return rs.end(); }
+    send(fs.readFileSync(f), MIME[path.extname(f)] || 'application/octet-stream');
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const BASE = `http://127.0.0.1:${srv.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none', '--deny-permission-prompts'] });
+  const summary = [];
+  try {
+    for (const name of want) {
+      if (!arg('sheet-only')) summary.push(await captureTrack(browser, BASE, name, T[name], version));
+      await trackSheet(browser, BASE, name);
+    }
+  } finally { await browser.close(); srv.close(); }
+  console.log('\n' + summary.map(s => `${s.set.padEnd(11)} ${String(s.frames).padStart(4)} film frames, ${String(s.unique).padStart(4)} written, ${s.px.join('x')}, ${s.from.toFixed(2)}-${s.to.toFixed(2)} s${s.flags ? '  ' + s.flags : ''}`).join('\n'));
+  console.log('server stopped; tracks in', TRACK_OUT);
+}
+
+async function captureTrack(browser, BASE, name, set, version) {
+  const vp = TSIZE[set.size], dir = path.join(TRACK_OUT, name);
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const page = await browser.newPage();
+  await page.setViewport(vp);
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: set.theme }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`${BASE}/?mock=1&film&${set.query}&fixture=${set.fixture}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.barnabyFilm && window.barnabyFilm.ready, { timeout: 15000 });
+  if (!(await page.evaluate(() => window.barnabyFilm.ready))) throw new Error('the fixture did not load: ' + set.fixture);
+  const F = (fn, ...a) => page.evaluate((fn, a) => window.barnabyFilm[fn](...a), fn, a);
+  await F('clock', set.clock[0], set.clock[1]); await F('today', set.today || 'today'); if (set.changes) await F('changes', set.changes);
+  const frames = [], flags = new Set(), events = await F('events');
+  let seekKey = null, seekAt = 0, from0 = null, to0 = null, anim = null, prevScroll = null, lastSig = null, n = 0;
+  for (const [a, b] of set.ranges) {
+    prevScroll = null;                                   // a range starts on a cut: no glide into it
+    for (let f = Math.ceil(a * FPS); f <= Math.floor(b * FPS); f++) {
+      const t = f / FPS, st = set.state(t), key = JSON.stringify([st.seek, st.open || []]);
+      if (key !== seekKey) {                             // a new moment of the run: seek, then where the column goes
+        await F('seek', st.seek, st.open ? { open: st.open } : {});
+        await F('clock', set.clock[0], set.clock[1]);
+        seekKey = key; seekAt = t; anim = null;
+        const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
+        // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
+        to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
+        from0 = prevScroll != null ? Math.min(prevScroll, bottom) : to0;
+      }
+      let scrollPx = null;
+      if (st.scroll && t >= st.scroll.t0) {               // a scroll the frame asks for (down a tall card to its buttons)
+        if (!anim) {
+          const toPx = await page.evaluate(sel => { const sc = document.querySelector('main.grid'), c = document.querySelector(sel); if (!c) return null;
+            return Math.min(sc.scrollHeight - sc.clientHeight, Math.round(c.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + sc.scrollTop + 16)); }, st.scroll.to.replace(/^foot:/, ''));
+          anim = { from: prevScroll != null ? prevScroll : to0, to: toPx != null ? toPx : to0 };
+        }
+        const k = Math.min(1, (t - st.scroll.t0) / st.scroll.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        scrollPx = Math.round(anim.from + (anim.to - anim.from) * e);
+      }
+      const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, scrollPx };
+      const res = await page.evaluate(applyFrame, o);
+      prevScroll = res.scroll;
+      const press = st.press ? st.press.box : null, hover = st.hover ? st.hover.box : null, since = t - seekAt;
+      const moving = res.animating || since < .4 || (st.scroll && t >= st.scroll.t0 && t < st.scroll.t0 + st.scroll.dur + .05);
+      const sig = JSON.stringify([res.sig, press, hover, !!st.listen, moving ? o.phase : null, since < .4 ? +since.toFixed(3) : null]);
+      n++;
+      if (sig === lastSig) continue;                     // nothing changed: the engine holds the frame before
+      lastSig = sig;
+      const ins = await page.evaluate(inspect, { boxes: TBOXES });
+      const file = `f${String(f).padStart(5, '0')}.png`;
+      await page.screenshot({ path: path.join(dir, file) });
+      if (ins.dots.length) flags.add('middle dots: ' + ins.dots[0]);
+      if (ins.loading) flags.add('loading');
+      const ev = typeof st.seek === 'object' ? events[st.seek.index] : null;
+      const rec = { file, t: +t.toFixed(4), frame: f, boxes: Object.fromEntries(Object.entries(ins.boxes).map(([k, v]) => [k, { left: v.left, top: v.top, width: v.width, height: v.height }])) };
+      if (press) rec.press = press;
+      rec.state = { seek: st.seek, event: ev ? ev.type + (ev.data.film_line ? ' ' + ev.data.film_line : '') : st.seek && st.seek.index === -1 ? 'none (first run)' : String(st.seek),
+        elapsed: st.elapsed != null ? +st.elapsed.toFixed(3) : null, phase: o.phase, listen: !!st.listen, hover, press, scroll: res.scroll, arrive: +since.toFixed(3),
+        sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme, timers: ins.timers, stamps: ins.stamps, typed: st.type || null };
+      frames.push(rec);
+    }
+  }
+  if (errors.length) flags.add('page errors: ' + [...new Set(errors)].join(' / ').slice(0, 200));
+  const manifest = { set: name, about: set.about, size: set.size, css: [vp.width, vp.height], scale: vp.deviceScaleFactor, px: [vp.width * vp.deviceScaleFactor, vp.height * vp.deviceScaleFactor],
+    theme: set.theme, fps: FPS, query: `?mock=1&film&${set.query}&fixture=${set.fixture}`, clock: String(version).slice(0, 60), ranges: set.ranges.map(r => r.map(x => +x.toFixed(3))),
+    generated: new Date().toISOString(), ui: { commit: git('rev-parse', '--short', 'HEAD'), dirty: !!git('status', '--porcelain', '--', 'ui') },
+    note: 'One entry per change: the engine shows the last frame at or before a film time. Boxes are CSS px of the client (x scale for image px). press names the box shown pressed. No cursor is drawn: the desk draws it.',
+    frames };
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 1));
+  await page.close();
+  console.log(`${name}: ${frames.length} frames written for ${n} film frames${flags.size ? '  [' + [...flags].join('; ') + ']' : ''}`);
+  return { set: name, frames: n, unique: frames.length, px: manifest.px, from: set.ranges[0][0], to: set.ranges[set.ranges.length - 1][1], flags: [...flags].join('; ') };
+}
+
+// a contact sheet per set: every press and every new moment, and a sample between (at most 120 frames)
+async function trackSheet(browser, BASE, name) {
+  const dir = path.join(TRACK_OUT, name), mf = path.join(dir, 'manifest.json');
+  if (!fs.existsSync(mf)) return;
+  const m = JSON.parse(fs.readFileSync(mf, 'utf8')), fr = m.frames;
+  const keep = new Set(fr.filter((x, i) => i === 0 || x.press !== fr[i - 1].press || x.state.hover !== fr[i - 1].state.hover || JSON.stringify(x.state.seek) !== JSON.stringify(fr[i - 1].state.seek) || x.state.listen !== fr[i - 1].state.listen || x.state.sheet !== fr[i - 1].state.sheet).map(x => x.file));
+  const step = Math.max(1, Math.ceil(fr.length / 40)); fr.forEach((x, i) => { if (i % step === 0) keep.add(x.file); });
+  const pick = fr.filter(x => keep.has(x.file)).slice(0, 120);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const h = m.size === 'max' ? 170 : 250;
+  const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#26231f;color:#eee;font:13px/1.3 Segoe UI,sans-serif}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 12px;color:#bbb;max-width:1900px}.g{display:flex;flex-wrap:wrap;gap:7px}figure{margin:0;background:#111;padding:3px;border-radius:3px}figure.p{outline:3px solid #d9a852}img{display:block;height:${h}px}figcaption{width:0;min-width:100%;font-size:11.5px;color:#ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
+    <h1>${esc(name)}: ${fr.length} frames written, ${m.px.join('x')} (${m.css.join('x')} CSS at ${m.scale}x), ${esc(m.theme)}</h1><p>${esc(m.about)}. Shown: ${pick.length} (where a press, a hover, a hold, the sheet or the moment of the run changes, and a sample). Brass outline: pressed.</p><div class="g">` +
+    pick.map(x => `<figure class="${x.press ? 'p' : ''}"><img src="/capture/sheet/${esc(name)}/${esc(x.file)}"><figcaption>${x.t.toFixed(2)}s ${esc(x.state.event || '')}${x.press ? ', PRESS ' + esc(x.press) : x.state.hover ? ', hover ' + esc(x.state.hover) : ''}${x.state.listen ? ', listening' : ''}${x.state.timers.length ? ', ' + esc(x.state.timers.join(' ')) : ''}</figcaption></figure>`).join('') + '</div>';
+  const page = await browser.newPage();
+  await page.setViewport({ width: 2200, height: 900, deviceScaleFactor: 1 });
+  await page.setRequestInterception(true);
+  page.on('request', rq => (new URL(rq.url()).pathname === '/capture/sheet.html' ? rq.respond({ status: 200, contentType: 'text/html', body: html }) : rq.continue()));
+  await page.goto(BASE + '/capture/sheet.html', { waitUntil: 'networkidle0' });
+  await page.evaluate(async () => { await Promise.all([...document.images].map(i => i.decode().catch(() => {}))); });
+  await page.screenshot({ path: path.join(dir, '_sheet.jpg'), type: 'jpeg', quality: 82, fullPage: true });
+  await page.close();
+}
+
+if (arg('track')) tracks().catch(e => { console.error(e); process.exitCode = 1; });
+else if (arg('stills') || arg('sheet')) stills().catch(e => { console.error(e); process.exitCode = 1; });
+else console.log(['node video/v2/film/capture_app.js --track[=r0,s3,...] [--sheet-only]   (v4: the 24 fps tracks)',
+  '                                  --stills [--only=R3] [--size=compact|full]          (v3-style stills, to realapp_v4/stills)'].join('\n'));

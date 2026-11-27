@@ -35,6 +35,11 @@ sum to the soundtrack), with sfx.wav also split into effects.wav and ambience.wa
   from the doorway at 0.4); the handover's music resolves before the mug (Theo's handover beat plays over its last
   ring); the montage resolves into the lull, which has no music until the bar before the lamp; the end card's picked
   chord fits the 9 s card.
+- v5 (the 442.59 s clock, .demo/review/v4_fix/V5_PLAN.md; SOUND.md "v5: the sound pass"): line 55 is Martin's exit
+  (offscreen(): after "It's the one with the spanner." he gets up and asks it half to Theo across the room, walking
+  away); the keyboards play every scheduled keystroke and the clicks are louder (foley.py); the score follows the
+  re-laid sections (the build still 8 bars into the lift, the lift on the tab change, the click on "fussy"); a
+  clearance guard (clear_ducks()) dips the music under any line it would stand less than 16 dB under.
 """
 from __future__ import annotations
 
@@ -591,14 +596,15 @@ def offscreen(line: dict) -> tuple[float, float | None]:
     """How far off a line is, and where (distance 0-1, and a pan that overrides the speaker's, or None). Found by scene
     and words, not by line number, so a re-laid cue sheet or new takes keep it.
     v4 (proposal 1): scene 1 is staged with MARTIN at the PC: his "where's the parts list" is close (over his shoulder,
-    0); Theo answers from across the room, packing (0.45, panned right); line 55 is Martin in the doorway behind the
-    camera, which is his eyes (0.4, v3 0.85). The two goodnights from the door as before (0.6)."""
+    0); Theo answers from across the room, packing (0.45, panned right); The two goodnights from the door as before (0.6).
+    v5 (decision 1): line 55 is Martin leaving: he has got up from the PC and walked a few steps towards the workshop
+    door, and asks it half over his shoulder to Theo across the room (0.4, panned a little left, away from Theo)."""
     text = line["text"].strip().lower()
     if line.get("scene") == 1:
         if line["who"] == "Martin" and "parts list" in text:
             return 0.0, None
         if line["who"] == "Martin" and "lisbon" in text:
-            return .4, None
+            return .4, -.3
         if line["who"] == "Theo":
             return .45, .35
         if line["who"] == "Martin":
@@ -738,6 +744,39 @@ def short_ducks(man: list[dict]) -> np.ndarray:
         tt = t[i0:i1]
         x = np.minimum(np.clip((tt - (a - .14)) / .08, 0, 1), np.clip(((b + .3) - tt) / .3, 0, 1))
         g[i0:i1] = np.minimum(g[i0:i1], -SHORT_DUCK * x)
+    return cq.db(g)
+
+
+CLEAR_TARGET, CLEAR_CAP = 16.0, 9.0     # v5: dB of dialogue over the music under every line; the most a line may take
+
+
+def clear_ducks(man: list[dict], voice: np.ndarray, music: np.ndarray, other: np.ndarray) -> np.ndarray:
+    """v5: a guard for the re-laid clock. The bar grid moves against the lines whenever the clock moves, so a strum
+    can land on a quieter line (v5 first pass: Theo's "And the render box?" sat 10 dB over the Lisbon strums). Under
+    every line whose speech stands less than CLEAR_TARGET dB over everything under it (the music plus `other`, the
+    effects and ambience; RMS over its speech window, after the ducks), the music alone dips as far as it takes, at
+    most CLEAR_CAP dB (80 ms in before the words, 300 ms out after)."""
+    t = np.arange(N) / SR
+    g = np.zeros(N)
+    rms = lambda x: float(np.sqrt((x.astype(np.float64) ** 2).mean() + 1e-20))
+    fixed = []
+    for i, line in enumerate(man, 1):
+        a, b = float(line["speech"][0]), float(line["speech"][1])
+        i0, i1 = int(a * SR), int(b * SR)
+        v, mu, ot = rms(voice[:, i0:i1]), rms(music[:, i0:i1]), rms(other[:, i0:i1])
+        limit = v / 10 ** (CLEAR_TARGET / 20)                  # the most everything under the line may be
+        if (mu ** 2 + ot ** 2) ** .5 <= limit:
+            continue
+        room = limit ** 2 - ot ** 2
+        d = CLEAR_CAP if room <= 0 else min(CLEAR_CAP, 20 * np.log10(mu / room ** .5))
+        if d <= .05:
+            continue
+        j0, j1 = max(0, int((a - .2) * SR)), min(N, int((b + .4) * SR))
+        tt = t[j0:j1]
+        x = np.minimum(np.clip((tt - (a - .14)) / .08, 0, 1), np.clip(((b + .3) - tt) / .3, 0, 1))
+        g[j0:j1] = np.minimum(g[j0:j1], -d * x)
+        fixed.append(f"{i} ({line['who']}) {d:.1f} dB")
+    print("  clearance guard: " + (", ".join(fixed) if fixed else "no line needed it"))
     return cq.db(g)
 
 
@@ -928,6 +967,7 @@ def main() -> int:
     sfx, amb, report = foley.render(CUES, N, venv, lift=free_beds)
     amb = amb * cq.db(-4.0 * venv).astype(np.float32)
     sfx = sfx * cq.db(-2.0 * venv).astype(np.float32)          # effects give way a little to the words, too
+    music = music * clear_ducks(man, voice, music, sfx + amb).astype(np.float32)   # v5: every line 16 dB clear
     worst = max((abs(ta - t) for _, _, kind, t, ta in report if ta is not None), default=0.0)
     late = [(s.get("label", typ), t, ta) for s, typ, kind, t, ta in report if ta is not None and abs(ta - t) > .03]
     print(f"  {len(report)} cues; one-shots land within {worst * 1000:.0f} ms of their cue (first transient)")

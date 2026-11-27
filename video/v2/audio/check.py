@@ -25,9 +25,9 @@ CUES = json.loads((V2 / "cues.json").read_text(encoding="utf-8"))
 MARK = CUES["marks"]
 OUT = ROOT / ".cache" / "audio" / "excerpts"
 STEMS = ("music", "effects", "ambience", "voice")        # sfx.wav = effects + ambience
-SWELLS = {"timelapse", "compressor", "shimmer", "pen", "pencil"}   # these rise slowly or run as strokes by design:
+SWELLS = {"timelapse", "compressor", "shimmer", "pen", "pencil", "paper"}   # these rise slowly or run as strokes:
 #                                                                      no single transient to time
-FIRST = min(CUES["voice"], key=lambda v: v["speech"][0])["speech"][0]     # the first words (v3: line 55, 2.6 s)
+FIRST = min(CUES["voice"], key=lambda v: v["speech"][0])["speech"][0]     # the first words (v5: line 1, 16.0 s)
 MOMENTS = {                                          # name: (from, to, the event's time)
     "s1_first_words": (0.0, FIRST + 3.0, FIRST),
     "s2_bell_arrival": (MARK["bell_arrive"] - 1.5, MARK["bell_arrive"] + 4.5, MARK["bell_arrive"]),
@@ -40,6 +40,12 @@ MOMENTS = {                                          # name: (from, to, the even
     "s6_click_tab_change": (MARK["click_build"] - 1.0, MARK["tab_change"] + 2.5, MARK["click_build"]),
     "s9_final_bell": (MARK["bell_final"] - 1.5, MARK["bell_final"] + 4.5, MARK["bell_final"]),
     "s9_end_card": (MARK["end_card"] - 1.0, MARK["end"], MARK["end_card"]),
+    # v5
+    "s1_martin_leaves": (MARK["martin_up"] - .5, MARK["photo"] + 1.0, MARK["martin_exit"]),
+    "s2_typing": (MARK["thu_name"] - .5, MARK["thu_url_end"] + .8, MARK["thu_repo"]),
+    "s4_key_landing": (MARK["rev_b_pen"] - .3, MARK["rev_b_filed"] + .3, MARK["rev_b_note"]),
+    "s8_typing": (MARK["lis_name"] - .5, MARK["lis_url_end"] + .8, MARK["lis_repo"]),
+    "s9_screens_off": (MARK["lis_off1"] - 1.0, MARK["lisbon_dark"] + 1.5, MARK["lis_off1"]),
 }
 # v3: the loudness over time (ffmpeg ebur128, once a second) where the critique found dead air: the opening, the Build's
 # wordless gap (from the speech before it to the speech after it) and the end card
@@ -117,6 +123,24 @@ def cue_onsets(fx, sr):
                      "dev_ms": None if found is None else round((found - t) * 1000),
                      "peak_dbfs": round(db(np.abs(seg).max()), 1), "mom_lufs": round(momentary_max(seg, sr), 1)})
     return rows
+
+
+def key_onsets(fx, sr):
+    """v5: every scheduled keystroke going down (cues.json -> keys) against its sound: the first rise of 6 dB or more in
+    the effects stem (over the 20 ms before it, above -70 dBFS) within -15..+40 ms of the key's time."""
+    e, hop = env_db(fx, sr)
+    out = []
+    for k in CUES.get("keys", []):
+        for t, ch, kind in k["keys"]:
+            i0, i1 = int((t - .015) / hop), int((t + .04) / hop)
+            found = None
+            for i in range(i0, i1):
+                base = np.median(e[max(0, i - 10): max(1, i - 2)])
+                if e[i] > max(base + 6, -70):
+                    found = i * hop
+                    break
+            out.append({"id": k["id"], "t": t, "key": ch, "dev_ms": None if found is None else round((found - t) * 1000, 1)})
+    return out
 
 
 def momentary_max(x, sr):
@@ -242,7 +266,13 @@ def write_sound_md(res: dict) -> None:
             for k, v in res["speakers"].items()) + " |"]
     devs = [abs(r["dev_ms"]) for r in res["cues"] if r["dev_ms"] is not None]
     L += [f"| effects on their cues | on the cue | {len(devs)} one-shots: median {np.median(devs):.0f} ms, max {max(devs)} ms "
-          f"from cue to the first rise in the effects stem |", ""]
+          f"from cue to the first rise in the effects stem |"]
+    if res.get("keys"):
+        k = res["keys"]
+        L += [f"| keystrokes on their letters (v5) | on the key's time | {k['found']} of {k['n']} scheduled keys heard; "
+              f"median {k['median_ms']} ms, max {k['max_ms']} ms from the key's time to the first rise; "
+              f"{k['within_10ms']} within 10 ms |"]
+    L += [""]
     if "levels" in res:
         lv = res["levels"]
         d = lv[0]
@@ -364,6 +394,12 @@ def main() -> int:
     print(f"effect cues: {len(rows)} one-shots; onset vs cue: median {np.median(devs):.0f} ms, max {max(devs)} ms")
     for r in bad:
         print(f"  ! {r['type']} at {r['t']:.2f} ({r['label']}): onset {r['onset']}, {r['dev_ms']} ms")
+    kr = key_onsets(st["effects"], sr)
+    kd = [abs(r["dev_ms"]) for r in kr if r["dev_ms"] is not None]
+    res["keys"] = {"n": len(kr), "found": len(kd), "median_ms": round(float(np.median(kd)), 1) if kd else None,
+                   "max_ms": round(float(max(kd)), 1) if kd else None, "within_10ms": sum(1 for d in kd if d <= 10)}
+    print(f"keystrokes: {len(kr)} scheduled; heard {len(kd)}; key time to sound: median {res['keys']['median_ms']} ms, "
+          f"max {res['keys']['max_ms']} ms; {res['keys']['within_10ms']} within 10 ms")
     by = {}
     for r in rows:
         by.setdefault(r["type"], []).append(r)

@@ -1,6 +1,6 @@
 # Barnaby: the soundtrack
 
-`video/v2/audio/soundtrack.wav` (48 kHz stereo, the cue sheet's length: 316.54 s for the v4 clock of 27 Nov, with
+`video/v2/audio/soundtrack.wav` (48 kHz stereo, the cue sheet's length: 442.59 s for the v5 clock of 27 Nov, with
 the real cast's takes, Barnaby as the ElevenLabs takes, Martin's line 55 as a temporary Kokoro read, and the 9 s end
 card) and its stems `music.wav` + `sfx.wav` + `voice.wav`, which sum to it; `sfx.wav` is `effects.wav` +
 `ambience.wav` (kept whole because the DubMate backing is music + sfx). The film's `render.js mux` reads
@@ -22,6 +22,93 @@ runtime/audio/.venv/Scripts/python video/v2/audio/retake.py    # a new take in t
 - `check.py`: loudness, true peak, loudness range, cue timing, dialogue clearance, the loudness over time where the
   critique found dead air, excerpts at the key moments.
 - `retake.py`: drops a recorded take in and rebuilds what hangs on it (see "Line 55" below).
+
+## v5: the sound pass (the v5 clock, 442.59 s)
+
+The clock is `.demo/review/v4_fix/V5_PLAN.md` laid out in `layout.py` (pacing first: +126.05 s on v4). The lines keep
+their takes, their chain and their levels. What changed:
+
+- **The keyboards, one sound per keystroke.** The director (v4): "the sound of the typing, I don't think it's really
+  nice. It doesn't quite sit on the keystrokes." Every typed character now has its own time (`cues.json -> keys`, from
+  `typist.py`'s human typing: a developer's speed, uneven by finger travel and bigram, bursts inside words, plans at
+  spaces, checks at symbols, a hesitation before the port) and its own sound on that time (`foley.keystrokes()`): the
+  bottom-out's transient is the key's time, the frame the letter appears on. Each key has the cap bottoming out on the
+  frame (the case's hollow), the cap's plastic edge, and its return a finger's hold later (75-120 ms; rolled keys come
+  up as the next goes down):
+  - **the shop's worn 2009 board** (Thursday; Theo's Ctrl+W closes too): a hollow, clacky membrane board, a rubber
+    dome under each key, a loose cap rattling on about a third of them, the space bar's stabiliser wire;
+  - **Theo's own board in Lisbon**: rounder and damped, a crisp small cap, the tactile bump just before each key
+    lands, quiet returns, no rattle;
+  - letters, the space bar, Tab, Shift and Ctrl each sound like themselves (wider keys lower and longer; Shift goes
+    down before the character it shifts and comes up just after); each key's pitch, level and place (pan across the
+    board, +-0.14) varies, and a key struck on the heels of another is a touch lighter;
+  - Theo holding Space to talk (lines 5 and 7 on Thursday, 46 and 48 in Lisbon) is the space bar down 0.72 s before
+    his first word and up after his last (`space_press`, `space_release`).
+- **Clicks clearly audible.** Every pointer press (the nine tabs, the close box, the double-click, every
+  `mouse_click`) and every talk press and release (Martin's and, new, Priya's "Hold to talk") is 4 dB louder than v4
+  with +2 dB at 3.2 kHz, so it reads on a laptop's speakers (`foley.CLICK_UP_DB`, `CLICK_PRESENCE_DB`).
+- **The talk beat is heard.** Each held line's press now comes 0.72 s before the first word Barnaby hears (line 9:
+  0.6 s, the gap the take leaves after "Right."), so the press, the listening and the words are three moments.
+- **Synapse's pen only while it draws.** The director heard a drawing sound before the drawing (~3:30 in v4). Each
+  rule-19 landing is sized to the comp's own natural durations (C4's measure, `natural.json`), and the pen sounds only
+  on its down strokes (`cues.json -> writing -> pen_down`), never in its flights, each in its own gesture: the cloud
+  scallop by scallop, the leader one ruled stroke, the mark, the letters in quick strokes with a beat at each word
+  space, the signature in one run; the stamp's thump on the time landing. The Compose passage is one long steady line
+  as the loop pulls taut, then "Hand back a bike" lettered. The Workload room's inking has no pen (the comp inks it
+  without one): the tracing paper lifting away is a soft paper swell, then the NEW sticker's soft bell.
+- **Martin leaves, Theo takes the chair** (decision 1): after "It's the one with the spanner." Martin's chair scrapes
+  back over the boards, his footsteps go away towards the workshop door, softer and darker, and line 55 comes half
+  over his shoulder (0.4 distance, panned left, away from Theo); no answer; the radio clicks off and the shutter comes
+  down over the photo. In scene 2 Theo's headphones go down on the desk (the cups, the band's tick, the cable) and his
+  chair takes his weight before the push into the screen.
+- **The holograms build on the comps' own timelines** (C3's `COMP.timeline` at the clock's spans, asked by
+  `holo_ticks.js` into `holo_ticks.json`): each file of the code read is a fine patter, the swept air rises to the
+  last landing, and one soft tick lands with each route (Thursday's 23 across Theo's line, 8.76 s; Quorum's 13 over
+  5.0 s; the render box's 28 over 3.0 s), all kept under the words.
+- **Theo's screens snap off** (decision 7): a faint relay tick each, the left monitor, the right, the laptop a beat
+  later; Martin's 2009 LCD keeps its slow fade (no sound).
+- **Every line clear of the music.** The re-laid clock moves the bar grid against the lines, so a guard
+  (`score_v2.clear_ducks()`) dips the music under any line it would stand less than 16 dB under, as far as it takes
+  and at most 9 dB: Theo's "And the render box?" (8.6 dB: the Lisbon strums), "Kwame's." and "And Jana's." (9 dB;
+  the hand-back's steps and chimes are the rest of what sits under them), "Barnaby - new job" (2.4 dB) and five lines
+  under 1 dB.
+- Unchanged: the lull's beds, the rain's lift through the handover, the hand-back chimes on the laps, the stamps, the
+  Build's ticks and pencil, the one-word ducks, the end card's re-struck chord; the two syncs (the click on "fussy", the
+  lift on the tab change) and the build 8 bars into the lift.
+
+New designs in `foley.py`:
+
+| cue | design | Core Library sources |
+|---|---|---|
+| `typing` (every keystroke) | key_sound(), keystrokes() | Perc Plastic 1 and E-Perc Buttoned (the bodies), Gadget LDre (17 small plastic clicks: caps and returns), Perc Hit Soft (the dome), Perc Hit Rattle (the stabiliser, a worn cap) |
+| `space_press`, `space_release` | space_hold() | the same |
+| `chair_scrape` | chair_scrape() | Guiro C78 Long, Perc Wood Scratch, Wood Rough Low, Perc Hit Soft, FX Squeak |
+| `footsteps` (away) | footsteps(away=True) | as v4's footsteps |
+| `headphones` | headphones() | Perc Hit Soft, Perc Plastic 2, Paper LDre |
+| `paper` | paper_lift() | Paper LDre |
+| `panel_off` | panel_off() | Click Vinyl |
+| `pen` (v5 gestures) | pen(mode) | Paper LDre |
+| `shimmer` (v5, the comps' timelines) | shimmer(files_at=, ticks_at=, extracted=) | Riser White Noise, Grainy Electric Shield, Perc Ping |
+
+Gone: the v4 keyboard on the upright piano's key-bed clacks (`old_keys()`, `keystroke()`) and v2.3's `typing()`.
+
+The mix (measured below, `check.py --sound-md --levels`):
+
+| | v4 | v5 |
+|---|---|---|
+| integrated loudness | -16.0 LUFS | -16.0 LUFS (pyloudnorm -16.06) |
+| true peak | -1.8 dBTP | -1.8 dBTP |
+| loudness range | 12.0 LU (-26.6 to -14.6) | 12.3 LU (-26.6 to -14.3) |
+| dialogue over everything under it | min 13.5 dB (line 22), median 19.8 dB | min 14.7 dB (line 21, "Kwame's."), median 19.3 dB |
+| keystrokes on their letters | one cue per field | 133 of 133 scheduled keys heard; median 2 ms, max 17 ms from the key's time to its sound; 118 within 10 ms |
+| clicks (peaks, effects stem) | mouse_click -10.7, tab -13.9, dblclick -10.6, talk press -13.6 dBFS | -5.4, -8.6, -5.3, -8.2 dBFS (+5.3 dB) |
+| effects on their cues | 142 one-shots, median 2 ms, max 30 ms | 157 one-shots, median 2 ms, max 30 ms |
+| before the first words | line 55 at 2.6 s: beds -32.8 LUFS, the words 19.3 LU above | line 1 at 16.0 s: -28.1 LUFS over the 3 s before (the hunt's tabs and the walk-in), the words 13.8 LU above |
+
+check.py says CHECK, as for v4: the loudness range is over its 11 LU guide (the wordless beats the director asked
+for: the handover, the lull's dusk, the Build's gap), and the Kwame's clunk (189.45 s) reads as masked because it
+falls in the ring of lap 1's third chime (0.49 s earlier): it is there and on time, the rise detector can't separate
+it. The hologram builds' first sounds come 0.35-0.53 s after their cues by design: the first file each comp reads.
 
 ## v4: the sound pass (the v4 clock, 316.54 s)
 
@@ -173,8 +260,11 @@ dB median) are what v2.4 measured. What changed, from the critique (`.demo/revie
 
 ### Line 55: the director's take
 
-Line 55 ("And when you're in Lisbon... who looks after all this, then?", Martin, off-screen from the workshop at 2.6 s)
-is a Kokoro read until the director's take lands. Only recorded takes get a speaker's mic chain (`score_v2.is_take`):
+Line 55 ("And when you're in Lisbon... who looks after all this, then?", Martin; v5: at his exit, 26.14 s, after "It's
+the one with the spanner.", his chair and a few steps; v3 and v4 played it at 2.6 s) is a Kokoro read until the
+director's take lands. Its onset is pinned (`marks.martin_exit`) and it owns a fixed slot (`layout.L55_SLOT`, 4.4 s):
+the radio's click and the cut to the photo hang on the slot, not on the line, so a take of any length moves nothing
+else (a take longer than the slot plays over the radio's click and, past 5.4 s, into the photo; `layout.py` says so). Only recorded takes get a speaker's mic chain (`score_v2.is_take`):
 - **The Kokoro read** gets the shared chain: HP 75 Hz, the de-esser, the compressor, the same loudness as every line,
   and the off-screen high-cut and farther room. It gets no Supertone Clear and no match EQ.
 - **The take** gets Martin's whole chain with no edit: Supertone Clear at Ambience -60 dB, then Martin's match EQ, which
@@ -185,13 +275,13 @@ To drop the take in:
 ```
 # save the take as video/v2/audio/takes/55_Martin.wav (same mic and room as his other takes), then:
 runtime/audio/.venv/Scripts/python video/v2/audio/retake.py
-node video/v2/film/render.js mux --name=barnaby_v3
+node video/v2/film/render.js mux --name=barnaby_v5
 ```
 
 `retake.py` runs, in order and each in its own venv, and stops at the first failure:
 1. `voices.py --only none` copies the take over the placeholder;
-2. `layout.py` re-lays the clock. Line 55 stays pinned by its speech onset and nothing is placed from it, so nothing
-   else moves;
+2. `layout.py` re-lays the clock. Line 55 stays pinned by its speech onset and its slot is fixed, so nothing else
+   moves;
 3. `voices.py --only none` again, for the manifest's times;
 4. `subtitles.py` writes the captions;
 5. `score_v2.py` makes the mix;
@@ -357,37 +447,38 @@ the tab change or the handover has not resolved before the key.
 
 | | target | measured |
 |---|---|---|
-| integrated loudness | -16 LUFS | -16.0 LUFS (ffmpeg ebur128), -16.07 (pyloudnorm) |
+| integrated loudness | -16 LUFS | -16.0 LUFS (ffmpeg ebur128), -16.06 (pyloudnorm) |
 | true peak | <= -1 dBTP | -1.8 dBTP (ffmpeg, 4x), -1.8 dBTP (4x polyphase) |
-| loudness range | 10-11 LU or less | 12.0 LU (-26.6 to -14.6 LUFS short-term, 10th to 95th percentile) |
-| the beds before the first words (0-2.6 s) | about -32 LUFS short-term | -32.8 LUFS over the 3 s before them (BS.1770; ebur128's short-term starts at 3 s) |
-| the first words (2.6 s) | no 25 LU jump | momentary -31.9 LUFS before (median, 0.6-2.5 s), -12.6 LUFS at the words (max, first second): 19.3 LU |
-| format | 48 kHz stereo | 48000 Hz, 2 ch, PCM_16, 316.54 s (film 316.54 s) |
+| loudness range | 10-11 LU or less | 12.3 LU (-26.6 to -14.3 LUFS short-term, 10th to 95th percentile) |
+| the beds before the first words (0-16.0 s) | about -32 LUFS short-term | -28.1 LUFS over the 3 s before them (BS.1770; ebur128's short-term starts at 3 s) |
+| the first words (16.0 s) | no 25 LU jump | momentary -27.4 LUFS before (median, 14.0-15.9 s), -13.6 LUFS at the words (max, first second): 13.8 LU |
+| format | 48 kHz stereo | 48000 Hz, 2 ch, PCM_16, 442.59 s (film 442.59 s) |
 | music + effects + ambience + voice = soundtrack | exact | max difference -76.3 dBFS (dither) |
 | sfx.wav = effects + ambience | exact | max difference -84.3 dBFS (dither) |
-| stems, integrated | - | music -22.1 LUFS, effects -28.6 LUFS, ambience -38.3 LUFS, voice -15.0 LUFS |
-| dialogue over everything under it | always clear | min 13.5 dB (line 22), median 19.8 dB over 55 lines (RMS in each line's speech window) |
-| voices, level per speaker | consistent | Martin -15.2 LUFS (-16.7..-13.0, 19 lines, cached/take); Theo -15.8 LUFS (-18.2..-14.3, 10 lines, take); Barnaby -14.4 LUFS (-14.9..-13.3, 23 lines, take); Priya -13.9 LUFS (-14.3..-13.3, 3 lines, take) |
-| effects on their cues | on the cue | 142 one-shots: median 2 ms, max 30 ms from cue to the first rise in the effects stem |
+| stems, integrated | - | music -18.3 LUFS, effects -29.4 LUFS, ambience -36.5 LUFS, voice -14.9 LUFS |
+| dialogue over everything under it | always clear | min 14.7 dB (line 21), median 19.3 dB over 55 lines (RMS in each line's speech window) |
+| voices, level per speaker | consistent | Martin -15.2 LUFS (-16.5..-12.8, 19 lines, cached/take); Theo -15.7 LUFS (-18.1..-14.1, 10 lines, take); Barnaby -14.3 LUFS (-14.9..-13.1, 23 lines, take); Priya -13.7 LUFS (-14.4..-13.0, 3 lines, take) |
+| effects on their cues | on the cue | 156 one-shots: median 2 ms, max 30 ms from cue to the first rise in the effects stem |
+| keystrokes on their letters (v5) | on the key's time | 133 of 133 scheduled keys heard; median 2.0 ms, max 17.0 ms from the key's time to the first rise; 118 within 10 ms |
 
 ## Levels by category, against the dialogue
 
-Each category re-rendered alone with the mix's ducking and master gain. The dialogue's reference: its typical short-term (3 s) level -16.5 LUFS and typical momentary (400 ms) level -15.3 LUFS while someone speaks (voice stem: peak -1.5 dBFS, integrated -15.0 LUFS). Targets (v2.4): beds 4-6 dB under v2.3's -14 to -20 LU, so about -20 to -30 LU under the dialogue (short-term max), the opening's rain and fan at the quiet end; foley and UI never louder than a voice (momentary max under the dialogue's typical momentary level). v3: the opening's beds come up where nobody speaks (about -32 LUFS short-term together), so their maxima here are those wordless stretches; under the words they are as in v2.4.
+Each category re-rendered alone with the mix's ducking and master gain. The dialogue's reference: its typical short-term (3 s) level -16.8 LUFS and typical momentary (400 ms) level -15.2 LUFS while someone speaks (voice stem: peak -1.5 dBFS, integrated -14.9 LUFS). Targets (v2.4): beds 4-6 dB under v2.3's -14 to -20 LU, so about -20 to -30 LU under the dialogue (short-term max), the opening's rain and fan at the quiet end; foley and UI never louder than a voice (momentary max under the dialogue's typical momentary level). v3: the opening's beds come up where nobody speaks (about -32 LUFS short-term together), so their maxima here are those wordless stretches; under the words they are as in v2.4.
 
 | category | peak dBFS | short-term max LUFS (vs dialogue) | momentary max LUFS (vs dialogue) | integrated while playing LUFS (vs dialogue) |
 |---|---|---|---|---|
-| rain | -20.2 | -29.5 (-13.1 LU) | -29.1 (-13.8 LU) | -36.5 (-20.0 LU) |
-| fan (2009 PC) | -26.8 | -37.1 (-20.6 LU) | -35.0 (-19.7 LU) | -39.7 (-23.2 LU) |
-| radio (scene 1) | -27.6 | -41.1 (-24.6 LU) | -38.0 (-22.7 LU) | -44.7 (-28.2 LU) |
-| room tone (back office) | -24.3 | -36.2 (-19.7 LU) | -35.2 (-19.9 LU) | -40.8 (-24.3 LU) |
-| workshop | -19.4 | -37.7 (-21.2 LU) | -33.6 (-18.3 LU) | -46.5 (-30.0 LU) |
-| workshop, Tuesday | -22.6 | -38.8 (-22.3 LU) | -35.4 (-20.1 LU) | -44.6 (-28.1 LU) |
-| Lisbon street | -30.4 | -41.0 (-24.5 LU) | -39.0 (-23.7 LU) | -43.7 (-27.2 LU) |
-| Lisbon street, night | -29.8 | -39.5 (-23.0 LU) | -38.7 (-23.4 LU) | -43.5 (-27.0 LU) |
-| foley | -4.2 | -27.8 (-11.3 LU) | -23.6 (-8.3 LU) | -31.3 (-14.8 LU) |
-| UI (clicks, reload, pops, ticks) | -10.6 | -26.2 (-9.7 LU) | -19.4 (-4.1 LU) | -31.9 (-15.4 LU) |
-| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -10.3 | -23.9 (-7.4 LU) | -20.6 (-5.3 LU) | -27.3 (-10.8 LU) |
-| the bell | -6.3 | -25.2 (-8.8 LU) | -17.2 (-1.9 LU) | -24.2 (-7.7 LU) |
+| rain | -19.3 | -29.0 (-12.2 LU) | -28.8 (-13.6 LU) | -34.1 (-17.3 LU) |
+| fan (2009 PC) | -26.6 | -36.4 (-19.6 LU) | -34.8 (-19.6 LU) | -37.8 (-20.9 LU) |
+| radio (scene 1) | -27.6 | -41.1 (-24.2 LU) | -37.4 (-22.2 LU) | -43.5 (-26.7 LU) |
+| room tone (back office) | -24.2 | -35.7 (-18.9 LU) | -34.0 (-18.8 LU) | -38.2 (-21.4 LU) |
+| workshop | -18.7 | -36.9 (-20.1 LU) | -31.6 (-16.4 LU) | -45.8 (-29.0 LU) |
+| workshop, Tuesday | -30.1 | -41.8 (-24.9 LU) | -41.1 (-26.0 LU) | -44.6 (-27.8 LU) |
+| Lisbon street | -28.7 | -37.7 (-20.8 LU) | -36.5 (-21.3 LU) | -42.2 (-25.3 LU) |
+| Lisbon street, night | -27.9 | -38.5 (-21.7 LU) | -37.8 (-22.6 LU) | -42.5 (-25.6 LU) |
+| foley | -3.8 | -28.0 (-11.2 LU) | -23.4 (-8.2 LU) | -31.0 (-14.2 LU) |
+| UI (clicks, reload, pops, ticks) | -5.3 | -26.0 (-9.2 LU) | -19.2 (-4.0 LU) | -29.3 (-12.5 LU) |
+| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -11.3 | -23.8 (-6.9 LU) | -20.7 (-5.5 LU) | -30.3 (-13.5 LU) |
+| the bell | -6.1 | -25.0 (-8.2 LU) | -17.0 (-1.8 LU) | -24.1 (-7.3 LU) |
 
 ## Loudness over time (ffmpeg ebur128)
 
@@ -397,45 +488,50 @@ Momentary (400 ms) and short-term (3 s) loudness of soundtrack.wav, once a secon
 
 | t (s) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -120.7 | -33.6 | -31.4 | -14.2 | -17.1 | -15.5 | -19.0 | -37.3 | -34.3 | -30.7 | -27.3 |
-| S | -120.7 | -120.7 | -120.7 | -22.5 | -18.4 | -16.9 | -17.1 | -19.8 | -23.7 | -33.0 | -31.1 |
+| M | -120.7 | -33.3 | -31.4 | -30.5 | -30.7 | -29.8 | -30.7 | -29.5 | -30.0 | -30.1 | -27.2 |
+| S | -120.7 | -120.7 | -120.7 | -32.3 | -31.1 | -30.4 | -30.3 | -30.0 | -30.1 | -30.1 | -29.7 |
 
-**the lull, 155.55-159.65 s**
+**the lull, 228.16-232.26 s**
 
-| t (s) | 155 | 156 | 157 | 158 | 159 | 160 | 161 |
+| t (s) | 228 | 229 | 230 | 231 | 232 | 233 | 234 |
 |---|---|---|---|---|---|---|---|
-| M | -28.0 | -31.8 | -30.0 | -24.4 | -27.3 | -25.6 | -27.9 |
-| S | -16.0 | -18.0 | -21.7 | -28.5 | -26.4 | -25.9 | -26.0 |
+| M | -38.5 | -28.3 | -25.9 | -23.9 | -39.0 | -21.7 | -28.1 |
+| S | -16.9 | -20.9 | -30.3 | -26.7 | -26.4 | -24.9 | -23.7 |
 
-**the Build gap, 179.29-189.29 s**
+**the Build gap, 254.19-264.19 s**
 
-| t (s) | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189 | 190 |
+| t (s) | 254 | 255 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -13.5 | -43.2 | -22.1 | -22.0 | -20.9 | -27.1 | -19.0 | -22.6 | -21.6 | -20.2 | -20.7 | -37.7 |
-| S | -14.4 | -16.1 | -18.4 | -24.0 | -22.7 | -23.3 | -23.5 | -24.0 | -22.8 | -23.1 | -22.1 | -21.4 |
+| M | -15.8 | -32.2 | -21.8 | -22.6 | -22.9 | -22.4 | -25.2 | -21.3 | -24.6 | -22.1 | -22.1 | -39.2 |
+| S | -14.5 | -16.0 | -18.7 | -25.2 | -22.1 | -22.3 | -22.5 | -24.5 | -23.2 | -22.7 | -21.7 | -21.1 |
 
-**the end card, 306.54 s to the end**
+**the end card, 432.59 s to the end**
 
-| t (s) | 306 | 307 | 308 | 309 | 310 | 311 | 312 | 313 | 314 | 315 | 316 |
+| t (s) | 432 | 433 | 434 | 435 | 436 | 437 | 438 | 439 | 440 | 441 | 442 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -22.6 | -25.6 | -25.3 | -27.5 | -22.1 | -25.6 | -29.0 | -28.8 | -32.3 | -41.0 | -50.1 |
-| S | -24.9 | -23.9 | -23.8 | -24.2 | -25.1 | -24.4 | -25.1 | -26.1 | -29.1 | -32.0 | -35.5 |
+| M | -21.1 | -24.4 | -23.1 | -27.8 | -20.9 | -23.9 | -24.8 | -27.9 | -30.6 | -40.2 | -49.1 |
+| S | -24.2 | -24.0 | -23.4 | -24.2 | -24.2 | -23.8 | -23.3 | -24.2 | -26.3 | -30.9 | -34.4 |
 
 ## Key moments (excerpts in .cache/audio/excerpts/)
 
 | moment | excerpt | excerpt loudness | at the event: peak / loudest 400 ms | stems RMS at the event (dBFS) |
 |---|---|---|---|---|
-| s1_first_words | 0.0-5.6 s | -16.4 LUFS | -1.8 dBFS / -12.9 LUFS | music -200.0, effects -96.3, ambience -40.3, voice -17.0 |
-| s2_bell_arrival | 37.34-43.34 s | -23.1 LUFS | -6.0 dBFS / -17.0 LUFS | music -33.7, effects -23.3, ambience -33.2, voice -96.3 |
-| s2_hologram_builds | 41.64-46.64 s | -16.8 LUFS | -2.6 dBFS / -22.2 LUFS | music -36.8, effects -38.3, ambience -37.3, voice -21.7 |
-| s2_handover_beat | 64.86-71.15 s | -28.2 LUFS | -12.5 dBFS / -27.1 LUFS | music -61.0, effects -39.2, ambience -31.4, voice -200.0 |
-| s4_key_turn | 104.71-109.01 s | -18.3 LUFS | -4.3 dBFS / -18.0 LUFS | music -21.5, effects -32.3, ambience -46.6, voice -96.5 |
-| s5_compose_lapse | 143.73-150.03 s | -18.1 LUFS | -7.0 dBFS / -19.0 LUFS | music -22.1, effects -31.5, ambience -42.6, voice -96.4 |
-| s6_lull | 154.55-161.15 s | -25.9 LUFS | -16.1 dBFS / -30.6 LUFS | music -43.1, effects -41.0, ambience -38.8, voice -96.4 |
-| s6_build_ticks | 176.59-190.44 s | -19.3 LUFS | -10.4 dBFS / -18.8 LUFS | music -31.9, effects -25.1, ambience -45.0, voice -96.7 |
-| s6_click_tab_change | 204.84-209.84 s | -15.6 LUFS | -2.1 dBFS / -15.6 LUFS | music -44.0, effects -37.2, ambience -49.8, voice -20.3 |
-| s9_final_bell | 297.34-303.34 s | -23.3 LUFS | -7.3 dBFS / -16.8 LUFS | music -24.0, effects -23.9, ambience -43.4, voice -96.3 |
-| s9_end_card | 305.54-316.54 s | -25.5 LUFS | -15.9 dBFS / -24.3 LUFS | music -26.9, effects -96.3, ambience -40.9, voice -96.3 |
+| s1_first_words | 0.0-19.0 s | -21.9 LUFS | -1.8 dBFS / -13.7 LUFS | music -200.0, effects -96.4, ambience -43.4, voice -17.6 |
+| s2_bell_arrival | 52.74-58.74 s | -23.0 LUFS | -6.2 dBFS / -16.7 LUFS | music -32.6, effects -23.1, ambience -32.7, voice -200.0 |
+| s2_hologram_builds | 70.72-83.48 s | -16.0 LUFS | -17.8 dBFS / -26.7 LUFS | music -32.9, effects -60.0, ambience -33.4, voice -49.9 |
+| s2_handover_beat | 96.8-105.7 s | -26.6 LUFS | -6.5 dBFS / -24.8 LUFS | music -39.8, effects -34.6, ambience -30.9, voice -200.0 |
+| s4_key_turn | 143.29-147.89 s | -18.4 LUFS | -3.5 dBFS / -23.5 LUFS | music -32.1, effects -32.0, ambience -45.3, voice -96.4 |
+| s5_compose_lapse | 204.08-213.08 s | -17.6 LUFS | -5.9 dBFS / -15.6 LUFS | music -19.6, effects -31.6, ambience -45.8, voice -200.0 |
+| s6_lull | 227.16-233.76 s | -24.4 LUFS | -16.3 dBFS / -29.1 LUFS | music -38.1, effects -40.1, ambience -38.2, voice -96.8 |
+| s6_build_ticks | 251.49-265.34 s | -19.1 LUFS | -10.4 dBFS / -18.6 LUFS | music -31.5, effects -24.9, ambience -45.5, voice -96.7 |
+| s6_click_tab_change | 280.96-285.96 s | -16.0 LUFS | -2.1 dBFS / -15.5 LUFS | music -43.0, effects -33.9, ambience -49.1, voice -20.3 |
+| s9_final_bell | 423.39-429.39 s | -22.2 LUFS | -7.8 dBFS / -16.5 LUFS | music -23.2, effects -23.7, ambience -43.3, voice -96.4 |
+| s9_end_card | 431.59-442.59 s | -24.5 LUFS | -14.3 dBFS / -24.3 LUFS | music -26.5, effects -96.3, ambience -40.2, voice -96.3 |
+| s1_martin_leaves | 24.04-32.54 s | -18.9 LUFS | -1.8 dBFS / -12.8 LUFS | music -200.0, effects -44.2, ambience -40.4, voice -16.9 |
+| s2_typing | 57.09-70.72 s | -21.9 LUFS | -4.9 dBFS / -17.5 LUFS | music -21.3, effects -31.8, ambience -33.3, voice -200.0 |
+| s4_key_landing | 145.79-156.66 s | -16.6 LUFS | -6.6 dBFS / -15.5 LUFS | music -18.3, effects -48.6, ambience -45.4, voice -96.4 |
+| s8_typing | 365.78-375.73 s | -14.8 LUFS | -3.9 dBFS / -21.2 LUFS | music -21.7, effects -33.7, ambience -42.6, voice -200.0 |
+| s9_screens_off | 419.69-423.59 s | -16.8 LUFS | -34.2 dBFS / -44.3 LUFS | music -94.0, effects -63.5, ambience -46.7, voice -96.3 |
 
 ## Effect cues: source and processing
 
@@ -449,8 +545,8 @@ Processing: rain on the window: random 7-15 s stretches of the steady rain (2 s 
 
 | from | to | level | label |
 |---|---|---|---|
-| 0.00 | 72.75 | 1.0 x 0.003 RMS | rain on the window (bed) |
-| 282.26 | 316.54 | 0.8 x 0.003 RMS | rain returns over the shop (bed; leads the cut) |
+| 0.00 | 107.30 | 1.0 x 0.003 RMS | rain on the window (bed) |
+| 406.86 | 442.59 | 0.8 x 0.003 RMS | rain returns over the shop (bed; leads the cut) |
 
 ### office_night
 
@@ -460,8 +556,8 @@ Processing: a low room tone (synth: brown noise LP 160 Hz) with the machine loop
 
 | from | to | level | label |
 |---|---|---|---|
-| 0.00 | 72.75 | 1.0 x 0.003 RMS | the back office at night (derived: scenes 1-2) |
-| 283.26 | 316.54 | 0.8 x 0.003 RMS | the back office at night (derived: scene 9) |
+| 0.00 | 107.30 | 1.0 x 0.003 RMS | the back office at night (derived: scenes 1-2) |
+| 407.86 | 442.59 | 0.8 x 0.003 RMS | the back office at night (derived: scene 9) |
 
 ### radio
 
@@ -471,7 +567,7 @@ Processing: the radio recording through a small speaker (BP 450 Hz-3 kHz, +4 dB 
 
 | from | to | level | label |
 |---|---|---|---|
-| 0.40 | 71.75 | 0.55 x 0.0021 RMS | a radio far off in the workshop (bed) |
+| 0.40 | 106.30 | 0.55 x 0.0021 RMS | a radio far off in the workshop (bed) |
 
 ### fan
 
@@ -481,7 +577,7 @@ Processing: the machine loop varispeeded up from 25 % over 1.6 s (the fan spinni
 
 | from | to | level | label |
 |---|---|---|---|
-| 0.60 | 72.35 | 1.0 x 0.002 RMS | PC fan spins up, then hums (bed) |
+| 0.60 | 106.90 | 1.0 x 0.002 RMS | PC fan spins up, then hums (bed) |
 
 ### hdd
 
@@ -491,20 +587,21 @@ Processing: 10 ms grains of the tiny perc (-3..+2 st) at irregular seek interval
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 4.20 | hard drive chatter | +0 ms | -23.0 | -38.9 LUFS |
-| 12.15 |  | -30 ms | -14.5 | -34.3 LUFS |
-| 13.80 |  | -30 ms | -14.1 | -32.9 LUFS |
-| 14.90 |  | -30 ms | -13.9 | -32.5 LUFS |
+| 4.20 | hard drive chatter | +0 ms | -20.8 | -36.7 LUFS |
+| 12.15 |  | -30 ms | -9.2 | -30.1 LUFS |
+| 13.80 |  | -30 ms | -8.7 | -29.5 LUFS |
+| 14.90 |  | -30 ms | -8.6 | -29.3 LUFS |
 
 ### footsteps
 
 Source: `One Shots/Drums/Misc Percussion/Perc Hit Soft.aif`; `One Shots/Drums/Wood/Wood Under The Rug.wav`; `One Shots/Drums/Wood/Wood Clog Medium.wav`; `One Shots/Drums/Wood/Wood Rough Low.aif`
 
-Processing: Martin's shoes on the back office's floorboards, a step every 0.55 s (+-0.04) over the cue: the sole's weight (soft hit -8 st LP 700 Hz), the heel (the muffled wood knock -3 st LP 2.2 kHz) and the board (the wood clack -9 st LP 1.6 kHz, 40 %); the boards creak under the third and fifth (rough wood -9 st LP 1.1 kHz); a little louder as he comes in; HP 60 Hz; office room 20 %
+Processing: Martin's shoes on the back office's floorboards, a step every 0.55 s (+-0.04) over the cue: the sole's weight (soft hit -8 st LP 700 Hz), the heel (the muffled wood knock -3 st LP 2.2 kHz) and the board (the wood clack -9 st LP 1.6 kHz, 40 %); the boards creak under the third and fifth (rough wood -9 st LP 1.1 kHz); a little louder as he comes in; HP 60 Hz; office room 20 %; v5, going away (Martin leaving the PC): each step softer, to 0.45, the heel closing from 2.2 to 1.2 kHz, panned left, 30 % room
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 6.20 | Martin walks in over the old floorboards: wooden footsteps under the approach | -6 ms | -21.1 | -39.3 LUFS |
+| 6.20 | Martin walks in over the old floorboards: wooden footsteps under the approach | -6 ms | -20.4 | -37.8 LUFS |
+| 25.09 | Martin walks away from the PC towards the workshop door: footsteps going away | -28 ms | -16.5 | -33.3 LUFS |
 
 ### chair
 
@@ -514,31 +611,30 @@ Processing: the cushion (soft hit -8 st LP 500 Hz), the seat's creak (rough wood
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 9.70 | Martin sits at the PC (out of frame): a chair creak and a breath out | -2 ms | -16.0 | -29.7 LUFS |
-| 23.60 | Martin gets up: a chair creak (out of frame) | -2 ms | -15.2 | -32.6 LUFS |
-| 33.90 | Theo sits at the PC: a chair creak | -2 ms | -18.4 | -32.0 LUFS |
-| 75.15 | a chair creaks: Martin sits, a breath out | -30 ms | -16.0 | -28.7 LUFS |
-| 158.85 | Martin sits again: a chair creak and a breath out | +6 ms | -14.5 | -28.7 LUFS |
+| 9.70 | Martin sits at the PC (out of frame): a chair creak and a breath out | -2 ms | -15.8 | -29.4 LUFS |
+| 42.22 | Theo sits at the PC: a chair creak | -2 ms | -17.8 | -31.4 LUFS |
+| 109.70 | a chair creaks: Martin sits, a breath out | -30 ms | -15.7 | -27.9 LUFS |
+| 231.46 | Martin sits again: a chair creak and a breath out | +6 ms | -14.2 | -28.4 LUFS |
 
 ### tab
 
 Source: `One Shots/Drums/Wood/Wood Insert Cassette.wav`; `One Shots/Drums/Misc Percussion/Click Vinyl.wav`
 
-Processing: old shop mouse: the cassette's latch (from 46 ms) -1 st (down) + vinyl click +4 st 85 ms later (up); HP 380 Hz, LP 9 kHz, +3 dB at 2.6 kHz; fast peak compressor; a little width; office room 22 %; pan follows the tab a little
+Processing: old shop mouse: the cassette's latch (from 46 ms) -1 st (down) + vinyl click +4 st 85 ms later (up); HP 380 Hz, LP 9 kHz, +3 dB at 2.6 kHz; fast peak compressor; a little width; office room 22 %; pan follows the tab a little; v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 11.00 |  | -8 ms | -14.7 | -35.4 LUFS |
-| 11.55 |  | -8 ms | -14.5 | -35.3 LUFS |
-| 12.10 |  | -8 ms | -14.5 | -33.7 LUFS |
-| 12.65 |  | -8 ms | -14.3 | -35.3 LUFS |
-| 13.20 |  | -8 ms | -14.2 | -35.3 LUFS |
-| 13.75 |  | -8 ms | -14.1 | -32.2 LUFS |
-| 14.30 |  | -30 ms | -14.0 | -35.3 LUFS |
-| 14.85 |  | -8 ms | -13.9 | -31.5 LUFS |
-| 15.40 |  | -8 ms | -13.9 | -35.2 LUFS |
-| 19.77 |  | -8 ms | -16.4 | -37.3 LUFS |
-| 20.71 |  | -8 ms | -16.3 | -37.3 LUFS |
+| 11.00 |  | -8 ms | -9.4 | -30.5 LUFS |
+| 11.55 |  | -8 ms | -9.2 | -30.4 LUFS |
+| 12.10 |  | -8 ms | -9.2 | -29.8 LUFS |
+| 12.65 |  | -8 ms | -9.0 | -30.4 LUFS |
+| 13.20 |  | -8 ms | -8.9 | -30.4 LUFS |
+| 13.75 |  | -8 ms | -8.7 | -29.1 LUFS |
+| 14.30 |  | -30 ms | -8.7 | -30.4 LUFS |
+| 14.85 |  | -8 ms | -8.6 | -28.7 LUFS |
+| 15.40 |  | -8 ms | -8.6 | -30.3 LUFS |
+| 19.77 |  | -8 ms | -11.1 | -32.4 LUFS |
+| 20.71 |  | -8 ms | -11.0 | -32.4 LUFS |
 
 ### tape
 
@@ -548,7 +644,17 @@ Processing: parcel tape off a roll: three copies of the guiro's scrape at 1.2x, 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 18.90 | parcel tape torn off a roll, off-screen right: Theo packing his box | -8 ms | -17.1 | -33.9 LUFS |
+| 18.90 | parcel tape torn off a roll, off-screen right: Theo packing his box | -8 ms | -16.9 | -33.7 LUFS |
+
+### chair_scrape
+
+Source: `One Shots/Drums/Wood/Guiro C78 Long.aif`; `One Shots/Drums/Misc Percussion/Perc Wood Scratch.aif`; `One Shots/Drums/Wood/Wood Rough Low.aif`; `One Shots/Drums/Misc Percussion/Perc Hit Soft.aif`; `One Shots/Drums/FX Hit/FX Squeak.aif`
+
+Processing: v5: Martin gets up: the chair's legs dragged back over the boards (the guiro's ratchet -14 st, LP 1.5 kHz, and the wood scratch -9 st), the seat's creak (rough wood -6 st), the spring and the cushion; office room 22 %
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 24.54 | Martin gives up: his chair scrapes back on the boards as he gets up | -2 ms | -16.3 | -27.6 LUFS |
 
 ### radio_off
 
@@ -558,7 +664,7 @@ Processing: a dry switch: vinyl click -2 st + the cassette latch -5 st, HP 300 H
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 23.94 | the workshop radio clicks off (o.s.) | +0 ms | -15.2 | -34.6 LUFS |
+| 30.99 | no answer; the workshop radio clicks off (o.s.) | -2 ms | -12.1 | -25.3 LUFS |
 
 ### shutter
 
@@ -568,7 +674,34 @@ Processing: the metallic clatter -5 st, looped (forward, reversed) to the cue's 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 24.44 | Martin pulls the shop shutter down for the night (o.s.) | +14 ms | -13.2 | -24.2 LUFS |
+| 31.24 | Martin pulls the shop shutter down for the night (o.s.) | +30 ms | -12.1 | -23.7 LUFS |
+
+### headphones
+
+Source: `One Shots/Drums/Misc Percussion/Perc Hit Soft.aif`; `One Shots/Drums/Misc Percussion/Perc Plastic 2.wav`; `Loops/Texture/Paper LDre.wav`
+
+Processing: v5: Theo's headphones on the desk: the padded cups (soft hit -6 st, LP 900 Hz), the band's plastic tick 45 ms later (+4 st, 35 %), the cable settling (paper texture, BP 600 Hz-3 kHz, 18 %); office room
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 41.04 | Theo sets his headphones down on the desk: the padded cups, the band's click, the cable | -2 ms | -17.1 | -32.3 LUFS |
+
+### typing
+
+Source: `One Shots/Drums/Misc Percussion/Perc Plastic 1.wav`; `One Shots/Drums/Electronic Percussion/E-Perc Buttoned.wav`; `Loops/Texture/Gadget LDre.wav`; `One Shots/Drums/Misc Percussion/Perc Hit Soft.aif`; `One Shots/Drums/Misc Percussion/Perc Hit Rattle.wav`
+
+Processing: v5: one sound per scheduled keystroke (cues.json -> keys, typist.py's human typing; the transient on the key's time, so the letter and the sound share a frame). The shop's worn 2009 board: the cap bottoming out (Perc Plastic 1 +5 st, 45 ms, LP 5 kHz, the case's hollow +3 dB at 1.4 kHz), the cap's edge (one of 17 small plastic clicks cut from Gadget LDre, -1 st), the rubber dome's dull tuk (soft hit, LP 1.3 kHz), a worn cap's rattle on about a third of the keys; HP 300 Hz; the key back up a finger's hold later (75-120 ms) as a lighter click (centroid ~1.5 kHz down, ~3.4 kHz up). Theo's board in Lisbon: a damped round body (E-Perc Buttoned +3 st, 35 ms, LP 3.2 kHz, +3 dB at 700 Hz), a crisp small cap, the tactile bump 6 ms before, quiet returns, no rattle; HP 180 Hz. The space bar -3.5 st, longer, with its stabiliser wire (Perc Hit Rattle) on the old board; Shift -2 st and softer, Ctrl -1.5 st, Tab -1.5 st; each key's pitch, level and pan (+-0.14 across the board) varied; office or Lisbon room 16-18 %
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 44.42 | Theo closes seven tabs with Ctrl+W | -2 ms | -13.8 | -30.0 LUFS |
+| 50.17 | Ctrl+W: the last tab, and the browser goes | -2 ms | -13.5 | -30.0 LUFS |
+| 57.59 | Theo types the name 'the shop's back office' (23 keystrokes) | -2 ms | -14.9 | -26.1 LUFS |
+| 61.87 | Theo types the repo 'C:\Shop\BackOffice' (24 keystrokes) | -2 ms | -13.7 | -26.2 LUFS |
+| 66.03 | Theo types the base_url 'http://localhost:8101' (23 keystrokes) | -2 ms | -14.4 | -26.8 LUFS |
+| 366.28 | Theo types the name 'quorum' (7 keystrokes) | -7 ms | -13.7 | -30.7 LUFS |
+| 367.68 | Theo types the repo '/home/theo/crew/quorum' (23 keystrokes) | -6 ms | -13.8 | -29.4 LUFS |
+| 371.32 | Theo types the base_url 'http://localhost:8001' (23 keystrokes) | -6 ms | -14.1 | -29.2 LUFS |
 
 ### tab_close
 
@@ -578,25 +711,17 @@ Processing: as tab, a little lighter
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 34.52 |  | -8 ms | -16.4 | -34.1 LUFS |
-| 34.76 |  | -8 ms | -16.5 | -34.0 LUFS |
-| 35.00 |  | +0 ms | -16.5 | -34.4 LUFS |
-| 35.24 |  | -8 ms | -16.6 | -34.8 LUFS |
-| 35.48 |  | -8 ms | -16.8 | -37.8 LUFS |
-| 36.04 |  | -8 ms | -16.8 | -37.7 LUFS |
-| 36.49 |  | -8 ms | -17.0 | -37.8 LUFS |
-| 36.94 |  | -8 ms | -17.1 | -37.8 LUFS |
-| 37.39 |  | -8 ms | -17.1 | -37.8 LUFS |
+| 49.53 | the eighth: a click on the tab's close box | -8 ms | -11.7 | -32.9 LUFS |
 
 ### dblclick
 
 Source: `One Shots/Drums/Wood/Wood Insert Cassette.wav`; `One Shots/Drums/Misc Percussion/Click Vinyl.wav`
 
-Processing: the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's presses), the second at 85 % weight; office room
+Processing: the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's presses), the second at 85 % weight; office room; v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 38.12 | Theo double-clicks the Barnaby icon beside Shop System (the second click 0.16 s after the first, as the pointer presses) | -8 ms | -10.6 | -28.9 LUFS |
+| 52.43 | Theo double-clicks the Barnaby icon beside Shop System (the second click 0.16 s after the first) | -8 ms | -5.3 | -24.1 LUFS |
 
 ### bell
 
@@ -606,64 +731,73 @@ Processing: the counter bell: Bell Cash tuned +0.3 st to E6; the recording's str
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 38.84 | the brass bell: the app's first paint, the empty page (dark), the welcome mark rings | +0 ms | -6.3 | -17.2 LUFS |
-| 298.84 | the real bell, once | +0 ms | -7.8 | -17.9 LUFS |
+| 54.24 | the brass bell: the app's first paint, the empty page (dark), the welcome mark rings | +0 ms | -6.1 | -16.9 LUFS |
+| 424.89 | the real bell, once | -1 ms | -7.6 | -17.7 LUFS |
 
 ### mouse_click
 
 Source: `One Shots/Drums/Wood/Wood Insert Cassette.wav`; `One Shots/Drums/Misc Percussion/Click Vinyl.wav`
 
-Processing: the shop: as tab (the old shop mouse). Lisbon: Theo's modern mouse, +2.5 st, shorter, HP 600 Hz, +3 dB at 3.4 kHz, Lisbon room
+Processing: the shop: as tab (the old shop mouse). Lisbon: Theo's modern mouse, +2.5 st, shorter, HP 600 Hz, +3 dB at 3.4 kHz, Lisbon room; v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 40.09 | Theo clicks 'Connect a system' | +0 ms | -11.7 | -24.1 LUFS |
-| 42.14 | Connect: 'Reading the shop's back office...' | -8 ms | -11.5 | -32.6 LUFS |
-| 65.86 | Theo clicks the sun: the app turns light, his last act, handing it to Martin | -8 ms | -12.3 | -33.3 LUFS |
-| 66.85 | he restores Barnaby's window into its slot beside the back office | -8 ms | -12.2 | -33.1 LUFS |
-| 67.85 | he closes it: the bell stays pinned on the taskbar | -8 ms | -12.2 | -33.2 LUFS |
-| 77.17 | Martin clicks the pinned bell on the taskbar ('Right.' to himself) | -8 ms | -13.8 | -34.7 LUFS |
-| 105.21 | Give him the key | -8 ms | -11.1 | -32.0 LUFS |
-| 115.57 | Martin clicks Theo's 'Purchase Orders' link | -8 ms | -10.7 | -31.5 LUFS |
-| 125.64 | the texting key: yes, on 'Go' | -8 ms | -12.6 | -33.7 LUFS |
-| 126.51 | the marking-ready key: yes | -8 ms | -12.7 | -33.6 LUFS |
-| 142.47 | the shortcut card: yes, at the end of 'Can you?' | -8 ms | -12.7 | -33.6 LUFS |
-| 168.07 | the arrow clicks Reports (coming soon!!): the Coming soon!! page opens | -8 ms | -13.9 | -34.9 LUFS |
-| 205.84 |  | -8 ms | -12.4 | -33.3 LUFS |
-| 219.66 | the reassign key: yes | -8 ms | -12.7 | -33.6 LUFS |
-| 237.54 | Priya clicks 'What he can do' in the pause after 'Fair.' | -8 ms | -13.7 | -34.7 LUFS |
-| 257.89 | Theo clicks 'Connect a system': the form opens | -8 ms | -11.6 | -33.5 LUFS |
-| 263.50 | Connect | -8 ms | -13.5 | -35.6 LUFS |
+| 56.64 | Theo clicks 'Connect a system' | -8 ms | -6.2 | -27.6 LUFS |
+| 71.22 | Connect: the connecting card | -8 ms | -6.3 | -27.7 LUFS |
+| 97.80 | Theo clicks the sun: the app turns light, his last act, handing it to Martin | -8 ms | -6.9 | -28.3 LUFS |
+| 99.70 | he restores Barnaby's window into its slot beside the back office | -8 ms | -6.9 | -28.3 LUFS |
+| 101.50 | he closes it: the bell stays pinned on the taskbar | -8 ms | -6.8 | -28.2 LUFS |
+| 112.15 | Martin clicks the pinned bell on the taskbar | -8 ms | -5.4 | -26.8 LUFS |
+| 143.79 | Give him the key | -8 ms | -5.7 | -27.2 LUFS |
+| 164.12 | Martin clicks Theo's 'Purchase Orders' link | -8 ms | -5.4 | -26.7 LUFS |
+| 176.11 | the texting key: yes, on 'Go' | -8 ms | -7.3 | -28.8 LUFS |
+| 176.98 | the marking-ready key: yes | -8 ms | -7.3 | -28.8 LUFS |
+| 202.47 | the shortcut card: yes, at the end of 'Can you?' | -8 ms | -7.3 | -28.8 LUFS |
+| 241.75 | the arrow clicks Reports (coming soon!!): the Coming soon!! page opens | -8 ms | -8.6 | -30.1 LUFS |
+| 281.96 |  | -8 ms | -7.4 | -28.7 LUFS |
+| 310.03 | the reassign key: yes | -9 ms | -5.4 | -26.8 LUFS |
+| 329.25 | Priya clicks 'New conversation' | -9 ms | -6.2 | -27.8 LUFS |
+| 345.79 | Priya clicks 'What he can do' in the top bar after her question | -9 ms | -6.5 | -27.9 LUFS |
+| 365.38 | Theo clicks 'Connect a system': the form opens | -7 ms | -6.5 | -28.6 LUFS |
+| 377.55 | Connect | -7 ms | -8.4 | -30.6 LUFS |
 
-### typing
+### space_press
 
-Source: `Multisamples/Upright Home Piano/Upright Home Piano Keys Clacking Noises.aif`; `One Shots/Drums/Misc Percussion/Perc Plastic 1.wav`; `One Shots/Drums/Misc Percussion/Perc Plastic 2.wav`; `One Shots/Drums/Wood/Wood Prod Soft.wav`
+Source: `One Shots/Drums/Misc Percussion/Perc Plastic 1.wav`; `One Shots/Drums/Electronic Percussion/E-Perc Buttoned.wav`; `Loops/Texture/Gadget LDre.wav`; `One Shots/Drums/Misc Percussion/Perc Hit Rattle.wav`
 
-Processing: v4, the old shop keyboard (Theo types 'the shop's back office'): 22 keys spread over the cue (a developer's speed), each the upright piano's key-bed clack (one of eight, cut from its transient, +4.5 st +-1: a keyboard's size; the space bar +1.5 st and heavier) with the keycap's plastic tap (two samples, LP 6 kHz, 30 %) and a soft return (the wooden prod +3 st, 60-90 ms later, 12 %); HP 260 Hz, LP 8.5 kHz, -5 dB at 500 Hz, +2 dB at 2 kHz; office room 18 %
-
-| cue (s) | label | onset | peak dBFS | loudest 400 ms |
-|---|---|---|---|---|
-| 40.29 | Theo types 'the shop's back office' on the old keyboard, quietly (trim d: 1.3 s) | +0 ms | -11.7 | -23.5 LUFS |
-
-### keystroke
-
-Source: `Multisamples/Upright Home Piano/Upright Home Piano Keys Clacking Noises.aif`; `One Shots/Drums/Misc Percussion/Perc Plastic 2.wav`; `One Shots/Drums/Wood/Wood Prod Soft.wav`
-
-Processing: one key of the same keyboard pressed firmly (the Tab key): a key-bed clack +3 st, the plastic -2 st, the return 85 ms later; office room 18 %
+Processing: v5: Theo holds Space to talk (Thursday: the shop's board; Lisbon: his own): the space bar down
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 41.64 | the Tab key: a jump cut, C:\Shop\BackOffice and http://localhost:8101 filled | +0 ms | -11.5 | -28.4 LUFS |
+| 72.90 | Theo holds Space for line 5 | -2 ms | -13.8 | -30.5 LUFS |
+| 88.76 | Theo holds Space for line 7 | -2 ms | -15.7 | -31.1 LUFS |
+| 389.99 | Theo holds Space for line 46 | -7 ms | -15.8 | -38.0 LUFS |
+| 393.74 | Theo holds Space for line 48 | -7 ms | -15.8 | -38.0 LUFS |
 
 ### shimmer
 
 Source: `One Shots/FX/Riser White Noise.wav`; `Loops/Texture/Grainy Electric Shield.aif`; `One Shots/Drums/Misc Percussion/Perc Ping.wav`
 
-Processing: the hologram building (stereo): the riser's white noise varispeeded to the cue, band-passed and swept 1.2 -> 5 kHz (Q 1.2), with the grainy electric texture (HP 900 Hz LP 3.5 kHz, 35 %) under it, rising over the first 45 %; and 23 soft ticks (the ping -5 st, 50 ms, LP 6 kHz HP 800 Hz), quicker as it goes, panned -0.45 -> +0.45 with the scan plane; world room 35 %
+Processing: v5: a hologram built out of its code, on the comp's own timeline (C3's COMP.timeline via holo_ticks.json; stereo): each file read a 0.35 s patter of tiny pings (the ping +9 st +-2, HP 2.5 kHz, about 12 a second, uneven, scattered); under it the grainy electric texture (HP 900 Hz LP 3.5 kHz) and the riser's white noise band-passed and swept 1.2 -> 5 kHz (Q 1.2), rising to the last landing and settling after; one soft tick as each route lands (the ping -5 st, 50 ms, LP 6 kHz HP 800 Hz; 23 on Thursday, 13 for Quorum, 28 for the render box), drifting left to right; a build longer than 2.5 s 3 dB softer (it runs under a line); world room 35 %
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 43.14 | the hologram builds behind the scan plane: a rising shimmer with 23 soft ticks, one per endpoint | (swell or derived: not timed) | | |
+| 73.22 | the hologram builds out of his code: each file read, 23 soft ticks as the routes land (C3's timeline) | (swell or derived: not timed) | | |
+| 380.65 | the Quorum hologram builds out of his code: 13 soft ticks as its routes land (C3's timeline) | (swell or derived: not timed) | | |
+| 394.76 | the render box builds out of its code: 28 soft ticks as its routes land (C3's timeline) | (swell or derived: not timed) | | |
+
+### space_release
+
+Source: `Loops/Texture/Gadget LDre.wav`; `One Shots/Drums/Misc Percussion/Perc Hit Rattle.wav`
+
+Processing: the space bar back up after the line, lighter (with the old board's stabiliser wire)
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 81.80 | Theo lets go of Space after line 5 | -2 ms | -22.7 | -39.8 LUFS |
+| 93.76 | Theo lets go of Space after line 7 | -2 ms | -22.7 | -42.9 LUFS |
+| 391.77 | Theo lets go of Space after line 46 | -1 ms | -22.7 | -43.2 LUFS |
+| 396.85 | Theo lets go of Space after line 48 | -1 ms | -22.0 | -33.7 LUFS |
 
 ### lit
 
@@ -673,12 +807,12 @@ Processing: the glass tone tuned up the D major pentatonic, one per lit endpoint
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 54.35 | the six that only read turn white, each with its GET callout: 1 of 6 | -2 ms | -21.5 | -35.0 LUFS |
-| 54.63 | the six that only read turn white, each with its GET callout: 2 of 6 | +0 ms | -21.6 | -34.6 LUFS |
-| 54.91 | the six that only read turn white, each with its GET callout: 3 of 6 | +0 ms | -22.5 | -34.2 LUFS |
-| 55.19 | the six that only read turn white, each with its GET callout: 4 of 6 | +0 ms | -21.8 | -34.5 LUFS |
-| 55.47 | the six that only read turn white, each with its GET callout: 5 of 6 | +0 ms | -21.8 | -35.1 LUFS |
-| 55.75 | the six that only read turn white, each with its GET callout: 6 of 6 | +0 ms | -21.8 | -37.7 LUFS |
+| 84.73 | the six that only read turn white, each with its GET callout: 1 of 6 | -2 ms | -21.3 | -34.8 LUFS |
+| 85.01 | the six that only read turn white, each with its GET callout: 2 of 6 | +0 ms | -21.3 | -34.4 LUFS |
+| 85.29 | the six that only read turn white, each with its GET callout: 3 of 6 | +0 ms | -22.3 | -34.0 LUFS |
+| 85.57 | the six that only read turn white, each with its GET callout: 4 of 6 | +0 ms | -21.6 | -34.3 LUFS |
+| 85.85 | the six that only read turn white, each with its GET callout: 5 of 6 | +0 ms | -21.6 | -34.9 LUFS |
+| 86.13 | the six that only read turn white, each with its GET callout: 6 of 6 | +0 ms | -21.6 | -37.5 LUFS |
 
 ### lamp_click
 
@@ -688,7 +822,7 @@ Processing: vinyl click +2 st, then the cassette latch -4 st 12 ms later; HP 250
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 69.55 | the lamp clicks off | -2 ms | -10.9 | -31.7 LUFS |
+| 104.10 | the lamp clicks off | -2 ms | -10.6 | -31.5 LUFS |
 
 ### timelapse
 
@@ -698,9 +832,9 @@ Processing: a noise swell varispeeded to the cue's length, LP 4.5 kHz, with a si
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 71.15 | time passes: a soft swell | (swell or derived: not timed) | | |
-| 144.23 | time passes: the 45 s of work in 3.3 s | (swell or derived: not timed) | | |
-| 156.65 | time passes: afternoon to dusk | (swell or derived: not timed) | | |
+| 105.70 | time passes: a soft swell | (swell or derived: not timed) | | |
+| 204.58 | time passes: the 45 s of work in two bars | (swell or derived: not timed) | | |
+| 229.26 | time passes: afternoon to dusk | (swell or derived: not timed) | | |
 
 ### workshop
 
@@ -710,7 +844,7 @@ Processing: room tone (synth) + tools now and then (the parts trays: nuts and bo
 
 | from | to | level | label |
 |---|---|---|---|
-| 73.15 | 225.66 | 1.0 x 0.0039 RMS | workshop morning bed: room, radio, tools |
+| 107.70 | 325.00 | 1.0 x 0.0039 RMS | workshop morning bed: room, radio, tools |
 
 ### freewheel
 
@@ -720,44 +854,48 @@ Processing: 12 ms grains of the tiny perc +6 st at 24 Hz slowing to 5 Hz, HP 1.5
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 74.75 |  | +0 ms | -16.0 | -28.5 LUFS |
-| 155.75 | a wheel spins down in the workshop (the lull) | +0 ms | -17.5 | -33.1 LUFS |
+| 109.30 |  | +0 ms | -15.7 | -27.8 LUFS |
+| 228.36 | a wheel spins down in the workshop (the lull) | +0 ms | -17.9 | -32.2 LUFS |
 
 ### talk_press
 
 Source: `One Shots/Drums/Wood/Wood Insert Cassette.wav`
 
-Processing: Martin holds 'Hold to talk' (scenes 3-6): the shop mouse's latch alone (the cassette's latch from 46 ms, -1.5 st +-0.6), HP 380 Hz, LP 7 kHz, +1.5 dB at 2.6 kHz; softer than a click; office room
+Processing: Martin holds 'Hold to talk' (scenes 3-6; v5: Priya too, scene 7): the shop mouse's latch alone (the cassette's latch from 46 ms, -1.5 st +-0.6), HP 380 Hz, LP 7 kHz, +1.5 dB at 2.6 kHz; softer than a click; office room; v5: 0.72 s before the first word Barnaby hears (the talk beat); v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 78.14 | Martin holds 'Hold to talk' for line 9: the shop mouse's button down | -9 ms | -17.2 | -38.1 LUFS |
-| 81.17 | Martin holds 'Hold to talk' for line 11: the shop mouse's button down | -8 ms | -16.6 | -37.6 LUFS |
-| 94.86 | Martin holds 'Hold to talk' for line 13: the shop mouse's button down | -8 ms | -15.6 | -36.6 LUFS |
-| 112.68 | Martin holds 'Hold to talk' for line 17: the shop mouse's button down | -8 ms | -15.8 | -36.9 LUFS |
-| 119.57 | Martin holds 'Hold to talk' for line 18: the shop mouse's button down | +0 ms | -16.0 | -37.4 LUFS |
-| 160.65 | Martin holds 'Hold to talk' for line 28: the shop mouse's button down | -8 ms | -13.6 | -34.5 LUFS |
-| 172.34 | Martin holds 'Hold to talk' for line 31: the shop mouse's button down | -8 ms | -15.6 | -36.6 LUFS |
-| 198.74 | Martin holds 'Hold to talk' for line 34: the shop mouse's button down | -8 ms | -15.6 | -36.6 LUFS |
-| 218.48 | Martin holds 'Hold to talk' for line 38: the shop mouse's button down | -8 ms | -16.1 | -37.3 LUFS |
+| 113.41 | Martin presses and holds 'Hold to talk' for line 9 | -8 ms | -10.4 | -31.8 LUFS |
+| 117.55 | Martin presses and holds 'Hold to talk' for line 11 | -10 ms | -10.2 | -31.6 LUFS |
+| 132.12 | Martin presses and holds 'Hold to talk' for line 13 | -8 ms | -8.5 | -30.0 LUFS |
+| 159.09 | Martin presses and holds 'Hold to talk' for line 17 | -8 ms | -10.3 | -31.8 LUFS |
+| 168.72 | Martin presses and holds 'Hold to talk' for line 18 | -8 ms | -8.5 | -29.9 LUFS |
+| 233.16 | Martin presses and holds 'Hold to talk' for line 28 | -8 ms | -8.2 | -29.7 LUFS |
+| 245.92 | Martin presses and holds 'Hold to talk' for line 31 | -8 ms | -10.3 | -31.7 LUFS |
+| 273.54 | Martin presses and holds 'Hold to talk' for line 34 | -8 ms | -10.3 | -31.7 LUFS |
+| 306.49 | Martin presses and holds 'Hold to talk' for line 38 | -9 ms | -10.2 | -31.6 LUFS |
+| 330.75 | Priya presses and holds 'Hold to talk' for line 39 | -9 ms | -8.3 | -29.7 LUFS |
+| 341.01 | Priya presses and holds 'Hold to talk' for line 41 | -9 ms | -10.3 | -31.7 LUFS |
 
 ### talk_release
 
 Source: `One Shots/Drums/Misc Percussion/Click Vinyl.wav`
 
-Processing: he lets go: the mouse's click coming up (vinyl click +4 st, 35 ms), the same filters, about a third of the press's level; office room
+Processing: he lets go: the mouse's click coming up (vinyl click +4 st, 35 ms), the same filters, about a third of the press's level; office room; v5: 0.12 s after the line's last word; v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 79.12 | he lets go after line 9: the button up, lighter | -2 ms | -24.0 | -41.6 LUFS |
-| 84.78 | he lets go after line 11: the button up, lighter | +0 ms | -23.5 | -41.2 LUFS |
-| 96.92 | he lets go after line 13: the button up, lighter | -2 ms | -23.9 | -41.6 LUFS |
-| 113.67 | he lets go after line 17: the button up, lighter | -2 ms | -23.9 | -41.7 LUFS |
-| 121.29 | he lets go after line 18: the button up, lighter | -2 ms | -23.9 | -41.7 LUFS |
-| 163.33 | he lets go after line 28: the button up, lighter | -2 ms | -23.9 | -41.7 LUFS |
-| 174.15 | he lets go after line 31: the button up, lighter | -2 ms | -23.1 | -40.8 LUFS |
-| 199.76 | he lets go after line 34: the button up, lighter | -2 ms | -23.9 | -41.7 LUFS |
-| 219.08 | he lets go after line 38: the button up, lighter | -2 ms | -12.7 | -41.7 LUFS |
+| 115.22 | Martin lets go after line 9 | -2 ms | -19.1 | -37.2 LUFS |
+| 122.00 | Martin lets go after line 11 | +0 ms | -18.5 | -36.7 LUFS |
+| 135.02 | Martin lets go after line 13 | -2 ms | -19.1 | -37.2 LUFS |
+| 160.92 | Martin lets go after line 17 | -2 ms | -19.1 | -37.3 LUFS |
+| 171.28 | Martin lets go after line 18 | -2 ms | -19.1 | -37.3 LUFS |
+| 236.68 | Martin lets go after line 28 | -2 ms | -19.1 | -37.3 LUFS |
+| 248.57 | Martin lets go after line 31 | -2 ms | -18.0 | -36.2 LUFS |
+| 275.40 | Martin lets go after line 34 | -2 ms | -19.1 | -37.2 LUFS |
+| 307.93 | Martin lets go after line 38 | -1 ms | -19.1 | -37.3 LUFS |
+| 335.55 | Priya lets go after line 39 | -1 ms | -19.1 | -37.3 LUFS |
+| 344.69 | Priya lets go after line 41 | -1 ms | -19.1 | -37.2 LUFS |
 
 ### compressor
 
@@ -767,7 +905,7 @@ Processing: a 1.2 s run: the machine loop varispeed-spun up (0.55 -> 1.0 in 0.35
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 83.58 |  | (swell or derived: not timed) | | |
+| 120.68 |  | (swell or derived: not timed) | | |
 
 ### step
 
@@ -777,23 +915,23 @@ Processing: a soft hit -5 st LP 1.4 kHz + a cloth-mallet marimba note an octave 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 86.32 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -2 ms | -22.8 | -38.1 LUFS |
-| 86.79 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | +0 ms | -28.3 | -43.7 LUFS |
-| 87.26 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | +0 ms | -28.3 | -42.8 LUFS |
-| 87.72 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -1 ms | -28.9 | -43.5 LUFS |
-| 88.19 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -1 ms | -30.3 | -45.7 LUFS |
-| 127.09 | hand-back 1, stop 1 of 4: the job | -2 ms | -14.1 | -24.5 LUFS |
-| 127.84 | hand-back 1, stop 2 of 4: the customer | +0 ms | -10.3 | -21.9 LUFS |
-| 128.59 | hand-back 1, stop 3 of 4: a text | +0 ms | -13.6 | -21.5 LUFS |
-| 129.34 | hand-back 1, stop 4 of 4: the status | +0 ms | -11.1 | -19.3 LUFS |
-| 130.84 | hand-back 2, stop 1 of 4: the job | -2 ms | -14.0 | -24.2 LUFS |
-| 131.22 | hand-back 2, stop 2 of 4: the customer | +1 ms | -13.2 | -22.7 LUFS |
-| 131.59 | hand-back 2, stop 3 of 4: a text | +0 ms | -12.7 | -21.1 LUFS |
-| 131.97 | hand-back 2, stop 4 of 4: the status | -1 ms | -11.6 | -20.2 LUFS |
-| 133.34 | hand-back 3, stop 1 of 4: the job | -2 ms | -19.9 | -29.4 LUFS |
-| 133.59 | hand-back 3, stop 2 of 4: the customer | +0 ms | -20.3 | -28.8 LUFS |
-| 133.84 | hand-back 3, stop 3 of 4: a text | +0 ms | -20.3 | -27.7 LUFS |
-| 134.09 | hand-back 3, stop 4 of 4: the status | +0 ms | -20.3 | -29.3 LUFS |
+| 123.68 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -2 ms | -28.6 | -44.0 LUFS |
+| 124.14 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | +0 ms | -27.9 | -43.6 LUFS |
+| 124.61 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | +0 ms | -27.9 | -43.0 LUFS |
+| 125.08 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -1 ms | -28.5 | -43.1 LUFS |
+| 125.55 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -1 ms | -30.4 | -45.4 LUFS |
+| 187.46 | hand-back 1, stop 1 of 4: the job | -2 ms | -11.3 | -22.5 LUFS |
+| 188.21 | hand-back 1, stop 2 of 4: the customer | +0 ms | -12.2 | -22.7 LUFS |
+| 188.96 | hand-back 1, stop 3 of 4: a text | +0 ms | -14.0 | -21.9 LUFS |
+| 189.71 | hand-back 1, stop 4 of 4: the status | +0 ms | -9.6 | -20.4 LUFS |
+| 190.84 | hand-back 2, stop 1 of 4: the job | -1 ms | -13.6 | -24.0 LUFS |
+| 191.21 | hand-back 2, stop 2 of 4: the customer | +0 ms | -13.3 | -22.6 LUFS |
+| 191.59 | hand-back 2, stop 3 of 4: a text | -1 ms | -12.7 | -20.9 LUFS |
+| 191.96 | hand-back 2, stop 4 of 4: the status | +0 ms | -12.7 | -20.0 LUFS |
+| 193.46 | hand-back 3, stop 1 of 4: the job | -2 ms | -19.9 | -29.2 LUFS |
+| 193.71 | hand-back 3, stop 2 of 4: the customer | +0 ms | -19.9 | -28.5 LUFS |
+| 193.96 | hand-back 3, stop 3 of 4: a text | +0 ms | -20.3 | -27.5 LUFS |
+| 194.21 | hand-back 3, stop 4 of 4: the status | +0 ms | -20.9 | -29.1 LUFS |
 
 ### drawer
 
@@ -803,7 +941,7 @@ Processing: the wood scratch -7 st (a slow slide, LP 3.5 kHz, rising) and a dry 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 91.46 | drawer 1 of the parts cabinet slides open in the shelf shot (derived from marks.shelf) | +0 ms | -17.1 | -31.1 LUFS |
+| 128.82 | drawer 1 of the parts cabinet slides open in the shelf shot (derived from marks.shelf) | +0 ms | -17.0 | -31.0 LUFS |
 
 ### key_turn
 
@@ -813,22 +951,7 @@ Processing: the lock recording as is (lead-in trimmed): the key in, the turn, th
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 106.51 | a real key turning in a lock | -6 ms | -4.2 | -24.9 LUFS |
-
-### pen
-
-Source: `Loops/Texture/Paper LDre.wav`
-
-Processing: ink on paper: the paper texture in strokes (writing a note: 0.08-0.32 s with a 7-11 Hz flutter for the letters' loops; drawing the passage: 0.3-0.8 s, steadier), HP 1.8 kHz, LP 6 kHz; world room 25 %
-
-| cue (s) | label | onset | peak dBFS | loudest 400 ms |
-|---|---|---|---|---|
-| 107.20 | Synapse's pen writes the note for 'Ordering parts' | (swell or derived: not timed) | | |
-| 126.96 | Synapse's pen writes the note for 'Texting, marking ready' | (swell or derived: not timed) | | |
-| 144.43 | Synapse's pen draws the passage | (swell or derived: not timed) | | |
-| 147.98 | Synapse's pen writes the note for 'A shortcut: hand back a bike' | (swell or derived: not timed) | | |
-| 210.54 | Synapse's pen writes the note for 'Workload, a new room' | (swell or derived: not timed) | | |
-| 219.96 | Synapse's pen writes the note for 'Reassigning jobs' | (swell or derived: not timed) | | |
+| 145.39 | a real key turning in a lock | -6 ms | -3.8 | -24.6 LUFS |
 
 ### bell_soft
 
@@ -838,8 +961,54 @@ Processing: the same bell, its strike rounded (12 ms attack) and darker (LP 3.8 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 107.41 | the bell's soft confirm | +0 ms | -14.2 | -22.3 LUFS |
-| 210.04 | a new room | +0 ms | -15.2 | -23.3 LUFS |
+| 146.29 | the bell's soft confirm | +0 ms | -14.1 | -22.1 LUFS |
+| 289.26 | a new room | +0 ms | -14.6 | -22.6 LUFS |
+
+### pen
+
+Source: `Loops/Texture/Paper LDre.wav`
+
+Processing: v5: ink on paper, only while the pen touches it (cues.json -> writing -> pen_down: the comp's natural pace, silent in its flights): the paper texture HP 1.8 kHz LP 6 kHz in the stroke's own gesture: a cloud scallop by scallop (~0.085 s each, easing into every cusp), the leader one ruled stroke, the mark two short strokes, letters in quick strokes (0.06-0.2 s, a 7-11 Hz flutter, a beat at word spaces), the signature one fluent run, the passage one long steady line; world room 25 %
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 147.06 | Synapse's pen draws the cloud round 'Ordering parts' | (swell or derived: not timed) | | |
+| 148.72 | Synapse's pen draws the leader | (swell or derived: not timed) | | |
+| 149.09 | Synapse's pen draws the mark | (swell or derived: not timed) | | |
+| 149.42 | Synapse's pen writes Ordering parts | (swell or derived: not timed) | | |
+| 150.31 | Synapse's pen writes Redrawn by Synapse in 0.33 s | (swell or derived: not timed) | | |
+| 151.86 | Synapse's pen writes Yes from | (swell or derived: not timed) | | |
+| 152.30 | Synapse's pen writes the signature | (swell or derived: not timed) | | |
+| 178.36 | Synapse's pen draws the cloud round 'Texting, marking ready' | (swell or derived: not timed) | | |
+| 181.88 | Synapse's pen draws the leader | (swell or derived: not timed) | | |
+| 182.20 | Synapse's pen draws the mark | (swell or derived: not timed) | | |
+| 182.53 | Synapse's pen writes Texting, marking ready | (swell or derived: not timed) | | |
+| 183.77 | Synapse's pen writes Redrawn by Synapse in 0.33 s | (swell or derived: not timed) | | |
+| 185.28 | Synapse's pen writes Yes from | (swell or derived: not timed) | | |
+| 185.71 | Synapse's pen writes the signature | (swell or derived: not timed) | | |
+| 205.22 | Synapse's pen draws the passage as the loop pulls taut | (swell or derived: not timed) | | |
+| 208.62 | Synapse's pen writes 'Hand back a bike' | (swell or derived: not timed) | | |
+| 210.88 | Synapse's pen draws the cloud round 'A shortcut: hand back a bike' | (swell or derived: not timed) | | |
+| 215.77 | Synapse's pen draws the leader | (swell or derived: not timed) | | |
+| 216.32 | Synapse's pen draws the mark | (swell or derived: not timed) | | |
+| 216.65 | Synapse's pen writes A shortcut: hand back a bike | (swell or derived: not timed) | | |
+| 218.25 | Synapse's pen writes Made by Synapse in 45 s | (swell or derived: not timed) | | |
+| 219.60 | Synapse's pen writes Yes from | (swell or derived: not timed) | | |
+| 220.05 | Synapse's pen writes the signature | (swell or derived: not timed) | | |
+| 289.96 | Synapse's pen draws the cloud round 'Workload, a new room' | (swell or derived: not timed) | | |
+| 293.73 | Synapse's pen draws the leader | (swell or derived: not timed) | | |
+| 294.09 | Synapse's pen draws the mark | (swell or derived: not timed) | | |
+| 294.43 | Synapse's pen writes Workload, a new room | (swell or derived: not timed) | | |
+| 295.63 | Synapse's pen writes Found by Synapse in 0.44 s | (swell or derived: not timed) | | |
+| 297.13 | Synapse's pen writes Yes from | (swell or derived: not timed) | | |
+| 297.58 | Synapse's pen writes the signature | (swell or derived: not timed) | | |
+| 311.18 | Synapse's pen draws the cloud round 'Reassigning jobs' | (swell or derived: not timed) | | |
+| 312.66 | Synapse's pen draws the leader | (swell or derived: not timed) | | |
+| 312.98 | Synapse's pen draws the mark | (swell or derived: not timed) | | |
+| 313.31 | Synapse's pen writes Reassigning jobs | (swell or derived: not timed) | | |
+| 314.29 | Synapse's pen writes Redrawn by Synapse in 0.36 s | (swell or derived: not timed) | | |
+| 315.82 | Synapse's pen writes Yes from | (swell or derived: not timed) | | |
+| 316.25 | Synapse's pen writes the signature | (swell or derived: not timed) | | |
 
 ### stamp
 
@@ -849,11 +1018,11 @@ Processing: v4 (FIX_PLAN rule 19): the yes signed on a change's note; v3's desig
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 108.10 | 'Ordering parts': the signature and the time, a dry stamp's thump | +0 ms | -12.1 | -26.6 LUFS |
-| 127.86 | 'Texting, marking ready': the signature and the time, a dry stamp's thump | -22 ms | -10.3 | -22.5 LUFS |
-| 148.88 | 'A shortcut: hand back a bike': the signature and the time, a dry stamp's thump | +0 ms | -12.4 | -27.7 LUFS |
-| 211.44 | 'Workload, a new room': the signature and the time, a dry stamp's thump | +0 ms | -11.9 | -27.3 LUFS |
-| 220.46 | 'Reassigning jobs': the signature and the time, a dry stamp's thump | -14 ms | -12.4 | -27.5 LUFS |
+| 153.12 | 'Ordering parts': the time stamped under the signature, a dry stamp's thump | -1 ms | -12.5 | -27.7 LUFS |
+| 186.55 | 'Texting, marking ready': the time stamped under the signature, a dry stamp's thump | -2 ms | -12.5 | -27.4 LUFS |
+| 220.89 | 'A shortcut: hand back a bike': the time stamped under the signature, a dry stamp's thump | -2 ms | -11.8 | -27.0 LUFS |
+| 298.40 | 'Workload, a new room': the time stamped under the signature, a dry stamp's thump | -1 ms | -12.6 | -27.5 LUFS |
+| 317.08 | 'Reassigning jobs': the time stamped under the signature, a dry stamp's thump | -1 ms | -12.0 | -27.2 LUFS |
 
 ### pop
 
@@ -863,8 +1032,8 @@ Processing: a water drip tuned up the D major pentatonic, LP 4.2 kHz, HP 250 Hz;
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 116.07 | order 3 lands | -4 ms | -14.5 | -29.7 LUFS |
-| 221.36 | two rows change | -4 ms | -15.0 | -27.3 LUFS |
+| 164.62 | order 3 lands | -4 ms | -14.3 | -29.4 LUFS |
+| 320.70 | two rows change | -3 ms | -14.8 | -27.2 LUFS |
 
 ### clunk
 
@@ -874,10 +1043,10 @@ Processing: the lever's crack (hit, +-1 st) + the jaw's clunk (metal impact -2 s
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 118.87 | repair stand clamp releases: Sofia's | -2 ms | -14.4 | -26.1 LUFS |
-| 129.45 | Kwame's | +2 ms | -11.1 | -20.2 LUFS |
-| 132.21 | Jana's | +2 ms | -11.6 | -23.5 LUFS |
-| 150.08 | Tom's Brompton | -2 ms | -14.2 | -25.5 LUFS |
+| 167.42 | repair stand clamp releases: Sofia's | -2 ms | -12.5 | -23.2 LUFS |
+| 189.45 | Kwame's | (masked) | -9.6 | -20.2 LUFS |
+| 192.21 | Jana's | +0 ms | -13.1 | -23.0 LUFS |
+| 222.29 | Tom's Brompton | -2 ms | -12.9 | -23.6 LUFS |
 
 ### chime
 
@@ -887,18 +1056,18 @@ Processing: the hand-back figure, one note per step: the celeste tuned to D5, F#
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 127.09 | hand-back chime 1/4 (the job), lap 1 | -2 ms | -14.1 | -24.5 LUFS |
-| 127.84 | hand-back chime 2/4 (the customer), lap 1 | -2 ms | -10.3 | -21.9 LUFS |
-| 128.59 | hand-back chime 3/4 (a text), lap 1 | -2 ms | -13.6 | -21.5 LUFS |
-| 129.34 | hand-back chime 4/4 (the status), lap 1 | -2 ms | -11.1 | -19.3 LUFS |
-| 130.84 | hand-back chime 1/4 (the job), lap 2 | -2 ms | -14.0 | -24.2 LUFS |
-| 131.22 | hand-back chime 2/4 (the customer), lap 2 | -1 ms | -13.2 | -22.7 LUFS |
-| 131.59 | hand-back chime 3/4 (a text), lap 2 | +0 ms | -12.7 | -21.1 LUFS |
-| 131.97 | hand-back chime 4/4 (the status), lap 2 | -1 ms | -11.6 | -20.2 LUFS |
-| 133.34 | hand-back chime 1/4 (the job), lap 3 | -2 ms | -19.9 | -29.4 LUFS |
-| 133.59 | hand-back chime 2/4 (the customer), lap 3 | +0 ms | -20.3 | -28.8 LUFS |
-| 133.84 | hand-back chime 3/4 (a text), lap 3 | +0 ms | -20.3 | -27.7 LUFS |
-| 134.09 | hand-back chime 4/4 (the status), lap 3 | +0 ms | -20.3 | -29.3 LUFS |
+| 187.46 | hand-back chime 1/4 (the job), lap 1 | -2 ms | -11.3 | -22.5 LUFS |
+| 188.21 | hand-back chime 2/4 (the customer), lap 1 | -2 ms | -12.2 | -22.7 LUFS |
+| 188.96 | hand-back chime 3/4 (a text), lap 1 | -2 ms | -14.0 | -21.9 LUFS |
+| 189.71 | hand-back chime 4/4 (the status), lap 1 | +0 ms | -9.6 | -20.4 LUFS |
+| 190.84 | hand-back chime 1/4 (the job), lap 2 | -1 ms | -13.6 | -24.0 LUFS |
+| 191.21 | hand-back chime 2/4 (the customer), lap 2 | +0 ms | -13.3 | -22.6 LUFS |
+| 191.59 | hand-back chime 3/4 (a text), lap 2 | -1 ms | -12.7 | -20.9 LUFS |
+| 191.96 | hand-back chime 4/4 (the status), lap 2 | +0 ms | -12.7 | -20.0 LUFS |
+| 193.46 | hand-back chime 1/4 (the job), lap 3 | -2 ms | -19.9 | -29.2 LUFS |
+| 193.71 | hand-back chime 2/4 (the customer), lap 3 | +0 ms | -19.9 | -28.5 LUFS |
+| 193.96 | hand-back chime 3/4 (a text), lap 3 | +0 ms | -20.3 | -27.5 LUFS |
+| 194.21 | hand-back chime 4/4 (the status), lap 3 | +0 ms | -20.9 | -29.1 LUFS |
 
 ### chime_chord
 
@@ -908,8 +1077,8 @@ Processing: the four notes at once (D5 F#5 A5 D6), 2.6 s, LP 6 kHz; world room 4
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 147.53 | the shortcut made: the four notes as one chord | -2 ms | -15.6 | -25.6 LUFS |
-| 152.01 | Tom's Brompton in one step: the chord once | -2 ms | -18.9 | -28.8 LUFS |
+| 210.58 | the shortcut made: the four notes as one chord | -2 ms | -15.9 | -25.7 LUFS |
+| 224.22 | Tom's Brompton in one step: the chord once | -2 ms | -18.7 | -28.6 LUFS |
 
 ### lamp_on
 
@@ -919,7 +1088,7 @@ Processing: as lamp_click (another take of the same switch)
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 159.65 | the desk lamp clicks on: dusk, Martin at Theo's desk | +0 ms | -10.8 | -31.0 LUFS |
+| 232.26 | the desk lamp clicks on: dusk, Martin at Theo's desk | +0 ms | -10.6 | -30.8 LUFS |
 
 ### tick
 
@@ -929,12 +1098,12 @@ Processing: v4: the Build's six steps, one short celeste note each (0.54 s): D5,
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 177.59 | build step 1 of 6: one celeste tick | -2 ms | -18.0 | -28.3 LUFS |
-| 180.59 | build step 2 of 6: one celeste tick | -2 ms | -16.5 | -26.2 LUFS |
-| 184.59 | build step 3 of 6: one celeste tick | -2 ms | -16.1 | -24.0 LUFS |
-| 185.69 | build step 4 of 6: one celeste tick | -2 ms | -15.6 | -23.0 LUFS |
-| 186.59 | build step 5 of 6: one celeste tick | -2 ms | -15.1 | -24.9 LUFS |
-| 188.44 | build step 6 of 6: one celeste tick, the fullest | -2 ms | -12.0 | -19.2 LUFS |
+| 252.49 | build step 1 of 6: one celeste tick | -2 ms | -17.7 | -28.2 LUFS |
+| 255.49 | build step 2 of 6: one celeste tick | -2 ms | -16.3 | -26.0 LUFS |
+| 259.49 | build step 3 of 6: one celeste tick | -2 ms | -15.9 | -23.9 LUFS |
+| 260.59 | build step 4 of 6: one celeste tick | -2 ms | -15.4 | -22.8 LUFS |
+| 261.49 | build step 5 of 6: one celeste tick | -2 ms | -14.8 | -24.7 LUFS |
+| 263.34 | build step 6 of 6: one celeste tick, the fullest | -2 ms | -11.8 | -19.0 LUFS |
 
 ### pencil
 
@@ -944,9 +1113,9 @@ Processing: graphite on tracing paper: 40 ms Hann grains of the wood scratch (-5
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 182.09 | graphite on tracing paper: the walls, the ring round Theo's label | (swell or derived: not timed) | | |
-| 184.74 | graphite: the room drawn inside the 2011 outline | (swell or derived: not timed) | | |
-| 185.79 | graphite: three empty gauges | (swell or derived: not timed) | | |
+| 256.99 | graphite on tracing paper: the walls, the ring round Theo's label | (swell or derived: not timed) | | |
+| 259.64 | graphite: the room drawn inside the 2011 outline | (swell or derived: not timed) | | |
+| 260.69 | graphite: three empty gauges | (swell or derived: not timed) | | |
 
 ### reload
 
@@ -956,7 +1125,17 @@ Processing: a 0.55 s burst of the drive's seeks + the fan bed rising and falling
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 206.24 | the page reloads | +0 ms | -16.9 | -33.1 LUFS |
+| 282.36 | the page reloads | +0 ms | -16.5 | -30.2 LUFS |
+
+### paper
+
+Source: `Loops/Texture/Paper LDre.wav`
+
+Processing: v5: the tracing paper lifting off Martin's plan: the paper texture, BP 900 Hz-7 kHz, a soft swell over 0.8 s; world room 30 %
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 286.66 | the tracing paper lifts away | (swell or derived: not timed) | | |
 
 ### bustle
 
@@ -966,7 +1145,7 @@ Processing: the same, busier (a burst in 65 % of the pauses), and a mug now and 
 
 | from | to | level | label |
 |---|---|---|---|
-| 224.06 | 252.13 | 1.0 x 0.0054 RMS | Tuesday workshop bustle (bed; leads the cut) |
+| 323.40 | 358.88 | 1.0 x 0.0054 RMS | Tuesday workshop bustle (bed; leads the cut) |
 
 ### street
 
@@ -976,7 +1155,7 @@ Processing: traffic below the window (synth: a rumble and passing cars, each a f
 
 | from | to | level | label |
 |---|---|---|---|
-| 250.83 | 283.86 | 1.0 x 0.0048 RMS | Lisbon: street below the window (bed; leads the cut) |
+| 357.58 | 408.46 | 1.0 x 0.0048 RMS | Lisbon: street below the window (bed; leads the cut) |
 
 ### cup
 
@@ -986,17 +1165,7 @@ Processing: one clink from the tea-cups recording (2.865-3.35 s) and a small set
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 255.23 | an espresso cup set down on its saucer | -2 ms | -13.0 | -30.1 LUFS |
-
-### keys_modern
-
-Source: `One Shots/Drums/Misc Percussion/Perc Plastic 1.wav`; `One Shots/Drums/Misc Percussion/Perc Plastic 2.wav`
-
-Processing: Theo's modern keyboard: the same taps -4 st, 50 ms long, LP 3.8 kHz, -7 dB at 380 Hz, quicker, no upstroke; Lisbon room
-
-| cue (s) | label | onset | peak dBFS | loudest 400 ms |
-|---|---|---|---|---|
-| 258.39 | Theo types the name and the URL, then pastes the repo path | +0 ms | -16.3 | -33.2 LUFS |
+| 361.98 | an espresso cup set down on its saucer | -1 ms | -12.8 | -29.9 LUFS |
 
 ### coat
 
@@ -1006,7 +1175,7 @@ Processing: the paper rustle -4 st LP 3 kHz (cloth) between two sleeve swishes (
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 284.26 | Martin's coat on | -8 ms | -23.3 | -35.8 LUFS |
+| 408.86 | Martin's coat on | -7 ms | -23.1 | -35.6 LUFS |
 
 ### keys_jingle
 
@@ -1016,7 +1185,7 @@ Processing: two overlapping handfuls of the jingle (+-0.5 st), HP 500 Hz, LP 6 k
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 285.06 | Martin's keys | +0 ms | -15.2 | -25.3 LUFS |
+| 409.66 | Martin's keys | -1 ms | -15.4 | -25.3 LUFS |
 
 ### door_shop
 
@@ -1026,7 +1195,7 @@ Processing: a door = its wooden body (rough low wood -7 st, LP 1.2 kHz) + the la
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 289.48 | the back-office door, then the shop door (o.s.) | -2 ms | -15.6 | -27.4 LUFS |
+| 414.08 | the back-office door, then the shop door (o.s.) | -3 ms | -15.4 | -27.2 LUFS |
 
 ### street_night
 
@@ -1036,7 +1205,19 @@ Processing: sparser traffic (synth) + night air (wind, LP 2.5 kHz); LP 4.5 kHz
 
 | from | to | level | label |
 |---|---|---|---|
-| 290.68 | 316.54 | 1.0 x 0.0039 RMS | a quieter street outside in Lisbon (bed) |
+| 415.28 | 442.59 | 1.0 x 0.0039 RMS | a quieter street outside in Lisbon (bed) |
+
+### panel_off
+
+Source: `One Shots/Drums/Misc Percussion/Click Vinyl.wav`
+
+Processing: v5: one of Theo's screens snapping off (decision 7): a faint relay tick (the vinyl click +7 st, 20 ms, BP 1.5-7 kHz), the laptop's a touch lower; barely there; Lisbon room
+
+| cue (s) | label | onset | peak dBFS | loudest 400 ms |
+|---|---|---|---|---|
+| 420.69 | the left monitor snaps off: a faint tick | -1 ms | -35.3 | -56.9 LUFS |
+| 420.99 | the right monitor snaps off: a faint tick | -1 ms | -35.3 | -59.8 LUFS |
+| 421.99 | the laptop snaps off: a faint tick | -1 ms | -12.4 | -33.4 LUFS |
 
 ### door_lisbon
 
@@ -1046,7 +1227,7 @@ Processing: the same door, smaller, LP 3.5 kHz, off in Theo's flat (Lisbon room 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 296.19 | the studio door (o.s.) | -2 ms | -14.5 | -29.3 LUFS |
+| 422.49 | the studio door (o.s.) | -3 ms | -12.4 | -27.2 LUFS |
 
 <!-- generated by check.py --sound-md: end -->
 

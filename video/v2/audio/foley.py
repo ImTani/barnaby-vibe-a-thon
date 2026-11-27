@@ -16,11 +16,20 @@ v3 (the 305.05 s clock): a rubber `stamp` for Synapse's revision rows and the PA
 steps as four celeste ticks (tick()), and the opening's beds brought up where nobody speaks (`lift`, BED_LIFT).
 
 v4 (the 316.54 s clock, .demo/review/v3_fix/FIX_PLAN.md): Martin's wooden footsteps walking in (footsteps()), parcel tape
-torn off a roll (tape()), the old shop keyboard built on key-bed clacks (old_keys(), keystroke()), the shop mouse's
+torn off a roll (tape()), the old shop keyboard built on key-bed clacks (v5: replaced, see below), the shop mouse's
 double-click (dblclick()), the hologram's scan shimmer with 23 soft ticks (shimmer()), the six lit endpoints (lit()),
 Barnaby's pencil on tracing paper (pencil()) and Synapse's pen (pen()), the Build's six ticks with the sixth the
 fullest (tick()); the hand-back chimes on the laps' marks; the workshop up for the lull, then thinned to room tone at
 dusk (lull_shape()). No Windows system sounds anywhere: every click is the shop mouse or Theo's own.
+
+v5 (the 442.59 s clock, .demo/review/v4_fix/V5_PLAN.md): two new keyboards with one sound per scheduled keystroke
+(key_sound(), keystrokes(): cues.json -> keys, every key on its own time; the shop's worn 2009 board and Theo's modern
+one in Lisbon; letters, the space bar, Tab, Shift and Ctrl each their own; the key's release a finger's hold later);
+Theo's Space held to talk (space_hold()); every pointer press and talk press/release 4 dB louder with more presence
+(CLICK_UP_DB); Synapse's pen on its down strokes only, each in its gesture (pen() modes: cloud, leader, mark, letters,
+signature, the passage); the hologram's build in three movements across Theo's line (shimmer()); Martin's chair
+scraping back and his footsteps going away (chair_scrape(), footsteps(away=True)); Theo's headphones set down
+(headphones()); the tracing paper lifting (paper_lift()); Theo's screens snapping off with a faint tick (panel_off()).
 """
 from __future__ import annotations
 
@@ -92,11 +101,14 @@ P = {
     "guiro":      "One Shots/Drums/Wood/Guiro C78 Long.aif",              # a ratcheting scrape: parcel tape's screech
     "dirt":       "Loops/Texture/Vinyl Dirt 1.wav",                       # crackle: the tape's adhesive
     "tear":       "One Shots/Drums/Clap/Clap Tear.wav",                   # a tear: the strip torn off
-    "piano_keys": "Multisamples/Upright Home Piano/Upright Home Piano Keys Clacking Noises.aif",   # key-bed clacks
     "glass":      "One Shots/Drums/Misc Percussion/Perc Glass Low.aif",   # a small glass tone: the six lit endpoints
     "ping":       "One Shots/Drums/Misc Percussion/Perc Ping.wav",        # a soft tick: the 23 endpoints found
     "riser":      "One Shots/FX/Riser White Noise.wav",                   # the scan plane's rising air
     "shield":     "Loops/Texture/Grainy Electric Shield.aif",             # the hologram's grain
+    # v5
+    "gadget":     "Loops/Texture/Gadget LDre.wav",                        # a gadget handled: small plastic button clicks
+    "buttoned":   "One Shots/Drums/Electronic Percussion/E-Perc Buttoned.wav",   # a dull button: a damped key's body
+    "hit_rattle": "One Shots/Drums/Misc Percussion/Perc Hit Rattle.wav",  # a short rattle: a space bar's stabiliser wire
 }
 
 
@@ -366,38 +378,6 @@ def hdd(dur, seed):
     return peak1(y), 0.0
 
 
-def typing(dur, seed, modern=False):
-    """Keyboard foley. Theo's old shop keyboard: tall plastic keys, a clack down and a tick up, a heavier space bar.
-    His modern one in Lisbon: low, soft, quick."""
-    r = rng("typing", seed, modern)
-    downs = [M("plastic1"), M("plastic2")]
-    up = cut(M("prod"), 0, .05, r=.02)
-    parts, t, k, nxt = [], 0.0, 0, int(r.integers(4, 8))
-    while t < dur:
-        space = k == nxt
-        if space:
-            nxt += int(r.integers(4, 8))
-        d = downs[r.integers(0, 2)]
-        if modern:
-            d = filt(cut(st(d, -4 + r.uniform(-1, 1)), 0, .05, r=.02), "lowpass", 3800)
-            parts.append((d, t, r.uniform(.5, .8)))
-        else:
-            d = cut(st(d, (-3 if space else 0) + r.uniform(-1.5, 1.5)), 0, .07, r=.03)
-            parts.append((d, t, (1.0 if space else r.uniform(.55, .9))))
-            parts.append((st(up, 3 + r.uniform(-1, 1)), t + r.uniform(.07, .11), r.uniform(.15, .25)))
-        k += 1
-        gap = r.uniform(.07, .13) if modern else r.uniform(.09, .19)
-        if r.random() < (.08 if modern else .12):
-            gap += r.uniform(.2, .45)                  # a word ends; a short think
-        t += gap
-    y = mix_at(parts)
-    y = filt(filt(y, "highpass", 300 if modern else 220), "lowpass", 7500 if modern else 9000)
-    y = peq(y, 500 if not modern else 380, -7.0, 1.5)   # the plastic samples ring at ~500 Hz: a key, not a bottle
-    if not modern:
-        y = peq(y, 2200, 2.5, 1.0)
-    return peak1(y), 0.0
-
-
 def step(seed, foot=0):
     """Barnaby's steps in his worlds: soft and stylised. A felted tap with a little cloth-mallet pitch (D or A)."""
     r = rng("step", seed)
@@ -519,67 +499,6 @@ def tick(k: int):
 
 
 # ── v4: the new designs ──
-def clip_of(key: str, t0: float, t1: float) -> np.ndarray:
-    """A short stretch of a long Core Library recording, read in place (mono float32 at 48 kHz): a 3-minute file isn't
-    converted whole for a few clacks."""
-    p = CL / P[key]
-    sr = sf.info(str(p)).samplerate
-    x, _ = sf.read(str(p), start=int(t0 * sr), stop=int(t1 * sr), dtype="float64", always_2d=True)
-    x = x.mean(1)
-    if sr != SR:
-        g = np.gcd(SR, sr)
-        x = signal.resample_poly(x, SR // g, sr // g)
-    return x.astype(np.float32)
-
-
-PIANO_CLACKS = (14.21, 17.36, 23.17, 45.82, 57.16, 74.70, 77.67, 83.17)   # key-bed clacks with no string ringing
-_CLACKS: list[np.ndarray] = []
-
-
-def clacks() -> list[np.ndarray]:
-    """The upright piano's key-bed clacks (a key bottoming out on felt and wood, 10-30 ms), each cut from its transient."""
-    if not _CLACKS:
-        for t in PIANO_CLACKS:
-            x = clip_of("piano_keys", t - .04, t + .14)
-            i = int(onset(x, -20) * SR)
-            _CLACKS.append(cq.fade(x[max(0, i - int(.002 * SR)):].copy(), .0005, .04))
-    return _CLACKS
-
-
-def old_keys(dur, seed, chars=22, spaces=(3, 10, 15)):
-    """Theo's 2009 shop keyboard (scene 2, 'the shop's back office' typed quickly, quietly): tall keys bottoming out
-    (the piano's key-bed clacks, pitched up to a keyboard's size), the keycap's plastic on top and a soft return; the
-    space bar lower and heavier between words. A developer's speed: the gaps spread to fill `dur`."""
-    r = rng("old_keys", seed, dur)
-    cl, plast = clacks(), [M("plastic1"), M("plastic2")]
-    up = cut(M("prod"), 0, .05, r=.02)
-    gaps = np.array([r.uniform(.7, 1.3) * (1.5 if k + 1 in spaces else 1.0) for k in range(chars - 1)])
-    gaps = gaps / gaps.sum() * max(.1, dur - .08)
-    parts = []
-    for k, t in enumerate(np.concatenate([[0.0], np.cumsum(gaps)])):
-        space = k in spaces
-        c = cut(st(cl[int(r.integers(0, len(cl)))], (1.5 if space else 4.5) + r.uniform(-1, 1)), 0, .06, r=.03)
-        p = filt(cut(st(plast[int(r.integers(0, 2))], (-3 if space else 0) + r.uniform(-1, 1)), 0, .05, r=.025),
-                 "lowpass", 6000)
-        g = 1.0 if space else r.uniform(.6, .9)
-        parts += [(c, float(t), g), (p, float(t) + .002, .3 * g), (st(up, 3 + r.uniform(-1, 1)), float(t) + r.uniform(.06, .09), .12 * g)]
-    y = mix_at(parts)
-    y = peq(peq(filt(filt(y, "highpass", 260), "lowpass", 8500), 500, -5.0, 1.5), 2000, 2.0, 1.0)
-    return peak1(y), 0.0
-
-
-def keystroke(seed):
-    """One key on the old keyboard, pressed firmly: the Tab that jumps to the next field (a wide key, a little lower)."""
-    r = rng("keystroke", seed)
-    c = cut(st(clacks()[2], 3.0 + r.uniform(-.5, .5)), 0, .07, r=.03)
-    p = filt(cut(st(M("plastic2"), -2), 0, .05, r=.025), "lowpass", 6000)
-    up = cut(st(M("prod"), 3), 0, .05, r=.02)
-    y = mix_at([(c, 0, 1.0), (p, .002, .35), (up, .085, .16)])
-    y = peq(filt(filt(y, "highpass", 260), "lowpass", 8500), 500, -5.0, 1.5)
-    y = peak1(y)
-    return y, onset(y)
-
-
 def mouse_hold(seed, release=False):
     """v4: Martin's "Hold to talk" (rule 11): the shop mouse's button held down for a line, then let go. The press is
     the mouse()'s latch alone, a little lower and softer (LP 7 kHz); the release is its lighter click coming up."""
@@ -602,20 +521,23 @@ def dblclick(seed):
     return peak1(y), oa
 
 
-def footsteps(dur, seed):
+def footsteps(dur, seed, away=False):
     """Martin walking into the back office over its old floorboards (scene 1: the approach is his walk): the sole's
     soft weight (a felted hit, low), the heel on wood (the muffled knock under a rug) and the board answering (a wood
     clack, lowered and darkened), a step about every 0.55 s, a little louder as he comes closer, and the boards creaking
-    under two of them."""
-    r = rng("footsteps", seed, dur)
+    under two of them. v5, away=True: Martin leaving the PC for the workshop door, each step softer and darker as he
+    goes (to about 0.45 of the first, the heel's high end closing from 2.2 to 1.2 kHz)."""
+    r = rng("footsteps", seed, dur, away)
     parts, t, k = [], .02, 0
     while t < dur - .1:
-        g = (.75 + .25 * min(1.0, t / dur * 1.5)) * r.uniform(.85, 1.0)
+        u = min(1.0, t / dur)
+        g = ((1 - .55 * u) if away else (.75 + .25 * min(1.0, t / dur * 1.5))) * r.uniform(.85, 1.0)
+        lp = 2200 - 1000 * u if away else 2200
         sole = filt(cut(st(M("hit_soft"), -8 + r.uniform(-.5, .5)), 0, .15, r=.08), "lowpass", 700)
-        heel = filt(st(M("rug"), -3 + r.uniform(-.6, .6)), "lowpass", 2200)
+        heel = filt(st(M("rug"), -3 + r.uniform(-.6, .6)), "lowpass", lp)
         board = filt(cut(st(M("clog"), -9 + r.uniform(-.8, .8)), 0, .14, r=.07), "lowpass", 1600)
         parts += [(sole, t, .7 * g), (heel, t + .006, g), (board, t + .012, .4 * g)]
-        if k in (2, 4):                                # the boards give under him
+        if k in ((1, 3) if away else (2, 4)):          # the boards give under him
             cr = filt(cut(st(M("rough"), -9 + r.uniform(-.5, .5)), 0, .45, r=.25), "lowpass", 1100)
             parts.append((cr, t + .05, .28 * g))
         t += .55 + r.uniform(-.04, .04)
@@ -652,35 +574,52 @@ def tape(seed):
     return y, onset(y)
 
 
-def shimmer(dur, seed, ticks=23):
-    """Theo's hologram building behind the scan plane (scene 2): a soft rising shimmer (the riser's white noise,
-    band-passed and swept up from 1.2 to 5 kHz, with the grainy electric texture under it) and 23 soft ticks, one per
-    endpoint Synapse finds, coming a little quicker as the build runs and drifting left to right with the plane.
-    Stereo."""
-    r = rng("shimmer", seed, dur)
+def shimmer(dur, seed, files_at=(), ticks_at=(), extracted=None):
+    """A hologram building out of its code (scene 2, Theo's shop; scene 8, Quorum and the render box), on the comp's
+    own timeline (C3's COMP.timeline, via layout.py and holo_ticks.json: seconds from the build's start): each file
+    read is a short patter of tiny pings, quick and uneven like lines of code scrolling (files_at); under it the
+    grainy electric texture and the riser's white noise band-passed and swept up from 1.2 to 5 kHz, rising to the
+    moment the last route lands (extracted) and settling after; and one soft tick as each route lands (ticks_at), the
+    ticks drifting left to right across the build. Kept soft: Thursday's runs under Theo's whole line. Stereo."""
+    r = rng("shimmer", seed, dur, len(ticks_at))
     n = int(dur * SR)
     t = np.arange(n) / SR
+    ex = float(extracted) if extracted is not None else (ticks_at[-1] if len(ticks_at) else .8 * dur)
     rz = M("riser")
-    rz = speed(rz, len(rz) / SR / (dur + .2))[:n]
+    rz = speed(rz, len(rz) / SR / (ex + .3))[: n]
     rz = np.pad(rz, (0, max(0, n - len(rz))))
-    air = cq.tv_biquad(rz.astype(np.float64), "bp", 1200 * (5000 / 1200) ** (t / dur), q=1.2).astype(np.float32)
+    air = cq.tv_biquad(rz.astype(np.float64), "bp", 1200 * (5000 / 1200) ** np.clip(t / max(.1, ex), 0, 1),
+                       q=1.2).astype(np.float32)
     sh = M("shield")
     s0 = int(r.uniform(0, max(1, len(sh) - n - 1)))
     grain = filt(filt(sh[s0:s0 + n], "highpass", 900), "lowpass", 3500)
     grain = np.pad(grain, (0, max(0, n - len(grain))))
     rms_ = lambda v: float(np.sqrt((v.astype(np.float64) ** 2).mean())) + 1e-9
-    e = np.clip(t / (.45 * dur), 0, 1) ** 1.5 * np.clip((dur - t) / .25, 0, 1)
-    wash = ((air / rms_(air) + .35 * grain / rms_(grain)) * e).astype(np.float32)
-    tk = filt(filt(cut(st(M("ping"), -5), 0, .05, a=.0003, r=.035), "lowpass", 6000), "highpass", 800)
+    e_air = np.clip(t / max(.1, ex), 0, 1) ** 1.5 * np.clip((ex + .6 - t) / .6, .25, 1) * np.clip((dur - t) / .4, 0, 1)
+    e_grain = np.minimum(1, t / .4) * np.clip((dur - t) / .4, 0, 1)
+    wash = (air / rms_(air) * e_air + .45 * grain / rms_(grain) * e_grain).astype(np.float32)
     out = np.zeros((2, n + SR), np.float32)
-    out[:, :n] += .12 * wash / (np.abs(wash).max() + 1e-9)
-    u = np.linspace(0, 1, ticks)
-    for x, p in zip(.12 + (dur - .3) * u ** .85, np.linspace(-.45, .45, ticks)):
-        y = st(tk, r.uniform(-.6, .6)) * .45 * r.uniform(.7, 1.0)
-        i0 = int((x + r.uniform(-.012, .012)) * SR)
-        gl, gr = cq.pan_gains(p)
-        out[0, i0:i0 + len(y)] += y * gl
-        out[1, i0:i0 + len(y)] += y * gr
+    out[:, :n] += .1 * wash / (np.abs(wash).max() + 1e-9)
+    tk = filt(filt(cut(st(M("ping"), -5), 0, .05, a=.0003, r=.035), "lowpass", 6000), "highpass", 800)
+
+    def put(y, at, pn):
+        i0 = int(at * SR)
+        if 0 <= i0 < out.shape[1]:
+            gl, gr = cq.pan_gains(pn)
+            m = min(len(y), out.shape[1] - i0)
+            out[0, i0:i0 + m] += y[:m] * gl
+            out[1, i0:i0 + m] += y[:m] * gr
+
+    # each file read: ~0.35 s of patter, tiny pings about 12 a second, uneven, scattered across the field
+    for fa in files_at:
+        tp = float(fa)
+        while tp < float(fa) + .35:
+            put(filt(st(tk, 9 + r.uniform(-2, 2)), "highpass", 2500) * .1 * r.uniform(.4, 1.0), tp, r.uniform(-.5, .5))
+            tp += r.choice([.04, .06, .08, .11], p=[.3, .3, .25, .15])
+    # one soft tick as each route lands, drifting left to right
+    k = len(ticks_at)
+    for j, ta in enumerate(ticks_at):
+        put(st(tk, r.uniform(-.6, .6)) * .45 * r.uniform(.7, 1.0), float(ta), -.45 + .9 * j / max(1, k - 1))
     y = out[:, : n + int(.1 * SR)]
     return peak1(y), 0.0
 
@@ -729,28 +668,61 @@ def pencil(dur, seed):
     return peak1(y), 0.0
 
 
-def pen(dur, seed, drawing=False):
+def pen(dur, seed, mode="write"):
     """Synapse's pen on Martin's plan (FIX_PLAN rule 19: Synapse is one pen): ink, finer and smoother than the pencil -
-    the paper texture band-passed to a pen's whisper (1.8-6 kHz), the letters' loops a light flutter. Writing a note:
-    quick strokes; drawing (the passage in the Compose time-lapse): longer, steadier lines."""
-    r = rng("pen", seed, dur, drawing)
+    the paper texture band-passed to a pen's whisper (1.8-6 kHz). v5: one cue per stroke the pen actually draws
+    (cues.json -> writing -> pen_down, at the comp's natural pace), never in its flights, each in its own gesture:
+    mode 'cloud': scallop after scallop (~0.085 s each, the pen slowing into every cusp); 'line': the leader, one ruled
+    stroke; 'mark': the change's mark, two short strokes; 'write': letters, quick strokes with a beat at each word
+    space; 'sig': the signature, one fluent run; 'passage': the passage pulled taut, a long steady line."""
+    r = rng("pen", seed, dur, mode)
     pp = M("paper")
     n = int(dur * SR)
     out = np.zeros(n + SR, np.float32)
-    t = 0.0
-    while t < dur - .06:
-        L = min(r.uniform(.3, .8) if drawing else r.uniform(.08, .32), dur - t)
+    rms_ = lambda v: float(np.sqrt((v.astype(np.float64) ** 2).mean())) + 1e-9
+    i = int(np.argmax(uniform_filter1d(pp.astype(np.float64) ** 2, int(.012 * SR))))
+    nib = pp[max(0, i - int(.006 * SR)): i + int(.006 * SR)].astype(np.float32)
+    nib = (cq.fade(nib / rms_(nib), .0005, .008)).astype(np.float32)
+
+    def stroke(t0, L, flut=(.8, .2), f=(7, 11), w=1.0):
         m = int(L * SR)
+        if m < 16:
+            return
         s0 = int(r.uniform(0, max(.01, len(pp) / SR - L - .01)) * SR)
         x = pp[s0:s0 + m].astype(np.float32)
         x = np.pad(x, (0, max(0, m - len(x))))
         tt = np.arange(m) / SR
-        flut = (.85 if drawing else .75) + (.15 if drawing else .25) * np.sin(2 * np.pi * r.uniform(7, 11) * tt + r.uniform(0, 6.28))
-        env = np.minimum(1, tt / .012) * np.clip((L - tt) / .03, 0, 1) * flut
-        i0 = int(t * SR)
-        out[i0:i0 + m] += (x / (float(np.sqrt((x.astype(np.float64) ** 2).mean())) + 1e-9) * env
-                           * r.uniform(.6, 1.0)).astype(np.float32)
-        t += L + (r.uniform(.06, .16) if drawing else r.uniform(.03, .12))
+        fl = flut[0] + flut[1] * np.sin(2 * np.pi * r.uniform(*f) * tt + r.uniform(0, 6.28))
+        env = np.minimum(1, tt / .004) * np.clip((L - tt) / .02, 0, 1) * fl
+        i0 = int(t0 * SR)
+        out[i0:i0 + m] += (x / rms_(x) * env * w).astype(np.float32)[: len(out) - i0]
+        # the nib touching down: the paper's densest 12 ms grain at the stroke's start, so it is heard from its first ms
+        out[i0:i0 + len(nib)] += (nib * 2.2 * w)[: len(out) - i0]
+
+    t = 0.0
+    if mode == "cloud":                                 # scallops: each a small arc, slowing into its cusp
+        k = max(1, int(round(dur / .085)))
+        per = dur / k
+        for i in range(k):
+            L = per * r.uniform(.8, .92)
+            m = int(L * SR)
+            if m > 16:
+                tt = np.arange(m) / SR
+                stroke(i * per, L, flut=(1.0, 0), w=r.uniform(.75, 1.0))
+                i0 = int(i * per * SR)
+                out[i0:i0 + m] *= (.55 + .45 * np.sin(np.pi * np.clip(tt / L, 0, 1)) ** .7).astype(np.float32)
+    elif mode == "line":
+        stroke(0, dur, flut=(.92, .08), f=(3, 5))
+    elif mode == "mark":
+        stroke(0, dur * .45, w=.9)
+        stroke(dur * .55, dur * .45, w=.8)
+    elif mode in ("sig", "passage"):
+        stroke(0, dur, flut=(.8, .2) if mode == "sig" else (.85, .15), f=(5, 8) if mode == "sig" else (3, 6))
+    else:                                               # letters
+        while t < dur - .04:
+            L = min(r.uniform(.06, .2), dur - t)
+            stroke(t, L, flut=(.75, .25))
+            t += L + (r.uniform(.04, .07) if r.random() < .2 else r.uniform(.01, .035))
     y = filt(filt(out[:n], "highpass", 1800), "lowpass", 6000)
     return peak1(y), 0.0
 
@@ -775,6 +747,170 @@ def stamp(seed, big=False):
     L = .2 if big else .15
     y = tame(peak1(cq.fade(y[: int(L * SR)].copy(), .0003, .07)), -12, 3)
     return y, onset(y)
+
+
+# ── v5: the two keyboards, one sound per scheduled keystroke ──
+# The director (v4): "the sound of the typing, I don't think it's really nice. It doesn't quite sit on the keystrokes."
+# Every keystroke is now its own sound on its own time (cues.json -> keys, written by layout.py from typist.py), built
+# from what a key does: the finger's tap on the cap, the cap bottoming out on the frame (the body: the case's hollow
+# resonance), the dome or the switch, and the key coming back up a finger's hold later. The bottom-out's transient is
+# the scheduled time: the letter appears on screen on the same frame.
+GADGET_T = (.076, .278, .332, .368, .438, .480, .562, .860, 1.232, 1.284, 1.746, 1.802, 2.232, 2.340, 2.378, 2.588,
+            2.640)                                     # Gadget LDre: small plastic button clicks, 2-8 ms each
+_GADGET: list[np.ndarray] = []
+
+
+def gadget_clicks() -> list[np.ndarray]:
+    """The gadget recording's small plastic clicks, each cut 1 ms before its transient to 28 ms after it."""
+    if not _GADGET:
+        x = M("gadget")
+        for t in GADGET_T:
+            seg = x[max(0, int((t - .004) * SR)): int((t + .03) * SR)]
+            i = int(onset(seg, -18) * SR)
+            _GADGET.append(cq.fade(peak1(seg[max(0, i - int(.001 * SR)): i + int(.028 * SR)].copy()), .0003, .012))
+    return _GADGET
+
+
+KB = {
+    # the shop's 2009 office keyboard: rubber domes under tall caps, a hollow case, worn (a cap or two rattles)
+    "shop": {"body": "plastic1", "body_st": 5.0, "body_len": .045, "body_lp": 5000, "case": (1400, 3.0, 1.0),
+             "cap": 1.0, "cap_st": -1.0, "dome": .25, "up": .22, "up_st": 2.0, "rattle": .3, "hold": (.075, .12),
+             "hp": 300, "lp": 9000, "room": "office", "send": .18},
+    # Theo's own, in Lisbon: a modern low, tactile board; the body damped and round, a crisp small cap, quiet returns
+    "lisbon": {"body": "buttoned", "body_st": 3.0, "body_len": .035, "body_lp": 3200, "case": (700, 3.0, 1.0),
+               "cap": .7, "cap_st": 0.0, "dome": .0, "up": .1, "up_st": 4.0, "rattle": 0.0, "hold": (.065, .1),
+               "hp": 180, "lp": 11000, "room": "lisbon", "send": .16},
+}
+# the wide keys: semitones lower, longer, the stabiliser's wire (space bar), gain
+WIDE = {"space": (-3.5, 1.7, .32, 1.0), "shift": (-2.0, 1.3, .12, .7), "ctrl": (-1.5, 1.2, .0, .75),
+        "tab": (-1.5, 1.25, .08, .95)}
+
+
+def key_sound(kb: str, kind: str, seed, up: bool = False):
+    """One key going down (or, up=True, coming back up) on keyboard kb ('shop' or 'lisbon'). kind: key (a letter or a
+    symbol), space, shift, ctrl, tab. Returns (mono clip, the transient's offset in it)."""
+    K, r = KB[kb], rng("key", kb, kind, seed, up)
+    g_st, g_len, wire, _ = WIDE.get(kind, (0.0, 1.0, 0.0, 1.0))
+    clicks = gadget_clicks()
+    if up:                                              # the key coming back up: the cap's lighter tick, a little air
+        tick = st(clicks[int(r.integers(0, len(clicks)))], K["up_st"] + g_st * .5 + r.uniform(-1, 1))
+        parts = [(filt(tick, "lowpass", 7000), 0, 1.0)]
+        if wire and K["rattle"]:
+            w = cut(st(M("hit_rattle"), -2 + r.uniform(-.5, .5)), .065, .11, a=.001, r=.02)
+            parts.append((filt(w, "lowpass", 5000), .004, .35 * wire / .32))
+        y = mix_at(parts)
+    else:
+        body = cut(st(M(K["body"]), K["body_st"] + g_st + r.uniform(-.8, .8)), 0, K["body_len"] * g_len, a=.0003,
+                   r=.6 * K["body_len"] * g_len)
+        body = peq(filt(body, "lowpass", K["body_lp"]), *K["case"])          # the case's hollow
+        cap = st(clicks[int(r.integers(0, len(clicks)))], K["cap_st"] + g_st + r.uniform(-1.2, 1.2))
+        parts = [(body, 0, 1.0), (filt(cap, "lowpass", 8000), .0005, K["cap"] * r.uniform(.8, 1.15))]
+        if K["dome"]:                                   # the rubber dome collapsing: a dull tuk under it
+            dome = filt(cut(st(M("hit_soft"), -1 + g_st + r.uniform(-.5, .5)), 0, .03, r=.02), "lowpass", 1300)
+            parts.append((dome, .001, K["dome"]))
+        if K["rattle"] and (wire or r.random() < .3):  # a worn cap rattling, or the space bar's stabiliser wire
+            w = cut(st(M("hit_rattle"), -3 + r.uniform(-1, 1)), .065, .12 if wire else .085, a=.001, r=.025)
+            parts.append((filt(w, "lowpass", 5000), .008 + r.uniform(0, .006), (wire or .12) * r.uniform(.7, 1.1)))
+        if kb == "lisbon":                              # the tactile bump 6 ms before the bottom-out (24 dB under it)
+            bump = filt(st(clicks[int(r.integers(0, len(clicks)))], -6 + r.uniform(-1, 1)), "lowpass", 5000)
+            parts = [(bump, 0, .06)] + [(x, t + .006, g) for x, t, g in parts]
+        y = mix_at(parts)
+    y = filt(filt(y, "highpass", K["hp"]), "lowpass", K["lp"])
+    return peak1(y), onset(y)
+
+
+def keystrokes(entry: dict, part: list | None = None) -> list[tuple[np.ndarray, float, float, float]]:
+    """Every key of one schedule (cues.json -> keys entry), or keys[part[0]:part[1]]: [(clip, time, gain, pan)], each
+    clip placed so its transient lands on the key's time; each key's release a finger's hold later (a shifted
+    character's shift lets go just after it; Ctrl after its last W). Varied by key (letters, the space bar, Tab,
+    Shift, Ctrl), by its place on the board (pan, a little pitch) and by the rhythm (a key struck fast on the heels
+    of another is a touch lighter)."""
+    import typist
+    kb = entry.get("kb", "shop")
+    K = KB[kb]
+    keys = entry["keys"][slice(*(part or (None, None)))]
+    out, prev = [], None
+    r = rng("keystrokes", entry["id"], tuple(part or ()))
+    for j, (t, ch, kind) in enumerate(keys):
+        kd = {"Shift": "shift", "Ctrl": "ctrl", "Tab": "tab", " ": "space"}.get(ch, "key")
+        try:
+            x = typist.Key(ch.lower()).x if kd == "key" else {"shift": 1.0, "ctrl": 1.0, "tab": .5, "space": 6.5}[kd]
+        except ValueError:
+            x = 6.5
+        pan = float(np.clip((x - 6.5) / 6.5 * .14, -.14, .14))
+        fast = 1.0 if prev is None else float(np.clip((t - prev) / .14, .75, 1.0))
+        g = WIDE.get(kd, (0, 1, 0, 1.0))[3] * r.uniform(.82, 1.0) * (.85 + .15 * fast)
+        seed = f"{entry['id']}:{j}"
+        y, o = key_sound(kb, kd, seed)
+        out.append((y, t - o, g, pan))
+        if kd == "shift":                               # the shift lets go just after the character it shifted
+            nxt = next((k[0] for k in keys[j + 1:] if k[2] != "shift"), t + .1)
+            hold = nxt - t + .06
+        elif kd == "ctrl":                              # Ctrl lets go after the last W it held
+            ws = [k[0] for k in keys[j + 1:] if k[1] == "w"]
+            nx = next((k[0] for k in keys[j + 1:] if k[1] == "Ctrl"), None)
+            ws = [w for w in ws if nx is None or w < nx]
+            hold = (ws[-1] - t + .14) if ws else .2
+        else:
+            hold = r.uniform(*K["hold"]) * (1.25 if kd == "space" else 1.0)
+            if j + 1 < len(keys) and keys[j + 1][0] - t < hold + .02:
+                hold = max(.04, keys[j + 1][0] - t - .02)   # rolled keys: this one comes up as the next goes down
+        yu, ou = key_sound(kb, kd, seed, up=True)
+        out.append((yu, t + hold - ou, K["up"] * g, pan))
+        prev = t
+    return out
+
+
+def space_hold(kb: str, seed, release: bool = False):
+    """v5: Theo holding Space to talk (Thursday on the shop's keyboard, Lisbon on his own): the space bar down, held for
+    the line, and up again."""
+    return key_sound(kb, "space", f"hold:{seed}", up=release)
+
+
+def chair_scrape(seed):
+    """v5: Martin giving up and getting up: the chair's legs dragged back over the floorboards (a low juddering scrape:
+    the guiro's ratchet slowed right down and the wood scratch under it), the seat creaking as his weight leaves it,
+    the cushion's sigh."""
+    r = rng("chair_scrape", seed)
+    jud = filt(filt(cut(st(M("guiro"), -14 + r.uniform(-.5, .5)), 0, .55, a=.01, r=.18), "lowpass", 1500), "highpass", 110)
+    scr = filt(cut(st(M("scratch"), -9), 0, .5, a=.01, r=.2), "lowpass", 2200)
+    creak = filt(cut(st(M("rough"), -6 + r.uniform(-.5, .5)), 0, .5, r=.25), "lowpass", 2200)
+    seat = filt(cut(st(M("hit_soft"), -9), 0, .25, r=.15), "lowpass", 450)
+    sq = filt(st(M("squeak"), -9), "lowpass", 3000)
+    y = mix_at([(seat, 0, .5), (creak, .03, .55), (sq, .08, .25), (jud, .1, 1.0), (scr, .12, .45)])
+    return peak1(filt(y, "highpass", 70)), onset(y, -30)
+
+
+def headphones(seed):
+    """v5: Theo's headphones set down on the desk: the padded cups' soft thud on the wood, the headband's plastic tick
+    a moment after, and the cable settling."""
+    r = rng("headphones", seed)
+    cups = filt(cut(st(M("hit_soft"), -6 + r.uniform(-.4, .4)), 0, .14, r=.08), "lowpass", 900)
+    band = filt(cut(st(M("plastic2"), 4 + r.uniform(-.5, .5)), 0, .04, r=.02), "lowpass", 6000)
+    cable = filt(filt(cut(st(M("paper"), -3), 1.0, 1.32, a=.02, r=.15), "lowpass", 3000), "highpass", 600)
+    y = mix_at([(cups, 0, 1.0), (band, .045, .35), (cable, .07, .18)])
+    return peak1(filt(y, "highpass", 80)), onset(y)
+
+
+def paper_lift(dur, seed):
+    """v5: the tracing paper lifted off Martin's plan after the yes: the sheet's soft swell and crackle as it leaves."""
+    r = rng("paper_lift", seed, dur)
+    n = int(dur * SR)
+    pp = M("paper")
+    s0 = int(r.uniform(0, max(.01, len(pp) / SR - dur - .01)) * SR)
+    x = filt(filt(pp[s0:s0 + n].copy(), "highpass", 900), "lowpass", 7000)
+    x = np.pad(x, (0, max(0, n - len(x))))
+    t = np.arange(n) / SR
+    e = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5
+    return peak1((x * e).astype(np.float32)), 0.0
+
+
+def panel_off(seed, k=0):
+    """v5, decision 7: one of Theo's modern screens snapping off: a faint tick (the panel's power relay), barely there."""
+    r = rng("panel_off", seed, k)
+    y = cut(st(M("vinyl"), 7 + r.uniform(-.5, .5) - 2 * (k == 2)), 0, .02, r=.012)
+    y = filt(filt(y, "highpass", 1500), "lowpass", 7000)
+    return peak1(y), onset(y)
 
 
 def chime_chord(dur: float = 2.6):
@@ -1053,12 +1189,13 @@ CATEGORIES = {
     "workshop": {"workshop"}, "workshop, Tuesday": {"bustle"}, "Lisbon street": {"street"},
     "Lisbon street, night": {"street_night"},
     "foley": {"key_tap", "lamp_click", "lamp_on", "key_turn", "keys_jingle", "clunk", "compressor", "freewheel", "hdd",
-              "typing", "keys_modern", "chair", "cup", "coat", "door_shop", "door_lisbon", "shutter", "radio_off",
-              "footsteps", "tape", "keystroke"},
+              "typing", "chair", "cup", "coat", "door_shop", "door_lisbon", "shutter", "radio_off",
+              "footsteps", "tape", "chair_scrape", "headphones", "space_press", "space_release", "panel_off"},
     "UI (clicks, reload, pops, ticks)": {"tab", "tab_close", "mouse_click", "dblclick", "talk_press", "talk_release",
                                          "reload", "pop", "ding", "tick"},
     "worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram)": {
-        "step", "chime", "chime_chord", "drawer", "bell_soft", "timelapse", "stamp", "pen", "pencil", "shimmer", "lit"},
+        "step", "chime", "chime_chord", "drawer", "bell_soft", "timelapse", "stamp", "pen", "pencil", "shimmer", "lit",
+        "paper"},
     "the bell": {"bell"},
 }
 
@@ -1079,12 +1216,19 @@ TICK_GAIN = .1                                         # a build tick at the cue
 # v4 one-shots at the cue's gain (layout.py's defaults in brackets)
 FOOT_GAIN = .085                                       # Martin's footsteps [.4]
 TAPE_GAIN = .09                                        # the parcel tape [.4]
-KEYS_GAIN = .13                                        # the old keyboard and the Tab key [.4]
+KEYS_GAIN = .13                                        # a keystroke [.4] (v5: per key, on its own time)
 SHIMMER_GAIN = .07                                     # the hologram's scan shimmer and its 23 ticks [.35]
 LIT_GAIN = .06                                         # a lit endpoint's glass tone [.3]
 PEN_GAIN = .05                                         # Synapse's pen [.3]
 PENCIL_GAIN = .055                                     # Barnaby's pencil [.3]
 TALK_PRESS_GAIN, TALK_RELEASE_GAIN = .13, .05          # "Hold to talk": a soft press, a lighter release [.4]
+# v5: every pointer press and every talk press/release a few dB louder than v4, with a little more presence at 3.2 kHz,
+# so they read on a laptop's speakers (the director, v4: "add click sounds everywhere there are clicks")
+CLICK_UP_DB, CLICK_PRESENCE_DB = 4.0, 2.0
+PAPER_GAIN = .045                                      # the tracing paper lifting [.3]
+PANEL_GAIN = .012                                      # Theo's screens snapping off: a faint tick [.25]
+SHIMMER_LONG = .7                                      # a build longer than 2.5 s runs under a line: softer
+PEN_MODE_GAIN = {"cloud": 1.0, "line": .8, "mark": .9, "write": 1.0, "sig": 1.0, "passage": 1.0}
 # v4: the hand-back's third lap runs in triplets under "And Jana's." (proposal 5), so Barnaby's steps and the chimes
 # step back 6 dB wherever they land inside a line's speech (v3's laps ran between the lines)
 UNDER_WORDS, UNDER_WORDS_DB = {"step", "chime"}, -6.0
@@ -1110,8 +1254,6 @@ SOURCES = {
     "freewheel": [P["tiny"]],
     "hdd": [P["tiny"]],
     "reload": [P["tiny"], P["machine"]],
-    "typing": [P["plastic1"], P["plastic2"], P["prod"]],
-    "keys_modern": [P["plastic1"], P["plastic2"]],
     "step": [P["hit_soft"], P["marimba"]],
     "drawer": [P["scratch"], P["wood_low"]],
     "pop": [P["drip"]],
@@ -1132,8 +1274,13 @@ SOURCES = {
     "stamp": [P["slap"], P["hit_soft"], P["wood_dark"], P["paper"]],
     "footsteps": [P["hit_soft"], P["rug"], P["clog"], P["rough"]],
     "tape": [P["guiro"], P["dirt"], P["tear"]],
-    "typing": [P["piano_keys"], P["plastic1"], P["plastic2"], P["prod"]],
-    "keystroke": [P["piano_keys"], P["plastic2"], P["prod"]],
+    "typing": [P["plastic1"], P["buttoned"], P["gadget"], P["hit_soft"], P["hit_rattle"]],
+    "space_press": [P["plastic1"], P["buttoned"], P["gadget"], P["hit_rattle"]],
+    "space_release": [P["gadget"], P["hit_rattle"]],
+    "chair_scrape": [P["guiro"], P["scratch"], P["rough"], P["hit_soft"], P["squeak"]],
+    "headphones": [P["hit_soft"], P["plastic2"], P["paper"]],
+    "paper": [P["paper"]],
+    "panel_off": [P["vinyl"]],
     "dblclick": [P["cassette"], P["vinyl"]],
     "talk_press": [P["cassette"]],
     "talk_release": [P["vinyl"]],
@@ -1148,12 +1295,14 @@ SOURCES = {
 # how each kind of cue is built and placed (SOUND.md is generated from this, SOURCES and the measurements)
 V3_LIFT = ("; v3: up 10 dB where nobody speaks in scenes 1-2 (score_v2.wordless: from 0.35 s after a line, over 1.5 s; "
            "down by 0.45 s into the next), so the opening sits at about -32 LUFS short-term; under the words as in v2.4")
+LOUD = "; v5: 4 dB louder than v4 and +2 dB at 3.2 kHz, so it reads on a laptop's speakers"
 PROCESS = {
     "tab": "old shop mouse: the cassette's latch (from 46 ms) -1 st (down) + vinyl click +4 st 85 ms later (up); HP 380 Hz, LP 9 kHz, "
-           "+3 dB at 2.6 kHz; fast peak compressor; a little width; office room 22 %; pan follows the tab a little",
+           "+3 dB at 2.6 kHz; fast peak compressor; a little width; office room 22 %; pan follows the tab a little"
+           + LOUD,
     "tab_close": "as tab, a little lighter",
     "mouse_click": "the shop: as tab (the old shop mouse). Lisbon: Theo's modern mouse, +2.5 st, shorter, HP 600 Hz, "
-                   "+3 dB at 3.4 kHz, Lisbon room",
+                   "+3 dB at 3.4 kHz, Lisbon room" + LOUD,
     "key_tap": "the coin's first impact only (45-200 ms: the ring damped by the keys), HP 900 Hz, on a plastic tap -2 st "
                "LP 5 kHz; fast compressor; office room 18 %",
     "lamp_click": "vinyl click +2 st, then the cassette latch -4 st 12 ms later; HP 250 Hz, LP 8 kHz, +2 dB at 1.8 kHz; "
@@ -1171,43 +1320,65 @@ PROCESS = {
     "hdd": "10 ms grains of the tiny perc (-3..+2 st) at irregular seek intervals, HP 400 Hz, LP 6.5 kHz, a +5 dB "
            "resonance at 900 Hz (the drive cage); under the desk, left; office room 12 %",
     "reload": "a 0.55 s burst of the drive's seeks + the fan bed rising and falling over 1.8 s",
-    "typing": "v4, the old shop keyboard (Theo types 'the shop's back office'): 22 keys spread over the cue (a developer's "
-              "speed), each the upright piano's key-bed clack (one of eight, cut from its transient, +4.5 st +-1: a "
-              "keyboard's size; the space bar +1.5 st and heavier) with the keycap's plastic tap (two samples, LP 6 kHz, "
-              "30 %) and a soft return (the wooden prod +3 st, 60-90 ms later, 12 %); HP 260 Hz, LP 8.5 kHz, -5 dB at "
-              "500 Hz, +2 dB at 2 kHz; office room 18 %",
-    "keystroke": "one key of the same keyboard pressed firmly (the Tab key): a key-bed clack +3 st, the plastic -2 st, "
-                 "the return 85 ms later; office room 18 %",
+    "typing": "v5: one sound per scheduled keystroke (cues.json -> keys, typist.py's human typing; the transient on the "
+              "key's time, so the letter and the sound share a frame). The shop's worn 2009 board: the cap bottoming "
+              "out (Perc Plastic 1 +5 st, 45 ms, LP 5 kHz, the case's hollow +3 dB at 1.4 kHz), the cap's edge (one of "
+              "17 small plastic clicks cut from Gadget LDre, -1 st), the rubber dome's dull tuk (soft hit, LP 1.3 kHz), "
+              "a worn cap's rattle on about a third of the keys; HP 300 Hz; the key back up a finger's hold later "
+              "(75-120 ms) as a lighter click (centroid ~1.5 kHz down, ~3.4 kHz up). Theo's board in Lisbon: a damped "
+              "round body (E-Perc Buttoned +3 st, 35 ms, LP 3.2 kHz, +3 dB at 700 Hz), a crisp small cap, the tactile "
+              "bump 6 ms before, quiet returns, no rattle; HP 180 Hz. The space "
+              "bar -3.5 st, longer, with its stabiliser wire (Perc Hit Rattle) on the old board; Shift -2 st and "
+              "softer, Ctrl -1.5 st, Tab -1.5 st; each key's pitch, level and pan (+-0.14 across the board) varied; "
+              "office or Lisbon room 16-18 %",
+    "space_press": "v5: Theo holds Space to talk (Thursday: the shop's board; Lisbon: his own): the space bar down",
+    "space_release": "the space bar back up after the line, lighter (with the old board's stabiliser wire)",
+    "chair_scrape": "v5: Martin gets up: the chair's legs dragged back over the boards (the guiro's ratchet -14 st, LP 1.5 "
+                    "kHz, and the wood scratch -9 st), the seat's creak (rough wood -6 st), the spring and the cushion; "
+                    "office room 22 %",
+    "headphones": "v5: Theo's headphones on the desk: the padded cups (soft hit -6 st, LP 900 Hz), the band's plastic "
+                  "tick 45 ms later (+4 st, 35 %), the cable settling (paper texture, BP 600 Hz-3 kHz, 18 %); office room",
+    "paper": "v5: the tracing paper lifting off Martin's plan: the paper texture, BP 900 Hz-7 kHz, a soft swell over "
+             "0.8 s; world room 30 %",
+    "panel_off": "v5: one of Theo's screens snapping off (decision 7): a faint relay tick (the vinyl click +7 st, 20 ms, "
+                 "BP 1.5-7 kHz), the laptop's a touch lower; barely there; Lisbon room",
     "dblclick": "the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's presses), the second at 85 % "
-                "weight; office room",
-    "talk_press": "Martin holds 'Hold to talk' (scenes 3-6): the shop mouse's latch alone (the cassette's latch from 46 "
-                  "ms, -1.5 st +-0.6), HP 380 Hz, LP 7 kHz, +1.5 dB at 2.6 kHz; softer than a click; office room",
+                "weight; office room" + LOUD,
+    "talk_press": "Martin holds 'Hold to talk' (scenes 3-6; v5: Priya too, scene 7): the shop mouse's latch alone (the "
+                  "cassette's latch from 46 ms, -1.5 st +-0.6), HP 380 Hz, LP 7 kHz, +1.5 dB at 2.6 kHz; softer than a "
+                  "click; office room; v5: 0.72 s before the first word Barnaby hears (the talk beat)" + LOUD,
     "talk_release": "he lets go: the mouse's click coming up (vinyl click +4 st, 35 ms), the same filters, about a third "
-                    "of the press's level; office room",
+                    "of the press's level; office room; v5: 0.12 s after the line's last word" + LOUD,
     "footsteps": "Martin's shoes on the back office's floorboards, a step every 0.55 s (+-0.04) over the cue: the sole's "
                  "weight (soft hit -8 st LP 700 Hz), the heel (the muffled wood knock -3 st LP 2.2 kHz) and the board "
                  "(the wood clack -9 st LP 1.6 kHz, 40 %); the boards creak under the third and fifth (rough wood -9 st "
-                 "LP 1.1 kHz); a little louder as he comes in; HP 60 Hz; office room 20 %",
+                 "LP 1.1 kHz); a little louder as he comes in; HP 60 Hz; office room 20 %; v5, going away (Martin "
+                 "leaving the PC): each step softer, to 0.45, the heel closing from 2.2 to 1.2 kHz, panned left, 30 % "
+                 "room",
     "tape": "parcel tape off a roll: three copies of the guiro's scrape at 1.2x, 1.3x and 1.42x (offset, each speeding "
             "up 25 % over the 0.55 s pull: a dense ratchet without pitching it up), HP 700 Hz LP 5 kHz (4th order), with "
             "vinyl dirt at 1.3x (BP 1.2-6 kHz, 35 %) for the adhesive, then the tear -2 st LP 6 kHz; HP 300 Hz; "
             "off-screen right (Theo packing), office room 30 %",
-    "shimmer": "the hologram building (stereo): the riser's white noise varispeeded to the cue, band-passed and swept "
-               "1.2 -> 5 kHz (Q 1.2), with the grainy electric texture (HP 900 Hz LP 3.5 kHz, 35 %) under it, rising "
-               "over the first 45 %; and 23 soft ticks (the ping -5 st, 50 ms, LP 6 kHz HP 800 Hz), quicker as it goes, "
-               "panned -0.45 -> +0.45 with the scan plane; world room 35 %",
+    "shimmer": "v5: a hologram built out of its code, on the comp's own timeline (C3's COMP.timeline via "
+               "holo_ticks.json; stereo): each file read a 0.35 s patter of tiny pings (the ping +9 st +-2, HP 2.5 kHz, "
+               "about 12 a second, uneven, scattered); under it the grainy electric texture (HP 900 Hz LP 3.5 kHz) and "
+               "the riser's white noise band-passed and swept 1.2 -> 5 kHz (Q 1.2), rising to the last landing and "
+               "settling after; one soft tick as each route lands (the ping -5 st, 50 ms, LP 6 kHz HP 800 Hz; 23 on "
+               "Thursday, 13 for Quorum, 28 for the render box), drifting left to right; a build longer than 2.5 s 3 dB "
+               "softer (it runs under a line); world room 35 %",
     "lit": "the glass tone tuned up the D major pentatonic, one per lit endpoint (D6 E6 F#6 A6 B6 D7), 0.5 s, LP 7 kHz "
            "HP 400 Hz; panned left to right; world room 40 %",
     "pencil": "graphite on tracing paper: 40 ms Hann grains of the wood scratch (-5 st) overlapped every 18 ms into "
               "strokes of 0.15-0.5 s, on the paper texture (LP 2.5 kHz, 40 %), lifts of 0.05-0.18 s between; HP 450 "
               "Hz, LP 3.2 kHz (the low-passed scratch); world room 25 %",
-    "pen": "ink on paper: the paper texture in strokes (writing a note: 0.08-0.32 s with a 7-11 Hz flutter for the "
-           "letters' loops; drawing the passage: 0.3-0.8 s, steadier), HP 1.8 kHz, LP 6 kHz; world room 25 %",
+    "pen": "v5: ink on paper, only while the pen touches it (cues.json -> writing -> pen_down: the comp's natural pace, "
+           "silent in its flights): the paper texture HP 1.8 kHz LP 6 kHz in the stroke's own gesture: a cloud scallop "
+           "by scallop (~0.085 s each, easing into every cusp), the leader one ruled stroke, the mark two short "
+           "strokes, letters in quick strokes (0.06-0.2 s, a 7-11 Hz flutter, a beat at word spaces), the signature "
+           "one fluent run, the passage one long steady line; world room 25 %",
     "tick": "v4: the Build's six steps, one short celeste note each (0.54 s): D5, F#5, A5, D6, F#6 (-10, -6, -3, +2, "
             "+6 st); the sixth (every check, 23 of 23) the fullest: D5 F#5 A5 D6 together, 14 ms apart, 1.1 s; LP 6 "
             "kHz HP 250 Hz; panned left to right; world room 35 %",
-    "keys_modern": "Theo's modern keyboard: the same taps -4 st, 50 ms long, LP 3.8 kHz, -7 dB at 380 Hz, quicker, no upstroke; "
-                   "Lisbon room",
     "step": "a soft hit -5 st LP 1.4 kHz + a cloth-mallet marimba note an octave down (D or A, alternate feet) LP 900 Hz; "
             "Barnaby's world room 30 %; alternate pan +-0.08 (the marimba is on D or A)",
     "radio_off": "a dry switch: vinyl click -2 st + the cassette latch -5 st, HP 300 Hz, LP 6 kHz; through the workshop "
@@ -1370,6 +1541,8 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
     radio_off_t = min((float(s["t"]) for s in items if s["type"] == "radio_off"), default=None)
     speech = [(float(v["speech"][0]), float(v["speech"][1])) for v in cues.get("voice", []) if "speech" in v]
     pops = 0
+    keys_by_id = {e["id"]: e for e in cues.get("keys", [])}     # v5: the keystroke schedules
+    keys_heard = 0
     for k, s in enumerate(items):
         typ, t = s["type"], float(s["t"])
         if only is not None and typ not in only:
@@ -1408,8 +1581,8 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
         in_lisbon = lisbon[0] <= t < lisbon[1]
         if typ in ("tab", "tab_close", "mouse_click"):
             y, o = mouse(k, .8 if typ != "mouse_click" else 1.0, modern=in_lisbon)
-            y = tame(y, -10)
-            gg = {"tab": .12, "tab_close": .09, "mouse_click": .2 * g / .55}[typ]
+            y = peq(tame(y, -10), 3200, CLICK_PRESENCE_DB, 1.1)            # v5: reads on a laptop's speakers
+            gg = {"tab": .12, "tab_close": .09, "mouse_click": .2 * g / .55}[typ] * cq.db(CLICK_UP_DB)
             fx.put(y, t - o, gg, .1 + pan * .25, "lisbon" if in_lisbon else "office", width=.0006)
         elif typ == "key_tap":
             y, o = key_tap(k)
@@ -1441,39 +1614,66 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
             f = bed("fan", int(1.8 * SR), k)[0]
             f = f * np.sin(np.pi * np.arange(len(f)) / len(f)) ** 2
             fx.put(f.astype(np.float32), t, .006, -.3, "office", send=.1)
-        elif typ == "keys_modern":
-            y, o = typing(float(s.get("dur", 2.0)), k, True)
-            fx.put(tame(y, -10), t - o, .14 * g / .55, .1, "lisbon", send=.18, width=.0005)
-        elif typ == "typing":                          # v4: the old shop keyboard (scene 2)
-            y, o = old_keys(float(s.get("dur", 1.3)), k)
-            fx.put(tame(y, -10), t - o, KEYS_GAIN * g / .4, -.05, "office", send=.18, width=.0005)
-        elif typ == "keystroke":
-            y, o = keystroke(k)
-            fx.put(tame(y, -10), t - o, KEYS_GAIN * 1.1 * g / .4, -.05, "office", send=.18)
-        elif typ in ("talk_press", "talk_release"):   # v4: Martin's "Hold to talk", held for a line
+        elif typ == "typing":                          # v5: every keystroke of a schedule (cues.json -> keys)
+            entry = keys_by_id.get(s.get("keys"))
+            if entry is None:
+                print("  ! no keystroke schedule for", s.get("label", typ))
+                continue
+            K = KB[entry.get("kb", "shop")]
+            strokes = keystrokes(entry, s.get("part"))
+            for y, tk, gk, pk in strokes:
+                fx.put(tame(y, -10), tk, KEYS_GAIN * gk * g / .4, pk - .03, K["room"], send=K["send"], width=.0004)
+            keys_heard += len(strokes)
+            y, o = strokes[0][0], t - strokes[0][1]    # (the report: the first key's transient against the cue)
+        elif typ in ("space_press", "space_release"):  # v5: Theo holding Space to talk
+            kb = s.get("kb", "shop")
+            y, o = space_hold(kb, k, typ == "space_release")
+            fx.put(tame(y, -10), t - o, KEYS_GAIN * (1.0 if typ == "space_press" else .45) * g / .4, -.03,
+                   KB[kb]["room"], send=KB[kb]["send"], width=.0004)
+        elif typ in ("talk_press", "talk_release"):   # v4: Martin's "Hold to talk"; v5: Priya's too; louder
             rel = typ == "talk_release"
             y, o = mouse_hold(k, rel)
-            fx.put(tame(y, -10), t - o, (TALK_RELEASE_GAIN if rel else TALK_PRESS_GAIN) * g / .4, .1, "office",
-                   width=.0006)
+            y = peq(tame(y, -10), 3200, CLICK_PRESENCE_DB, 1.1)
+            fx.put(y, t - o, (TALK_RELEASE_GAIN if rel else TALK_PRESS_GAIN) * g / .4 * cq.db(CLICK_UP_DB), .1,
+                   "office", width=.0006)
         elif typ == "dblclick":
             y, o = dblclick(k)
-            fx.put(tame(y, -10), t - o, .2 * g / .55, .1 + pan * .25, "office", width=.0006)
+            y = peq(tame(y, -10), 3200, CLICK_PRESENCE_DB, 1.1)
+            fx.put(y, t - o, .2 * g / .55 * cq.db(CLICK_UP_DB), .1 + pan * .25, "office", width=.0006)
         elif typ == "footsteps":
-            y, o = footsteps(float(s.get("dur", 3.0)), k)
-            fx.put(y, t - o, FOOT_GAIN * g / .4, .05, "office", send=.2, width=.0006)
+            away = bool(s.get("away"))
+            y, o = footsteps(float(s.get("dur", 3.0)), k, away=away)
+            fx.put(y, t - o, FOOT_GAIN * g / .4, -.2 if away else .05, "office", send=.3 if away else .2, width=.0006)
+        elif typ == "chair_scrape":                    # v5: Martin gets up and leaves
+            y, o = chair_scrape(k)
+            fx.put(y, t - o, .1 * g / .4, -.1, "office", send=.22)
+        elif typ == "headphones":                      # v5: Theo's headphones go down
+            y, o = headphones(k)
+            fx.put(y, t - o, .09 * g / .4, .05, "office", send=.15)
+        elif typ == "paper":                           # v5: the tracing paper lifts away
+            y, o = paper_lift(float(s.get("dur", .8)), k)
+            fx.put(y, t - o, PAPER_GAIN * g / .3, 0.0, "world", send=.3, width=.0009)
+        elif typ == "panel_off":                       # v5: Theo's screens snap off, a faint tick each
+            j = int(s.get("k", 0))
+            y, o = panel_off(k, j)
+            fx.put(y, t - o, PANEL_GAIN * g / .25, (-.25, .25, .05)[j % 3], "lisbon", send=.3)
         elif typ == "tape":
             y, o = tape(k)
             fx.put(tame(y, -9), t - o, TAPE_GAIN * g / .4, .45, "office", send=.3)
         elif typ == "shimmer":
-            y, o = shimmer(float(s.get("dur", 2.0)), k)
-            fx.put(y, t - o, SHIMMER_GAIN * g / .35, 0.0, "world", send=.35)
+            d = float(s.get("dur", 2.0))
+            y, o = shimmer(d, k, s.get("files_at", ()), s.get("ticks_at", ()), s.get("extracted"))
+            fx.put(y, t - o, SHIMMER_GAIN * (SHIMMER_LONG if d > 2.5 else 1.0) * g / .35, 0.0, "world", send=.35)
         elif typ == "lit":
             j = int(s.get("k", 0))
             y, o = lit(j)
             fx.put(y, t - o, LIT_GAIN * g / .3, -.3 + .12 * j, "world", send=.4)
-        elif typ == "pen":
-            y, o = pen(float(s.get("dur", 1.0)), k, drawing="draws" in s.get("label", ""))
-            fx.put(y, t - o, PEN_GAIN * g / .3, .05, "world", send=.25)
+        elif typ == "pen":                             # v5: one cue per stroke the pen draws (writing -> pen_down)
+            lab = s.get("label", "")
+            mode = ("cloud" if "cloud" in lab else "line" if "leader" in lab else "mark" if "the mark" in lab else
+                    "sig" if "signature" in lab else "passage" if "passage" in lab else "write")
+            y, o = pen(float(s.get("dur", 1.0)), k, mode)
+            fx.put(y, t - o, PEN_GAIN * PEN_MODE_GAIN.get(mode, 1.0) * g / .3, .05, "world", send=.25)
         elif typ == "pencil":
             y, o = pencil(float(s.get("dur", 1.0)), k)
             fx.put(y, t - o, PENCIL_GAIN * g / .3, -.05, "world", send=.25)
@@ -1554,6 +1754,8 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
             print("  ! no foley for", typ)
             continue
         report.append((s, typ, "one-shot", t, t - o + onset(y)))
+    if keys_heard:
+        print(f"  keyboards: {keys_heard} keystroke sounds (down and up) from {len(keys_by_id)} schedules")
     sfx = fx.render()
     return sfx, filt(amb, "highpass", 40), report
 
@@ -1563,17 +1765,24 @@ def reel(path: Path) -> list[tuple[float, str]]:
     items = [("mouse (old shop)", mouse(1)), ("mouse (Lisbon, modern)", mouse(1, modern=True)), ("key tap", key_tap(1)),
              ("lamp switch", lamp(1)), ("key turn", key_turn(1)), ("keys jingle", keys_jingle(1)), ("clunk", clunk(1)),
              ("compressor", compressor(1, 1.8)), ("freewheel", freewheel(1)), ("hard drive", hdd(1.6, 1)),
-             ("typing (old)", typing(4.2, 1)), ("typing (modern)", typing(1.0, 1, True)), ("steps", None),
+             ("steps", None),
              ("drawer", drawer(1)), ("pops (six)", None), ("ding", ding(1)), ("build ticks", None),
              ("stamp (revision)", stamp(1)), ("stamp (PASSED)", stamp(1, big=True)),
              ("time-lapse swell", timelapse(2.2, 1)),
              ("bell", bell()), ("bell (soft)", bell(soft=True)),
              # v4
              ("footsteps (Martin walks in)", footsteps(3.2, 1)), ("parcel tape", tape(1)),
-             ("old keyboard (Theo types)", old_keys(1.3, 1)), ("the Tab key", keystroke(1)),
-             ("double-click (shop mouse)", dblclick(1)), ("hold to talk: press", mouse_hold(1)), ("hold to talk: release", mouse_hold(1, True)), ("scan shimmer, 23 ticks", shimmer(2.0, 1)),
+             ("keyboard, the shop's 2009 (a sentence)", None), ("keyboard, Theo's in Lisbon (a sentence)", None),
+             ("double-click (shop mouse)", dblclick(1)), ("hold to talk: press", mouse_hold(1)), ("hold to talk: release", mouse_hold(1, True)), ("hologram build (Thursday's timeline)", shimmer(8.76, 1, (.53, .76, 1.03, 2.22, 3.87, 4.2, 4.75, 6.15),
+             [2.22 + .2315 * k for k in range(23)], 7.54)),
              ("six lit endpoints", None), ("pencil (graphite)", pencil(2.4, 1)), ("pen (a note)", pen(.9, 1)),
-             ("pen (the passage)", pen(3.0, 1, drawing=True)), ("build ticks (six)", None)]
+             ("pen (the passage)", pen(3.0, 1, "passage")), ("pen (a cloud)", pen(1.5, 1, "cloud")),
+             ("pen (a signature)", pen(.66, 1, "sig")), ("build ticks (six)", None),
+             # v5
+             ("chair scraped back", chair_scrape(1)), ("footsteps going away", footsteps(2.6, 1, away=True)),
+             ("headphones set down", headphones(1)), ("tracing paper lifted", paper_lift(.8, 1)),
+             ("a screen snapping off", panel_off(1)), ("space held (shop)", space_hold("shop", 1)),
+             ("space let go (shop)", space_hold("shop", 1, True))]
     out, marks, t = [], [], 0.5
     for name, yo in items:
         if name == "steps":
@@ -1584,6 +1793,16 @@ def reel(path: Path) -> list[tuple[float, str]]:
             y = mix_at([(tick(k + 1)[0], .45 * k, .8) for k in range(4)])
         elif name == "build ticks (six)":
             y = mix_at([(tick(k + 1)[0], .6 * k, .8) for k in range(6)])
+        elif name.startswith("keyboard,"):
+            kb = "shop" if "shop" in name else "lisbon"
+            import typist
+            fs, sp, seed = typist.THURSDAY if kb == "shop" else typist.LISBON
+            ent = typist.schedule(fs[:1] if kb == "shop" else fs[1:2], 0.0, seed, sp)[0][0]
+            ent["kb"] = kb
+            y = np.zeros(int((ent["t1"] + .5) * SR), np.float32)
+            for c, tk, gk, pk in keystrokes(ent):
+                i = int(max(0.0, tk) * SR)
+                y[i:i + len(c)] += (gk * c)[: len(y) - i]
         elif name == "six lit endpoints":
             y = mix_at([(lit(k)[0], .28 * k, .8) for k in range(6)])
         else:

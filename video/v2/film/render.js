@@ -29,6 +29,7 @@
  *   flags: --fps=24 --workers=2 --scale=1 --quality=92 --no-encode --resume (skip frames already on disk)
  *          --kinds=stepped,keys (lint: only those kinds)
  *          --cues=<cues.json> (another clock, e.g. v4's from git) --no-blend (no Blender frame blending)
+ *          --audio=<wav> (another soundtrack for mux and the full render, e.g. the ad's video/ad/audio/soundtrack.wav)
  *          --track-timing=v4 (the app tracks a frame late, as v4 played them): to reproduce v4 and compare
  *          --name=barnaby_v2_review (output base name, for encode and mux too)
  *          --scenes=../../../.demo/x/t.js,s3.js   scratch scenes instead of the film's (relative to scenes/)
@@ -123,7 +124,9 @@ function ffmpeg(args) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('ffmpeg failed');
 }
-const WAV = path.resolve(HERE, '../audio/soundtrack.wav');
+// --audio=<wav>: another soundtrack for mux and the full render (the ad's: video/ad/audio/soundtrack.wav); the film's
+// own by default
+const WAV = flags.audio ? path.resolve(String(flags.audio)) : path.resolve(HERE, '../audio/soundtrack.wav');
 function mux(silent, final) {
   if (!fs.existsSync(WAV)) { console.log('no soundtrack yet:', WAV); return; }
   // never put a soundtrack cut for another clock on this picture

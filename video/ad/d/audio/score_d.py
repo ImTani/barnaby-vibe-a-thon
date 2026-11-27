@@ -1,0 +1,741 @@
+"""Concept D's soundtrack, on its final clock (video/ad/d/cues.json): the band and chip play every musical hit at its
+time and nothing under any line; the voices through rough cut 1's chain; the foley on D's cues; one master.
+
+  runtime/audio/.venv/Scripts/python video/ad/d/audio/score_d.py            (first run: the band renders, a few minutes)
+  ... score_d.py --fresh                                                     re-render every instrument
+
+Writes video/ad/d/audio/soundtrack.wav and its stems music.wav + effects.wav + ambience.wav + voice.wav (+ sfx.wav =
+effects + ambience), 48 kHz stereo, the cue sheet's length; the band's own stems (one per instrument, mastered) and
+score_d.json (what played, the render report) under .cache/audio/ad_d/ for check_d.py.
+
+- Music (band_d.py: the approved sound sketch's band and chip, .demo/review/ad/concepts/d-mix/sound/CUES.md): E minor at
+  168 BPM on the clock's grid (cues.json -> grid), every hit in cues.json -> hits at its time. No music under any line:
+  every line's speech (and the post-credits slots) is a hard gate on the music bus. Where a wordless gap carries a
+  figure, it is named in FIGURES below (the README's swell into the title, the Next-time bookend); the other gaps are
+  silence on purpose (the scouter's punchline, the hand-backs, the café, the proof, the end card).
+- Voices: score_ad.voices() line for line (the film's chain: Supertone Clear on the recorded takes, HP 75 Hz, the match
+  EQ toward Barnaby, the de-esser, 2.5:1, every line to -20.5 LUFS, one short room), on D's sources: an ad line is
+  processed whole as rough cut 1 processes it, then cut by the ad's segments and D's (lines 1 and 2 are the two sentences
+  of ad line 1); "You can do that?" is the film's take; "Four hundred, Martin?" (ElevenLabs) is Barnaby's own. Martin's
+  two post-credits lines are slots: silent until video/ad/d/takes/<key>_Martin.wav exists, then picked up here (and by
+  layout_d.py) on a re-run.
+- Foley: foley.render() on D's cues as score_ad does (no derived cues: D lists its hand-back stops itself; presses marked
+  press_offscreen are not in the list); Tom's phone buzz (score_ad's design); room tone under the proof and the
+  post-credits (D's "room" beds); the night beds on Thursday.
+- Master: the film's (score_v2.master: glue, -16 LUFS, a true-peak limiter at -1.8 dBTP); the film's ducking and its
+  16 dB clearance guard run as in score_ad (the music is already gated out from under the words).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+D = HERE.parent
+ROOT = HERE.parents[3]
+FILM_AUDIO = ROOT / "video" / "v2" / "audio"
+AD_AUDIO = ROOT / "video" / "ad" / "audio"
+sys.path.insert(0, str(FILM_AUDIO))
+import score_v2 as S  # noqa: E402  (the film's chain, ducks and master; module state re-pointed below)
+sys.path.insert(0, str(AD_AUDIO))
+import voices_ad  # noqa: E402  (apply_segments: the ad's cuts)
+import foley  # noqa: E402
+sys.path.insert(0, str(HERE))
+import band_d as B  # noqa: E402
+from band_d import CR1, CR2, HH, KICK, RIM, SN, T1, T2, T3, T4, KS_HARM, KS_PINCH, KS_PM, KS_SUS  # noqa: E402
+
+cq = S.cq
+CUES = json.loads((D / "cues.json").read_text(encoding="utf-8"))
+MARK = CUES["marks"]
+SR = S.SR
+DUR = float(CUES["duration"])
+N = int(round(SR * DUR))
+CACHE = ROOT / ".cache" / "audio" / "ad_d"
+MK = {**MARK, "fade_out": DUR - .5, "end": DUR}                 # the master's end fade: the room tone's last 0.5 s
+S.CUES, S.MARK, S.DUR, S.N = CUES, MK, DUR, N
+S.MUSIC_CACHE = CACHE / "music"
+cq.DUR, cq.N = DUR, N
+cq.T = np.arange(N, dtype=np.float64) / SR
+
+GRID = CUES["grid"]
+BPM = float(GRID["bpm"])
+BEAT = 60 / BPM
+BAR = 4 * BEAT
+T0 = float(GRID["t0"])
+TICK = BEAT / 24                                               # the GBA songs' 24 ticks a quarter, at our tempo
+H = {h["hit"]: float(h["t"]) for h in CUES["hits"]}
+FX0 = DUR + 1.5                                                # the fx zone: one-shots rendered there, reversed, placed
+RDUR = FX0 + 6.0
+E5, C5, D5, G5 = [40, 47, 52], [48, 55, 60], [50, 57, 62], [43, 50, 55]
+MUSIC_LUFS = -18.5          # the band's level over its active parts, before the master (each line sits at -20.5)
+DRUM_LIMIT = 6.0            # dB off the kit's loudest transients (a fast bus limiter), so the master doesn't flatten
+#                             the slams (kick, two crashes and the snare at once)
+# To Be Continued, in free time (the sketch's): the transcriptions' nominal quarter; the phrase's offsets from
+# tue_phrase in quarters, its notes, velocities and lengths (B4; A4 B4 A4 a sixteenth triplet; G4; F#4; A4 held)
+RQ = 60 / 133
+_o = [0.0, 1.08, 1.08 + 1 / 6, 1.08 + 2 / 6, 1.58, 2.62, 2.62 + 1.5 * 1.06]
+PHRASE = [(_o[0], 71, 90, _o[1]), (_o[1], 69, 84, 1 / 6), (_o[2], 71, 66, 1 / 6), (_o[3], 69, 62, _o[6] - _o[3]),
+          (_o[4], 67, 82, _o[5] - _o[4]), (_o[5], 66, 84, 9.0), (_o[6], 69, 90, 8.0)]
+# the wordless gaps given a figure of their own (the rest stay silent): see compose()
+FIGURES = {"readme_swell": "a reversed crash swells from the quests into the title's hit (the chime's shimmer rings "
+                           "under the README)",
+           "next_bookend": "the Next-time card's light-novel title gets the cold open's slam again: a fill into the "
+                           "power-chord hit and two stabs, cut dead into the end card's silence"}
+
+
+def bar_line_after(t: float) -> float:
+    return T0 + BAR * np.ceil((t - T0) / BAR - 1e-6)
+
+
+# ── the score ───────────────────────────────────────────────────────────────────────────────────────────────────────
+class Score:
+    def __init__(self):
+        self.dr, self.gt, self.cl = B.Part("drums", 1), B.Part("gtr", 2), B.Part("clean", 3)
+        self.bs, self.ac = B.Part("bass", 4, transpose=12), B.Part("acoustic", 5)   # MODO plays E1 on MIDI 40
+        self.chip: list = []
+        self.win: dict[str, list] = {}                         # stem: [(from, to, fade out)]
+        self.rev: list = []                                    # (fx-zone source, its length, where its peak lands)
+        self.played: list = []                                 # (time, figure) for score_d.json
+
+    def C(self, ch, t, m, d, v, **o):
+        self.chip.append((ch, t, m, d, v, o))
+
+    def w(self, stems, a, b, fo=.3):
+        for s in stems:
+            self.win.setdefault(s, []).append((a, b, fo))
+
+    # figures (the sketch's)
+    def hit(self, t, chord=None, ring=None, crashes=(CR1, CR2), snare=SN, bass=28, vel=124):
+        dr, gt, bs = self.dr, self.gt, self.bs
+        for x, v in [(KICK, 127)] + [(c, 124 - 6 * i) for i, c in enumerate(crashes)] + ([(snare, 118)] if snare else []):
+            dr.n(t, x, v, .3, hum=.002)
+        gt.ks(t, KS_SUS)
+        gt.chord(t, chord or E5 + [59], vel, ring or BAR)
+        bs.n(t, bass, 122, (ring or BAR) * .95, hum=0)
+
+    def chime(self, t, second=True, dur=3.0):
+        self.cl.ks(t, KS_HARM)
+        self.cl.n(t, 64, 112, dur * BEAT, hum=0)               # E5 (pressed E4: the harmonic sounds an octave up)
+        if second:
+            self.cl.n(t + BEAT, 71, 118, (dur - .5) * BEAT, hum=0)   # B5
+
+    def fill_beat(self, t_end):
+        for i, x in enumerate((SN, SN, T1, T2)):
+            self.dr.n(t_end - BEAT + i * BEAT / 4, x, 88 + 8 * i, .1)
+
+
+def compose() -> Score:
+    sc = Score()
+    dr, gt, cl, bs, ac, C = sc.dr, sc.gt, sc.cl, sc.bs, sc.ac, sc.C
+    band = ["drums", "guitar", "bass"]
+
+    # 1a the cold open: the fill, the slam (the last word lands), two stabs, the last ringing into the cut
+    f, sl, s1, s2, cut = H["cold_fill"], H["cold_slam"], H["cold_stab1"], H["cold_stab2"], MARK["cold_title_out"]
+    for i in range(8):
+        dr.n(f + i * BEAT / 4, SN, 58 + 6 * i, .1)
+    for i, tom in enumerate([T1, T1, T2, T2, T3, T3, T4, T4]):
+        dr.n(f + (2 + i / 4) * BEAT, tom, 100 + 2 * i, .2)
+    for b, v in ((2, 100), (3, 105), (3.5, 110)):
+        dr.n(f + b * BEAT, KICK, v, .1)
+    bs.n(f + 3.5 * BEAT, 35, 100, .45 * BEAT)
+    sc.hit(sl, E5 + [59], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM)
+    for s in (s1, s2):
+        dr.n(s, KICK, 118, .1)
+        dr.n(s, SN, 114, .1)
+    dr.n(s1, CR2, 100, .2)
+    gt.chord(s1, E5, 118, .4 * BEAT)
+    gt.chord(s2, E5 + [59], 122, cut - s2 + .2)
+    bs.n(s1, 28, 115, .4 * BEAT)
+    bs.n(s2, 28, 118, cut - s2)
+    sc.w(band, f - .05, cut + .25, .4)
+    sc.played.append((f, "cold open: fill, slam, two stabs, ringing into the cut"))
+
+    # 1b the System chime (its tail is gated before "Look after them for me."), the quests' chime ringing into the
+    # title, a reversed crash swelling into the title's hit
+    t = H["summon_chime"]
+    sc.chime(t)
+    sc.w(["clean"], t - .05, t + 3 * BEAT, .4)
+    t = H["quest_chime"]
+    sc.chime(t, dur=4.0)
+    sc.w(["clean"], t - .05, H["title_slam"] + .1, 1.0)
+    sc.rev.append(("crash", 2 * BEAT, H["title_slam"]))
+    sc.w(["reversed"], H["title_slam"] - 2 * BEAT - .05, H["title_slam"] + .03, .03)
+    sc.played += [(H["summon_chime"], "System chime"), (t, "quest chime, the shimmer ringing under the README"),
+                  (H["title_slam"] - 2 * BEAT, "FIGURE readme_swell: reversed crash into the title")]
+
+    # 4 the title: the opening's hit resolved under the mark (the full chord, one crash, the harmonics E5 and B5
+    # together in the shimmer), ringing to EP. 1's slam
+    t, nxt = H["title_slam"], H["ep1_slam"]
+    sc.hit(t, E5 + [59, 64], nxt - t - .1, crashes=(CR1,), snare=None)
+    cl.n(t, 64, 108, nxt - t - .3, hum=0)
+    cl.n(t + .02, 71, 110, nxt - t - .3, hum=0)
+    sc.w(band + ["clean"], t - .05, nxt, .5)
+    sc.played.append((t, "title: the hit resolved, ringing to EP. 1's slam"))
+
+    # EP. 1-4 title slams: the power-chord hit, ringing a bar under the card; QUEST CLEARED: the chime, a one-beat fill
+    # into the next slam; the last: the chime, bigger
+    for k in (1, 2, 3, 4):
+        t = H[f"ep{k}_slam"]
+        sc.hit(t)
+        sc.w(band, t - .05, t + BAR + .35, .35)
+        sc.played.append((t, f"EP. {k} slam"))
+    for k in (1, 2, 3):
+        t, slam = H[f"qc{k}_chime"], H[f"ep{k + 1}_slam"]
+        sc.chime(t, dur=2.5)
+        sc.fill_beat(slam)
+        sc.w(["clean"], t - .05, slam + .6, .5)
+        sc.w(["drums"], slam - BEAT - .05, slam + .02, .02)
+        sc.played.append((t, f"QUEST CLEARED {k}: chime, a one-beat fill into EP. {k + 1}"))
+    t = H["qc4_chime"]
+    sc.chime(t, dur=2.5)
+    cl.chord(t + 2 * BEAT, [52, 59, 64, 71], 112, 2.4, spread=.03, hum=0)   # E4 B4 E5 B5 together
+    dr.n(t + 2 * BEAT, CR2, 92, .3, hum=0)
+    dr.n(t + 2 * BEAT, KICK, 100, .1, hum=0)
+    bs.n(t + 2 * BEAT, 28, 96, 2 * BEAT, hum=0)
+    sc.w(["clean", "drums", "bass"], t - .05, MARK["qc4_out"] + .8, .7)
+    sc.played.append((t, "ALL QUESTS CLEARED: the chime, then E4 B4 E5 B5 together, a crash, the low E"))
+
+    # 2 the scouter: palm-muted E5 chugs in quarters, then sixteenths climbing a semitone every two (E to B), the squeal
+    q, s16, sq = H["ep1_scouter"], H["ep1_scouter_16ths"], H["ep1_squeal"]
+    gt.ks(q, KS_PM)
+    for i in range(4):
+        t = q + i * BEAT
+        gt.chord(t, [40, 47], 100, .85 * BEAT, spread=.003)
+        bs.n(t, 28, 100, .7 * BEAT)
+        dr.n(t, KICK, 104 if i == 0 else 96, .1)
+    for i in range(16):
+        t = s16 + i * BEAT / 4
+        r = 40 + i // 2
+        gt.chord(t, [r, r + 7], 108, .8 * BEAT / 4, spread=.003)
+        bs.n(t, 28 + i // 2, 108, .7 * BEAT / 4)
+        dr.n(t, KICK, 104 + (8 if i % 4 == 0 else 0), .1)
+    for e in range(16):
+        dr.n(q + e * BEAT / 2, HH, 70 + 6 * (e % 2 == 0), .05)
+    for t in (q + BEAT, q + 3 * BEAT, s16 + BEAT):
+        dr.n(t, SN, 110, .1)
+    for i in range(4):
+        dr.n(s16 + (3 + i / 4) * BEAT, SN, 96 + 8 * i, .08)
+    gt.ks(sq, KS_PINCH)
+    gt.n(sq, 64, 127, 1.95 * BEAT, hum=0)
+    gt.bend(sq - .05, 0)
+    gt.bend(sq + .02, 0)
+    for k in range(1, 9):
+        gt.bend(sq + .02 + k * .0125, 2 * k / 8)
+    vt = np.arange(sq + .14, sq + 1.95 * BEAT - .14, .012)
+    for t in vt:
+        gt.bend(t, 2 + .45 * np.sin(2 * np.pi * 6.5 * (t - vt[0])))
+    for k in range(12):
+        gt.bend(sq + 1.95 * BEAT - .14 + k * .012, 2 - 9 * (k + 1) / 12)
+    gt.bend(sq + 1.95 * BEAT + .08, 0)
+    bs.n(sq, 28, 122, 1.8 * BEAT)
+    for x, v in ((KICK, 127), (CR1, 122), (CR2, 116), (SN, 118)):
+        dr.n(sq, x, v, .3, hum=.002)
+    sc.w(band, q - .05, sq + 1.95 * BEAT + .3, .3)
+    sc.played += [(q, "scouter: quarters"), (s16, "scouter: sixteenths climbing"), (sq, "the squeal")]
+
+    # EP. 2: the A-button blip (Gen 3 SE_SELECT), the move-learned fanfare (Gen 3 MUS_LEVEL_UP, in G): its first
+    # triplet on the hit; the guitar doubles in octaves, the bass and kit under it
+    blip = H["ep2_blip"]
+    sc_blip(sc, blip)
+    f1 = H["ep2_fanfare"] - 8 * TICK
+    for tk in (8, 16, 24):
+        C("p1", f1 + tk * TICK, 79, 4 * TICK, 100, duty=.25)
+        C("wave", f1 + tk * TICK, 71, 4 * TICK, 68)
+    C("p1", f1 + 32 * TICK, 86, 40 * TICK, 100, duty=.25, vib=(10 * TICK, 6.0, .25))
+    C("wave", f1 + 32 * TICK, 79, 40 * TICK, 68, vib=(10 * TICK, 6.0, .25))
+    for k in range(6):
+        C("p2", f1 + (8 + 4 * k) * TICK, 74, 4 * TICK, 48 if k % 2 == 0 else 20, duty=.125)
+    C("p2", f1 + 32 * TICK, 83, 40 * TICK, 48, duty=.125, vib=(10 * TICK, 6.0, .25), fade=(13 * TICK, 15 * TICK))
+    gt.ks(f1 + 8 * TICK, KS_SUS)
+    for tk in (8, 16, 24):
+        gt.chord(f1 + tk * TICK, [55, 67], 112, 3.5 * TICK, spread=.002, hum=.001)
+        dr.n(f1 + tk * TICK, SN, 72 + tk, .05, hum=.001)
+        bs.n(f1 + tk * TICK, 35, 105, 3.5 * TICK, hum=.001)
+    gt.chord(f1 + 32 * TICK, [62, 74], 120, 1.5 * BEAT, spread=.002, hum=.001)
+    bs.n(f1 + 32 * TICK, 31, 118, 1.5 * BEAT, hum=.001)
+    for x, v in ((KICK, 124), (CR1, 112)):
+        dr.n(f1 + 32 * TICK, x, v, .3, hum=.001)
+    sc.w(band + ["chip"], blip - .05, f1 + 32 * TICK + 1.5 * BEAT + .5, .5)
+    sc.played += [(blip, "text-box blip"), (H["ep2_fanfare"], "move-learned fanfare")]
+
+    # EP. 3: Fusion: FU (kick and a held low E), SION (C5), HA! (the band on E5, two crashes, the slide down an octave)
+    fu, si, ha = H["ep3_fu"], H["ep3_sion"], H["ep3_ha"]
+    dr.n(fu, KICK, 127, .2, hum=0)
+    bs.n(fu, 28, 124, 1.9 * BEAT, hum=0)
+    gt.ks(si, KS_SUS)
+    gt.chord(si, C5, 122, 1.85 * BEAT)
+    bs.n(si, 36, 110, 1.85 * BEAT, hum=0)
+    for x, v in ((KICK, 127), (SN, 122), (CR1, 126), (CR2, 120), (T4, 110)):
+        dr.n(ha, x, v, .3, hum=.002)
+    gt.chord(ha, E5 + [59, 64], 126, 1.85 * BEAT)
+    bs.n(ha, 28, 126, 1.0 * BEAT, hum=0)
+    gt.bend(ha - .05, 0)
+    for k in range(40):
+        u = (k + 1) / 40
+        gt.bend(ha + .75 * BEAT + u * 1.0 * BEAT, -12 * u ** 1.6)
+    gt.bend(ha + 2.0 * BEAT, 0)
+    sc.w(band, fu - .05, ha + 2.0 * BEAT + .3, .3)
+    sc.played += [(fu, "FU"), (si, "SION"), (ha, "HA!")]
+
+    # EP. 4: the card: a reversed crash into the click; the stab, then C5 and D5 held (IV to V of the evolution's G)
+    sw, ck = H["ep4_swell"], H["ep4_stab"]
+    dr.n(FX0, CR1, 124, .5, hum=0)                            # the crash to reverse (fx zone)
+    sc.rev.append(("crash", ck - sw, ck))
+    sc.w(["reversed"], sw - .05, ck + .03, .03)
+    for x, v in ((KICK, 127), (CR1, 124), (SN, 118)):
+        dr.n(ck, x, v, .3, hum=.002)
+    gt.ks(ck, KS_SUS)
+    gt.chord(ck, E5 + [59], 124, .9 * BEAT)
+    bs.n(ck, 28, 124, .9 * BEAT)
+    for b, ch, root in ((1, C5, 36), (1.5, D5, 38)):
+        gt.chord(ck + b * BEAT, ch, 120, (.45 if b == 1 else .9) * BEAT)
+        bs.n(ck + b * BEAT, root, 118, (.45 if b == 1 else .9) * BEAT)
+        dr.n(ck + b * BEAT, KICK, 120, .1)
+        dr.n(ck + b * BEAT, SN, 114, .1)
+    dr.n(ck + 1.5 * BEAT, CR2, 110, .3)
+    sc.played += [(sw, "the card's swell"), (ck, "the stab on the click, C5, D5")]
+
+    # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the intro's trill; the loop in one
+    # bar (three stabs, the fourth chord held with the 32nd roll); the arpeggio bar, the flashes speeding up; the flash;
+    # the band on the reveal; the fanfare; its last chord re-struck on the chip, fading on the beat, to the cut
+    e0 = H["evo_start"]
+    for k in range(4):
+        C("p1", e0 + 6 * k * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 96, duty=.5)
+        C("p2", e0 + (6 + 6 * k) * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 80, duty=.25)
+    C("wave", e0, 59, 48 * TICK, 90)
+    lp = H["evo_loop"]
+    for qn, (top, mid, bass, d) in enumerate([(67, 57, 36, 6), (67, 59, 38, 6), (67, 57, 36, 6), (69, 59, 38, 24)]):
+        C("p1", lp + 24 * qn * TICK, top, d * TICK, 100, duty=.5)
+        C("p2", lp + 24 * qn * TICK, mid, d * TICK, 90, duty=.25)
+        C("wave", lp + 24 * qn * TICK, bass, d * TICK, 110)
+    for qn in range(3):
+        C("noise", lp + 24 * qn * TICK, 0, 6 * TICK, 90)
+    for k in range(8):
+        C("noise", lp + (72 + 3 * k) * TICK, 0, 3 * TICK, 70 + 4 * k)
+    ar = H["evo_arpeggio"]
+    for qn in range(4):
+        top, mid = (67, 57) if qn % 2 == 0 else (67, 59)
+        C("p1", ar + 24 * qn * TICK, top, 6 * TICK, 100, duty=.5)
+        C("p2", ar + 24 * qn * TICK, mid, 6 * TICK, 90, duty=.25)
+        for tk, m in ([(0, 48), (12, 36), (18, 43)] if qn % 2 == 0 else [(0, 50), (12, 38), (18, 43)]):
+            C("wave", ar + (24 * qn + tk) * TICK, m, 3 * TICK, 110)
+    for k in range(8):
+        C("noise", ar + 6 * k * TICK, 0, 6 * TICK, 80 + 2 * k)
+    for k in range(16):
+        C("noise", ar + (48 + 3 * k) * TICK, 0, 3 * TICK, 90 + 2 * k)
+    C("noise", MARK["evo_flash"], 0, .12, 127, clock=20000.0)      # the white flash
+    rv = H["evo_reveal"]
+    for x, v in ((KICK, 127), (CR1, 126), (CR2, 122), (SN, 120)):
+        dr.n(rv, x, v, .3, hum=.002)
+    gt.ks(rv, KS_SUS)
+    gt.chord(rv, G5 + [59], 124, 1.0 * BEAT)
+    bs.n(rv, 38, 122, .45 * BEAT)
+    lead = [(12, 83, 22), (36, 79, 22), (60, 74, 40), (108, 84, 4), (116, 84, 4), (124, 84, 4), (132, 81, 4),
+            (140, 81, 4), (148, 84, 4), (156, 83, 48)]
+    harm = [(12, 74, 22), (36, 71, 22), (60, 67, 16), (76, 62, 6), (84, 59, 6), (92, 67, 6), (100, 71, 6),
+            (108, 77, 4), (116, 77, 4), (124, 77, 4), (132, 77, 4), (140, 77, 4), (148, 81, 4), (156, 79, 48)]
+    arpg = [(12, 79), (20, 74), (28, 71), (36, 79), (44, 74), (52, 71), (60, 74), (68, 71), (76, 67), (84, 71),
+            (92, 67), (100, 62), (108, 60), (116, 57), (124, 53), (132, 48), (140, 57), (148, 60)]
+    bassl = [(12, 38, 12), (36, 38, 12), (60, 38, 12), (84, 35, 8), (92, 38, 8), (100, 43, 8), (108, 45, 16),
+             (132, 48, 16), (156, 47, 40)]
+    perc = [12, 36, 44, 52, 60, 76, 84, 92, 100, 108, 124, 132, 140, 144, 148, 152, 156]
+    hold, out = MARK["evo_hold"], MARK["evo_out"]
+    last = rv + 156 * TICK
+    for tk, m, d in lead:
+        C("p1", rv + tk * TICK, m, d * TICK, 100, duty=.25, vib=(10 * TICK, 6.0, .2) if d >= 40 else None)
+    for tk, m in arpg:
+        C("p2", rv + tk * TICK, m, 8 * TICK, 70, duty=.125)
+    C("p2", last, 62, 48 * TICK, 70, duty=.125)
+    for tk, m, d in bassl:
+        C("wave", rv + tk * TICK, m, d * TICK, 110)
+    for tk in perc:
+        C("noise", rv + tk * TICK, 0, 4 * TICK, 70)
+    k = 0
+    while hold + k * BEAT < out - .15:                         # the last chord (G over B) re-struck on the beat
+        t = hold + k * BEAT
+        v = 96 * .8 ** k
+        C("p1", t, 83, .92 * BEAT, v, duty=.25, vib=(.05, 6.0, .2))
+        C("p2", t, 79, .92 * BEAT, v * .8, duty=.125)
+        C("wave", t, 47, .92 * BEAT, v)
+        k += 1
+    for tk, m, d in lead:
+        gt.n(rv + tk * TICK, m - 12, 118, (out - .1 - last) if tk == 156 else max(d, 4) * TICK * .95, hum=.002)
+    for tk, m, d in harm:
+        gt.n(rv + tk * TICK, m - 12, 108, (out - .1 - last) if tk == 156 else max(d, 4) * TICK * .95, hum=.002)
+    for tk, m, d in bassl:
+        bs.n(rv + tk * TICK, m, 112, (out - .1 - last) if tk == 156 else d * TICK * .95, hum=.002)
+    for tk in perc:
+        dr.n(rv + tk * TICK, SN, 84 + (tk % 24 == 12) * 16, .05, hum=.002)
+    for tk in (12, 60, 108):
+        dr.n(rv + tk * TICK, KICK, 112, .1, hum=.002)
+    for x, v in ((KICK, 124), (CR1, 116), (CR2, 110)):
+        dr.n(last, x, v, .3, hum=.002)
+    sc.w(band, sw - .05, out, .3)
+    sc.w(["chip"], e0 - .05, out, .3)
+    sc.played += [(e0, "evolution intro"), (lp, "evolution loop"), (ar, "the arpeggio bar"), (rv, "the reveal"),
+                  (H["evo_fanfare"], "the evolved fanfare"), (hold, f"its last chord re-struck {k} times to the cut")]
+
+    # Tuesday: To Be Continued, in free time at its marks (the sketch's cue): the reversed Em swell (the acoustic's Em
+    # in the record's piano voicing and the bass's E2, from the fx zone), the harmonics G4 B4 E5 brushed, the phrase,
+    # A4 held, fading under the next card (cues.json -> beats.tbc: the fade from +7.62 s, silent from +9.52 s)
+    sw0, h0, p0, a4 = MARK["tue_tbc"], MARK["tue_freeze"], MARK["tue_phrase"], MARK["tue_held"]
+    tb_ = CUES["beats"]["tbc"]
+    ac.chord(FX0, [40, 47, 52, 55, 59, 64], 100, 5.0, spread=.02, hum=0)
+    bs.n(FX0, 40, 100, 5.0, hum=0)
+    sc.rev.append(("swell", h0 - sw0, h0))
+    cl.ks(h0, KS_HARM)
+    brush = 240 / 960 * RQ
+    nxt = H["next_chime"]
+    ends = {55: nxt - .05, 59: p0 + _o[4] * RQ, 64: p0}
+    for i, m in enumerate((55, 59, 64)):
+        cl.n(h0 + i * brush / 2, m, 100, ends[m] - (h0 + i * brush / 2), hum=0)
+    for o, m, v, d in PHRASE:
+        ac.n(p0 + o * RQ, m, v, d * RQ, hum=0)
+    fade0, silent = sw0 + tb_["fade"], sw0 + tb_["silent"]
+    sc.w(["reversed"], sw0 - .05, h0 + .03, .03)
+    sc.w(["acoustic"], p0 - .05, silent, silent - fade0)
+    sc.w(["clean"], h0 - .05, nxt, .05)
+    sc.played += [(sw0, "To Be Continued: the swell"), (h0, "the harmonics"), (p0, "the phrase"), (a4, "A4 held"),
+                  (fade0, "fading under the next card")]
+
+    # Next time: the chime; FIGURE next_bookend (the cold open's slam again on the next title), cut into the end card's
+    # silence. Skipped if the card is too short for it.
+    t = nxt
+    sc.chime(t)
+    sc.w(["clean"], t - .05, t + 3 * BEAT, .5)
+    endc = MARK["end_in"]
+    fb = bar_line_after(max(t + 1.9, silent + .05))
+    hb = fb + BAR
+    if hb + 3 * BEAT + .15 < endc:
+        for i in range(8):
+            dr.n(fb + i * BEAT / 4, SN, 58 + 6 * i, .1)
+        for i, tom in enumerate([T1, T1, T2, T2, T3, T3, T4, T4]):
+            dr.n(fb + (2 + i / 4) * BEAT, tom, 100 + 2 * i, .2)
+        for b, v in ((2, 100), (3, 105), (3.5, 110)):
+            dr.n(fb + b * BEAT, KICK, v, .1)
+        sc.hit(hb, E5 + [59], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM)
+        for b in (2, 3):
+            dr.n(hb + b * BEAT, KICK, 118, .1)
+            dr.n(hb + b * BEAT, SN, 114, .1)
+        gt.chord(hb + 2 * BEAT, E5, 118, .4 * BEAT)
+        gt.chord(hb + 3 * BEAT, E5 + [59], 122, endc - hb - 3 * BEAT + .2)
+        bs.n(hb + 2 * BEAT, 28, 115, .4 * BEAT)
+        bs.n(hb + 3 * BEAT, 28, 118, endc - hb - 3 * BEAT + .2)
+        sc.w(band, fb - .05, endc, .06)
+        sc.played += [(t, "next chime"), (fb, "FIGURE next_bookend: the fill"), (hb, "the bookend's hit"),
+                      (endc, "cut into the end card's silence")]
+    else:
+        sc.played.append((t, "next chime (no room for the bookend)"))
+
+    # post-credits: one last blip on "Not now"
+    sc_blip(sc, H["post_blip"])
+    sc.w(["chip"], H["post_blip"] - .05, H["post_blip"] + .4, .1)
+    sc.played.append((H["post_blip"], "the last blip"))
+    return sc
+
+
+def sc_blip(sc: Score, t: float):
+    """Gen 3 SE_SELECT (the A press), its own notes on its own clock (300 BPM): A#6, then G7 four times, then G7."""
+    st = 60 / 300 / 24
+    sc.C("p1", t, 94, 3 * st, 68, duty=.25, bend=.4)
+    for k in range(4):
+        sc.C("p1", t + (3 + 3 * k) * st, 103, 3 * st, 127 if k % 2 == 0 else 68, duty=.25, bend=.4)
+    sc.C("p1", t + 15 * st, 103, 6 * st, 68, duty=.125, bend=.4)
+    sc.w(["chip"], t - .05, t + .4, .1)
+
+
+def envelope_of(wins, n=N) -> np.ndarray:
+    """The union of a stem's windows: open from a (5 ms in), closing over `fo` s to b (raised cosine)."""
+    t = np.arange(n) / SR
+    g = np.zeros(n, np.float32)
+    for a, b, fo in wins:
+        i0, i1 = max(0, int(a * SR)), min(n, int(b * SR) + 1)
+        if i1 <= i0:
+            continue
+        tt = t[i0:i1]
+        up = np.clip((tt - a) / .005, 0, 1)
+        dn = np.where(tt < b - fo, 1.0, .5 + .5 * np.cos(np.pi * np.clip((tt - (b - fo)) / max(fo, 1e-3), 0, 1)))
+        g[i0:i1] = np.maximum(g[i0:i1], (up * dn).astype(np.float32))
+    return g
+
+
+def speech_gate(lines, n=N) -> np.ndarray:
+    """0 under every line's speech, from 0.12 s before its words to 0.02 s after them: it falls over the 0.25 s before
+    (raised cosine) and is fully open again 0.05 s after the words."""
+    t = np.arange(n) / SR
+    g = np.ones(n, np.float32)
+    for v in lines:
+        a, b = float(v["speech"][0]) - .12, float(v["speech"][1]) + .02
+        i0, i1 = max(0, int((a - .25) * SR)), min(n, int((b + .03) * SR) + 1)
+        tt = t[i0:i1]
+        fall = .5 + .5 * np.cos(np.pi * np.clip((tt - (a - .25)) / .25, 0, 1))
+        rise = np.clip((tt - b) / .03, 0, 1)
+        x = np.where(tt < a, fall, np.where(tt > b, rise, 0.0))
+        g[i0:i1] = np.minimum(g[i0:i1], x.astype(np.float32))
+    return g
+
+
+def music(sc: Score, fresh: bool, report: dict) -> tuple[np.ndarray, dict]:
+    """Render the band (one plugin at a time), the chip, the reversed one-shots and the effects; gate, balance."""
+    bc = CACHE / "band"
+    print("rendering the band (one plugin at a time) ...")
+    drums = B.render_part(B.SSD5, sc.dr, RDUR, bc, wait=10.0, state=B.ssd5_state(CACHE), fresh=fresh, tag="kit",
+                          report=report)
+    gtr = B.render_part(B.AME, sc.gt, RDUR, bc, setup=lambda p: B.setp(p, {9: 1.0, 206: 1.0, 95: 1.0}), fresh=fresh,
+                        tag="dist", report=report)
+    clean = B.render_part(B.AME, sc.cl, RDUR, bc, setup=lambda p: B.setp(p, {9: 0.0, 95: 0.0}), fresh=fresh,
+                          tag="clean", report=report)
+    bass = B.render_part(B.MODO, sc.bs, RDUR, bc, wait=3.0, fresh=fresh, report=report)
+    acou = B.render_part(B.AGML, sc.ac, RDUR, bc, wait=8.0, fresh=fresh, report=report)
+    ch = B.chip_render(sc.chip, N)
+    report["chip"] = {"plugin": "own synthesis", "notes": len(sc.chip),
+                      "peak_dbfs": round(B.db_(max(np.abs(x).max() for x in ch.values())), 1)}
+
+    def take(x, t, length):
+        i = int(t * SR)
+        return x[:, i:i + int(length * SR)].copy()
+
+    rev = {"crash": np.zeros((2, N), np.float32), "swell": np.zeros((2, N), np.float32)}
+    for kind, length, t_end in sc.rev:
+        n_ = int(length * SR)
+        if kind == "crash":
+            y = take(drums, FX0, length + .8)[:, ::-1][:, -n_:] * (np.linspace(0, 1, n_) ** 2.2)
+        else:
+            y = (take(acou, FX0, length + .5)[:, ::-1][:, -n_:] + .6 * take(bass, FX0, length + .5)[:, ::-1][:, -n_:]
+                 ) * (np.linspace(0, 1, n_) ** 1.6)
+        i1 = int((t_end - .004) * SR)
+        rev[kind][:, i1 - n_:i1] += y
+    drums, gtr, clean, bass, acou = (x[:, :N].copy() for x in (drums, gtr, clean, bass, acou))
+
+    print("effects ...")
+    crys = B.render_fx(B.CRYSTAL, clean, B.crystal_setup(BPM), "crystal", bc, fresh, report=report)
+    shim = B.render_fx(B.SUPERMASSIVE, crys, B.supermassive_setup, "supermassive", bc, fresh, report=report)
+    t = np.arange(N) / SR
+    dry_tbc = ((t > MARK["tue_freeze"] - .1) & (t < H["next_chime"] - .05)).astype(np.float32)
+    dry_tbc = np.convolve(dry_tbc, np.ones(2400) / 2400, mode="same").astype(np.float32)    # 50 ms crossfades
+    clean = clean * dry_tbc + shim * 1.15 * (1 - dry_tbc)
+    dcp = B.render_fx(B.DECAP, drums, lambda p: None, "decap_drums", bc, fresh, report=report)
+
+    def norm(x, to):
+        act = np.abs(x).max(0) > 1e-4
+        r = 20 * np.log10(np.sqrt((x[:, act].astype(np.float64) ** 2).mean()) + 1e-12) if act.any() else -120
+        return x * 10 ** ((to - r) / 20) if r > -100 else x
+
+    chipst = np.vstack([ch["p1"] * .95 + ch["p2"] * .55 + ch["wave"] * .8 + ch["noise"] * .45,
+                        ch["p1"] * .95 + ch["p2"] * .75 + ch["wave"] * .8 + ch["noise"] * .45])
+    kit = drums + .35 * norm(dcp, -16.5)
+    kit = kit * cq.limiter_gain(kit, B.db_(np.abs(kit).max()) - DRUM_LIMIT)
+    stems = {"drums": norm(kit, -16.5), "guitar": norm(gtr, -15.5),
+             "clean": norm(clean, -19.0), "bass": norm(bass, -17.0), "acoustic": norm(acou, -17.0),
+             "chip": norm(chipst, -17.5),
+             "reversed": norm(rev["crash"], -21.0) + norm(rev["swell"], -20.0)}   # each kind levelled on its own
+    for k in stems:
+        stems[k] = stems[k] * envelope_of(sc.win.get(k, []))
+    send = sum(stems[k] * s for k, s in (("drums", .18), ("guitar", .15), ("bass", .05), ("acoustic", .35),
+                                          ("chip", .22), ("clean", .2)))
+    send = cq.sos_filter(send, "highpass", 220).astype(np.float32)
+    allw = envelope_of([w for ws in sc.win.values() for w in ws])
+    stems["room"] = B.render_fx(B.VVERB, send, B.vverb_setup, "room", bc, fresh, report=report) * .5 * allw
+    gate = speech_gate(CUES["voice"])
+    stems = {k: (x * gate).astype(np.float32) for k, x in stems.items()}
+    bus = sum(stems.values())
+    import pyloudnorm as pyln
+    L = pyln.Meter(SR).integrated_loudness(bus.T.astype(np.float64))
+    g = 10 ** ((MUSIC_LUFS - L) / 20)
+    print(f"  the band over its active parts: {L:.1f} LUFS -> {MUSIC_LUFS} LUFS ({20 * np.log10(g):+.1f} dB)")
+    return (bus * g).astype(np.float32), {k: (x * g).astype(np.float32) for k, x in stems.items()}
+
+
+# ── voices: score_ad.voices(), line for line, on D's sources ───────────────────────────────────────────────────────
+def slot_take(v: dict) -> Path | None:
+    p = D / "takes" / f"{v['key']}_{v['who']}.wav"
+    return p if p.exists() else None
+
+
+def voices_d(lines: list[dict]) -> tuple[np.ndarray, list]:
+    import pyloudnorm as pyln
+    meter = pyln.Meter(SR)
+    film_man = json.loads((FILM_AUDIO / "voice" / "manifest.json").read_text(encoding="utf-8"))
+    ad_man = {e["n"]: e for e in json.loads((AD_AUDIO / "voice" / "manifest.json").read_text(encoding="utf-8"))}
+    dman = {e["n"]: e for e in json.loads((HERE / "voice" / "manifest.json").read_text(encoding="utf-8"))}
+    # rough cut 1's own takes (its lines without a film take), as score_ad fits on them; plus D's new takes (a take
+    # joins the spectrum it is fitted on)
+    own = [{"who": e["who"], "file": str(AD_AUDIO / e["file"]), "src": "take"} for e in ad_man.values()
+           if not e.get("film_line")]
+    placed, new = [], []
+    for v in lines:
+        if v.get("ad_line"):
+            e = ad_man[v["ad_line"]]
+            key = e["film_file"].split("/audio/", 1)[1] if e.get("film_line") else str(AD_AUDIO / e["file"])
+            segs = ([e["segments"]] if e.get("segments") else []) + ([v["segments"]] if v.get("segments") else [])
+            placed.append((v, key, segs, f"ad {v['ad_line']}"))
+        elif v.get("film_line"):                               # the film's take, processed whole, cut as D's
+            key = dman[v["line"]]["film_file"].split("/audio/", 1)[1]
+            placed.append((v, key, [v["segments"]] if v.get("segments") else [], f"film {v['film_line']}"))
+        else:
+            f = ROOT / v["file"] if v.get("file") else slot_take(v)
+            if f is None:
+                print(f"  line {v['line']} ({v['who']}, '{v['text']}'): a slot, silent until "
+                      f"{(D / 'takes' / (v['key'] + '_' + v['who'] + '.wav')).relative_to(ROOT)} exists")
+                continue
+            new.append({"who": v["who"], "file": str(f), "src": "take"})
+            placed.append((v, str(f), [], "new take"))
+    cleaned = S.clear_takes(film_man + own + new)
+    raw = {}
+    for line in film_man:
+        y = cleaned.get(line["file"])
+        y = S._read_mono(FILM_AUDIO / line["file"]) if y is None else y
+        raw[line["file"]] = cq.sos_filter(y, "highpass", 75).astype(np.float32)
+    for line in own + new:
+        y = cleaned.get(line["file"])
+        y = S._read_mono(Path(line["file"])) if y is None else y
+        raw[line["file"]] = cq.sos_filter(y, "highpass", 75).astype(np.float32)
+    by = {}
+    for line in film_man + own + new:
+        if S.is_take(line):
+            by.setdefault(line["who"], []).append(raw[line["file"]])
+    ref = S.ltas(by["Barnaby"])
+    curves = {who: S.match_curve(ref, S.ltas(xs), S.f0_median(xs)) for who, xs in by.items() if who != "Barnaby"}
+    out, near = cq.bus(), cq.bus()
+    grs, rows = [], []
+    for v, key, segs, src in placed:
+        mono = raw[key]
+        if v["who"] in curves:
+            mono = S.apply_eq(mono, curves[v["who"]])
+        mono, _ = S.deess(mono)
+        mono, gr = S.compress(mono, **S.COMP)
+        grs.append(gr)
+        lk = meter.integrated_loudness(mono.astype(np.float64)) if len(mono) > .6 * SR else -99.0
+        if not np.isfinite(lk) or lk < -70:
+            act = np.abs(mono) > 1e-3
+            kw = cq.k_weight(mono[None, :].astype(np.float64))[0]
+            lk = -0.691 + 10 * np.log10((kw[act] ** 2).mean() + 1e-12)
+        mono = (mono * 10 ** ((S.VOICE_LEVEL - lk) / 20)).astype(np.float32)
+        for sg in segs:                                        # the ad's cut, then D's (on the processed line)
+            mono = voices_ad.apply_segments(mono, SR, sg)
+        fi, fo = int(.005 * SR), int(.015 * SR)                # edge fades: some takes end on a non-zero sample (ad
+        mono = mono.copy()                                     # 8's does, in rough cut 1 too): no click at the edit
+        mono[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
+        mono[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
+        pan = {"Barnaby": 0.0, "Martin": -0.12, "Theo": -0.1, "Priya": 0.12}.get(v["who"], 0.0)
+        cq.place(out, mono, float(v["t"]), 1.0, pan)
+        cq.place(near, mono, float(v["t"]), .16, pan)
+        rows.append({"line": v["line"], "who": v["who"], "t": v["t"], "src": src, "dur": round(len(mono) / SR, 2)})
+    print(f"  {len(placed)} lines placed; compression {np.median(grs):.1f} dB median on the louder words")
+    for who, c in curves.items():
+        print(f"  match EQ {who}: largest {np.abs(c).max():.1f} dB")
+    near = cq.sos_filter(near, "highpass", 250).astype(np.float32)
+    small = cq.convolve(near, cq.make_ir(0.28, .6, "booth", lp=6500, predelay=.004)) * .5
+    out = out + small.astype(np.float32)
+    pk = float(np.abs(out).max())
+    return out * cq.limiter_gain(out, 20 * np.log10(pk) - 6.0), rows
+
+
+# ── foley: score_ad's use of foley.render, on D's cues ─────────────────────────────────────────────────────────────
+def foley_cues() -> dict:
+    """D's cues as foley.render expects the film's: the marks it reads by the film's names (no Lisbon here; "monday"
+    is EP. 1's desk, so the night beds come up where nobody speaks before it), the phone buzz and the room tone taken
+    out (rendered here)."""
+    mk = dict(MARK)
+    mk.setdefault("lisbon_wide", 1e9)
+    mk.setdefault("shop_night", 1e9)
+    mk.setdefault("monday", MARK["ep1_desk"])
+    mk.setdefault("slot_click", mk["monday"])
+    return {**CUES, "marks": mk, "sfx": [s for s in CUES["sfx"] if s["type"] not in ("phone_buzz", "room")]}
+
+
+def phone_buzz(seed: int) -> tuple[np.ndarray, float]:
+    """score_ad.phone_buzz: Tom's phone on a cafe table, two short buzzes, the motor and the table's rattle."""
+    r = np.random.default_rng(seed)
+    one = int(.3 * SR)
+    t = np.arange(one) / SR
+    f0 = 165 + r.normal(0, 2)
+    motor = sum(np.sin(2 * np.pi * f0 * k * t + r.uniform(0, 6.28)) / k ** 1.3 for k in range(1, 7))
+    rattle = foley.filt(r.normal(0, 1, one), "bandpass", (1400, 4200)) * (.5 + .5 * np.sign(np.sin(2 * np.pi * f0 / 2 * t)))
+    env = np.minimum(1, t / .015) * np.clip((t[-1] - t) / .03, 0, 1)
+    b = ((motor * .5 + rattle * .35) * env).astype(np.float32)
+    y = np.concatenate([b, np.zeros(int(.16 * SR), np.float32), b * .95])
+    y = foley.filt(y, "lowpass", 3200)
+    return (y / (np.abs(y).max() + 1e-9)).astype(np.float32), 0.0
+
+
+ROOM_GAIN = .003            # D's "room" beds: room tone at the night office's level (foley.BED_GAIN), near silence
+
+
+def room_beds() -> np.ndarray:
+    amb = np.zeros((2, N), np.float32)
+    for k, s in enumerate(c for c in CUES["sfx"] if c["type"] == "room"):
+        t, until = float(s["t"]), float(s.get("until", DUR))
+        m = int((until - t) * SR)
+        y = foley.room_tone(m, 40 + k, lp=180)
+        tt = np.arange(m) / SR
+        e = np.minimum(1, tt / 1.0) * np.clip((until - t - tt) / 1.6, 0, 1)
+        cq.place(amb, (y * e * ROOM_GAIN * float(s.get("level", 1.0))).astype(np.float32), t, 1.0)
+    return amb
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--target", type=float, default=-16.0)
+    a = ap.parse_args()
+    t0 = time.time()
+    print(f"concept D, {DUR:.2f} s; {GRID['key']} at {BPM:.0f} BPM, bar 0 at {T0:.2f} s; {len(CUES['hits'])} hits")
+    sc = compose()
+    report: dict = {}
+    mus, sub = music(sc, a.fresh, report)
+    lines = CUES["voice"]
+    print("voices ...")
+    voice, vrows = voices_d(lines)
+    venv = np.clip(S.envelope(voice, .08, .45) / .05, 0, 1).astype(np.float32)
+    look = int(.06 * SR)
+    venv = np.concatenate([venv[look:], np.repeat(venv[-1:], look)])
+    # the film's ducking (the music is already gated out from under the words; this keeps rough cut 1's chain whole)
+    dip = foley.peq(mus, 2500, -3.0, .8)
+    ms = S.uniform_filter1d((mus.astype(np.float64) ** 2).mean(0), int(.4 * SR))
+    mdb = 10 * np.log10(ms + 1e-12)
+    ref = float(np.median(mdb[venv > .5])) if (venv > .5).any() else -120.0
+    extra = np.clip(mdb - ref, 0, 4) * venv
+    mus = (mus * (1 - venv) + dip * venv) * cq.db(-8.0 * venv - extra).astype(np.float32)
+    mus = mus * S.short_ducks(lines).astype(np.float32)
+    print("sound effects + ambience ...")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    free_beds = S.wordless(lines, **S.BEDS_ENV)
+    foley.extra_cues = lambda cues: []                        # D lists every stop itself
+    sfx, amb, frep = foley.render(foley_cues(), N, venv, lift=free_beds)
+    phone = foley.Buses(N)
+    for k, s in enumerate(c for c in CUES["sfx"] if c["type"] == "phone_buzz"):
+        y, o = phone_buzz(k + 7)
+        phone.put(y, float(s["t"]) - o, .06 * float(s.get("gain", .4)) / .4, .2, "world", send=.2)
+    sfx = sfx + phone.render()
+    amb = amb + room_beds()
+    amb = amb * cq.db(-4.0 * venv).astype(np.float32)
+    sfx = sfx * cq.db(-2.0 * venv).astype(np.float32)
+    heard = [v for v in lines if v.get("file") or slot_take(v)]          # a silent slot needs no clearance
+    mus = mus * S.clear_ducks(heard, voice, mus, sfx + amb).astype(np.float32)
+    print("mastering ...")
+    st = S.master({"music": mus.astype(np.float64), "effects": sfx.astype(np.float64),
+                   "ambience": amb.astype(np.float64), "voice": voice.astype(np.float64)}, a.target)
+    out = {**st, "sfx": st["effects"] + st["ambience"], "soundtrack": sum(st.values())}
+    for name, x in out.items():
+        cq.write_wav(str(HERE / f"{name}.wav"), x)
+    k = np.load(S.MUSIC_CACHE.parent / "master_gain.npy")
+    (CACHE / "stems").mkdir(parents=True, exist_ok=True)
+    for name, x in sub.items():                               # the band's own stems, mastered (before the ducks)
+        sf.write(CACHE / "stems" / f"{name}.wav", (x * k).T, SR, subtype="FLOAT")
+    (CACHE / "score_d.json").write_text(json.dumps({
+        "duration": DUR, "bpm": BPM, "t0": T0, "music_lufs_before_master": MUSIC_LUFS, "figures": FIGURES,
+        "played": [{"t": round(t, 3), "what": w} for t, w in sorted(sc.played)], "render": report,
+        "voices": vrows, "windows": {k: v for k, v in sc.win.items()}}, indent=1), encoding="utf-8")
+    print(f"wrote {HERE / 'soundtrack.wav'} + stems ({DUR:.2f} s) in {time.time() - t0:.0f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,704 @@
+{
+ "dur": 196.77,
+ "clock": 196.77,
+ "pyloudnorm_I": -16.08,
+ "true_peak_dbtp_4x": -1.8,
+ "sample_peak_dbfs": -1.81,
+ "ffmpeg": {
+  "I": -16.0,
+  "LRA": 9.5,
+  "TP": -1.8
+ },
+ "stems_sum_err_dbfs": -78.3,
+ "stems": {
+  "music": {
+   "I": -16.5,
+   "peak_dbfs": -1.7
+  },
+  "effects": {
+   "I": -29.5,
+   "peak_dbfs": -5.3
+  },
+  "ambience": {
+   "I": -46.0,
+   "peak_dbfs": -21.7
+  },
+  "voice": {
+   "I": -15.4,
+   "peak_dbfs": -1.7
+  }
+ },
+ "hits": {
+  "n": 36,
+  "median_ms": 2.0,
+  "max_ms": 31,
+  "rows": [
+   {
+    "hit": "cold_fill",
+    "t": 0.3,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "drums"
+    ],
+    "ok": true,
+    "peak_dbfs": -8.8
+   },
+   {
+    "hit": "cold_slam",
+    "t": 1.729,
+    "kind": "onset",
+    "dev_ms": 3,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "cold_stab1",
+    "t": 2.443,
+    "kind": "onset",
+    "dev_ms": 5,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "cold_stab2",
+    "t": 2.8,
+    "kind": "onset",
+    "dev_ms": 2,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "summon_chime",
+    "t": 9.229,
+    "kind": "onset",
+    "dev_ms": 1,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -14.8
+   },
+   {
+    "hit": "quest_chime",
+    "t": 12.086,
+    "kind": "onset",
+    "dev_ms": -30,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -18.2
+   },
+   {
+    "hit": "title_slam",
+    "t": 16.014,
+    "kind": "onset",
+    "dev_ms": 2,
+    "via": "music",
+    "who": [
+     "bass",
+     "clean",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep1_slam",
+    "t": 19.943,
+    "kind": "onset",
+    "dev_ms": -31,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep1_scouter",
+    "t": 39.586,
+    "kind": "onset",
+    "dev_ms": -10,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -13.0
+   },
+   {
+    "hit": "ep1_scouter_16ths",
+    "t": 41.014,
+    "kind": "onset",
+    "dev_ms": -2,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep1_squeal",
+    "t": 42.443,
+    "kind": "onset",
+    "dev_ms": 1,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "qc1_chime",
+    "t": 45.657,
+    "kind": "onset",
+    "dev_ms": 1,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -5.5
+   },
+   {
+    "hit": "ep2_slam",
+    "t": 46.729,
+    "kind": "onset",
+    "dev_ms": -1,
+    "via": "music",
+    "who": [
+     "bass",
+     "clean",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep2_blip",
+    "t": 64.943,
+    "kind": "onset",
+    "dev_ms": -1,
+    "via": "music",
+    "who": [
+     "chip"
+    ],
+    "ok": true,
+    "peak_dbfs": -12.9
+   },
+   {
+    "hit": "ep2_fanfare",
+    "t": 65.3,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "bass",
+     "chip",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -3.7
+   },
+   {
+    "hit": "qc2_chime",
+    "t": 67.8,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -5.1
+   },
+   {
+    "hit": "ep3_slam",
+    "t": 68.871,
+    "kind": "onset",
+    "dev_ms": 1,
+    "via": "music",
+    "who": [
+     "bass",
+     "clean",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep3_fu",
+    "t": 93.157,
+    "kind": "onset",
+    "dev_ms": -1,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums"
+    ],
+    "ok": true,
+    "peak_dbfs": -7.9
+   },
+   {
+    "hit": "ep3_sion",
+    "t": 93.871,
+    "kind": "onset",
+    "dev_ms": -3,
+    "via": "music",
+    "who": [
+     "bass",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -9.9
+   },
+   {
+    "hit": "ep3_ha",
+    "t": 94.586,
+    "kind": "onset",
+    "dev_ms": 2,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "qc3_chime",
+    "t": 103.514,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -4.8
+   },
+   {
+    "hit": "ep4_slam",
+    "t": 104.586,
+    "kind": "onset",
+    "dev_ms": 2,
+    "via": "music",
+    "who": [
+     "bass",
+     "clean",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "ep4_swell",
+    "t": 137.086,
+    "kind": "swell",
+    "rises_db": 24.3,
+    "who": [
+     "reversed"
+    ],
+    "ok": true
+   },
+   {
+    "hit": "ep4_stab",
+    "t": 137.8,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "bass",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -6.3
+   },
+   {
+    "hit": "evo_start",
+    "t": 138.514,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "chip",
+    "who": [
+     "bass",
+     "chip",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -6.8
+   },
+   {
+    "hit": "evo_loop",
+    "t": 139.229,
+    "kind": "onset",
+    "dev_ms": 1,
+    "via": "music",
+    "who": [
+     "chip",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -13.3
+   },
+   {
+    "hit": "evo_arpeggio",
+    "t": 140.657,
+    "kind": "onset",
+    "dev_ms": 3,
+    "via": "chip",
+    "who": [
+     "chip"
+    ],
+    "ok": true,
+    "peak_dbfs": -11.3
+   },
+   {
+    "hit": "evo_reveal",
+    "t": 142.086,
+    "kind": "onset",
+    "dev_ms": -4,
+    "via": "music",
+    "who": [
+     "bass",
+     "chip",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "evo_fanfare",
+    "t": 142.264,
+    "kind": "onset",
+    "dev_ms": 2,
+    "via": "music",
+    "who": [
+     "bass",
+     "chip",
+     "drums",
+     "guitar"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "qc4_chime",
+    "t": 158.514,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -5.1
+   },
+   {
+    "hit": "tue_tbc",
+    "t": 167.8,
+    "kind": "swell",
+    "rises_db": 55.3,
+    "who": [],
+    "ok": true
+   },
+   {
+    "hit": "tue_harmonics",
+    "t": 170.507,
+    "kind": "onset",
+    "dev_ms": 13,
+    "via": "music",
+    "who": [
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -1.8
+   },
+   {
+    "hit": "tue_phrase",
+    "t": 172.42,
+    "kind": "onset",
+    "dev_ms": 12,
+    "via": "music",
+    "who": [
+     "acoustic",
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -3.4
+   },
+   {
+    "hit": "tue_held",
+    "t": 174.319,
+    "kind": "onset",
+    "dev_ms": 31,
+    "via": "acoustic",
+    "who": [
+     "acoustic",
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -14.6
+   },
+   {
+    "hit": "next_chime",
+    "t": 175.3,
+    "kind": "onset",
+    "dev_ms": 14,
+    "via": "music",
+    "who": [
+     "acoustic",
+     "clean"
+    ],
+    "ok": true,
+    "peak_dbfs": -4.5
+   },
+   {
+    "hit": "post_blip",
+    "t": 195.32,
+    "kind": "onset",
+    "dev_ms": 0,
+    "via": "music",
+    "who": [
+     "chip"
+    ],
+    "ok": true,
+    "peak_dbfs": -13.1
+   }
+  ],
+  "failed": []
+ },
+ "music_under_lines": {
+  "worst": {
+   "line": 1,
+   "who": "Theo",
+   "t": 6.063,
+   "music_max_dbfs": -240.0,
+   "slot": false
+  },
+  "ok": true
+ },
+ "plugins": {
+  "drums": {
+   "plugin": "SSDSampler5.vst3",
+   "notes": 181,
+   "peak_dbfs": 0.2
+  },
+  "gtr": {
+   "plugin": "AME.vst3",
+   "notes": 151,
+   "peak_dbfs": -4.3
+  },
+  "clean": {
+   "plugin": "AME.vst3",
+   "notes": 31,
+   "peak_dbfs": -8.5
+  },
+  "bass": {
+   "plugin": "MODO BASS 2.vst3",
+   "notes": 55,
+   "peak_dbfs": -3.2
+  },
+  "acoustic": {
+   "plugin": "AGML2.dll",
+   "notes": 13,
+   "peak_dbfs": 1.9
+  },
+  "chip": {
+   "plugin": "own synthesis",
+   "notes": 174,
+   "peak_dbfs": 6.9
+  },
+  "fx crystal": {
+   "plugin": "Crystallizer.dll",
+   "peak_dbfs": -10.6
+  },
+  "fx supermassive": {
+   "plugin": "ValhallaSupermassive.vst3",
+   "peak_dbfs": -13.2
+  },
+  "fx decap_drums": {
+   "plugin": "Decapitator.dll",
+   "peak_dbfs": -4.0
+  },
+  "fx room": {
+   "plugin": "ValhallaVintageVerb.vst3",
+   "peak_dbfs": -10.0
+  }
+ },
+ "band_stems": {
+  "acoustic": {
+   "peak_dbfs": -3.7,
+   "hits": 3
+  },
+  "bass": {
+   "peak_dbfs": -13.8,
+   "hits": 19
+  },
+  "chip": {
+   "peak_dbfs": -10.3,
+   "hits": 8
+  },
+  "clean": {
+   "peak_dbfs": -2.0,
+   "hits": 14
+  },
+  "drums": {
+   "peak_dbfs": 0.0,
+   "hits": 20
+  },
+  "guitar": {
+   "peak_dbfs": -7.7,
+   "hits": 19
+  },
+  "reversed": {
+   "peak_dbfs": -5.9,
+   "hits": 1
+  },
+  "room": {
+   "peak_dbfs": -23.6,
+   "hits": null
+  }
+ },
+ "dialogue": {
+  "min_db": 26.4,
+  "median_db": 32.45,
+  "lowest": [
+   {
+    "line": 18,
+    "who": "Barnaby",
+    "t": 122.696,
+    "clear_db": 26.4
+   },
+   {
+    "line": 25,
+    "who": "Barnaby",
+    "t": 166.444,
+    "clear_db": 27.8
+   },
+   {
+    "line": 2,
+    "who": "Theo",
+    "t": 10.3,
+    "clear_db": 28.3
+   },
+   {
+    "line": 11,
+    "who": "Martin",
+    "t": 81.191,
+    "clear_db": 29.6
+   }
+  ]
+ },
+ "speakers": {
+  "Theo": {
+   "lines": 2,
+   "median_lufs": -15.8
+  },
+  "Martin": {
+   "lines": 14,
+   "median_lufs": -15.3
+  },
+  "Barnaby": {
+   "lines": 9,
+   "median_lufs": -15.0
+  },
+  "Priya": {
+   "lines": 1,
+   "median_lufs": -14.6
+  }
+ },
+ "effects": {
+  "one_shots": 60,
+  "median_ms": 2.0,
+  "max_ms": 10,
+  "late_or_unheard": []
+ },
+ "clicks": {
+  "in_takes": [
+   [
+    6.8,
+    17.9
+   ],
+   [
+    6.8,
+    13.6
+   ],
+   [
+    10.401,
+    13.7
+   ],
+   [
+    10.401,
+    13.1
+   ],
+   [
+    36.567,
+    13.2
+   ],
+   [
+    111.016,
+    12.0
+   ],
+   [
+    129.26,
+    13.2
+   ],
+   [
+    129.26,
+    13.1
+   ]
+  ],
+  "stray": [],
+  "music": [],
+  "edits": 189,
+  "worst_edit": [
+   10.3,
+   10.1
+  ]
+ },
+ "pass": true
+}

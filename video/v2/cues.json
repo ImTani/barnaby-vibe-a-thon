@@ -1256,6 +1256,7 @@
   {
    "t": 157.75,
    "type": "freewheel",
+   "dur": 2.4,
    "gain": 0.32,
    "label": "a wheel spins down in the workshop (the lull)"
   },

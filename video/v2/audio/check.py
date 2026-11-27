@@ -25,22 +25,30 @@ CUES = json.loads((V2 / "cues.json").read_text(encoding="utf-8"))
 MARK = CUES["marks"]
 OUT = ROOT / ".cache" / "audio" / "excerpts"
 STEMS = ("music", "effects", "ambience", "voice")        # sfx.wav = effects + ambience
-SWELLS = {"timelapse", "compressor"}                 # these rise slowly by design: no single transient to time
+SWELLS = {"timelapse", "compressor", "shimmer", "pen", "pencil"}   # these rise slowly or run as strokes by design:
+#                                                                      no single transient to time
 FIRST = min(CUES["voice"], key=lambda v: v["speech"][0])["speech"][0]     # the first words (v3: line 55, 2.6 s)
 MOMENTS = {                                          # name: (from, to, the event's time)
     "s1_first_words": (0.0, FIRST + 3.0, FIRST),
     "s2_bell_arrival": (MARK["bell_arrive"] - 1.5, MARK["bell_arrive"] + 4.5, MARK["bell_arrive"]),
+    "s2_hologram_builds": (MARK["connect_press"] - .5, MARK["holo_built"] + 1.5, MARK["holo_build"]),       # v4
+    "s2_handover_beat": (MARK["slot_click"] - 1.0, MARK["lamp_off"] + 1.6, MARK["theme_flip"]),            # v4
     "s4_key_turn": (MARK["click_unlock"] - .5, MARK["unlock"] + 2.5, MARK["unlock"]),
-    "s6_build_passed": (MARK["build_passed"] - 4.0, MARK["build_passed"] + 2.0, MARK["build_passed"]),
+    "s5_compose_lapse": (MARK["compose_lapse"] - .5, MARK["compose_made"] + 2.5, MARK["compose_made"]),     # v4
+    "s6_lull": (MARK["lull"] - 1.0, MARK["lamp_on"] + 1.5, MARK["lull"]),                                  # v4
+    "s6_build_ticks": (MARK["tick1"] - 1.0, MARK["tick6"] + 2.0, MARK["tick6"]),                           # v4
     "s6_click_tab_change": (MARK["click_build"] - 1.0, MARK["tab_change"] + 2.5, MARK["click_build"]),
     "s9_final_bell": (MARK["bell_final"] - 1.5, MARK["bell_final"] + 4.5, MARK["bell_final"]),
     "s9_end_card": (MARK["end_card"] - 1.0, MARK["end"], MARK["end_card"]),
 }
 # v3: the loudness over time (ffmpeg ebur128, once a second) where the critique found dead air: the opening, the Build's
 # wordless gap (from the speech before it to the speech after it) and the end card
-_build = sorted(v["speech"] for v in CUES["voice"] if v["speech"][1] <= MARK["build_passed"])[-1][1]
-_after = min(v["speech"][0] for v in CUES["voice"] if v["speech"][0] >= MARK["build_passed"])
-TIMELINE = {"the opening, 0-10 s": (0.0, 10.0), f"the Build gap, {_build:.2f}-{_after:.2f} s": (_build - 1, _after + 1),
+_GAP = MARK.get("tick6", MARK.get("build_passed"))             # v4: the Build's sixth tick (v3: the PASSED stamp)
+_build = sorted(v["speech"] for v in CUES["voice"] if v["speech"][1] <= _GAP)[-1][1]
+_after = min(v["speech"][0] for v in CUES["voice"] if v["speech"][0] >= _GAP)
+TIMELINE = {"the opening, 0-10 s": (0.0, 10.0),
+            f"the lull, {MARK['lull']:.2f}-{MARK['lamp_on']:.2f} s": (MARK["lull"] - 1, MARK["lamp_on"] + 2),
+            f"the Build gap, {_build:.2f}-{_after:.2f} s": (_build - 1, _after + 1),
             f"the end card, {MARK['end_card']:.2f} s to the end": (MARK["end_card"] - 1, CUES["duration"])}
 
 

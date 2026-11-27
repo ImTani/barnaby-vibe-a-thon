@@ -30,6 +30,11 @@ sum to the soundtrack), with sfx.wav also split into effects.wav and ambience.wa
   comes up 5 dB and the opening's beds 10 dB (foley.BED_LIFT; under the words both are as in v2.4); the end card
   re-strikes the final Dadd9 and picks it on softly across the 8.5 s fade; only recorded takes get their speaker's mic
   chain (is_take(): line 55 is a Kokoro placeholder until takes/55_Martin.wav lands; retake.py drops it in).
+- v4 (the 318.54 s clock, .demo/review/v3_fix/FIX_PLAN.md; SOUND.md "v4: the sound pass"): scene 1 is mixed with Martin
+  at the PC (offscreen(): his parts-list line close, Theo's answers across the room at 0.45 and panned right, line 55
+  from the doorway at 0.4); the handover's music resolves before the mug (Theo's handover beat plays over its last
+  ring); the montage resolves into the lull, which has no music until the bar before the lamp; the end card's picked
+  chord fits the 9 s card.
 """
 from __future__ import annotations
 
@@ -85,6 +90,7 @@ def bar_at(t: float, early: float = .15) -> int:
 
 
 SEC = {m["section"]: m["t"] for m in CUES["music"]}
+HANDOVER_END = "mug" if "mug" in MARK else "key"    # v4: the handover's music is done before the mug (v3: the key)
 
 CH = {
     "D":     ([50, 57, 62, 66, 69], 38),
@@ -107,10 +113,12 @@ CH = {
 def plan() -> list[tuple[int, list[str], str]]:
     """(first bar, chords one per bar, style), from the music sections in cues.json."""
     kH = bar_at(MARK["bell_arrive"] + 1.0, early=0)    # the first full bar after the bell (the entry roll fills the gap)
-    kR = int(np.floor((MARK["key"] - 3.9 - GRID0) / BAR))   # the resolving bar: its roll has died away before the key
+    kR = int(np.floor((MARK[HANDOVER_END] - 3.9 - GRID0) / BAR))   # the resolving bar: its roll has died away before
+    #                                                                 the mug (v3: the key)
     kW = bar_at(SEC["work"])
     k5 = bar_at(CUES["scenes"][4]["start"])
     kQ = bar_at(SEC["before_build"])
+    kZ = int(np.floor((SEC["lull"] - GRID0) / BAR)) if "lull" in SEC else kQ   # v4: the bar the lull's cut falls in
     kB = bar_at(SEC["build"])
     kL = bar_at(SEC["lift"], early=0)
     kT = bar_at(SEC["tuesday"])
@@ -126,7 +134,9 @@ def plan() -> list[tuple[int, list[str], str]]:
         (kH, cyc(["D", "A/C#", "Bm7", "Gmaj7", "D/F#"], kR - kH - 1) + ["Asus4"], "pick_soft"),   # handover
         (kR, ["D"], "resolve"),                                                       # resolves before the key; then
         (kW, cyc(["D", "G", "Bm", "A"], k5 - kW), "pick"),                            # rain only until Monday's walk
-        (k5, cyc(["D", "G", "Bm", "A"], kQ - k5), "pick_plus"),                       # the montage: a little more forward
+        (k5, cyc(["D", "G", "Bm", "A"], kZ - k5), "pick_plus"),                       # the montage: a little more forward
+    ] + ([(kZ, ["D"], "resolve")] if kZ < kQ else []) + [                            # v4: it resolves into the lull,
+        #                                                                              which is beds and the swell only
         (kQ, cyc(["Bm", "G", "D", "A"], kB - kQ), "pick_soft"),                       # under the question: thinner
         (kB, build[kL - kB], "build"),                                                # the code -> the click
         (kL, cyc(["D", "A/C#", "Bm", "G"], kT - kL - 1), "strum"),                    # release: the tab change
@@ -293,7 +303,7 @@ class Score:
             # held is let go just before, so no earlier note-off cuts the new ones.
             rs = MARK["end_card"] + RESTRIKE
             self.release_before(rs - .03)
-            self.figure(rs, MARK["fade_out"] + .5, END_FIGURE)
+            self.figure(rs, MARK["fade_out"] + .5, END_FIGURE if MARK["fade_out"] - rs > 9.5 else END_FIGURE_9)
             self.b(38, 50, rs, MARK["fade_out"] + .5 - rs)
         else:
             for i, n in enumerate([62, 66, 69, 74]):
@@ -577,14 +587,25 @@ def compress(x: np.ndarray, ratio=2.5, attack=.015, release=.15, gr=3.5):
     return (x * g).astype(np.float32), float(-np.percentile(gdb[v], 10))
 
 
-def offscreen(line: dict) -> float:
-    """How far off a line is (o.s. in the script): Martin from the workshop in scene 1, the two goodnights from the door.
-    Found by scene and words, not by line number, so a re-laid cue sheet or new takes keep it."""
-    if line.get("scene") == 1 and line["who"] == "Martin":
-        return .85
-    if line.get("scene") == 9 and line["text"].strip().lower().startswith("night"):
-        return .6
-    return 0.0
+def offscreen(line: dict) -> tuple[float, float | None]:
+    """How far off a line is, and where (distance 0-1, and a pan that overrides the speaker's, or None). Found by scene
+    and words, not by line number, so a re-laid cue sheet or new takes keep it.
+    v4 (proposal 1): scene 1 is staged with MARTIN at the PC: his "where's the parts list" is close (over his shoulder,
+    0); Theo answers from across the room, packing (0.45, panned right); line 55 is Martin in the doorway behind the
+    camera, which is his eyes (0.4, v3 0.85). The two goodnights from the door as before (0.6)."""
+    text = line["text"].strip().lower()
+    if line.get("scene") == 1:
+        if line["who"] == "Martin" and "parts list" in text:
+            return 0.0, None
+        if line["who"] == "Martin" and "lisbon" in text:
+            return .4, None
+        if line["who"] == "Theo":
+            return .45, .35
+        if line["who"] == "Martin":
+            return .85, None
+    if line.get("scene") == 9 and text.startswith("night"):
+        return .6, None
+    return 0.0, None
 
 
 def voices() -> np.ndarray:
@@ -641,11 +662,12 @@ def voices() -> np.ndarray:
             lk = -0.691 + 10 * np.log10((kw[act] ** 2).mean() + 1e-12)
         mono = (mono * 10 ** ((VOICE_LEVEL - lk) / 20)).astype(np.float32)
         pan = {"Barnaby": 0.0, "Martin": -0.12, "Theo": -0.1, "Priya": 0.12}.get(line["who"], 0.0)
-        d = offscreen(line)
+        d, where = offscreen(line)
         if d:
             mono = cq.sos_filter(mono, "lowpass", 5200 - 2400 * d).astype(np.float32)
-            cq.place(out, mono, float(line["t"]), cq.db(-3.5 * d), pan - .25 * d)
-            cq.place(far, mono, float(line["t"]), .55 * d, pan)
+            cq.place(out, mono, float(line["t"]), cq.db(-3.5 * d), pan - .25 * d if where is None else where)
+            cq.place(far, mono, float(line["t"]), .55 * d, pan if where is None else where)
+            pan = pan if where is None else where
         else:
             cq.place(out, mono, float(line["t"]), 1.0, pan)
         cq.place(near, mono, float(line["t"]), .16, pan)                 # one short room for all four voices
@@ -698,6 +720,27 @@ def spot_ducks() -> np.ndarray:
     return cq.db(g)
 
 
+SHORT_LINE, SHORT_DUCK = 1.3, 4.0      # v4: lines under 1.3 s of speech get the music a further 4 dB down
+
+
+def short_ducks(man: list[dict]) -> np.ndarray:
+    """v4: the short answers ("Yes.", "Show-off.", "Theo.", "Good idea."...) are one or two words, so wherever the bar
+    grid puts a strum or a bass note under one the word has no room; the v4 clock moved the grid against the lines
+    (v3's tightest, "Yes." and "And Jana's.", sat at 12.9 dB). Under each line shorter than SHORT_LINE the music dips a
+    further SHORT_DUCK dB (60 ms in before the word, 300 ms out after it), on top of the ducking under all speech."""
+    t = np.arange(N) / SR
+    g = np.zeros(N)
+    for line in man:
+        a, b = float(line["speech"][0]), float(line["speech"][1])
+        if b - a >= SHORT_LINE:
+            continue
+        i0, i1 = max(0, int((a - .2) * SR)), min(N, int((b + .4) * SR))
+        tt = t[i0:i1]
+        x = np.minimum(np.clip((tt - (a - .14)) / .08, 0, 1), np.clip(((b + .3) - tt) / .3, 0, 1))
+        g[i0:i1] = np.minimum(g[i0:i1], -SHORT_DUCK * x)
+    return cq.db(g)
+
+
 def styled(style: str, after: str | None = None) -> int:
     """The first bar of the plan's first `style` part (after the first `after` part, if given)."""
     p, seen = plan(), after is None
@@ -710,16 +753,23 @@ def styled(style: str, after: str | None = None) -> int:
 
 def music_gate() -> np.ndarray:
     """Silence the score where the picture asks for it: nothing before the bell; after the handover resolves, nothing
-    under the key and the lamp-off (rain only) until Monday's walking music starts; on the end card the last chord
-    fades out by marks.fade_out."""
+    under the mug and the lamp-off (rain only) until Monday's walking music starts; v4: the montage's resolving chord
+    rings into the lull and is gone 2 s into it, then nothing (the workshop and the time-lapse swell carry the lull)
+    until the bar before the lamp; on the end card the last chord fades out by marks.fade_out."""
     t = np.arange(N) / SR
     g = np.ones(N)
     g[t < MARK["bell_arrive"]] = 0.0
-    a, b = MARK["key"] - .6, MARK["key"]
+    a, b = MARK[HANDOVER_END] - .6, MARK[HANDOVER_END]
     w0 = bar(styled("pick")) - .05
     fade = (t >= a) & (t < b)
     g[fade] = .5 + .5 * np.cos(np.pi * (t[fade] - a) / (b - a))
     g[(t >= b) & (t < w0)] = 0.0
+    if "lull" in SEC:
+        a, b = SEC["lull"] + .8, SEC["lull"] + 2.0
+        q0 = bar(styled("pick_soft", "pick_plus")) - .05
+        fade = (t >= a) & (t < b)
+        g[fade] *= .5 + .5 * np.cos(np.pi * (t[fade] - a) / (b - a))
+        g[(t >= b) & (t < q0)] = 0.0
     if "end_card" in MARK:                                       # the last chord fades through the card, gone by fade_out
         a, b = MARK["end_card"] + 1.5, MARK["fade_out"]
         fade = (t >= a) & (t < b)
@@ -746,6 +796,9 @@ BRIDGE_FIGURE = [(50, 1.6, 55), (66, 1.6, 56), (57, 2.35, 54), (62, 2.35, 55)]
 END_FIGURE = [(50, 0.0, 58), (57, .45, 57), (62, .9, 57), (66, 1.35, 56), (69, 1.8, 56), (76, 2.25, 56),
               (50, 3.0, 58), (69, 3.0, 56), (66, 3.75, 55), (57, 4.5, 57), (62, 4.5, 55), (76, 5.25, 55),
               (50, 6.0, 56), (69, 6.0, 54), (66, 6.8, 53), (57, 7.65, 54), (62, 7.65, 52), (76, 8.6, 50)]
+# v4: the card is 9 s (proposal 6), so the picking slows a beat sooner and the last E5 lands at the same place in the
+# fade (87 % of the way from the re-strike to marks.fade_out, as v3's did on the 10 s card)
+END_FIGURE_9 = END_FIGURE[:12] + [(50, 6.05, 55), (66, 6.05, 53), (57, 6.9, 53), (62, 6.9, 52), (76, 7.75, 50)]
 
 
 def wordless(man: list[dict], lag=.35, rise=1.2, lead=.1, fall=.6) -> np.ndarray:
@@ -789,13 +842,17 @@ def check_music_marks() -> None:
             print(f"  {sec:13} cue {m['t']:7.2f}  bar line {t:7.2f}  ({t - m['t']:+5.2f} s)")
         elif sec == "handover":
             print(f"  {sec:13} cue {m['t']:7.2f}  first roll {starts['handover']:7.2f}  ({starts['handover'] - m['t']:+5.2f} s);"
-                  f" resolves at bar {bar(styled('resolve')):.2f}, silent from the key ({MARK['key']:.2f}) to "
-                  f"{bar(styled('pick')):.2f}")
+                  f" resolves at bar {bar(styled('resolve')):.2f}, silent from the {HANDOVER_END} "
+                  f"({MARK[HANDOVER_END]:.2f}) to {bar(styled('pick')):.2f}")
+        elif sec == "lull":
+            print(f"  {sec:13} cue {m['t']:7.2f}  the montage resolves at bar {bar(styled('resolve', 'pick_plus')):.2f} "
+                  f"and rings over the cut; silent from {m['t'] + 2.0:.2f} to {bar(styled('pick_soft', 'pick_plus')):.2f}")
         else:
             print(f"  {sec:13} cue {m['t']:7.2f}  held chord at bar {bar(bar_at(SEC['close'])):7.2f}; the final Dadd9 "
                   f"resolves on the last bell ({MARK['bell_final']:.2f} + 0.25)")
     assert abs(bar(styled("strum")) - MARK["tab_change"]) < 1e-6, "the lift must land on the tab change"
-    assert bar(styled("resolve")) + .15 + 3.0 < MARK["key"] - .5, "the handover must resolve before the key"
+    assert bar(styled("resolve")) + .15 + 3.0 < MARK[HANDOVER_END] - .5, \
+        f"the handover must resolve before the {HANDOVER_END}"
     # the click lands on "fussy": a mouse click cued at marks.click_build, inside the word (voice/words.json)
     clicks = [float(s["t"]) for s in CUES["sfx"] if s["type"] == "mouse_click"]
     assert any(abs(c - MARK["click_build"]) < 1e-6 for c in clicks), "no click at marks.click_build"
@@ -862,6 +919,7 @@ def main() -> int:
     extra = np.clip(mdb - ref, 0, 4) * venv
     music = (music * (1 - venv) + dip * venv) * cq.db(-8.0 * venv - extra).astype(np.float32)
     music = music * spot_ducks().astype(np.float32)
+    music = music * short_ducks(man).astype(np.float32)              # v4: a little more room for one-word answers
     print("sound effects + ambience (Core Library) ...")
     MUSIC_CACHE.parent.mkdir(parents=True, exist_ok=True)
     np.save(MUSIC_CACHE.parent / "voice_env.npy", venv)                           # for check.py --levels

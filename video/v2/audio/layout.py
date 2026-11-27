@@ -170,7 +170,7 @@ def build(T: Timeline) -> float:
     v3's, scene 6 on 5b's, scenes 7-9 on v3's)."""
     m, fx, L, on, off, mk, W = T.mark, T.fx, T.line, T.on, T.off, T.marks, T.word
 
-    # ── 1 · Nine tabs (Thu 19 Nov, 21:47) ─────────────────────────────────────────────────────────────────────────
+    # ── 1: Nine tabs (Thu 19 Nov, 21:47) ─────────────────────────────────────────────────────────────────────────
     # v4 (proposal 1): picture unchanged; re-staged by sound so MARTIN is at the PC, hunting, and Theo is across the
     # room packing.
     T.scene(1, 0.0)
@@ -211,7 +211,7 @@ def build(T: Timeline) -> float:
     fx("radio_off", off(3) + .5, gain=.4, label="the workshop radio clicks off (o.s.)")
     fx("shutter", off(3) + 1.0, dur=2.6, gain=.45, label="Martin pulls the shop shutter down for the night (o.s.)")
 
-    # ── 2 · The handover (night, cont'd) ──────────────────────────────────────────────────────────────────────────
+    # ── 2: The handover (night, cont'd) ──────────────────────────────────────────────────────────────────────────
     s2 = off(3) + 1.4
     T.scene(2, s2)
     m("photo", s2)                                         # the 2009 photo
@@ -275,7 +275,7 @@ def build(T: Timeline) -> float:
     fx("lamp_click", m("lamp_off", mk["mug"] + 1.4), gain=.55, label="the lamp clicks off")
     s3 = mk["lamp_off"] + 1.6                              # protected: the lamp click to dark, 1.6 s
 
-    # ── 3 · Monday (Mon 23 Nov, 08:52) ────────────────────────────────────────────────────────────────────────────
+    # ── 3: Monday (Mon 23 Nov, 08:52) ────────────────────────────────────────────────────────────────────────────
     T.scene(3, s3)
     m("timelapse", s3)                                     # daylight sweeps across the desk; Theo's things gone
     fx("timelapse", s3, dur=3.0, gain=.35, label="time passes: a soft swell")
@@ -305,7 +305,7 @@ def build(T: Timeline) -> float:
     m("shelf", off(12) - 1.9)                              # the parts box: one pair of pads inside (3D insert)
     s4 = off(12) + 1.2
 
-    # ── 4 · A key (Mon, 08:55-08:56) ──────────────────────────────────────────────────────────────────────────────
+    # ── 4: A key (Mon, 08:55-08:56) ──────────────────────────────────────────────────────────────────────────────
     T.scene(4, s4)
     L(13, at=s4 + .6)                                      # back to the working frame. "Alright, order ten from Madison"
     L(14, gap=SPK)                                         # "I can't order parts myself yet..."
@@ -330,7 +330,7 @@ def build(T: Timeline) -> float:
     fx("pop", mk["po"] + .45, gain=.2, label="order 3 lands")
     s5 = mk["po"] + 1.85                                   # held at s=1, Barnaby's receipt beside Theo's page
 
-    # ── 5 · The same four steps (Mon 14:20) ───────────────────────────────────────────────────────────────────────
+    # ── 5: The same four steps (Mon 14:20) ───────────────────────────────────────────────────────────────────────
     T.scene(5, s5)
     m("afternoon", s5)                                     # light slides across the desk
     fx("clunk", m("clunk1", s5 + 1.4), gain=.55, label="repair stand clamp releases: Sofia's")
@@ -376,12 +376,12 @@ def build(T: Timeline) -> float:
     m("tom_ready", T.word(27, "marked", on(27) + 1.7))     # his ticket lands fourth at READY
     s6 = off(27) + .8                                      # FIX_PLAN 3: hold the plan 0.8 s, then the empty desk
 
-    # ── 6 · A room Theo never built (Mon 14:31, then 16:14-16:21) ────────────────────────────────────────────────
+    # ── 6: A room Theo never built (Mon 14:31, then 16:14-16:21) ────────────────────────────────────────────────
     T.scene(6, s6)
     T.section("lull", s6, "the montage stops on the cut: the workshop and the time-lapse swell carry the lull")
     m("lull", s6)                                          # the empty Monday desk ~14:31 (s5_afternoon's tail); he's back
     #                                                        at the bikes: the workshop up 6 dB
-    fx("freewheel", s6 + .2, gain=.32, label="a wheel spins down in the workshop (the lull)")
+    fx("freewheel", s6 + .2, dur=2.4, gain=.32, label="a wheel spins down in the workshop (the lull)")
     m("lull_dissolve", s6 + 1.1)                           # dissolve (1.9 s) to s6_lamp_on frame 1: dusk, the lamp off
     fx("timelapse", mk["lull_dissolve"], dur=2.4, gain=.3, label="time passes: afternoon to dusk")
     m("lull_dusk", s6 + 3.0)                               # the dim desk held; the beds thin to room tone
@@ -450,7 +450,7 @@ def build(T: Timeline) -> float:
     m("s6_chair", mk["build_jobsflip"] + 2.2)              # the empty chair (v2's image, no grade): into Tuesday
     s7 = mk["s6_chair"] + 1.6
 
-    # ── 7 · Priya, day one (Tue 24 Nov, 08:34) ───────────────────────────────────────────────────────────────────
+    # ── 7: Priya, day one (Tue 24 Nov, 08:34) ───────────────────────────────────────────────────────────────────
     T.scene(7, s7)                                         # x_chair_tuesday 1.8 s, a hard cut from the empty chair
     fx("bustle", s7 - .8, level=1.0, label="Tuesday workshop bustle (bed; leads the cut)")
     T.section("tuesday", s7, "settles: soft picking")
@@ -474,7 +474,7 @@ def build(T: Timeline) -> float:
     L(43, gap=.8)                                          # "Noted." (a small laugh): the room, Tuesday medium
     s8 = off(43) + 1.6
 
-    # ── 8 · Any house (Lisbon, Tue 24 Nov 09:39) ─────────────────────────────────────────────────────────────────
+    # ── 8: Any house (Lisbon, Tue 24 Nov 09:39) ─────────────────────────────────────────────────────────────────
     T.scene(8, s8)
     fx("street", s8 - 1.0, level=1.0, label="Lisbon: street below the window (bed; leads the cut)")
     T.section("lisbon", s8, "brighter, fuller: the new desk")
@@ -509,7 +509,7 @@ def build(T: Timeline) -> float:
     L(50, gap=.7)                                          # "Show-off." (lisbon_02_medium_day held)
     s9 = off(50) + 1.6                                     # protected: 1.6 s after "Show-off."
 
-    # ── 9 · Goodnight (shop 18:40, Lisbon 20:07) ─────────────────────────────────────────────────────────────────
+    # ── 9: Goodnight (shop 18:40, Lisbon 20:07) ─────────────────────────────────────────────────────────────────
     T.scene(9, s9)
     m("shop_night", s9)
     fx("rain", s9 - 1.0, fade_in=1.6, level=.8, label="rain returns over the shop (bed; leads the cut)")

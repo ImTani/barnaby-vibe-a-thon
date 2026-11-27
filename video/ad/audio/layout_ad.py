@@ -61,7 +61,8 @@ PASSAGE_RUN, LETTERING = 1.5, .6   # inside the lapse: the loop pulled taut, the
 # the review's pacing); the default is DEFAULT_CUTS.
 CUT_MENU = {
     "any": "Any system folded into the end card (SCRIPT.md's own fallback): beat 10 goes, the end card carries its line",
-    "order": "Unlock with one yes (SCRIPT.md draft 2): the key card carries the order and its cost; lines 16 and 17 go",
+    "order": "Unlock: lines 16 and 17 go; the order card stays as a silent beat (the key opens ordering; the order is "
+             "its own approval: Martin reads the card and clicks Order them)",
     "moment": "Compose: 'Give me a moment.' goes; the time-lapse runs straight from the click",
     "reassign": "Build ends on the Workload tab (Dev 31 of 20 in red): lines 37 and 38 go (and with them the Proof)",
     "proof": "Proof goes: the empty chair, Priya and 'Guilty.'",
@@ -234,8 +235,18 @@ def build(T: AdTimeline) -> float:
     fx("bell_soft", mk["unlock_key"] + .9, gain=.32, label="the bell's soft confirm")
     p = mk["unlock_key"] + .5                              # the key's ring filled: the pen leaves the band
     sb = T.rev("b", 1, pen=p, push=p + T.natural[1]["pen"], hold=HOLD)   # Synapse signs it, by the comp's own hand
-    if "order" in CUTS:                                    # one yes: the key card carried the order and its cost
-        m("unlock_close", mk["rev_b_filed"] + .35)         # his world closes back into the order receipt (08:56)
+    if "order" in CUTS:                                    # the order is its own approval, a silent beat: the key
+        m("unlock_close", mk["rev_b_filed"] + .35)         # opened ordering; his world closes back into his window,
+        o = m("unlock_order", mk["unlock_close"] + .45)    # where the order card arrived meanwhile (as in the run):
+        #                                                    "Order 10 x Brake pads (Shimano resin, pair)?", From
+        #                                                    Madison, 65.00 at 6.50 each, Order them / Not now: read
+        m("unlock_order_hand", o + .8)                     # his pointer sets off for "Order them" (a human trip)
+        m("unlock_order_hover", mk["unlock_order_hand"] + .5)   # on the button, ~0.3 s
+        fx("mouse_click", m("unlock_order_click", mk["unlock_order_hover"] + .3), gain=.5,
+           label="Martin clicks 'Order them'")
+        m("unlock_ordered", mk["unlock_order_click"] + .25)    # the receipt "Ordered" lands in the thread; a beat
+        m("unlock_po_hand", mk["unlock_ordered"] + .5)     # then the pointer sets off for Theo's Purchase Orders link
+        po_click = mk["unlock_po_hand"] + .7
     else:
         Ln(10, at=max(sb + .35, mk["rev_b_filed"] + .1 - T.rel(10, "six")))  # BARNABY (16), after the signature
         m("unlock_order", W(10, "six", on(10) + 1.7))      # the order card pins (after the note has filed)
@@ -243,7 +254,8 @@ def build(T: AdTimeline) -> float:
         held(11, "mouse", at=off(10) + REACT + TALK_BEAT)  # MARTIN (17): "Yes."
         m("unlock_said", mk["bubble11"] + .3)              # the card: "You said yes"; the band's clock to 08:56
         m("unlock_close", mk["unlock_said"] + .7)          # his world closes back into the order receipt
-    fx("mouse_click", m("unlock_po_click", mk["unlock_close"] + 1.1), gain=.5,
+        po_click = mk["unlock_close"] + 1.1
+    fx("mouse_click", m("unlock_po_click", po_click), gain=.5,
        label="Martin clicks Theo's 'Purchase Orders' link")
     m("unlock_po", mk["unlock_po_click"] + .05)            # Theo's page loads; order 3 slides in, highlighted
     fx("pop", mk["unlock_po"] + .45, gain=.2, label="order 3 lands")

@@ -1,6 +1,6 @@
 {
  "version": "ad 1.0 (the product ad's clock, 27 Nov 2026: video/ad/AD_PLAN.md; timed from the ad's voices by video/ad/audio/layout_ad.py)",
- "duration": 158.22,
+ "duration": 160.62,
  "fps": 15,
  "voices": {
   "Barnaby": "bm_george+bm_fable (75/25)",
@@ -60,31 +60,31 @@
    "title": "Unlock",
    "where": "Shop, Mon 23 Nov 08:55-08:56",
    "start": 47.8,
-   "end": 71.126,
+   "end": 73.526,
    "plan_s": 18
   },
   {
    "id": 7,
    "title": "Compose",
    "where": "Shop, Mon 23 Nov 14:20 (and a cafe)",
-   "start": 71.126,
-   "end": 104.236,
+   "start": 73.526,
+   "end": 106.636,
    "plan_s": 24
   },
   {
    "id": 8,
    "title": "Build",
    "where": "Shop, Mon 23 Nov 16:14-16:21",
-   "start": 104.236,
-   "end": 143.816,
+   "start": 106.636,
+   "end": 146.216,
    "plan_s": 38
   },
   {
    "id": 11,
    "title": "End",
    "where": "Shop, Mon 23 Nov dusk; the end card",
-   "start": 143.816,
-   "end": 158.216,
+   "start": 146.216,
+   "end": 160.616,
    "plan_s": 9
   }
  ],
@@ -210,144 +210,144 @@
    "film_line": 15
   },
   {
-   "t": 72.386,
+   "t": 74.786,
    "scene": 7,
    "who": "Martin",
    "pace": "brisk",
    "text": "Barnaby — Sofia's bike's done.",
    "speech": [
-    72.696,
-    74.416
+    75.096,
+    76.816
    ],
    "ad_line": 12,
    "film_line": 18
   },
   {
-   "t": 79.266,
+   "t": 81.666,
    "scene": 7,
    "who": "Martin",
    "pace": "brisk",
    "text": "Kwame's.",
    "speech": [
-    79.436,
-    80.046
+    81.836,
+    82.446
    ],
    "ad_line": 13,
    "film_line": 21
   },
   {
-   "t": 82.596,
+   "t": 84.996,
    "scene": 7,
    "who": "Martin",
    "pace": "brisk",
    "text": "And Jana's.",
    "speech": [
-    82.596,
-    84.486
+    84.996,
+    86.886
    ],
    "ad_line": 14,
    "film_line": 22
   },
   {
-   "t": 85.116,
+   "t": 87.516,
    "scene": 7,
    "who": "Barnaby",
    "pace": "dry",
    "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
    "speech": [
-    85.296,
-    90.686
+    87.696,
+    93.086
    ],
    "ad_line": 15,
    "film_line": 23
   },
   {
-   "t": 90.806,
+   "t": 93.206,
    "scene": 7,
    "who": "Martin",
    "pace": "surprised",
    "text": "Can you?",
    "speech": [
-    91.086,
-    92.366
+    93.486,
+    94.766
    ],
    "ad_line": 16,
    "film_line": 24
   },
   {
-   "t": 97.326,
+   "t": 99.726,
    "scene": 7,
    "who": "Martin",
    "pace": "neutral",
    "text": "Tom's Brompton.",
    "speech": [
-    97.716,
-    99.046
+    100.116,
+    101.446
    ],
    "ad_line": 18,
    "film_line": 26
   },
   {
-   "t": 101.116,
+   "t": 103.516,
    "scene": 7,
    "who": "Barnaby",
    "pace": "neutral",
    "text": "Tom's been texted, and it's marked ready.",
    "speech": [
-    101.246,
-    103.536
+    103.646,
+    105.936
    ],
    "ad_line": 19,
    "film_line": 27
   },
   {
-   "t": 105.036,
+   "t": 107.436,
    "scene": 8,
    "who": "Martin",
    "pace": "neutral",
    "text": "Okay, who's got too much on this week?",
    "speech": [
-    105.076,
-    107.756
+    107.476,
+    110.156
    ],
    "ad_line": 20,
    "film_line": 28
   },
   {
-   "t": 110.286,
+   "t": 112.686,
    "scene": 8,
    "who": "Barnaby",
    "pace": "neutral",
    "text": "I could write it, if you like.",
    "speech": [
-    110.476,
-    112.306
+    112.876,
+    114.706
    ],
    "ad_line": 22,
    "film_line": 30
   },
   {
-   "t": 112.776,
+   "t": 115.176,
    "scene": 8,
    "who": "Barnaby",
    "pace": "explain",
    "text": "With your say-so. I'll work on a copy — nothing changes until you've seen it.",
    "speech": [
-    112.906,
-    117.596
+    115.306,
+    119.996
    ],
    "ad_line": 23,
    "film_line": 32
   },
   {
-   "t": 124.926,
+   "t": 127.326,
    "scene": 8,
    "who": "Barnaby",
    "pace": "explain",
    "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
    "speech": [
-    125.046,
-    130.046
+    127.446,
+    132.446
    ],
    "ad_line": 24,
    "film_line": 33,
@@ -363,40 +363,40 @@
    ]
   },
   {
-   "t": 130.986,
+   "t": 133.386,
    "scene": 8,
    "who": "Martin",
    "pace": "neutral",
    "text": "Mm-hmm. Add it.",
    "speech": [
-    131.116,
-    132.136
+    133.516,
+    134.536
    ],
    "ad_line": 25,
    "film_line": 34
   },
   {
-   "t": 132.976,
+   "t": 135.376,
    "scene": 8,
    "who": "Barnaby",
    "pace": "neutral",
    "text": "That one needs your click, Martin. I don't change the system on a word.",
    "speech": [
-    133.186,
-    137.546
+    135.586,
+    139.946
    ],
    "ad_line": 26,
    "film_line": 35
   },
   {
-   "t": 137.816,
+   "t": 140.216,
    "scene": 8,
    "who": "Martin",
    "pace": "dry",
    "text": "Ah… fussy.",
    "speech": [
-    138.146,
-    139.116
+    140.546,
+    141.516
    ],
    "ad_line": 27,
    "film_line": 36
@@ -555,7 +555,7 @@
    "type": "workshop",
    "level": 1.0,
    "label": "workshop morning bed: room, radio, tools (leads the cut)",
-   "until": 100.896
+   "until": 103.296
   },
   {
    "t": 18.1,
@@ -739,283 +739,289 @@
    "label": "'Ordering parts': the time stamped under the signature, a dry stamp's thump"
   },
   {
-   "t": 69.376,
+   "t": 70.326,
+   "type": "mouse_click",
+   "gain": 0.5,
+   "label": "Martin clicks 'Order them'"
+  },
+  {
+   "t": 71.776,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "Martin clicks Theo's 'Purchase Orders' link"
   },
   {
-   "t": 69.876,
+   "t": 72.276,
    "type": "pop",
    "gain": 0.2,
    "label": "order 3 lands"
   },
   {
-   "t": 71.476,
+   "t": 73.876,
    "type": "clunk",
    "gain": 0.55,
    "label": "repair stand clamp releases: Sofia's"
   },
   {
-   "t": 71.976,
+   "t": 74.376,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 12"
   },
   {
-   "t": 74.536,
+   "t": 76.936,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 12"
   },
   {
-   "t": 75.816,
+   "t": 78.216,
    "type": "step",
    "gain": 0.16,
    "label": "hand-back 1, stop 1 of 4: the job"
   },
   {
-   "t": 76.566,
+   "t": 78.966,
    "type": "step",
    "gain": 0.16,
    "label": "hand-back 1, stop 2 of 4: the customer"
   },
   {
-   "t": 77.316,
+   "t": 79.716,
    "type": "step",
    "gain": 0.16,
    "label": "hand-back 1, stop 3 of 4: a text"
   },
   {
-   "t": 78.066,
+   "t": 80.466,
    "type": "step",
    "gain": 0.16,
    "label": "hand-back 1, stop 4 of 4: the status"
   },
   {
-   "t": 78.986,
+   "t": 81.386,
    "type": "clunk",
    "gain": 0.5,
    "label": "Kwame's"
   },
   {
-   "t": 80.316,
+   "t": 82.716,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 1 of 4: the job"
   },
   {
-   "t": 80.691,
+   "t": 83.091,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 2 of 4: the customer"
   },
   {
-   "t": 81.066,
+   "t": 83.466,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 3 of 4: a text"
   },
   {
-   "t": 81.441,
+   "t": 83.841,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 4 of 4: the status"
   },
   {
-   "t": 82.196,
+   "t": 84.596,
    "type": "clunk",
    "gain": 0.5,
    "label": "Jana's"
   },
   {
-   "t": 83.316,
+   "t": 85.716,
    "type": "step",
    "gain": 0.14,
    "label": "hand-back 3, stop 1 of 4: the job"
   },
   {
-   "t": 83.566,
+   "t": 85.966,
    "type": "step",
    "gain": 0.14,
    "label": "hand-back 3, stop 2 of 4: the customer"
   },
   {
-   "t": 83.816,
+   "t": 86.216,
    "type": "step",
    "gain": 0.14,
    "label": "hand-back 3, stop 3 of 4: a text"
   },
   {
-   "t": 84.066,
+   "t": 86.466,
    "type": "step",
    "gain": 0.14,
    "label": "hand-back 3, stop 4 of 4: the status"
   },
   {
-   "t": 92.366,
+   "t": 94.766,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "the shortcut card: yes, at the end of 'Can you?'"
   },
   {
-   "t": 93.266,
+   "t": 95.666,
    "type": "timelapse",
    "dur": 3.0,
    "gain": 0.3,
    "label": "time passes: the 45 s of work in one bar"
   },
   {
-   "t": 93.906,
+   "t": 96.306,
    "type": "pen",
    "dur": 1.5,
    "gain": 0.3,
    "label": "Synapse's pen draws the passage as the loop pulls taut"
   },
   {
-   "t": 95.506,
+   "t": 97.906,
    "type": "pen",
    "dur": 0.6,
    "gain": 0.3,
    "label": "Synapse's pen writes 'Hand back a bike'"
   },
   {
-   "t": 97.266,
+   "t": 99.666,
    "type": "clunk",
    "gain": 0.5,
    "label": "Tom's Brompton"
   },
   {
-   "t": 99.896,
+   "t": 102.296,
    "type": "street",
    "level": 0.55,
-   "until": 103.796,
+   "until": 106.196,
    "label": "a cafe table outdoors: the street (bed; leads the cut)"
   },
   {
-   "t": 100.896,
+   "t": 103.296,
    "type": "phone_buzz",
    "gain": 0.4,
    "label": "Tom's phone buzzes twice on the table (the text arrives)"
   },
   {
-   "t": 103.936,
+   "t": 106.336,
    "type": "workshop",
    "level": 0.8,
-   "until": 144.616,
+   "until": 147.016,
    "label": "the workshop at dusk (bed; leads the cut)"
   },
   {
-   "t": 104.686,
+   "t": 107.086,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 20"
   },
   {
-   "t": 107.876,
+   "t": 110.276,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 20"
   },
   {
-   "t": 108.776,
+   "t": 111.176,
    "type": "mouse_click",
    "gain": 0.45,
    "label": "the arrow clicks Reports (coming soon!!): the Coming soon!! page opens"
   },
   {
-   "t": 115.896,
+   "t": 118.296,
    "type": "tick",
    "k": 1,
    "gain": 0.14,
    "label": "build step 1 of 6: read how Theo stores jobs"
   },
   {
-   "t": 118.146,
+   "t": 120.546,
    "type": "tick",
    "k": 2,
    "gain": 0.14,
    "label": "build step 2 of 6: Theo's 19 checks, 19 of 19"
   },
   {
-   "t": 119.646,
+   "t": 122.046,
    "type": "pencil",
    "dur": 1.6,
    "gain": 0.3,
    "label": "graphite on tracing paper: the walls, the ring round Theo's label"
   },
   {
-   "t": 121.346,
+   "t": 123.746,
    "type": "pencil",
    "dur": 0.85,
    "gain": 0.3,
    "label": "graphite: the room drawn inside the 2011 outline"
   },
   {
-   "t": 121.846,
+   "t": 124.246,
    "type": "tick",
    "k": 3,
    "gain": 0.14,
    "label": "build step 3 of 6: write the report on a copy"
   },
   {
-   "t": 122.296,
+   "t": 124.696,
    "type": "pencil",
    "dur": 0.6,
    "gain": 0.28,
    "label": "graphite: three empty gauges"
   },
   {
-   "t": 123.646,
+   "t": 126.046,
    "type": "tick",
    "k": 4,
    "gain": 0.14,
    "label": "build step 4 of 6: the new checks, 23 of 23"
   },
   {
-   "t": 124.196,
+   "t": 126.596,
    "type": "tick",
    "k": 5,
    "gain": 0.14,
    "label": "build step 5 of 6: every check passes"
   },
   {
-   "t": 124.596,
+   "t": 126.996,
    "type": "tick",
    "k": 6,
    "gain": 0.2,
    "label": "build step 6 of 6: waiting for Martin (the fullest)"
   },
   {
-   "t": 130.396,
+   "t": 132.796,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 25"
   },
   {
-   "t": 132.256,
+   "t": 134.656,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 25"
   },
   {
-   "t": 138.816,
+   "t": 141.216,
    "type": "mouse_click",
    "gain": 0.62,
    "label": "'Yes, add it': the click on 'fussy'"
   },
   {
-   "t": 139.216,
+   "t": 141.616,
    "type": "reload",
    "gain": 0.25,
    "label": "the page reloads"
   },
   {
-   "t": 143.516,
+   "t": 145.916,
    "type": "workshop",
    "level": 0.45,
    "label": "the shop at dusk, quieter (bed; leads the cut)",
-   "until": 158.216
+   "until": 160.616
   }
  ],
  "music": [
@@ -1035,27 +1041,27 @@
    "mood": "the title: the guitar opens out with the sheet"
   },
   {
-   "t": 71.126,
+   "t": 73.526,
    "section": "montage",
    "mood": "the montage: the picking a little more forward, the laps on its beat"
   },
   {
-   "t": 104.236,
+   "t": 106.636,
    "section": "before_build",
    "mood": "the montage resolves into the dusk; thinner under the question"
   },
   {
-   "t": 119.366,
+   "t": 121.766,
    "section": "build",
    "mood": "rising, focused: builds to the click (stops for the silence before 'fussy')"
   },
   {
-   "t": 140.316,
+   "t": 142.716,
    "section": "lift",
    "mood": "release on the tab change (after the silence)"
   },
   {
-   "t": 143.816,
+   "t": 146.216,
    "section": "close",
    "mood": "resolve: a held chord on the dusk desk, the final chord on the end card"
   }
@@ -1130,92 +1136,98 @@
   "rev_b_file": 67.038,
   "rev_b_filed": 67.926,
   "unlock_close": 68.276,
-  "unlock_po_click": 69.376,
-  "unlock_po": 69.426,
-  "compose_plan": 71.126,
-  "compose_clunk1": 71.476,
-  "talk12": 71.976,
-  "talk12_up": 74.536,
-  "bubble12": 74.636,
-  "lap1_1": 75.816,
-  "lap1_2": 76.566,
-  "lap1_3": 77.316,
-  "lap1_4": 78.066,
-  "compose_walk1": 75.666,
-  "compose_ticket1": 78.366,
-  "compose_clunk2": 78.986,
-  "lap2_1": 80.316,
-  "lap2_2": 80.691,
-  "lap2_3": 81.066,
-  "lap2_4": 81.441,
-  "compose_walk2": 80.216,
-  "compose_ticket2": 81.691,
-  "compose_clunk3": 82.196,
-  "lap3_1": 83.316,
-  "lap3_2": 83.566,
-  "lap3_3": 83.816,
-  "lap3_4": 84.066,
-  "compose_walk3": 83.216,
-  "compose_ticket3": 84.266,
-  "compose_tickets": 85.796,
-  "compose_station1": 87.836,
-  "compose_station2": 88.156,
-  "compose_station3": 88.556,
-  "compose_station4": 88.876,
-  "compose_card": 89.756,
-  "compose_click": 92.366,
-  "compose_live": 92.666,
-  "compose_lapse": 93.266,
-  "compose_pen": 93.366,
-  "compose_taut": 93.906,
-  "compose_letter": 95.506,
-  "compose_made": 96.266,
-  "compose_clunk4": 97.266,
-  "compose_tom_step": 99.196,
-  "compose_cafe": 100.196,
-  "compose_phone": 100.896,
-  "compose_texted": 101.896,
-  "build_screen": 104.236,
-  "talk20": 104.686,
-  "talk20_up": 107.876,
-  "bubble20": 107.976,
-  "build_soon": 108.776,
-  "build_offer": 114.896,
-  "build_tick1": 115.896,
-  "build_19": 118.146,
-  "build_world": 118.846,
-  "build_paper": 119.246,
-  "build_read": 119.646,
-  "build_room": 121.346,
-  "build_tick3": 121.846,
-  "build_gauges": 122.296,
-  "build_close": 123.046,
-  "build_23": 123.646,
-  "build_tick5": 124.196,
-  "build_waiting": 124.596,
-  "build_card": 125.062,
-  "build_reads": 126.038,
-  "build_shall": 129.459,
-  "talk25": 130.396,
-  "talk25_up": 132.256,
-  "bubble25": 132.356,
-  "build_cursor": 134.324,
-  "click_build": 138.816,
-  "build_click": 138.816,
-  "build_reload": 139.216,
-  "tab_change": 140.316,
-  "build_tab": 140.316,
-  "build_dev": 141.216,
-  "end_dusk": 143.816,
-  "end_card": 146.316,
-  "end_any1": 146.516,
-  "end_any2": 147.416,
-  "end_any3": 148.316,
-  "end_tagline": 149.216,
-  "end_verbs": 151.416,
-  "end_credits": 153.816,
-  "fade_out": 157.216,
-  "end": 158.216
+  "unlock_order": 68.726,
+  "unlock_order_hand": 69.526,
+  "unlock_order_hover": 70.026,
+  "unlock_order_click": 70.326,
+  "unlock_ordered": 70.576,
+  "unlock_po_hand": 71.076,
+  "unlock_po_click": 71.776,
+  "unlock_po": 71.826,
+  "compose_plan": 73.526,
+  "compose_clunk1": 73.876,
+  "talk12": 74.376,
+  "talk12_up": 76.936,
+  "bubble12": 77.036,
+  "lap1_1": 78.216,
+  "lap1_2": 78.966,
+  "lap1_3": 79.716,
+  "lap1_4": 80.466,
+  "compose_walk1": 78.066,
+  "compose_ticket1": 80.766,
+  "compose_clunk2": 81.386,
+  "lap2_1": 82.716,
+  "lap2_2": 83.091,
+  "lap2_3": 83.466,
+  "lap2_4": 83.841,
+  "compose_walk2": 82.616,
+  "compose_ticket2": 84.091,
+  "compose_clunk3": 84.596,
+  "lap3_1": 85.716,
+  "lap3_2": 85.966,
+  "lap3_3": 86.216,
+  "lap3_4": 86.466,
+  "compose_walk3": 85.616,
+  "compose_ticket3": 86.666,
+  "compose_tickets": 88.196,
+  "compose_station1": 90.236,
+  "compose_station2": 90.556,
+  "compose_station3": 90.956,
+  "compose_station4": 91.276,
+  "compose_card": 92.156,
+  "compose_click": 94.766,
+  "compose_live": 95.066,
+  "compose_lapse": 95.666,
+  "compose_pen": 95.766,
+  "compose_taut": 96.306,
+  "compose_letter": 97.906,
+  "compose_made": 98.666,
+  "compose_clunk4": 99.666,
+  "compose_tom_step": 101.596,
+  "compose_cafe": 102.596,
+  "compose_phone": 103.296,
+  "compose_texted": 104.296,
+  "build_screen": 106.636,
+  "talk20": 107.086,
+  "talk20_up": 110.276,
+  "bubble20": 110.376,
+  "build_soon": 111.176,
+  "build_offer": 117.296,
+  "build_tick1": 118.296,
+  "build_19": 120.546,
+  "build_world": 121.246,
+  "build_paper": 121.646,
+  "build_read": 122.046,
+  "build_room": 123.746,
+  "build_tick3": 124.246,
+  "build_gauges": 124.696,
+  "build_close": 125.446,
+  "build_23": 126.046,
+  "build_tick5": 126.596,
+  "build_waiting": 126.996,
+  "build_card": 127.462,
+  "build_reads": 128.438,
+  "build_shall": 131.859,
+  "talk25": 132.796,
+  "talk25_up": 134.656,
+  "bubble25": 134.756,
+  "build_cursor": 136.724,
+  "click_build": 141.216,
+  "build_click": 141.216,
+  "build_reload": 141.616,
+  "tab_change": 142.716,
+  "build_tab": 142.716,
+  "build_dev": 143.616,
+  "end_dusk": 146.216,
+  "end_card": 148.716,
+  "end_any1": 148.916,
+  "end_any2": 149.816,
+  "end_any3": 150.716,
+  "end_tagline": 151.616,
+  "end_verbs": 153.816,
+  "end_credits": 156.216,
+  "fade_out": 159.616,
+  "end": 160.616
  },
  "talk": [
   {
@@ -1270,36 +1282,36 @@
    "line": 12,
    "who": "Martin",
    "how": "mouse",
-   "press": 71.976,
-   "listening": 72.026,
-   "heard": 72.696,
-   "speech": 72.696,
-   "release": 74.536,
-   "bubble": 74.636,
+   "press": 74.376,
+   "listening": 74.426,
+   "heard": 75.096,
+   "speech": 75.096,
+   "release": 76.936,
+   "bubble": 77.036,
    "heard_from": null
   },
   {
    "line": 20,
    "who": "Martin",
    "how": "mouse",
-   "press": 104.686,
-   "listening": 104.736,
-   "heard": 105.406,
-   "speech": 105.076,
-   "release": 107.876,
-   "bubble": 107.976,
+   "press": 107.086,
+   "listening": 107.136,
+   "heard": 107.806,
+   "speech": 107.476,
+   "release": 110.276,
+   "bubble": 110.376,
    "heard_from": "okay"
   },
   {
    "line": 25,
    "who": "Martin",
    "how": "mouse",
-   "press": 130.396,
-   "listening": 130.446,
-   "heard": 131.116,
-   "speech": 131.116,
-   "release": 132.256,
-   "bubble": 132.356,
+   "press": 132.796,
+   "listening": 132.846,
+   "heard": 133.516,
+   "speech": 133.516,
+   "release": 134.656,
+   "bubble": 134.756,
    "heard_from": null
   }
  ],
@@ -1428,7 +1440,7 @@
  "cuts": {
   "any": "Any system folded into the end card (SCRIPT.md's own fallback): beat 10 goes, the end card carries its line",
   "moment": "Compose: 'Give me a moment.' goes; the time-lapse runs straight from the click",
-  "order": "Unlock with one yes (SCRIPT.md draft 2): the key card carries the order and its cost; lines 16 and 17 go",
+  "order": "Unlock: lines 16 and 17 go; the order card stays as a silent beat (the key opens ordering; the order is its own approval: Martin reads the card and clicks Order them)",
   "proof": "Proof goes: the empty chair, Priya and 'Guilty.'",
   "reassign": "Build ends on the Workload tab (Dev 31 of 20 in red): lines 37 and 38 go (and with them the Proof)",
   "report": "Build: line 29 'The system can't tell me...' goes; Theo's Reports (coming soon!!) page says it"
@@ -1572,9 +1584,9 @@
    "line": 12,
    "who": "Martin",
    "text": "Barnaby — Sofia's bike's done.",
-   "a": 72.696,
-   "b": 74.416,
-   "end": 74.766,
+   "a": 75.096,
+   "b": 76.816,
+   "end": 77.166,
    "lines": [
     "Barnaby — Sofia's bike's done."
    ]
@@ -1583,9 +1595,9 @@
    "line": 13,
    "who": "Martin",
    "text": "Kwame's.",
-   "a": 79.436,
-   "b": 80.046,
-   "end": 80.436,
+   "a": 81.836,
+   "b": 82.446,
+   "end": 82.836,
    "lines": [
     "Kwame's."
    ]
@@ -1594,9 +1606,9 @@
    "line": 14,
    "who": "Martin",
    "text": "And Jana's.",
-   "a": 82.596,
-   "b": 84.486,
-   "end": 84.836,
+   "a": 84.996,
+   "b": 86.886,
+   "end": 87.236,
    "lines": [
     "And Jana's."
    ]
@@ -1605,9 +1617,9 @@
    "line": 15,
    "who": "Barnaby",
    "text": "That's three bikes handed back, and the same four steps each time.",
-   "a": 85.296,
-   "b": 89.476,
-   "end": 89.706,
+   "a": 87.696,
+   "b": 91.876,
+   "end": 92.106,
    "lines": [
     "That's three bikes handed back, and the",
     "same four steps each time."
@@ -1617,9 +1629,9 @@
    "line": 15,
    "who": "Barnaby",
    "text": "Shall I make it one?",
-   "a": 89.756,
-   "b": 90.686,
-   "end": 91.036,
+   "a": 92.156,
+   "b": 93.086,
+   "end": 93.436,
    "lines": [
     "Shall I make it one?"
    ]
@@ -1628,9 +1640,9 @@
    "line": 16,
    "who": "Martin",
    "text": "Can you?",
-   "a": 91.086,
-   "b": 92.366,
-   "end": 92.716,
+   "a": 93.486,
+   "b": 94.766,
+   "end": 95.116,
    "lines": [
     "Can you?"
    ]
@@ -1639,9 +1651,9 @@
    "line": 18,
    "who": "Martin",
    "text": "Tom's Brompton.",
-   "a": 97.716,
-   "b": 99.046,
-   "end": 99.396,
+   "a": 100.116,
+   "b": 101.446,
+   "end": 101.796,
    "lines": [
     "Tom's Brompton."
    ]
@@ -1650,9 +1662,9 @@
    "line": 19,
    "who": "Barnaby",
    "text": "Tom's been texted, and it's marked ready.",
-   "a": 101.246,
-   "b": 103.536,
-   "end": 103.886,
+   "a": 103.646,
+   "b": 105.936,
+   "end": 106.286,
    "lines": [
     "Tom's been texted, and it's marked ready."
    ]
@@ -1661,9 +1673,9 @@
    "line": 20,
    "who": "Martin",
    "text": "Okay, who's got too much on this week?",
-   "a": 105.076,
-   "b": 107.756,
-   "end": 108.106,
+   "a": 107.476,
+   "b": 110.156,
+   "end": 110.506,
    "lines": [
     "Okay, who's got too much on this week?"
    ]
@@ -1672,9 +1684,9 @@
    "line": 22,
    "who": "Barnaby",
    "text": "I could write it, if you like.",
-   "a": 110.476,
-   "b": 112.306,
-   "end": 112.656,
+   "a": 112.876,
+   "b": 114.706,
+   "end": 115.056,
    "lines": [
     "I could write it, if you like."
    ]
@@ -1683,9 +1695,9 @@
    "line": 23,
    "who": "Barnaby",
    "text": "With your say-so. I'll work on a copy — nothing changes until you've seen it.",
-   "a": 112.906,
-   "b": 117.596,
-   "end": 117.946,
+   "a": 115.306,
+   "b": 119.996,
+   "end": 120.346,
    "lines": [
     "With your say-so. I'll work on a copy —",
     "nothing changes until you've seen it."
@@ -1695,9 +1707,9 @@
    "line": 24,
    "who": "Barnaby",
    "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
-   "a": 125.046,
-   "b": 130.046,
-   "end": 130.396,
+   "a": 127.446,
+   "b": 132.446,
+   "end": 132.796,
    "lines": [
     "Done. It only reads, and all of Theo's",
     "checks still pass. Shall I add it?"
@@ -1707,9 +1719,9 @@
    "line": 25,
    "who": "Martin",
    "text": "Mm-hmm. Add it.",
-   "a": 131.116,
-   "b": 132.136,
-   "end": 132.486,
+   "a": 133.516,
+   "b": 134.536,
+   "end": 134.886,
    "lines": [
     "Mm-hmm. Add it."
    ]
@@ -1718,9 +1730,9 @@
    "line": 26,
    "who": "Barnaby",
    "text": "That one needs your click, Martin. I don't change the system on a word.",
-   "a": 133.186,
-   "b": 137.546,
-   "end": 137.896,
+   "a": 135.586,
+   "b": 139.946,
+   "end": 140.296,
    "lines": [
     "That one needs your click, Martin. I don't",
     "change the system on a word."
@@ -1730,9 +1742,9 @@
    "line": 27,
    "who": "Martin",
    "text": "Ah… fussy.",
-   "a": 138.146,
-   "b": 139.116,
-   "end": 139.466,
+   "a": 140.546,
+   "b": 141.516,
+   "end": 141.866,
    "lines": [
     "Ah… fussy."
    ]

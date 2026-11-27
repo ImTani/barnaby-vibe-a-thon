@@ -6,6 +6,8 @@ Turns and words
   turn.start {turn, text}    turn.end {turn}    turn.result {turn, ok, ms, turns, cost}
   say {turn?, text, final}   what Barnaby says (final=False: words alongside his calls; True: the reply)
   log {level, text}
+  conversation.switched {stash, open}   POST /api/conversation: the chat context of conversation `stash` is kept and
+    `open`'s is restored (None: a fresh one). Only the chat changes; what he can do and every change stay.
 
 His calls
   tool.call {turn, id, system, tool, input, tier}

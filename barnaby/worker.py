@@ -99,6 +99,21 @@ class Worker(WorkerState):
         if self.client:
             await self.client.disconnect()
 
+    # ── conversations: New conversation starts a fresh context; an earlier one can be reopened ──
+    def context(self) -> str | None:
+        return self.session_id
+
+    async def set_context(self, ctx: str | None) -> None:
+        """Switch the chat context (None = a fresh conversation). What he can do and every change stay: they live in
+        the systems and the approvals, not in the chat. The client resumes the chosen session on its next turn."""
+        if ctx == self.session_id:
+            return
+        self.session_id = ctx
+        if self.client:
+            await self.client.disconnect()
+            self.client = None
+            self._servers_key = ()
+
     # ── a turn ──
     async def ask(self, text: str) -> str:
         async with self.lock:

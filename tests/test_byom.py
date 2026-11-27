@@ -275,3 +275,15 @@ def test_the_backend_setting_picks_the_worker(monkeypatch):
     assert workers.get_worker() is claude.worker
     monkeypatch.setattr(settings, "worker_backend", "byom")
     assert workers.get_worker() is worker_byom.worker
+
+
+async def test_a_new_conversation_starts_a_fresh_chat_and_an_earlier_one_reopens(shop, make_worker):
+    script = Script([("mcp__fixture__read_thing", {"thing_id": 1})], "Thing one is a widget.")
+    w = make_worker(script)
+    assert await w.ask("What's thing one?") == "Thing one is a widget."
+    kept = w.context()                              # POST /api/conversation keeps this under the old conversation's id
+    assert kept and kept == w.history and kept is not w.history
+    await w.set_context(None)                       # New conversation: the chat starts empty
+    assert w.history == []
+    await w.set_context(kept)                       # reopening it brings the chat back
+    assert w.history == kept

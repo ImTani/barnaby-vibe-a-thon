@@ -134,6 +134,15 @@ class ByomWorker(WorkerState):
             await mcp.client.close()
         self._servers.clear()
 
+    # ── conversations: New conversation starts a fresh context; an earlier one can be reopened ──
+    def context(self) -> list[ModelMessage]:
+        return list(self.history)
+
+    async def set_context(self, ctx: list[ModelMessage] | None) -> None:
+        """Switch the chat context (None = a fresh conversation). What he can do and every change stay: they live in
+        the systems and the approvals, not in the chat."""
+        self.history = list(ctx or [])
+
     # ── a turn ──
     async def ask(self, text: str) -> str:
         async with self.lock:

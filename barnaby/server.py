@@ -66,6 +66,27 @@ async def ask(body: AskIn):
     return {"ok": True}
 
 
+class ConversationIn(BaseModel):
+    stash: str | None = None    # the conversation being left: its context is kept under this id
+    open: str | None = None     # an earlier conversation to reopen; left out, a fresh one starts
+
+
+_contexts: dict[str, object] = {}   # the chat contexts of earlier conversations, by the app's conversation id
+
+
+@app.post("/api/conversation")
+async def conversation(body: ConversationIn):
+    """New conversation (open left out) or reopen an earlier one. Only the chat changes: what he can do, his keys
+    and every change he made stay, because they live in the systems and the approvals."""
+    if worker.busy:
+        return JSONResponse({"ok": False, "error": "busy"}, status_code=409)
+    if body.stash:
+        _contexts[body.stash] = worker.context()
+    await worker.set_context(_contexts.pop(body.open, None) if body.open else None)
+    bus.emit("conversation.switched", stash=body.stash, open=body.open)
+    return {"ok": True}
+
+
 @app.post("/api/approvals/{pid}")
 def resolve(pid: str, body: ApprovalIn):
     return {"ok": approvals.resolve(pid, body.approved, body.via)}

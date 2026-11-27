@@ -2265,7 +2265,9 @@
   function newConversation(opts = {}) {
     if (!APP3 || (!opts.force && convBlocked())) return false;
     clearLive();
+    const was = S.convStart;
     if (!stashThread(S.convStart, opts.when)) return false;
+    if (LIVE && !opts.replay) convSwitch({ stash: String(was) });   // Barnaby's chat context starts fresh too
     S.convStart = opts.start || (LIVE ? Date.now() : ++convN);
     if (hello && hello.isConnected) hello.remove();
     makeHello(true);
@@ -2275,11 +2277,18 @@
     renderInspector(); convButton();
     return true;
   }
+  // the backend keeps each conversation's chat context (POST /api/conversation): only the chat changes; what he can do,
+  // his keys and every change stay, because they live in the systems and the approvals
+  function convSwitch(body) {
+    fetch('/api/conversation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .catch(() => {});
+  }
   function reopenConversation(id, opts = {}) {
     if (!APP3 || (!opts.force && convBlocked())) return false;
     const k = S.convs.findIndex(c => c.id === id); if (k < 0) return false;
     const c = S.convs.splice(k, 1)[0];
     clearLive();
+    if (LIVE && !opts.replay) convSwitch({ stash: String(S.convStart), open: String(c.id) });   // and his context with it
     stashThread(S.convStart);                          // the one you were in, if anything was said in it
     if (hello && hello.isConnected) hello.remove();
     const [m, t, cd] = c.parts; messages.append(...m); trace.append(...t); cards.append(...cd);

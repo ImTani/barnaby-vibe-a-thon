@@ -367,7 +367,7 @@ function inspect(spec) {
   const vw = innerWidth, vh = innerHeight;
   const pinEl = document.body.classList.contains('pinned') && document.querySelector('.pin-in'), pinB = pinEl ? pinEl.getBoundingClientRect().bottom : null;   // under the pinned request: not seen
   const box = n => { const r = n.getBoundingClientRect(); return { x: +(r.left + r.width / 2).toFixed(1), y: +(r.top + r.height / 2).toFixed(1), left: +r.left.toFixed(1), top: +r.top.toFixed(1), width: +r.width.toFixed(1), height: +r.height.toFixed(1) }; };
-  const vis = n => { if (!n || !n.getClientRects().length) return false; if (n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = n.getBoundingClientRect(); if (pinB != null && r.bottom <= pinB + .5 && !n.closest('.pin') && n.closest('main.grid') && !n.closest('#map')) return false; if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return false; for (let e = n; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) return false; } return true; };
+  const vis = n => { if (!n || !n.getClientRects().length || n.closest('.col-leaving')) return false; if (n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = n.getBoundingClientRect(); if (pinB != null && r.bottom <= pinB + .5 && !n.closest('.pin') && n.closest('main.grid') && !n.closest('#map')) return false; if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return false; for (let e = n; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) return false; } return true; };
   const boxes = {};
   for (const [k, sel] of Object.entries(spec.boxes || {})) { let n = null; try { n = [...document.querySelectorAll(sel)].filter(vis).pop(); } catch (_) {} if (n) boxes[k] = box(n); }
   const texts = sel => [...document.querySelectorAll(sel)].filter(vis).map(n => n.textContent.trim()).filter(Boolean);
@@ -694,6 +694,11 @@ async function stills() {
 //   (arrive), eased scrolls and the sheet's fade (the app's film API), New conversation and its split.
 // A frame is written whenever anything moves (barnabyFilm.moving()) or anything changes; otherwise the engine holds the
 // frame before (appTrack in shots.js shows the last frame at or before a film time).
+// v5 polish: Hold to talk shows hovered wherever the scene's hand rests on it between lines (each set's `rest`, from the
+// same marks as the pointer's path); the words keep their times through the release, so the composer's growth runs on;
+// a frame's `scroll` is the app's exact one (the column's items carry the sub-pixel rest); a new moment of the run while
+// the column still glides to the same place carries the glide on; what an arrival replaced is placed by the frame
+// before's own scroll (arrive's `last`) and never gives a box.
 // Writes assets/realapp_v4/track/<set>/{f<frame>.png, manifest.json, _sheet.jpg}. One static server (127.0.0.1, this
 // process, stopped after), one headless Chrome; no backend (the replay is the app's own mock mode).
 const TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');
@@ -785,16 +790,24 @@ function trackPlan() {
     return { ...x, text, words: WORDS[String(n).padStart(2, '0')] || null, vt: VO(n).t };
   };
   // the talk overlay: hovered (the mouse) 0.3 s before the press; held from the press to the release (Listening, the
-  // words growing); released to the bubble (the words settled); the bubble's own seek is in the set's moments
+  // words growing, the composer growing a line as they wrap); released to the bubble (the words settled); the bubble's
+  // own seek is in the set's moments. rest: the stretches where the hand rests on the button between its lines (the
+  // scene's pointer path, from the same marks: it arrives, holds, and stays until it sets off for the next thing),
+  // shown hovered (the app's film-hover, no press)
   const tk = { box: 'talk', sel: '#talk' };
-  const talkAt = (t, beats) => {
+  const talkAt = (t, beats, rest = []) => {
+    let o = {};
     for (const b of beats) {
-      if (b.how === 'mouse' && t >= b.press - .3 && t < b.press) return { hover: tk };
-      if (t >= b.press && t < b.release) return { listen: true, interim: { text: b.text, words: b.words, t: +(t - b.vt).toFixed(4) }, ...(b.how === 'mouse' ? { hover: tk, press: tk } : {}) };
-      if (t >= b.release && t < b.bubble) return { listen: false, interim: { text: b.text, final: true } };
+      if (b.how === 'mouse' && t >= b.press - .3 && t < b.press) { o = { hover: tk }; break; }
+      if (t >= b.press && t < b.release) { o = { listen: true, interim: { text: b.text, words: b.words, t: +(t - b.vt).toFixed(4) }, ...(b.how === 'mouse' ? { hover: tk, press: tk } : {}) }; break; }
+      if (t >= b.release && t < b.bubble) { o = { listen: false, interim: { text: b.text, words: b.words, t: +(t - b.vt).toFixed(4), final: true } }; break; }
     }
-    return {};
+    if (!o.hover && rest.some(([a, z]) => t >= a - 1e-9 && t < z - 1e-9)) o.hover = tk;
+    return o;
   };
+  // a hand's trip (the pointer's travelFor: 0.6 s plus the distance, at most 1.0 s): it sets off this long before it
+  // arrives (a click arrives 0.15 s before its press); a far one (across the desk) and a near one (the card above)
+  const FAR = 1.0, NEAR = .7;
   // hover then press on a button at a click mark (rule 10): [click - .3, click) hovered, [click, click + .12) down
   const click = (t, c, box, sel = PRESS_SEL[box]) => (t >= c - .3 && t < c ? { hover: { box, sel } } : t >= c && t < c + .12 ? { press: { box, sel } } : null);
   const first = (...xs) => xs.find(Boolean) || {};
@@ -845,10 +858,10 @@ function trackPlan() {
       { at: on(10), seek: { index: R.say(10) } }, { at: off(10), seek: { index: R.after(R.say(10), 'turn.end') } },
       { at: M('bubble11'), seek: { index: due }, elapsed: t => t - M('bubble11') },
       { at: M('ask_live'), seek: byRun(R, call, dueEnd - 1, M('ask_live')), elapsed: t => t - M('ask_live') }];
-    const beats = [talkOf(R, 9), talkOf(R, 11)];
+    const beats = [talkOf(R, 9), talkOf(R, 11)], rest = [[M('talk9') - .3, Infinity]];
     T.s3 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:52', STAMPS],
       about: 'Monday 08:52: Thursday\'s thread, Hold to talk hovered and held for "Barnaby, is it?" (Listening, the words growing), his bubble, "Good morning, Martin.", his question held, his bubble, Thinking, the live line until his world opens',
-      ranges: [[M('open_paint') - .05, M('walk') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+      ranges: [[M('open_paint') - .05, M('walk') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats, rest) }) };
   }
   // ── s4, 08:55-08:56: his order held, the key card, "Give him the key", Fitting the new key; then the receipt ──
   {
@@ -858,20 +871,20 @@ function trackPlan() {
       { at: on(14), seek: { index: R.say(14) } }, { at: M('unlock_card'), seek: 'a1', open: ['a1'] },
       { at: ck + .12, seek: byRun(R, a1r, a2 - 1, ck + .12), elapsed: t => R.runT(a1r, ord) + (t - (ck + .12)) },
       { at: M('close_po') - .2, seek: { index: R.after(ord, 'turn.end') } }];
-    const beats = [talkOf(R, 13)];
+    const beats = [talkOf(R, 13)], rest = [[S4 - 1, M('unlock_hover')], [M('talk17'), M('click_po') - .15 - FAR]];
     T.s4 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:56', STAMPS],
       about: 'Monday 08:55: the answer, his order held, his bubble, the offer, the key card (rise and glide), "Give him the key" hovered and pressed, the key given and "Fitting the new key" until his world opens; 08:56: his world closes into the order receipt (his spoken yes)',
       ranges: [[S4 - .05, M('unlock_plan') + .8], [M('close_po') - .05, S5 + .05]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats), ...first(click(t, ck, 'primary', '#card-a1 .actions .primary')) }) };
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats, rest), ...first(click(t, ck, 'primary', '#card-a1 .actions .primary')) }) };
   }
   // ── s5, 14:20: the morning's thread; "Barnaby, Sofia's bike's done." held; his first words as his world opens ──
   {
     const R = F1, moments = [{ at: -Infinity, seek: { index: R.after(R.ts(13), 'turn.end') } },
       { at: M('bubble18'), seek: { index: R.ts(18) }, elapsed: t => t - M('bubble18') }, { at: on(19), seek: { index: R.say(19) } }];
-    const beats = [talkOf(R, 18)];
+    const beats = [talkOf(R, 18)], rest = [[M('talk18') - .3, Infinity]];
     T.s5 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['14:20', STAMPS],
       about: 'Monday 14:20: the morning\'s thread, "Barnaby, Sofia\'s bike\'s done." held, his bubble, "I\'ll need to text her..." as his world opens',
-      ranges: [[S5 - .05, M('compose_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+      ranges: [[S5 - .05, M('compose_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats, rest) }) };
   }
   // ── r9, 14:31 to 16:14: the 14:20 thread (the lull, the lamp), his question held, the offer, "You can do that?", the plan ──
   const B0 = F1.first('growth.build.started'), Tested = F1.first('growth.build.tested');
@@ -882,10 +895,10 @@ function trackPlan() {
       { at: on(29), seek: { index: R.say(29) } }, { at: on(30), seek: { index: R.say(30) } }, { at: off(30), seek: { index: R.after(R.say(30), 'turn.end') } },
       { at: M('bubble31'), seek: { index: R.ts(31) }, elapsed: t => t - M('bubble31') }, { at: on(32), seek: { index: R.say(32) } },
       { at: t9, seek: byRun(R, B0, Tested - 1, t9), elapsed: t => t - t9 }];
-    const beats = [talkOf(R, 28), talkOf(R, 31)];
+    const beats = [talkOf(R, 28), talkOf(R, 31)], rest = [[M('lull') - 1, M('soon_tap') - .15 - FAR], [M('talk31') - .3, Infinity]];
     T.r9 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:14', STAMPS],
       about: 'Monday 14:31 to 16:14: the 14:20 thread through the lull and the lamp, "Okay, who\'s got too much on this week?" held, his two lines, "You can do that?" held, "With your say-so...", the plan on a copy, its timer, spinner and steps on the run\'s clock (19 of 19 at tick2) until his world opens',
-      ranges: [[M('lull') - .05, M('build_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+      ranges: [[M('lull') - .05, M('build_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats, rest) }) };
   }
   // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, the scroll, "Mm-hmm. Add it." held, the click ──
   {
@@ -897,11 +910,11 @@ function trackPlan() {
       { at: ck + .12, seek: 'a13+', elapsed: E6 },
       // on the cut at reload (the scene 6 agent): the head of the receipt in view, "Added to the shop's back office"
       { at: M('reload'), seek: { index: R.first('growth.build.done') }, arriveTo: { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' }, cut: true }];
-    const beats = [talkOf(R, 34)];
+    const beats = [talkOf(R, 34)], rest = [[-Infinity, M('build_cursor') + 1.0 - NEAR]];
     T.r10 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:16', STAMPS],
       about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x, every frame), 23 of 23 at tick6, the card and his explanation at build_card, the eased scroll down to its buttons (build_shall, 0.9 s), "Mm-hmm. Add it." held, the reminder, "Yes, add it" hovered and pressed on "fussy", Adding it, then on the cut at reload the head of the receipt in view',
       ranges: [[M('build_close') - .05, M('new_room') + .8]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats), ...first(t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats, rest), ...first(t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
   }
   // ── r11, 16:21: the Jobs desk with his window: the reassign done ──
   const moveEnd = F1.after(F1.ts(38), 'turn.end');
@@ -918,11 +931,11 @@ function trackPlan() {
       { at: on(40), seek: { index: R.say(40) }, split }, { at: off(40), seek: { index: R.after(R.say(40), 'turn.end') }, split },
       { at: M('bubble41'), seek: { index: R.ts(41) }, split, elapsed: t => t - M('bubble41') },
       { at: on(42), seek: { index: R.say(42) }, split }];
-    const beats = [talkOf(R, 39), talkOf(R, 41)];
+    const beats = [talkOf(R, 39), talkOf(R, 41)], rest = [[M('talk39') - .3, pc - .3 - FAR]];
     T.r12 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
       about: 'Tuesday 08:34: Monday\'s thread, New conversation hovered and pressed (the thread to Earlier conversations, the welcome rising), "So you\'re why..." held with the mouse (Listening, the words), her bubble, "Guilty...", "Fair. What else can this thing do?" held, her bubble, What he can do hovered and pressed, the sheet and the column\'s fade behind it; his answer lands under the sheet',
       ranges: [[S7 - .05, M('priya_world') + .8]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), sheet: t >= pc + .12, sheetT: t - (pc + .12), ...talkAt(t, beats),
+      state: t => ({ ...resolve(momentAt(moments, t), t), sheet: t >= pc + .12, sheetT: t - (pc + .12), ...talkAt(t, beats, rest),
         ...first(click(t, nc, 'newconv'), click(t, pc, 'whatcan')) }) };
   }
   // ── r13, Lisbon Tue 09:39, dark: the welcome, Connect a system, every field typed, Connect, the card at work; after
@@ -931,8 +944,9 @@ function trackPlan() {
     const R = finder(RUNS[LISBON]), E = R.E, cc = M('lis_connect_click'), cp = M('connect'), connd = R.first('system.connected');
     const moments = [{ at: -Infinity, seek: { index: -1 } },
       { at: cp + .12, seek: byRun(R, 0, connd, cp + .12), elapsed: t => t - (cp + .12) },
-      { at: M('lis_close') - .2, seek: { index: E.length - 1 } }];
-    T.r13 = { size: 'compact', theme: 'dark', query: COMPACT_Q('dark'), fixture: LISBON, kb: 'lisbon', clock: ['09:40', {}],
+      // his screen after his world: the thread at its end, his last line whole above the composer, no line cut at the top
+      { at: M('lis_close') - .2, seek: { index: E.length - 1 }, arriveTo: { keep: '.msg.barnaby:not(.pending):not(.intro)' } }];
+    T.r13 = { size: 'compact', theme: 'dark', query: COMPACT_Q('dark'), fixture: LISBON, kb: 'lisbon', clock: ['09:40', {}], changes: { 'connect:quorum': '09:40' },
       about: 'Lisbon, Tuesday 09:39, dark: the welcome, Connect a system hovered and pressed, the form (name, folder and address, each typed letter by letter on cues.keys, Tab between), Connect hovered and pressed, the connecting card at work until his world opens; then his screen after it: Quorum connected, "Still Theo." and "And the render box?" as his bubbles, Barnaby\'s three lines (a composed replay: see lisbonRun)',
       ranges: [[M('realapp') - .05, M('theo_world') + .8], [M('lis_close') - .05, M('lis_room') + .05]],
       // after Connect the sheet eases down 0.35 s to its progress row ("Reading quorum..."), which sat below the fold
@@ -970,11 +984,12 @@ function applyFrame(o) {
   document.querySelectorAll('.film-hover, .film-press').forEach(n => n.classList.remove('film-hover', 'film-press'));
   const h = o.press || o.hover;
   if (h) { const n = document.querySelector(h.sel); if (n) { n.classList.add('film-hover'); if (o.press) n.classList.add('film-press'); } }
-  const r = F.arrive(o.arriveSec, { from: o.from, to: o.to });          // the newest arrival's rise, the column's glide
+  const r = F.arrive(o.arriveSec, { from: o.from, to: o.to, last: o.last, delay: o.delay || 0 });   // the newest arrival's rise, the column's glide
   let sc2 = null;
   if (o.scrollTo && o.scrollT != null && o.scrollT >= 0) sc2 = F.scroll(o.scrollTo.to, { t: o.scrollT, dur: o.scrollTo.dur });   // an eased scroll
   const mv = F.moving(); if (o.sheet && o.sheetScroll && o.sheetScroll.t >= 0 && o.sheetScroll.t <= o.sheetScroll.dur) { mv.any = true; mv.scrolling = true; }
-  return F.done().then(() => ({ scroll: sc.scrollTop, arrive: r, eased: sc2, moving: mv, sheetScroll: document.getElementById('map').scrollTop,
+  const exact = sc.scrollTop - (parseFloat(sc.style.getPropertyValue('--film-sub')) || 0);   // the app's sub-pixel scroll
+  return F.done().then(() => ({ scroll: exact, arrive: r, eased: sc2, moving: mv, sheetScroll: document.getElementById('map').scrollTop,
     sig: JSON.stringify([sc.innerText.length, [...document.querySelectorAll('.act-time, .plan-time, .ps-time')].map(n => n.textContent).join('|'),
       [...document.querySelectorAll('#connect-form input')].map(i => i.value).join('|'), document.activeElement && document.activeElement.name,
       document.documentElement.dataset.theme, document.body.className, document.getElementById('map').hidden, Math.round(sc.scrollTop * 4) / 4,
@@ -1027,9 +1042,10 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
   const F = (fn, ...a) => page.evaluate((fn, a) => window.barnabyFilm[fn](...a), fn, a);
   await F('clock', set.clock[0], set.clock[1]); await F('today', set.today || 'today'); if (set.changes) await F('changes', set.changes);
   const frames = [], flags = new Set(), events = await F('events');
-  let seekKey = null, seekAt = 0, from0 = null, to0 = null, prevScroll = null, lastSig = null, n = 0, moving = 0;
+  let seekKey = null, seekAt = 0, from0 = null, to0 = null, last0 = null, prevScroll = null, lastSig = null, n = 0, moving = 0;
+  let glide = null, delay0 = 0;                          // the column's glide under way: {at, from, to, p} (film s, scroll px)
   for (const [a, b] of set.ranges) {
-    prevScroll = null;                                   // a range starts on a cut: no glide into it
+    prevScroll = null; glide = null;                     // a range starts on a cut: no glide into it
     for (let f = Math.ceil(a * FPS - 1e-6); f <= Math.floor(b * FPS + 1e-6); f++) {
       const t = f / FPS, st = set.state(t), key = JSON.stringify([st.seek, st.open || [], st.split || []]);
       if (key !== seekKey) {                             // a new moment of the run: seek, then where the column goes
@@ -1038,16 +1054,25 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
         seekKey = key; seekAt = t;
         const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
         // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
-        if (st.arriveTo && typeof st.arriveTo === 'object') {   // an element's head just under the pinned request (or the top), whole
+        if (st.arriveTo && typeof st.arriveTo === 'object' && !st.arriveTo.anchor) {   // the nearest clean scroll to the app's own that shows it whole
+          to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep], span: 200 })).s;
+        } else if (st.arriveTo && typeof st.arriveTo === 'object') {   // an element's head just under the pinned request (or the top), whole
           const y = await page.evaluate(() => { const p = document.body.classList.contains('pinned') && document.querySelector('.pin-in'); return p ? Math.round(p.getBoundingClientRect().height) + 10 : 12; });
           to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep || st.arriveTo.anchor], anchor: { sel: st.arriveTo.anchor, y }, span: 200 })).s;
         } else to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
         from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll, bottom);   // a cut: no glide
+        last0 = st.cut ? null : prevScroll;               // the frame before's own scroll: what the arrival replaced was there
+        // a new moment while the column is still gliding to the same place (the run's events a frame or two apart: a
+        // tool call, its result): the glide carries on where it was rather than starting again (a held frame, then a
+        // fresh ease, every time)
+        delay0 = 0;
+        if (!st.cut && glide && glide.p < 1 && Math.abs(to0 - glide.to) < .75) { from0 = glide.from; to0 = glide.to; delay0 = -(t - glide.at); }
+        else glide = { at: t, from: from0, to: to0, p: from0 === to0 ? 1 : 0 };
       }
       const typed = set.kb ? K.typedFields(t, { kb: set.kb }) : null;
-      const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, scrollT: st.scrollTo ? t - st.scrollTo.at : null };
+      const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, last: last0, delay: delay0, scrollT: st.scrollTo ? t - st.scrollTo.at : null };
       const res = await page.evaluate(applyFrame, o);
-      prevScroll = res.scroll;
+      prevScroll = res.scroll; if (glide && res.arrive) glide.p = res.arrive.glide;
       const press = st.press ? st.press.box : null, hover = st.hover ? st.hover.box : null, mv = !!(res.moving && res.moving.any);
       const sig = JSON.stringify([res.sig, press, hover, !!st.listen, st.interim || null]);
       n++;
@@ -1068,7 +1093,7 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
       if (press) rec.press = press;
       rec.state = { seek: st.seek, event: ev ? ev.type + (ev.data.film_line ? ' ' + ev.data.film_line : '') : st.seek && st.seek.index === -1 ? 'none (first run)' : String(st.seek),
         elapsed: st.elapsed != null ? +st.elapsed.toFixed(3) : null, phase: o.phase, listen: !!st.listen, heard: st.interim ? (st.interim.final ? 'settled' : 'growing') : null,
-        hover, press, scroll: +res.scroll.toFixed(2), arrive: +(t - seekAt).toFixed(3), moving: res.moving, sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme,
+        hover, press, scroll: +res.scroll.toFixed(3), arrive: +(t - seekAt).toFixed(3), moving: res.moving, sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme,
         timers: ins.timers, stamps: ins.stamps, split: !!st.split, ...(res.sheetScroll ? { sheetScroll: +res.sheetScroll.toFixed(1) } : {}) };
       if (typed) rec.state.typed = typed;
       frames.push(rec);

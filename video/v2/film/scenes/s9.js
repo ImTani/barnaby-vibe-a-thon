@@ -1,12 +1,17 @@
-/* 9. Goodnight. The shop at 18:40, Lisbon at 20:07, the titles, the end card (v4: FIX_PLAN D5 and section 3, proposal
- * 6 "as written").
+/* 9. Goodnight. The shop at 18:40, Lisbon at 20:07, the titles, the end card (v5: V5_PLAN decision 7 and scene 9;
+ * v4: FIX_PLAN D5 and section 3, proposal 6 "as written").
  * The shop (Blender s9_shop_night: glasses folded on the keyboard, the lamp, the PC): Martin's "Night, Barnaby." (o.s.,
- * coat, keys), "Goodnight, Martin.", and only then the screen dims (shop_dim), goes dark with the lamp (shop_sleep) and
- * Barnaby's bell comes up full on the sleeping screen (shop_bell): Blender's own light, re-timed on blClock (the camera
- * is locked, only the light moves). A dissolve to Lisbon (s9_lisbon_night): "Night, Barnaby." / "Goodnight, Theo.",
- * then the monitors dim (dim), dark (lisbon_dark), his bell up (lisbon_bell), on blClock the same way: effects after
- * their goodnights. The two desks side by side, the bell once, "Barnaby" / "Every system deserves a butler." / the new
- * desk fades / "Even the old ones.": unchanged.
+ * coat, keys), "Goodnight, Martin.", the 2009 LCD's slow fade with its colours washing out (the director liked it:
+ * v4's timing exactly), dark with the lamp (shop_sleep), Barnaby's bell up full on the sleeping screen (shop_bell):
+ * Blender's own light, re-timed on blClock (the camera is locked, only the light moves), now at the film's full frame
+ * rate (the engine's frame blending, v5). A dissolve to Lisbon (s9_lisbon_night): "Night, Barnaby." / "Goodnight,
+ * Theo.", then his screens SNAP off (decision 7: about 0.1 s each, a modern panel), the left monitor (lis_off1), the
+ * right one (lis_off2), the laptop a beat later (lis_off_laptop), the room's light dropping a little with each; then
+ * his bell comes up on the sleeping main monitor (lisbon_bell). Blender renders one slow dim of all three, so the
+ * snaps are composited: per-screen masks over its frames (73: all on; 133: all off), and the room cross-fades to the
+ * dark frame in three steps, held at one exposure (Blender's +0.8 EV adaptation is graded back out, so the room ends
+ * a little darker than it began, as it should). The two desks side by side, the bell once, "Barnaby" / "Every system
+ * deserves a butler." / the new desk fades / "Even the old ones.": unchanged.
  * The end card (about 9 s, two beats, no revision plate) in one type scale: 48 px for the name only, 32 px for every
  * line that is read, 24 px for the Synapse steps and their times, the credits and the small print; hierarchy from the
  * grid, weight and colour. Beat 1 (end_card): the mark, "Barnaby", the line, the four verbs, each with its Synapse step
@@ -39,17 +44,67 @@
     for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [a, fa] = pts[i - 1], [b, fb] = pts[i]; return fa + (fb - fa) * (t - a) / (b - a); }
     const [l, fl] = pts[pts.length - 1]; return fl + (t - l) * 24;
   };
+  /** Theo's screens snapping off, one after another, over Blender's s9_lisbon_night (which dims all three together
+   * over frames 73-133 while its exposure adapts). Layers over the sequence, in source px (the still's 1920x1080, the
+   * camera locked, the operator's hand applied by the engine to the layer as to the frame): the dark frame (133) over
+   * the whole room at the room's step (each screen takes its share of the light with it), then per screen the lit frame
+   * (73) clipped to its glass while it is on and the dark frame (133) clipped to it once it snaps. The dark frame is
+   * graded to one exposure (ROOM_K of the lit frame's room level, Blender's adaptation taken out), and so is the
+   * sequence after the snaps, frame by frame, while the bell comes up. Screens are listed so the main monitor's masks
+   * lie over the laptop's (the laptop's lid runs behind its left edge). */
+  const SNAP = .1;                               // a modern panel: off in about 0.1 s (decision 7)
+  const ROOM_K = .88;                            // the room after the three snaps: 88 % of its lit level
+  const LIT = 28.43;                             // the room's mean level (screens masked out) on frame 73 (measured)
+  // the room's level on frames 126-170 as Blender's exposure adapts (measured: 34.5 at 126, 35.8 at 133, 39.7 from 170)
+  const roomL = f => f >= 170 ? 39.71 : f <= 126 ? 34.48 : 39.71 - 5.23 * Math.pow((170 - f) / 44, 2);
+  const gradeK = f => ROOM_K * LIT / roomL(f);
+  const LIS_SCREENS = [
+    { mark: 'lis_off_laptop', share: .2, q: [[797, 459], [874, 465], [874, 580], [788, 577]] },
+    { mark: 'lis_off2', share: .35, q: [[1296, 418], [1694, 487], [1653, 811], [1271, 667]] },
+    { mark: 'lis_off1', share: .45, q: [[866, 393], [1210, 418], [1197, 658], [863, 602]] },
+  ];
+  function lisOff() {
+    const dir = '../world/out/anim/s9_lisbon_night/', ON = dir + '0073.jpg', OFF = dir + '0133.jpg';
+    const offs = LIS_SCREENS.map(s => M(s.mark)), done = Math.max(...offs) + SNAP;
+    const k133 = gradeK(133).toFixed(4);
+    let room, scr;
+    const img = (l, src, q, k) => {
+      const i = el('img', { attrs: { src, width: 1920, height: 1080, decoding: 'sync' } }, l);
+      css(i, { position: 'absolute', left: '0px', top: '0px', width: '1920px', height: '1080px', pointerEvents: 'none', display: 'none',
+        clipPath: q ? `polygon(${q.map(p => `${p[0]}px ${p[1]}px`).join(',')})` : 'none', filter: k ? `brightness(${k})` : 'none' });
+      return i;
+    };
+    const show = (i, o) => { if (o <= .001) { if (i.style.display !== 'none') i.style.display = 'none'; return; } i.style.display = 'block'; i.style.opacity = o.toFixed(4); };
+    return {
+      done,
+      build(l) {
+        room = img(l, OFF, null, k133);
+        scr = LIS_SCREENS.map(s => ({ on: img(l, ON, s.q, null), off: img(l, OFF, s.q, k133), at: M(s.mark), share: s.share }));
+      },
+      at(t) {
+        const live = t < done;                   // after the last snap the sequence itself is dark (frame 133 on)
+        const u = s => clamp((t - s.at) / SNAP);
+        show(room, live ? scr.reduce((a, s) => a + s.share * u(s), 0) : 0);
+        for (const s of scr) { show(s.on, live ? 1 - u(s) : 0); show(s.off, live ? u(s) : 0); }
+      },
+    };
+  }
   Scene({
     id: '9', start: S, end: E, fadeIn: 0,
     build(root) {
-      // the frames where Blender's light changes (measured on its renders): s9_shop_night: the screen and the lamp go
-      // out over frames 138-142, the bell rises over 160-188; s9_lisbon_night: the monitors dim over 78-126, the bell
-      // rises over 142-180
+      // the frames where Blender's light changes (measured on its renders): s9_shop_night: the LCD fades, its colours
+      // washing out, over 99-138, then it and the lamp go out over 138-142, the bell rises over 160-188 (v4's timing,
+      // which the director liked; the 138-142 stretch runs at a third of real speed and is frame-blended now).
+      // s9_lisbon_night: frame 73 (all on) held until the snaps are done (lisOff composites them), then frame 133 (all
+      // dark) on and the bell rising (142-180) by lisbon_bell
       const SHOP = through([[M('shop_night'), 13], [M('shop_dim'), 138], [M('shop_dim') + .5, 142], [M('shop_sleep'), 152], [M('shop_bell'), 188]]);
-      const LIS = through([[M('lisbon_night'), 13], [M('dim'), 78], [M('lisbon_dark'), 126], [M('lisbon_bell'), 180]]);
+      const LO = lisOff();
+      const LIS = through([[M('lisbon_night'), 73], [LO.done, 73], [LO.done + .001, 133], [M('lisbon_bell'), 180]]);
       run = seq(root, [
         { src: 'world/x_close_night.png', bl: { id: 's9_shop_night' }, blClock: SHOP, at: S },
-        { src: 'world/lisbon_03_medium_night.png', bl: { id: 's9_lisbon_night' }, blClock: LIS, at: M('lisbon_night'), fi: .9 },
+        { src: 'world/lisbon_03_medium_night.png', bl: { id: 's9_lisbon_night' }, blClock: LIS, at: M('lisbon_night'), fi: .9,
+          keepGrade: true, grade: t => t < LO.done ? '' : `brightness(${gradeK(LIS(t)).toFixed(4)})`,
+          build: l => LO.build(l), over: t => LO.at(t) },
         // the last move: the two desks, closing gently as the bell rings and the titles come up
         { src: pick('world/s9_two_desks.png', 'world/close_two_desks.png'), at: M('two_desks'), fi: .9, cam: [[M('two_desks'), 960, 540, 1.0], [E, 960, 560, 1.04]],
           build: l => { const seam = el('div', {}, l);       // the join between the two desks: a thin, feathered dark gutter
@@ -137,7 +192,7 @@
           <span class="shop">At the shop: Thursday, ${thu[0]} of ${thu[1]} things. By Tuesday, ${tue[0]} of ${tue[1]} and ${one(nShort)} shortcut${nShort === 1 ? '' : 's'}.</span>
         </div>
         <div class="foot">
-          <div class="cred"><span>${REPO}</span><span>2nd Brain Labs × Geek Room Vibe-a-thon</span><span>Voices: zoonie and sylenthsnares</span></div>
+          <div class="cred"><span>${REPO}</span><span>2nd Brain Labs × Geek Room Vibe-a-thon</span><span>Voices: zoonie, sylenthsnares and Tani</span></div>
           <div class="fine">Recreated from a real recorded run: the app screens are the real app’s; the words are the film’s. The hologram, the plan and the bench are illustrations. Quorum and ComfyUI are staged; their counts are real Synapse scans. Martin, Theo and Priya voiced by real people; Barnaby’s voice: ElevenLabs. Spokes&nbsp;&amp;&nbsp;Sprockets is a fictional shop.</div>
         </div>`;
       const cm = card.querySelector('.m'); cm.innerHTML = markSVG('#D3A14A'); markAnim(cm, 0, -100);   // at rest: no ring arcs

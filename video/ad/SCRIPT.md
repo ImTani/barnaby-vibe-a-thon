@@ -1,7 +1,15 @@
-# Barnaby: the product ad (draft 1, script gate)
+# Barnaby: the product ad (draft 2, after the director's script answers)
 
 **Target:** 110–120 s. This is the lead video in the submission and its job is to sell Barnaby. The story film
 (5 min) stays beside it as the long cut, and the walkthrough comes last.
+
+**The director's answers to draft 1 (27 Nov):** the handover opening; Martin's line as written; the title as written;
+all four steps (Compose stays: "the most magical"); the Build as written; captions on every line. Two changes:
+- **Barnaby's first line** was too much in your face: Martin never asks for "I won't change a thing", so the promise
+  comes from nowhere. Cut to the greeting and the offer; every card that follows shows him asking first.
+- **No closing line.** "He asks first." went: the whole ad should show it, not say it.
+And one from the story-film review: Theo's key drop is gone (it never rendered right), and Theo's first look at the
+shop happens in **his** world, the hologram, not on Martin's floor plan.
 
 **Same world, sharper purpose:** the bike shop diorama, Theo's 2009 system, Martin, Barnaby. Lines in *italics* are
 already recorded and reused. **New** lines are marked: Martin's are recorded by the director, Barnaby's by
@@ -9,7 +17,7 @@ ElevenLabs.
 
 ## The grammar (from the nine dissections)
 Every exchange is three beats, and the picture moves with it:
-1. **The room:** the request, with Martin's words as large captions (the film then works muted).
+1. **The room:** the request. **Every spoken line is captioned** (large, two typefaces), so the ad works muted.
 2. **Barnaby's world, the floor plan:** his thinking and his plan. This replaces the wait, since nobody watches a
    spinner.
 3. **The real app screen:** the result. The request and the result share the frame, legibly, for 2 s or more.
@@ -22,19 +30,19 @@ Other rules:
 - **Synapse is shown inside the drawing, not in dialogue.** The plan carries a title block (drawn by Synapse CLI, from
   Theo's code, as an MCP server) and a revision table that gains a stamped row at each step: Ask, Unlock, Compose,
   Build. The overlay chips were rejected. The look-dev is in `video/v2/look/synapse/`.
-- **The approvals are the headline.** No other ad we studied shows its AI asking first.
-- **Sound:** a music bed under the montage and the gaps; the key exchanges dry; a true silence before "Fussy" and
-  before the end line.
+- **The approvals are the headline, shown, never said.** No other ad we studied shows its AI asking first; ours
+  does it in every exchange (a card, a pause, a yes) and never names it.
+- **Sound:** a music bed under the montage and the gaps; the key exchanges dry; a true silence before "Fussy".
 
 ## Script (about 120 s)
 
 ### 0:00–0:16. Hook: the handover, and what this is
 | Picture | Sound |
 |---|---|
-| Night. Theo's desk, the shop PC's nine tabs, "Reports: coming soon!!". His key drops onto the keyboard (`s2_key_lamp`). | THEO: *"I wrote it when I was fourteen, so be kind. Look after them for me."* |
-| The bell wakes on the screen. **Floor plan:** Theo's code is read and the shop's rooms draw themselves. Six rooms light up (read-only); the rest stay grey. The title block reads *Drawn by Synapse CLI from Theo's code*, and revision A is stamped: 23 rooms, 6 open. | (music in) |
+| Night. Theo's desk, the shop PC's nine tabs, "Reports: coming soon!!". He double-clicks Barnaby; the empty app; he adds the shop's back office. | THEO: *"I wrote it when I was fourteen, so be kind. Look after them for me."* |
+| **Theo's hologram** builds the shop from his code: six rooms light (the ones Barnaby may read), the rest stay dark. (Same staging as the fixed story film, scene 2.) | (music in) |
 | Morning, the same desk. Martin's mug. | MARTIN (**new**): "I fix bikes. I don't do computers." |
-| The real app: Barnaby's greeting. | BARNABY (**new**, 95 characters): "Good morning, Martin. Leave the computer to me. And I won't change a thing until you say so." |
+| The real app, opened by his click: Barnaby's greeting. **Floor plan** (his world, first sight): the same six rooms, drawn by Synapse from Theo's code. | BARNABY (**new**, 48 characters): "Good morning, Martin. Leave the computer to me." |
 | **Title:** *Barnaby. A butler for the software you already run.* | |
 
 ### 0:16–0:28. ASK
@@ -87,7 +95,7 @@ Other rules:
 ### 1:50–2:00. End
 | Picture | Sound |
 |---|---|
-| Black, then: **He asks first.** | (silence) |
+| (No closing line.) The last picture before the card is the last thing he did: Monday dusk, the desk, the card answered, Martin's mug. | (music settles) |
 | End card, laid out in lines: *Every system deserves a butler. Even the old ones.* Then Barnaby, and the four verbs (Ask, Unlock, Compose, Build), each with its Synapse command. Then *Built on Synapse CLI*, the repo address, and *Barnaby's voice: ElevenLabs.* | (music tail) |
 
 ## Numbers
@@ -96,7 +104,7 @@ Other rules:
 - **Words:** about 270, about 135 per minute. That's between "Dream Job" (128) and the salvage yard (167).
 - **New recordings:**
   - **Martin:** 1 line.
-  - **Barnaby:** 2 lines, 167 characters.
+  - **Barnaby:** 2 lines, 120 characters (the greeting, 48; the unlock offer, 72).
   - **Cast (Theo, Priya):** none; their existing takes are reused.
 - **Real-app screens needed,** for the UI work:
   - the greeting

@@ -18,8 +18,9 @@ and Jana's are cut in at their words (time passes across the cuts: their press a
 screen); each episode's title slams over its first silent moment (the cut to the desk, the press, Listening), held its
 reading time, the first words no sooner than its last second; the System window opens as Theo's bubble lands and its
 figures count on through his next press and "Look after them for me.", over which the README and the quests come up;
-the title card holds 3.0 s; the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the
-held note.
+the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the held note. Then legibility
+first (the director, 28 Nov): the title card, Next time and the evolution's second box hold their full reading times
+(the evolution grows after the reveal), and the scouter's chugs are 2 bars (quarters, then sixteenths).
 
 The voices (LINES below): the ad's processed lines (video/ad/audio/voice, in place), but for
 - Theo's ad line 1, split at its sentence gap: "...so be kind." (row 2) ends at 2.95 s, in the silence after "kind"
@@ -39,7 +40,7 @@ staging (the click is the act): "Go right ahead.", "Can you?", "Ah... fussy." an
 
 Reading: on-screen text nobody reads aloud holds 0.3 s a word + 1.0 s, at least 2.8 s (read()); a stats panel's figure
 rows count one word each. The director's fixed lengths win where the script gives one (QUEST CLEARED, the evolution,
-Next time, the end card, the title card's 3.0 s).
+the end card).
 
 Music: E minor at 168 BPM, one grid (bar 0 = the cold open's drum fill). The band plays only in the gaps between lines
 (checked). A musical moment's first hit after a line goes to the nearest beat, the wordless gap before it moved by
@@ -102,19 +103,19 @@ QC_BEATS = 3                   # QUEST CLEARED: 3 beats (1.07 s, the script's 1.
 #                                episode's title slam on the bar line after it
 QC4_SECS = 1.6                 # ALL QUESTS CLEARED (the chime, bigger)
 EVO_LOOP_BARS = 1              # the evolution loop: 1 bar (the sketch's is 2), to keep the evolution near 6 s
-EVO_AFTER_BEATS = 8            # the reveal to the cut: the fanfare (2.74 s in the sketch) and its home chord
+# the reveal to the cut: whole beats, long enough for box 2's reading time from the fanfare (the fanfare is 2.74 s in
+# the sketch; past it, its last chord holds, or repeats on the chip, to the cut): build() -> T.evo_after
 TBC = {"harmonics": 2.707, "phrase": 4.620, "held": 6.519, "fade": 7.619, "silent": 9.519}   # the sketch's To Be
 #                                Continued, from its swell (free time: the record's values at a nominal 133 BPM)
-NEXT_SECS = 3.0                # Next time (the script: about 3 s)
+# Next time and the title card (row 4) hold their full reading times (legibility first: the director, 28 Nov)
 END_SECS = 6.0                 # the end card (the script: about 6 s), in silence
-SCOUTER_BARS = 3               # the chugs: quarters, eighths, sixteenths, a bar each, then the squeal
+SCOUTER_BARS = 2               # the chugs: quarters, then sixteenths (a bar each), straight into the squeal
 SQUEAL_RING = .72              # the squeal dies (the sketch: 8.87 to 9.59)
 FANFARE_LEARNED = 4 * BEAT     # the blip to the end of the move-learned fanfare's held note (the sketch: 11.37-12.80)
 HA_RING = .68                  # Fusion's HA! rings (the sketch: 16.01 to 16.69)
 CHIME_RING = 3 * BEAT          # a chime: E5, B5 a beat later, a beat of shimmer, its tail faded (0.25 s) before a line
 SLAM_BAR_MAX = .40             # a title slam takes the bar line unless that costs more hold than this; else a beat
 TITLE_OVERLAP = 1.0            # an episode's first words may start under its title's last second
-TITLE_HOLD = 3.0               # the title card (row 4): the firm edit's 3.0 s
 TBC_TAIL = 1.0                 # To Be Continued: its phrase and about 1 s of the held note, then Next time
 
 # ── reading ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -548,9 +549,9 @@ def build(T: DTimeline) -> float:
     T.row(4, t4)
     T.hit("title_slam", t4, "title", g4, "the hit resolves: the opening's power chord, resolved under the mark")
     m("title_mark", t4)                                    # the mark, the name, the line
-    e1, g1 = T.slam("ep1_slam", t4 + TITLE_HOLD)
-    T.ov("title", "title", TEXT["title"], t4, e1, TITLE_HOLD,
-         note="the firm edit's 3.0 s title card")
+    need = read(TEXT["title"])
+    e1, g1 = T.slam("ep1_slam", t4 + need)
+    T.ov("title", "title", TEXT["title"], t4, e1, need)
     T.section("title", t4, "the resolving chord under the mark, ringing to the episode's slam", end=e1, cue="1a")
 
     # ── 5. EP. 1 Ask (Mon 23 Nov, 08:52) ──────────────────────────────────────────────────────────────────────────
@@ -565,9 +566,9 @@ def build(T: DTimeline) -> float:
     m("ep1_anika", W("ep1_answer", "anika's", on("ep1_answer") + 2.2))   # Anika's row
     sc = T.anchor("ep1_scouter", off("ep1_answer") + AFTER_LINE + NUDGE, off("ep1_answer") + AFTER_LINE)
     T.hit("ep1_scouter", sc, "scouter", "beat", "the scouter: palm-muted E5 chugs in quarters (kick on every chug)")
-    T.hit("ep1_scouter_8ths", sc + BAR, "scouter", "beat", "the chugs in eighths")
-    T.hit("ep1_scouter_16ths", sc + 2 * BAR, "scouter", "beat", "sixteenths, climbing a semitone every two (E to B)")
-    m("ep1_lock", sc + 2 * BAR)                            # LOCK: JOB 4478: the reticle locks on Anika's row
+    T.hit("ep1_scouter_16ths", sc + BAR, "scouter", "beat", "sixteenths, climbing a semitone every two (E to B), "
+          "straight into the squeal")
+    m("ep1_lock", sc + BAR)                                # LOCK: JOB 4478: the reticle locks on Anika's row
     sq = sc + SCOUTER_BARS * BAR
     T.hit("ep1_squeal", sq, "scouter", "beat", "the pinch-harmonic squeal (E6 bent up a tone, diving), crashes")
     need = read(TEXT["ep1_caption"])
@@ -722,13 +723,16 @@ def build(T: DTimeline) -> float:
     fan = m("evo_fanfare", rv + EIGHTH)                    # "Congratulations!" and the fanfare
     T.hit("evo_fanfare", fan, "evolution", "eighth", "the congratulations fanfare (MUS_EVOLVED), chip and guitar",
           mark="evo_fanfare")
-    eo = rv + EVO_AFTER_BEATS * BEAT
+    need2 = read(TEXT["evo_box2"])
+    T.evo_after = math.ceil((EIGHTH + need2) / BEAT - 1e-6)   # box 2 read whole from the fanfare, cut on a beat
+    eo = rv + T.evo_after * BEAT
+    m("evo_hold", rv + EIGHTH + 2.74)                      # the fanfare done: its last chord holds (or repeats) to the cut
     m("evo_in", evo)
     m("evo_out", eo)
     T.ov("evo_box1", "box", TEXT["evo_box1"], evo, rv, read(TEXT["evo_box1"]))
-    T.ov("evo_box2", "box", TEXT["evo_box2"], fan, eo, read(TEXT["evo_box2"]),
-         note="the script's ~6 s evolution leaves the box less than its reading time")
-    T.section("evolution", evo, "the evolution on the chip, the band on the reveal, the fanfare", end=eo, cue="9")
+    T.ov("evo_box2", "box", TEXT["evo_box2"], fan, eo, need2)
+    T.section("evolution", evo, "the evolution on the chip, the band on the reveal, the fanfare, its last chord held "
+              "(or repeated on the chip) to the cut", end=eo, cue="9")
 
     # ── 13. The proof: his question pinned over the hour bars on Theo's own Reports page; the reassign ─────────────
     T.row(13, eo)
@@ -777,8 +781,7 @@ def build(T: DTimeline) -> float:
     # ── 16. Next time ─────────────────────────────────────────────────────────────────────────────────────────────
     T.row(16, nx)
     T.hit("next_chime", nx, "chime", "beat", "the System chime on the next-episode card (the held A4 fading under it)")
-    T.ov("next", "title", TEXT["next"], nx, nx + NEXT_SECS, read(TEXT["next"]),
-         note="the script's ~3 s; the opening's title frame is already known, the new phrase is the brass one")
+    T.ov("next", "title", TEXT["next"], nx, nx + read(TEXT["next"]), read(TEXT["next"]))
     T.section("next", nx, "the chime", end=nx + CHIME_RING, cue="1b")
 
     # ── 17. End card (silence) ────────────────────────────────────────────────────────────────────────────────────
@@ -933,9 +936,9 @@ def main() -> int:
                   "react": REACT, "slots": SLOTS, "read": {"per_word": READ_WORD, "base": READ_BASE, "min": READ_MIN,
                                                            "opening_min": OPEN_MIN, "readme_min": README_MIN},
                   "proof_hold": PROOF_HOLD, "nudge": NUDGE, "after_line": AFTER_LINE, "qc_beats": QC_BEATS,
-                  "qc4": QC4_SECS, "evolution_loop_bars": EVO_LOOP_BARS, "evolution_after_beats": EVO_AFTER_BEATS,
-                  "tbc": TBC, "tbc_tail": TBC_TAIL, "next": NEXT_SECS, "end_card": END_SECS,
-                  "slam_bar_max": SLAM_BAR_MAX, "title_overlap": TITLE_OVERLAP, "title_hold": TITLE_HOLD,
+                  "qc4": QC4_SECS, "evolution_loop_bars": EVO_LOOP_BARS, "evolution_after_beats": T.evo_after,
+                  "tbc": TBC, "tbc_tail": TBC_TAIL, "next": read(TEXT["next"]), "end_card": END_SECS,
+                  "slam_bar_max": SLAM_BAR_MAX, "title_overlap": TITLE_OVERLAP, "title_hold": read(TEXT["title"]), "scouter_bars": SCOUTER_BARS,
                   "chime_ring": round(CHIME_RING, 4), "phone_read": PHONE_READ, "cut_in": CUT_IN,
                   "firm_edit": "SCRIPT.md, The firm edit: ad 4, 10, 11, 19, 23 cut; titles over the first press; "
                                "Kwame's and Jana's cut in at their words"},

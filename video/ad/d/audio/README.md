@@ -45,8 +45,10 @@ The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
   `ep<k>_slam`). It holds its reading time, and the first words start under its last second.
 - The System window opens just after Theo's bubble. Its figures count on through his next press and "Look after them
   for me.", over which the README and the quests come up.
-- The title card holds 3.0 s. The proof holds 2.5 s after "Good idea.". To Be Continued runs its phrase and about
-  1 s of the held note.
+- The proof holds 2.5 s after "Good idea.". To Be Continued runs its phrase and about 1 s of the held note.
+- Legibility first (the director's next pass): the title card, Next time and the evolution's second box hold their
+  full reading times. The evolution grows after the reveal: the fanfare, then its last chord held (or repeated on the
+  chip) from `evo_hold` to the cut. The scouter's chugs are 2 bars: quarters, then sixteenths into the squeal.
 
 ## Dropping in the new takes
 

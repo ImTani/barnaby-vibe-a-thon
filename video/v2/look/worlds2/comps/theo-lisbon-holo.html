@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Theo, the hologram in Lisbon, Tuesday 24 Nov 09:41: the crew's memory, then the render box beside it (film v4)</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Theo, the hologram in Lisbon, Tuesday 24 Nov 09:41: the crew's memory and the render box, built from their code (film v5)</title>
 <style>html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0A0908; } svg { display: block; } ::selection { background: #F0A458; color: #0A0908; }</style>
 </head><body>
 <svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
@@ -13,25 +13,41 @@
 <script src="lib/common.js"></script>
 <script src="../../worlds/comps/lib/theo-shared.js"></script>
 <script src="lib/theo.js"></script>
+<script src="lib/theo-code.js"></script>
+<script src="lib/theo-holo.js"></script>
 <script src="lib/theo-scenes.js"></script>
 <script>
-/* THEO'S WORLD IN LISBON (film v4, scene 8; the fix plan's D4): his own hologram, in the same language as Thursday's,
-   holding both systems. Opens out of his real app's working mark (the dark tile on the Lisbon desktop) on "Thirteen
-   endpoints, sir", closes back into it after "...three jobs are queued." 1920x1080, drawn by lib/theo-scenes.js
-   lisbon(). Every figure is read from look/lisbon-pc: endpoints.js (the real Synapse scans: Quorum 13, ComfyUI 28),
-   content.js (Barnaby's log as his Connect writes it: "Extracted 13 endpoint(s), 0.51 s" and "28, 0.66 s"; the starter
-   sets; the two disputes; his lines), desk.js (the render box at 09:43: the running job, 3 waiting); the card's "gpu0,
-   48 GB" from content.js's read of it. Nothing typed here. The comp owns its framing (the crew's memory alone with the
-   disputes beside it fills the width; pull = 1, both systems, about 85%) and its type is at least 24 px at 1080
-   (CLI 28/24, callouts 24/26, the disputes' dates 36). For the render box the terminal scrolls on: Quorum's three
-   lines go up and out as box starts.
+/* THEO'S WORLD IN LISBON (film v5, scene 8; the fix plan's D4): his own hologram, in the same language as Thursday's,
+   holding both systems. Opens out of his real app's working mark (the connecting card's bell in the Lisbon tile) and
+   closes back into it after "...three jobs are queued." 1920x1080, drawn by lib/theo-scenes.js lisbon() from
+   lib/theo-holo.js and lib/theo.js. Every figure is read from look/lisbon-pc: endpoints.js (the real Synapse scans:
+   Quorum 13, ComfyUI 28), content.js (Barnaby's log as his Connect writes it: "Extracted 13 endpoint(s), 0.51 s" and
+   "28, 0.66 s"; the starter sets; the two disputes; his lines), desk.js (the render box at 09:43: 3 waiting); the
+   card's "gpu0, 48 GB" from content.js's read of it. The code is lib/theo-code.js (lib/theo-code-export.js): Quorum's
+   edge/api.py then edge/store.py (what its scan read: 590 lines), the render box's server.py (1608 lines). Nothing
+   typed here. Everything read is at least 24 px at 1080 (CLI 28/24, the listing 24, callouts 24/26, the dates 36).
+   v5 (the director's v4 review: "if we are changing the holograms, we are going to have to change them here as well"):
+   the same hologram as Thursday's (each system on its own projection base, the light rising from it, glow, fringe,
+   scanlines, depth, flicker, interference), and both systems BUILT OUT OF THEIR CODE the Thursday way: the listing
+   hangs off the CLI, each route lifts out of its decorator and flies into place as its brick, and the rooms rise round
+   them: Quorum's are its own code's sections (api.py's "# ---- state + live stream ----" and the rest: state + live
+   stream, capture + ask, sync + conflicts, demo inbox, static UI); the render box's group what its routes touch (the
+   machine, files, what it has, its jobs, the queue). The render box keeps the pace the director liked: quicker.
 
-   COMP.render(state)  redraws the frame. undefined or {} = the last beat finished (every key at its top). Otherwise
-   every progress key you leave out is 0, except build (1). All progress keys are linear in time; the comp eases inside.
-     build      0..1  the crew's memory (Quorum) built the Thursday way: the plane crosses its plate, the rim rises
-                      behind it, its 13 pop in as outlines; CLI "reading ~/crew/quorum, N endpoints so far", then
-                      "Extracted 13 endpoints in 0.51 s". The bell's working ring spins while building.
-     buildSecs  s     how long build runs (default 1.0): keeps each pop at 0.1 s
+   COMP.render(state)  redraws the frame; a pure function of state (no clock, nothing kept between calls). undefined or
+   {} = the last beat finished (every key at its top). Otherwise every key you leave out is 0, except build (1) and fx
+   (1). All progress keys are linear in time; the comp eases inside. Every continuous key moves the picture every frame.
+     build      0..1  the crew's memory (Quorum) built from its code, over buildSecs (times at 3.6 s; others scale):
+                        0 .. .35 s    its base powers up, its plate projected (dotted, a 1 m grid)
+                        .25 .. 2.15 s the scan reads edge/api.py (its header, each section comment, each route's
+                                      decorator) then skims edge/store.py; each route lifts and flies .8 s into its room
+                        the CLI       "reading ~/crew/quorum/edge/<file>, N endpoints so far", then as the 13th lands
+                                      (about 2.9 s) "Extracted 13 endpoints in 0.51 s"
+                        2.5 .. 2.95 s the listing folds into the CLI; 2.65 .. 3.6 s Quorum glides from beside the
+                                      listing to its place alone (framing a, v4's), and its sign ("quorum, the crew's
+                                      memory") comes up
+     buildSecs  s     how long build runs (default 3.6; on the v5 clock, lis_built - lis_build)
+     power      0..1  the base and the plate's ghost (default: up over the build's first .35 s, or with t over the open)
      lit        0..6  the six he took (GET /api/state, /events, /inbox, /look, /phone, /stage) turning white in turn
      ready      0..1  "MCP server ready: 6 tools, all read-only"
      sayK       0..1  his first line word by word: "Thirteen endpoints, sir — and two deadlines in dispute. Shall I
@@ -43,46 +59,62 @@
      theo       0..1  Barnaby's "Theo.": "Theo" written in above it, letter by letter
      pull       0..1  "And the render box?": the frame opens out from the crew's memory alone to both systems (the
                       disputes fade on the way; the one move, eased inside)
-     box        0..1  the render box (ComfyUI) assembling beside it the same way: its plate, rim, 28 cubes, the card
-                      under it in outline; CLI appends "$ synapse build ..." "/mnt/renderbox/ComfyUI", "reading ...",
-                      then "Extracted 28 endpoints in 0.66 s" (Quorum's lines dim above)
-     boxSecs    s     how long box runs (default 1.2)
+     box        0..1  the render box (ComfyUI) built from server.py beside it, over boxSecs (times at 3.0 s): its base
+                      and plate at once; .5 .. 2.05 s (once the CLI has scrolled) the scan reads server.py (a five-line listing under the CLI, which
+                      scrolls on: Quorum's three lines go up and out, "$ synapse build ... /mnt/renderbox/ComfyUI",
+                      "reading .../server.py, N endpoints so far"); each route lifts and flies .7 s into its room; as
+                      the 28th lands (about 2.6 s) "Extracted 28 endpoints in 0.66 s"; the big card under it outlines;
+                      the listing folds 2.45 .. 2.85 s and the sign ("comfyui, the render box") comes up
+     boxSecs    s     how long box runs (default 3.0)
      boxLit     0..6  its six (GET /system_stats, /queue, /api/jobs, /history, /object_info, /models) turning white
      boxReady   0..1  its "MCP server ready: 6 tools, all read-only"
      say2K      0..1  his second line word by word, in the first one's place: "Twenty-eight endpoints. It's on the big
                       card, and three jobs are queued."
-     gpu        0..1  "the big card": the slab under the render box lights, callout GET /system_stats, "gpu0, 48 GB"
+     gpu        0..1  "the big card": the slab in front of the render box lights, callout GET /system_stats, "gpu0, 48 GB"
      queue      0..3  "three jobs are queued": three cubes drop onto GET /queue one after another, "3 queued"
      working    0..1  override the working ring (default: on while build or box is running)
-     t          s     film seconds since the world opened (spins the ring)
+     fx         0..1  the hologram's effects; 0 = clean
+     t          s     film seconds since the world opened: the hologram's life (scanlines, refresh band, flicker,
+                      interference, the bases' light and motes) and the working ring. Without t it holds still.
      clock      str   the time beside the date, top right (default '09:41'; the scene may set '09:43' only across a cut)
-     origin     [x,y] move the origin bell (and the CLI) to this comp px; default [84, 70]
+     origin     [x,y] move the origin bell (and the CLI, and the listings) to this comp px; default [84, 70]
    COMP.rects()  -> { name: {x, y, w, h, cx, cy} } in comp px: origin, cli, clock, quorum, renderbox (each system's whole
-     extent, built or not, at the current pull), quorum_label, renderbox_label (each a sign over its plate's back-left
-     corner), card (the big card), plane, say, say2, sir (the struck word),
-     theo (the word written in), state (the GET /api/state callout), dispute0, dispute1, gpu, queue.
+     extent, built or not, at the current framing), quorum_label, renderbox_label (each a sign over its plate's
+     back-left corner), card (the big card), code (the listing, while one is building), say, say2, sir (the struck
+     word), theo (the word written in), state (the GET /api/state callout), dispute0, dispute1, gpu, queue. v4's
+     "plane" is gone.
+   COMP.timeline(buildSecs, boxSecs)  -> { quorum, renderbox }: each { secs, files: [{file, at}], routes: [{tool,
+     route, lift, land}], extracted } in seconds from its build's 0 (a tick per landing).
    COMP.beats  named states (the review stills; a starting point for the scene).
-   Suggested timing (proposal 6, beat sheet B): open on "Thirteen endpoints, sir" (253.55) with build ~1 s, lit and
-   ready right after; sayK on his words; dispute 0 -> 2 on "two deadlines in dispute" (255.59); strike on "Still Theo."
-   (258.69), theo on "Theo." (260.13); pull over 1.5 s on "And the render box?" (261.57) with box after it; settled on
-   "Twenty-eight endpoints" (264.29) with say2K; gpu on "the big card" (~266.3); queue 0 -> 3 on "three jobs are
-   queued" (~267.4); close into the tile's mark before "Show-off." */
+   Suggested timing (the v5 clock): open on theo_world (t from there, out of the connecting card's bell); build 0 -> 1
+   from lis_build to lis_built with buildSecs = lis_built - lis_build (3.6 s: 13 routes, so a little brisker than
+   Thursday's 23 in 8.8 s; about 5 s would be Thursday's pace exactly); the 13 ticks on lis_build + timeline().quorum
+   .routes[i].land; lit 0 -> 6 over .9 s from lis_built, ready after it; sayK on his words; dispute 0 -> 2 from
+   push_deadlines; strike on sir_strike (.45 s), theo on sir_theo; pull over 1.5 s on renderbox ("And the render
+   box?"); box 0 -> 1 from renderbox + .3 over boxSecs 3.0 (it builds as the frame opens out, so it comes in at v4's
+   pace, and the 28 land by about renderbox + 2.9, before "Twenty-eight endpoints"); boxLit 0 -> 6 over .9 s from
+   renderbox + 3.3, boxReady after that; say2K on his words; gpu on "big"; queue 0 -> 3
+   on "three"; close into the bell after his line. */
 window.COMP = {
   render(st) { const s = document.getElementById('s'); s.innerHTML = ''; THEO_SCENES.lisbon(s, st); },
   rects() { return HOLO2.rects(document.getElementById('s')); },
+  timeline(buildSecs, boxSecs) { return THEO_SCENES.lisbonTimeline(buildSecs, boxSecs); },
   beats: {
-    open:      { build: 0, t: 0 },
-    build50:   { build: .5, t: .5 },
-    quorum:    { build: 1, lit: 6, ready: 1, sayK: .45 },
-    disputes:  { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2 },
-    splitting: { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 1.55 },
-    strike:    { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1 },
-    theo:      { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1 },
-    pull:      { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, pull: .5 },
-    box50:     { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, pull: 1, box: .5, t: 1 },
-    box:       { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: .3 },
-    gpu:       { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: .62, gpu: 1 },
-    queue:     { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: 1, gpu: 1, queue: 3 },
+    open:      { build: 0, t: .3 },
+    build30:   { build: .3, t: 1.68 },
+    build60:   { build: .6, t: 2.76 },
+    arranging: { build: .88, t: 3.77 },
+    quorum:    { build: 1, lit: 6, ready: 1, sayK: .45, t: 5.2 },
+    disputes:  { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, t: 7.5 },
+    splitting: { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 1.55, t: 6.6 },
+    strike:    { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, t: 9.6 },
+    theo:      { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, t: 11.6 },
+    pull:      { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, pull: .5, t: 13.8 },
+    box30:     { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, pull: 1, box: .3, t: 15.5 },
+    box70:     { build: 1, lit: 6, ready: 1, sayK: 1, dispute: 2, strike: 1, theo: 1, pull: 1, box: .7, t: 16.4 },
+    box:       { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: .3, t: 17.4 },
+    gpu:       { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: .62, gpu: 1, t: 18.8 },
+    queue:     { build: 1, lit: 6, ready: 1, pull: 1, box: 1, boxLit: 6, boxReady: 1, say2K: 1, gpu: 1, queue: 3, t: 20.6 },
   },
 };
 document.fonts.ready.then(() => { COMP.render(); document.body.dataset.ready = '1'; });

@@ -864,19 +864,19 @@
   "sps": 3.09
  },
  {
-  "t": 26.11,
+  "t": 25.95,
   "scene": 1,
   "who": "Martin",
   "pace": "neutral",
   "text": "And when you're in Lisbon\u2026 who looks after all this, then?",
   "speech": [
    26.14,
-   30.47
+   31.11
   ],
   "file": "voice/55_Martin.wav",
-  "dur": 4.44,
-  "src": "cached",
-  "wpm": 152,
-  "sps": 3.0
+  "dur": 5.22,
+  "src": "take",
+  "wpm": 133,
+  "sps": 2.62
  }
 ]

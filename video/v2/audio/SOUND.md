@@ -458,36 +458,36 @@ the tab change or the handover has not resolved before the key.
 |---|---|---|
 | integrated loudness | -16 LUFS | -16.0 LUFS (ffmpeg ebur128), -16.06 (pyloudnorm) |
 | true peak | <= -1 dBTP | -1.8 dBTP (ffmpeg, 4x), -1.8 dBTP (4x polyphase) |
-| loudness range | 10-11 LU or less | 12.2 LU (-26.6 to -14.3 LUFS short-term, 10th to 95th percentile) |
+| loudness range | 10-11 LU or less | 12.3 LU (-26.7 to -14.3 LUFS short-term, 10th to 95th percentile) |
 | the beds before the first words (0-16.0 s) | about -32 LUFS short-term | -28.1 LUFS over the 3 s before them (BS.1770; ebur128's short-term starts at 3 s) |
 | the first words (16.0 s) | no 25 LU jump | momentary -27.4 LUFS before (median, 14.0-15.9 s), -13.6 LUFS at the words (max, first second): 13.8 LU |
 | format | 48 kHz stereo | 48000 Hz, 2 ch, PCM_16, 442.59 s (film 442.59 s) |
 | music + effects + ambience + voice = soundtrack | exact | max difference -76.3 dBFS (dither) |
 | sfx.wav = effects + ambience | exact | max difference -84.3 dBFS (dither) |
-| stems, integrated | - | music -18.3 LUFS, effects -29.6 LUFS, ambience -36.4 LUFS, voice -14.9 LUFS |
+| stems, integrated | - | music -18.3 LUFS, effects -29.6 LUFS, ambience -36.5 LUFS, voice -14.9 LUFS |
 | dialogue over everything under it | always clear | min 14.8 dB (line 22), median 19.2 dB over 55 lines (RMS in each line's speech window) |
-| voices, level per speaker | consistent | Martin -15.2 LUFS (-16.5..-12.8, 19 lines, cached/take); Theo -15.7 LUFS (-18.1..-14.1, 10 lines, take); Barnaby -14.3 LUFS (-14.9..-13.1, 23 lines, take); Priya -13.7 LUFS (-14.4..-13.0, 3 lines, take) |
+| voices, level per speaker | consistent | Martin -15.2 LUFS (-16.3..-12.8, 19 lines, take); Theo -15.7 LUFS (-18.1..-14.1, 10 lines, take); Barnaby -14.3 LUFS (-14.9..-13.1, 23 lines, take); Priya -13.7 LUFS (-14.4..-13.0, 3 lines, take) |
 | effects on their cues | on the cue | 156 one-shots: median 2 ms, max 30 ms from cue to the first rise in the effects stem |
 | keystrokes on their letters (v5) | on the key's time | 133 of 133 scheduled keys heard; median 2.0 ms, max 17.0 ms from the key's time to the first rise; 118 within 10 ms |
 
 ## Levels by category, against the dialogue
 
-Each category re-rendered alone with the mix's ducking and master gain. The dialogue's reference: its typical short-term (3 s) level -16.8 LUFS and typical momentary (400 ms) level -15.2 LUFS while someone speaks (voice stem: peak -1.5 dBFS, integrated -14.9 LUFS). Targets (v2.4): beds 4-6 dB under v2.3's -14 to -20 LU, so about -20 to -30 LU under the dialogue (short-term max), the opening's rain and fan at the quiet end; foley and UI never louder than a voice (momentary max under the dialogue's typical momentary level). v3: the opening's beds come up where nobody speaks (about -32 LUFS short-term together), so their maxima here are those wordless stretches; under the words they are as in v2.4.
+Each category re-rendered alone with the mix's ducking and master gain. The dialogue's reference: its typical short-term (3 s) level -16.9 LUFS and typical momentary (400 ms) level -15.1 LUFS while someone speaks (voice stem: peak -1.5 dBFS, integrated -14.9 LUFS). Targets (v2.4): beds 4-6 dB under v2.3's -14 to -20 LU, so about -20 to -30 LU under the dialogue (short-term max), the opening's rain and fan at the quiet end; foley and UI never louder than a voice (momentary max under the dialogue's typical momentary level). v3: the opening's beds come up where nobody speaks (about -32 LUFS short-term together), so their maxima here are those wordless stretches; under the words they are as in v2.4.
 
 | category | peak dBFS | short-term max LUFS (vs dialogue) | momentary max LUFS (vs dialogue) | integrated while playing LUFS (vs dialogue) |
 |---|---|---|---|---|
-| rain | -19.3 | -29.0 (-12.1 LU) | -28.8 (-13.6 LU) | -34.0 (-17.2 LU) |
+| rain | -19.3 | -29.0 (-12.1 LU) | -28.8 (-13.6 LU) | -34.1 (-17.3 LU) |
 | fan (2009 PC) | -26.6 | -36.4 (-19.6 LU) | -34.8 (-19.6 LU) | -37.8 (-20.9 LU) |
-| radio (scene 1) | -27.6 | -41.0 (-24.2 LU) | -37.4 (-22.2 LU) | -43.5 (-26.7 LU) |
-| room tone (back office) | -24.2 | -35.7 (-18.9 LU) | -34.0 (-18.8 LU) | -38.1 (-21.3 LU) |
+| radio (scene 1) | -27.6 | -41.1 (-24.2 LU) | -37.4 (-22.2 LU) | -43.5 (-26.6 LU) |
+| room tone (back office) | -24.2 | -35.7 (-18.9 LU) | -34.0 (-18.8 LU) | -38.2 (-21.3 LU) |
 | workshop | -18.7 | -36.9 (-20.1 LU) | -31.6 (-16.4 LU) | -45.8 (-28.9 LU) |
-| workshop, Tuesday | -23.5 | -40.3 (-23.5 LU) | -36.4 (-21.2 LU) | -44.2 (-27.4 LU) |
+| workshop, Tuesday | -23.5 | -40.3 (-23.4 LU) | -36.4 (-21.2 LU) | -44.2 (-27.4 LU) |
 | Lisbon street | -27.8 | -37.4 (-20.6 LU) | -36.7 (-21.5 LU) | -42.0 (-25.1 LU) |
 | Lisbon street, night | -29.6 | -39.3 (-22.5 LU) | -39.0 (-23.8 LU) | -43.3 (-26.5 LU) |
 | foley | -3.8 | -28.0 (-11.2 LU) | -23.4 (-8.3 LU) | -31.0 (-14.2 LU) |
 | UI (clicks, reload, pops, ticks) | -5.3 | -26.0 (-9.2 LU) | -19.2 (-4.0 LU) | -29.3 (-12.5 LU) |
-| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -11.3 | -23.7 (-6.9 LU) | -20.7 (-5.5 LU) | -30.6 (-13.8 LU) |
-| the bell | -6.1 | -25.0 (-8.2 LU) | -17.0 (-1.8 LU) | -24.1 (-7.3 LU) |
+| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -11.3 | -23.8 (-6.9 LU) | -20.7 (-5.5 LU) | -30.6 (-13.8 LU) |
+| the bell | -6.1 | -25.0 (-8.2 LU) | -17.0 (-1.9 LU) | -24.1 (-7.2 LU) |
 
 ## Loudness over time (ffmpeg ebur128)
 
@@ -504,42 +504,42 @@ Momentary (400 ms) and short-term (3 s) loudness of soundtrack.wav, once a secon
 
 | t (s) | 228 | 229 | 230 | 231 | 232 | 233 | 234 |
 |---|---|---|---|---|---|---|---|
-| M | -38.6 | -28.4 | -26.0 | -23.9 | -39.0 | -21.7 | -28.1 |
+| M | -38.5 | -28.3 | -26.0 | -23.9 | -39.0 | -21.7 | -28.2 |
 | S | -16.9 | -20.9 | -30.4 | -26.8 | -26.4 | -24.9 | -23.7 |
 
 **the Build gap, 254.19-264.19 s**
 
 | t (s) | 254 | 255 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -15.8 | -32.2 | -21.7 | -22.6 | -22.8 | -22.3 | -25.0 | -21.3 | -24.6 | -22.0 | -22.1 | -39.2 |
+| M | -15.8 | -32.2 | -21.8 | -22.6 | -22.8 | -22.3 | -25.0 | -21.2 | -24.6 | -22.0 | -22.1 | -39.2 |
 | S | -14.5 | -16.0 | -18.7 | -25.2 | -22.1 | -22.3 | -22.4 | -24.4 | -23.2 | -22.6 | -21.7 | -21.1 |
 
 **the end card, 432.59 s to the end**
 
 | t (s) | 432 | 433 | 434 | 435 | 436 | 437 | 438 | 439 | 440 | 441 | 442 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -21.3 | -24.4 | -23.2 | -28.3 | -20.9 | -23.9 | -24.5 | -27.7 | -30.2 | -37.9 | -46.6 |
-| S | -24.3 | -24.0 | -23.5 | -24.3 | -24.3 | -23.8 | -23.3 | -24.1 | -26.2 | -30.5 | -33.7 |
+| M | -21.2 | -24.4 | -23.2 | -28.2 | -21.0 | -24.0 | -24.5 | -27.7 | -30.2 | -38.0 | -46.6 |
+| S | -24.3 | -24.1 | -23.5 | -24.3 | -24.3 | -23.8 | -23.4 | -24.2 | -26.2 | -30.5 | -33.7 |
 
 ## Key moments (excerpts in .cache/audio/excerpts/)
 
 | moment | excerpt | excerpt loudness | at the event: peak / loudest 400 ms | stems RMS at the event (dBFS) |
 |---|---|---|---|---|
 | s1_first_words | 0.0-19.0 s | -21.9 LUFS | -1.8 dBFS / -13.7 LUFS | music -200.0, effects -96.4, ambience -43.4, voice -17.6 |
-| s2_bell_arrival | 52.74-58.74 s | -23.0 LUFS | -6.2 dBFS / -16.7 LUFS | music -32.6, effects -23.0, ambience -32.7, voice -200.0 |
-| s2_hologram_builds | 70.72-83.48 s | -16.0 LUFS | -17.7 dBFS / -26.6 LUFS | music -32.9, effects -60.0, ambience -33.4, voice -49.9 |
+| s2_bell_arrival | 52.74-58.74 s | -23.0 LUFS | -6.2 dBFS / -16.7 LUFS | music -32.6, effects -23.1, ambience -32.7, voice -200.0 |
+| s2_hologram_builds | 70.72-83.48 s | -16.0 LUFS | -17.9 dBFS / -26.7 LUFS | music -32.9, effects -60.0, ambience -33.4, voice -49.9 |
 | s2_handover_beat | 96.8-105.7 s | -26.6 LUFS | -6.5 dBFS / -24.8 LUFS | music -39.9, effects -34.6, ambience -30.9, voice -200.0 |
-| s4_key_turn | 143.29-147.89 s | -18.5 LUFS | -3.6 dBFS / -23.4 LUFS | music -32.1, effects -31.9, ambience -45.3, voice -96.4 |
+| s4_key_turn | 143.29-147.89 s | -18.4 LUFS | -3.5 dBFS / -23.4 LUFS | music -32.1, effects -32.0, ambience -45.3, voice -96.4 |
 | s5_compose_lapse | 204.08-213.08 s | -17.6 LUFS | -5.9 dBFS / -15.6 LUFS | music -19.6, effects -31.6, ambience -45.8, voice -200.0 |
-| s6_lull | 227.16-233.76 s | -24.5 LUFS | -16.0 dBFS / -29.3 LUFS | music -38.0, effects -40.3, ambience -38.2, voice -96.8 |
-| s6_build_ticks | 251.49-265.34 s | -19.1 LUFS | -10.3 dBFS / -18.6 LUFS | music -31.5, effects -24.9, ambience -45.5, voice -96.7 |
-| s6_click_tab_change | 280.96-285.96 s | -16.0 LUFS | -2.1 dBFS / -15.5 LUFS | music -43.2, effects -33.6, ambience -49.0, voice -20.3 |
-| s9_final_bell | 423.39-429.39 s | -22.2 LUFS | -7.9 dBFS / -16.5 LUFS | music -23.2, effects -23.7, ambience -43.0, voice -96.4 |
-| s9_end_card | 431.59-442.59 s | -24.7 LUFS | -13.7 dBFS / -24.3 LUFS | music -26.4, effects -96.3, ambience -43.0, voice -96.3 |
-| s1_martin_leaves | 24.04-32.54 s | -18.9 LUFS | -1.8 dBFS / -12.8 LUFS | music -200.0, effects -44.2, ambience -40.4, voice -16.9 |
+| s6_lull | 227.16-233.76 s | -24.5 LUFS | -16.0 dBFS / -29.3 LUFS | music -38.1, effects -40.4, ambience -38.2, voice -96.9 |
+| s6_build_ticks | 251.49-265.34 s | -19.1 LUFS | -10.2 dBFS / -18.6 LUFS | music -31.6, effects -24.9, ambience -45.5, voice -96.7 |
+| s6_click_tab_change | 280.96-285.96 s | -16.1 LUFS | -2.1 dBFS / -15.5 LUFS | music -43.2, effects -33.6, ambience -49.1, voice -20.4 |
+| s9_final_bell | 423.39-429.39 s | -22.2 LUFS | -7.7 dBFS / -16.5 LUFS | music -23.2, effects -23.7, ambience -43.0, voice -96.4 |
+| s9_end_card | 431.59-442.59 s | -24.7 LUFS | -13.6 dBFS / -24.3 LUFS | music -26.5, effects -96.3, ambience -43.0, voice -96.3 |
+| s1_martin_leaves | 24.04-32.54 s | -18.9 LUFS | -1.8 dBFS / -15.6 LUFS | music -200.0, effects -42.7, ambience -41.3, voice -18.6 |
 | s2_typing | 57.09-70.72 s | -21.9 LUFS | -4.9 dBFS / -17.5 LUFS | music -21.3, effects -31.8, ambience -33.3, voice -200.0 |
 | s4_key_landing | 145.79-156.66 s | -16.6 LUFS | -6.4 dBFS / -15.5 LUFS | music -18.3, effects -49.9, ambience -45.4, voice -96.4 |
-| s8_typing | 365.78-375.73 s | -14.8 LUFS | -3.9 dBFS / -21.3 LUFS | music -21.7, effects -33.7, ambience -45.5, voice -200.0 |
+| s8_typing | 365.78-375.73 s | -14.8 LUFS | -4.0 dBFS / -21.3 LUFS | music -21.7, effects -33.7, ambience -45.5, voice -200.0 |
 | s9_screens_off | 419.69-423.59 s | -16.8 LUFS | -33.0 dBFS / -43.8 LUFS | music -93.9, effects -63.7, ambience -46.3, voice -96.3 |
 
 ## Effect cues: source and processing
@@ -599,7 +599,7 @@ Processing: 10 ms grains of the tiny perc (-3..+2 st) at irregular seek interval
 | 4.20 | hard drive chatter | +0 ms | -20.8 | -36.7 LUFS |
 | 12.15 |  | -30 ms | -9.2 | -30.1 LUFS |
 | 13.80 |  | -30 ms | -8.7 | -29.5 LUFS |
-| 14.90 |  | -30 ms | -8.5 | -29.3 LUFS |
+| 14.90 |  | -30 ms | -8.6 | -29.3 LUFS |
 
 ### footsteps
 
@@ -640,8 +640,8 @@ Processing: old shop mouse: the cassette's latch (from 46 ms) -1 st (down) + vin
 | 13.20 |  | -8 ms | -8.9 | -30.4 LUFS |
 | 13.75 |  | -8 ms | -8.7 | -29.1 LUFS |
 | 14.30 |  | -30 ms | -8.7 | -30.4 LUFS |
-| 14.85 |  | -8 ms | -8.5 | -28.7 LUFS |
-| 15.40 |  | -8 ms | -8.5 | -30.3 LUFS |
+| 14.85 |  | -8 ms | -8.6 | -28.7 LUFS |
+| 15.40 |  | -8 ms | -8.6 | -30.3 LUFS |
 | 19.77 |  | -8 ms | -11.1 | -32.4 LUFS |
 | 20.71 |  | -8 ms | -11.0 | -32.4 LUFS |
 
@@ -708,7 +708,7 @@ Processing: v5: one sound per scheduled keystroke (cues.json -> keys, typist.py'
 | 57.59 | Theo types the name 'the shop's back office' (23 keystrokes) | -2 ms | -14.9 | -26.1 LUFS |
 | 61.87 | Theo types the repo 'C:\Shop\BackOffice' (24 keystrokes) | -2 ms | -13.7 | -26.2 LUFS |
 | 66.03 | Theo types the base_url 'http://localhost:8101' (23 keystrokes) | -2 ms | -14.4 | -26.8 LUFS |
-| 366.28 | Theo types the name 'quorum' (7 keystrokes) | -7 ms | -13.7 | -30.6 LUFS |
+| 366.28 | Theo types the name 'quorum' (7 keystrokes) | -7 ms | -13.7 | -30.7 LUFS |
 | 367.68 | Theo types the repo '/home/theo/crew/quorum' (23 keystrokes) | -6 ms | -13.8 | -29.4 LUFS |
 | 371.32 | Theo types the base_url 'http://localhost:8001' (23 keystrokes) | -6 ms | -14.1 | -29.2 LUFS |
 
@@ -730,7 +730,7 @@ Processing: the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's p
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 52.43 | Theo double-clicks the Barnaby icon beside Shop System (the second click 0.16 s after the first) | -8 ms | -5.3 | -24.0 LUFS |
+| 52.43 | Theo double-clicks the Barnaby icon beside Shop System (the second click 0.16 s after the first) | -8 ms | -5.3 | -24.1 LUFS |
 
 ### bell
 
@@ -768,7 +768,7 @@ Processing: the shop: as tab (the old shop mouse). Lisbon: Theo's modern mouse, 
 | 329.25 | Priya clicks 'New conversation' | -9 ms | -6.2 | -27.7 LUFS |
 | 345.79 | Priya clicks 'What he can do' in the top bar after her question | -9 ms | -6.6 | -27.9 LUFS |
 | 365.38 | Theo clicks 'Connect a system': the form opens | -7 ms | -6.5 | -28.5 LUFS |
-| 377.55 | Connect | -7 ms | -8.4 | -30.6 LUFS |
+| 377.55 | Connect | -7 ms | -8.5 | -30.6 LUFS |
 
 ### space_press
 
@@ -804,7 +804,7 @@ Processing: the space bar back up after the line, lighter (with the old board's 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
 | 81.80 | Theo lets go of Space after line 5 | -2 ms | -22.7 | -39.8 LUFS |
-| 93.76 | Theo lets go of Space after line 7 | -2 ms | -22.7 | -42.8 LUFS |
+| 93.76 | Theo lets go of Space after line 7 | -2 ms | -22.7 | -42.9 LUFS |
 | 391.77 | Theo lets go of Space after line 46 | -1 ms | -22.7 | -43.8 LUFS |
 | 396.85 | Theo lets go of Space after line 48 | -1 ms | -21.5 | -32.8 LUFS |
 
@@ -819,7 +819,7 @@ Processing: the glass tone tuned up the D major pentatonic, one per lit endpoint
 | 84.73 | the six that only read turn white, each with its GET callout: 1 of 6 | -2 ms | -21.3 | -34.8 LUFS |
 | 85.01 | the six that only read turn white, each with its GET callout: 2 of 6 | +0 ms | -21.3 | -34.4 LUFS |
 | 85.29 | the six that only read turn white, each with its GET callout: 3 of 6 | +0 ms | -22.3 | -34.0 LUFS |
-| 85.57 | the six that only read turn white, each with its GET callout: 4 of 6 | +0 ms | -21.6 | -34.2 LUFS |
+| 85.57 | the six that only read turn white, each with its GET callout: 4 of 6 | +0 ms | -21.6 | -34.3 LUFS |
 | 85.85 | the six that only read turn white, each with its GET callout: 5 of 6 | +0 ms | -21.6 | -34.9 LUFS |
 | 86.13 | the six that only read turn white, each with its GET callout: 6 of 6 | +0 ms | -21.6 | -37.5 LUFS |
 
@@ -831,7 +831,7 @@ Processing: vinyl click +2 st, then the cassette latch -4 st 12 ms later; HP 250
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 104.10 | the lamp clicks off | -2 ms | -10.6 | -31.4 LUFS |
+| 104.10 | the lamp clicks off | -2 ms | -10.6 | -31.5 LUFS |
 
 ### timelapse
 
@@ -882,7 +882,7 @@ Processing: Martin holds 'Hold to talk' (scenes 3-6; v5: Priya too, scene 7): th
 | 233.16 | Martin presses and holds 'Hold to talk' for line 28 | -8 ms | -8.2 | -29.7 LUFS |
 | 245.92 | Martin presses and holds 'Hold to talk' for line 31 | -8 ms | -10.2 | -31.6 LUFS |
 | 273.54 | Martin presses and holds 'Hold to talk' for line 34 | -8 ms | -10.3 | -31.8 LUFS |
-| 306.49 | Martin presses and holds 'Hold to talk' for line 38 | -9 ms | -10.2 | -31.8 LUFS |
+| 306.49 | Martin presses and holds 'Hold to talk' for line 38 | -9 ms | -10.3 | -31.8 LUFS |
 | 330.75 | Priya presses and holds 'Hold to talk' for line 39 | -9 ms | -8.2 | -29.6 LUFS |
 | 341.01 | Priya presses and holds 'Hold to talk' for line 41 | -9 ms | -10.2 | -31.7 LUFS |
 
@@ -900,7 +900,7 @@ Processing: he lets go: the mouse's click coming up (vinyl click +4 st, 35 ms), 
 | 160.92 | Martin lets go after line 17 | -2 ms | -19.1 | -37.2 LUFS |
 | 171.28 | Martin lets go after line 18 | -2 ms | -19.1 | -37.3 LUFS |
 | 236.68 | Martin lets go after line 28 | -2 ms | -19.1 | -37.3 LUFS |
-| 248.57 | Martin lets go after line 31 | -2 ms | -18.1 | -36.1 LUFS |
+| 248.57 | Martin lets go after line 31 | -2 ms | -18.1 | -36.2 LUFS |
 | 275.40 | Martin lets go after line 34 | -2 ms | -19.1 | -37.3 LUFS |
 | 307.93 | Martin lets go after line 38 | -1 ms | -19.1 | -37.3 LUFS |
 | 335.55 | Priya lets go after line 39 | -1 ms | -19.1 | -37.2 LUFS |
@@ -970,7 +970,7 @@ Processing: the same bell, its strike rounded (12 ms attack) and darker (LP 3.8 
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 146.29 | the bell's soft confirm | +0 ms | -14.0 | -22.0 LUFS |
+| 146.29 | the bell's soft confirm | +0 ms | -14.1 | -22.1 LUFS |
 | 289.26 | a new room | +0 ms | -14.6 | -22.6 LUFS |
 
 ### pen
@@ -1097,8 +1097,8 @@ Processing: the lever's crack (hit, +-1 st) + the jaw's clunk (metal impact -2 s
 |---|---|---|---|---|
 | 167.42 | repair stand clamp releases: Sofia's | -2 ms | -13.9 | -23.9 LUFS |
 | 189.45 | Kwame's | (masked) | -10.7 | -20.3 LUFS |
-| 192.21 | Jana's | +2 ms | -12.9 | -23.0 LUFS |
-| 222.29 | Tom's Brompton | -2 ms | -12.5 | -23.5 LUFS |
+| 192.21 | Jana's | +2 ms | -12.9 | -23.1 LUFS |
+| 222.29 | Tom's Brompton | -2 ms | -12.6 | -23.5 LUFS |
 
 ### chime
 
@@ -1267,7 +1267,7 @@ Processing: v5: one of Theo's screens snapping off (decision 7): a faint relay t
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 420.69 | the left monitor snaps off: a faint tick | -1 ms | -35.3 | -57.1 LUFS |
+| 420.69 | the left monitor snaps off: a faint tick | -1 ms | -35.3 | -57.2 LUFS |
 | 420.99 | the right monitor snaps off: a faint tick | -1 ms | -35.3 | -60.2 LUFS |
 | 421.99 | the laptop snaps off: a faint tick | -1 ms | -12.4 | -33.4 LUFS |
 

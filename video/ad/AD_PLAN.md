@@ -36,6 +36,12 @@ Line numbers are the film's (`video/v2/cues.json` voice order; captions `video/v
 | 11 | End | The last thing he did: Monday dusk, the desk, Martin's mug; then the end card: *Every system deserves a butler. Even the old ones.*, Barnaby, the four verbs with their Synapse steps and real times, Built on Synapse CLI, the repo, "Barnaby's voice: ElevenLabs", the voices | the music resolves | 9 |
 No closing line (the director: show, don't tell).
 
+**Director's call, 27 Nov (the full sheet ran 3:17 at the film's pacing): about 2:35.** Cuts: Any system folded into
+the end card; Unlock with one yes (the key card carries the order and £65.00; lines 16 and 17 out); "Give me a
+moment." out; the Proof (chair, Priya, "Guilty.") out; the reassign out (the Build ends on the Workload tab, Dev 31 of
+20 in red); line 29 out (the "coming soon" page says it); line 33 cut to "Done. It only reads, and all of Theo's
+checks still pass. Shall I add it?". All four verbs, every approval and the café proof stay.
+
 ## Captions
 Every spoken line, large, bottom third, inside a phone-safe area. Two typefaces: people in the plain sans, Barnaby in
 his serif with the brass bell. Timed to the words (`words.json`), one or two lines, never over a card's text.

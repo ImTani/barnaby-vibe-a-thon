@@ -324,8 +324,12 @@ function stepped(it, ts, kind, report) {
       const tr = fr[r.j1] && fr[r.j1].track;
       report(ts[r.j0], `the app${kind === 'room' ? ' on the glass' : ''}: track '${tr ? tr.set : (keys[r.j1] || '').split('/').slice(-2).join('/')}' changes ${every(r)}: re-capture it on every film frame`, r.period, ts[r.j1]);
     }
+    // `arrive` (seconds since the run's last moment) is new on every frame written; on a frame where nothing moves
+    // (state.moving.any false: a letter typed, a timer's tick) it is not motion, so only frames with something moving
+    // count (a rise, a glide or a scroll written every few frames is still reported)
+    const still = a => { const m = a && a.frame && a.frame.state && a.frame.state.moving; return !!(m && typeof m === 'object' && m.any === false); };
     for (const k of ['scroll', 'arrive']) {
-      const ids = fr.map(a => (a && a.frame && a.frame.state && typeof a.frame.state[k] === 'number' ? a.frame.state[k] : null));
+      const ids = fr.map(a => (a && a.frame && a.frame.state && typeof a.frame.state[k] === 'number' ? (k === 'arrive' && still(a) ? 'still' : a.frame.state[k]) : null));
       for (const r of steppedRuns(ids)) report(ts[r.j0], `the app's ${k} (track '${fr[r.j1] && fr[r.j1].track ? fr[r.j1].track.set : '?'}', ${ids[r.j0 - 1]} -> ${ids[r.j1]}) moves ${every(r)} inside the capture`, r.period, ts[r.j1]);
     }
   }

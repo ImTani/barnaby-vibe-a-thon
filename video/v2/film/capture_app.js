@@ -9,6 +9,10 @@
  * the engine plays them with appTrack(set, {root: '../../ad/assets/realapp/track'}). `--track --dry[=<file>]` computes
  * every frame's state without a browser and hashes each set (with a file: writes it, or compares with it), the proof
  * that a change here leaves the captures as they were.
+ * Concept D (video/ad/d/SCRIPT.md): `--track[=summon,...,pages] --cues=video/ad/d/cues.json` captures D's sets (dPlan:
+ * summon, ask, unlock, compose, build, proof, tue, post; and pages, Theo's 2009 pages as stills) on D's clock, from D's
+ * fixture (video/ad/d/assets/d-run.json, video/ad/d/d_fixture.js), the app full-frame (?present, 1280x720 CSS) at each
+ * set's own scale (its manifest's zoom), into video/ad/d/assets/realapp/track/<set>/ (pages: video/ad/d/assets/realapp/pages/).
  *
  * The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
  * image sequences, from the app's film mode (DESIGN.md, "Presentation and film modes"): `?mock=1&film` replays a run
@@ -840,6 +844,7 @@ function trackPlan() {
   const cuesFile = arg('cues') ? path.resolve(String(arg('cues'))) : path.join(HERE, '..', 'cues.json');   // video/v2/cues.json
   const cues = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
   if (/^ad\b/.test(String(cues.version))) return adPlan(cues, cuesFile);
+  if (/^d\b/.test(String(cues.version)) || arg('plan') === 'd') return dPlan(cues, cuesFile);   // concept D (video/ad/d)
   if (!/^5\./.test(String(cues.version))) throw new Error('cues.json is not the v5 clock: ' + String(cues.version).slice(0, 40));
   const WORDS = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'audio', 'voice', 'words.json'), 'utf8'));
   // the film's run (film-run.json) and Lisbon's
@@ -1133,11 +1138,341 @@ function adPlan(cues, cuesFile) {
     check: fxArg ? null : path.join(AD, 'ad_fixture.js') };
 }
 
+// ════════════════════════════════════ concept D: its sets on its own clock (video/ad/d/cues.json) ═════════════════════
+// node video/v2/film/capture_app.js --track[=summon,ask,unlock,compose,build,proof,tue,post,pages] --cues=video/ad/d/cues.json
+//   [--fixture=<file>] [--out=<dir>] [--dry]      (a clock whose version starts "d" takes these sets; --plan=d forces it)
+// The same machinery as the film's and rough cut 1's sets, on D's marks (video/ad/d/SCRIPT.md, the firm edit; the marks:
+// video/ad/d/audio/README.md), from D's fixture (video/ad/d/assets/d-run.json, video/ad/d/d_fixture.js) and D's word
+// times (video/ad/d/audio/voice/words.json, by D's line number; a held line with none there, so no take yet or a take
+// without its words, has its words spread over its speech by their letters: the manifest's words_spread names them).
+// D's app is the full-frame capture layout (?present: no top bar, the side panel shut, 1280x720 CSS: the style frames'
+// app, .demo/review/ad/concepts/d-mix/frames) at a scale per set: D's cameras push the app in to about 2x (cards) and
+// further on single lines, and the engine never upscales a capture, so each set is captured at the scale (DSF) its
+// biggest planned zoom needs; the manifest's zoom says it (zoom.max: the camera scale, output px per CSS px on the
+// 1920x1080 stage, at which the capture is 1:1). Writes video/ad/d/assets/realapp/track/<set>/; `pages` writes Theo's
+// 2009 pages as stills (the shop PC look page, video/v2/look/shop-pc, the states rough cut 1 and the style frames use)
+// into video/ad/d/assets/realapp/pages/. Every time is a mark, a line's onset or a talk beat of D's clock, so a re-laid
+// clock needs only a re-run.
+// The run's own clock gives every live timer: a moment holds an event of the run (or runs the run at 1x from one), and
+// the timer is the run's seconds since what is live began (dLive: the app's work line, plan or Thinking). Where D's
+// clock is shorter than the run (a card read, then the next), the cut is a jump to the run's next moment, and what was
+// live there has gone (a card closes the work line), so no timer jumps on screen.
+const D_FIXTURE = '/capture/d-run.json';
+// the canon times printed on receipts and kept lines (by card): Monday 08:55-08:56, the hand-backs at 10:41 (Sofia),
+// 11:58 (Kwame) and 13:30 (Jana, and the shortcut offered after hers), Tom at 14:20, the Build at 16:16 (asked 16:14),
+// the reassign at 16:21, the post-credits order a little after, 16:23
+const D_STAMPS = { a1: '08:55', a2: '08:56', a3: '10:41', a4: '10:41', a5: '10:41', a6: '10:41', a7: '11:58', a8: '11:58', a9: '13:30',
+  a10: '13:30', a11: '13:30', a12: '14:20', a13: '16:16', a14: '16:21', a15: '16:21', a16: '16:21', a17: '16:23' };
+// the start (run seconds) of what the app shows live after each event, as ui/app.js (APP3) keeps it: a work line (a
+// step opens one: a call to the system, Barnaby's capabilities or connect, a key or a shortcut proposed, Synapse joining
+// steps, a restart outside a build; words, a card, a plan and the turn's end close it), else a live plan (the
+// connection's, the build's), else Thinking since the turn began
+function dLive(E) {
+  const out = []; let turnAt = null, batch = null, plan = null;
+  const opens = e => (e.type === 'tool.call' && ((e.data.system && e.data.system !== 'barnaby') || /^(capabilities|connect)$/.test(e.data.tool)))
+    || /^growth\.(unlock|compose)\.proposed$/.test(e.type) || (e.type === 'synapse.run' && plan == null && (e.data.args || []).includes('--custom'))
+    || (e.type === 'system.restarted' && plan == null);
+  for (const e of E) {
+    if (e.type === 'turn.start') { turnAt = e.ts; batch = null; }
+    else if (e.type === 'turn.end') { turnAt = null; batch = null; }
+    else if (e.type === 'say' || e.type === 'approval.requested') batch = null;
+    else if (e.type === 'growth.build.started' || e.type === 'system.connecting') { batch = null; plan = e.ts; }
+    else if (e.type === 'growth.build.done' || e.type === 'system.connected') plan = null;
+    else if (opens(e) && batch == null) batch = e.ts;
+    out.push(batch != null ? batch : plan != null ? plan : turnAt);
+  }
+  return out;
+}
+function dPlan(cues, cuesFile) {
+  const D = path.dirname(cuesFile), pad = n => String(n).padStart(2, '0');
+  const fxArg = arg('fixture'), fxFile = fxArg ? path.resolve(String(fxArg)) : path.join(D, 'assets', 'd-run.json');
+  const wD = path.join(D, 'audio', 'voice', 'words.json'), dW = fs.existsSync(wD) ? JSON.parse(fs.readFileSync(wD, 'utf8')) : {};
+  const WORDS = {}, spread = [];
+  for (const x of cues.talk) {
+    const v = cues.voice[x.line - 1];
+    if (!v || v.line !== x.line) throw new Error(`D's line ${x.line} is not in its place in cues.voice`);
+    if (dW[pad(x.line)]) { WORDS[pad(x.line)] = dW[pad(x.line)]; continue; }
+    const toks = v.text.split(/\s+/).map(w => w.toLowerCase().replace(/[^a-z0-9']/g, '')).filter(Boolean);
+    const a = v.speech[0] - v.t, b = v.speech[1] - v.t, n = toks.reduce((s, w) => s + w.length + 1, 0);
+    let s = a;
+    WORDS[pad(x.line)] = toks.map(w => { const d = (b - a) * (w.length + 1) / n, o = [w, +s.toFixed(3), +(s + d).toFixed(3)]; s += d; return o; });
+    spread.push(x.line);
+  }
+  const RUN = JSON.parse(fs.readFileSync(fxFile, 'utf8'));
+  const { K, M, on, off, finder, byRun, talkOf, talkAt, FAR, NEAR, click, first, momentAt, resolve } = planKit(cues, WORDS);
+  const R = finder(RUN.events), E = R.E, LIVE = dLive(E), T = {}, FR = .5 / FPS;
+  const answered = id => { const i = E.findIndex(e => e.type === 'approval.resolved' && e.data.id === id); if (i < 0) throw new Error('the fixture has no answer to ' + id); return i; };
+  const idx = target => (typeof target === 'number' ? target : /\+$/.test(target) ? answered(target.slice(0, -1)) : R.asked(target));
+  const el = (k, now) => (LIVE[k] == null ? null : +Math.max(0, now - LIVE[k]).toFixed(4));
+  // a moment that holds one event of the run (an index, 'a5' its card asked, 'a5+' answered), the run's clock going on
+  // at 1x from `from` (its run seconds past the event: run0)
+  const hold = (at, target, o = {}) => {
+    const k = idx(target), from = o.from != null ? o.from : at, run0 = o.run0 || 0;
+    const { from: _f, run0: _r, ...rest } = o;
+    return { at, seek: typeof target === 'number' ? { index: k } : target, ...rest, elapsed: t => el(k, E[k].ts + run0 + (t - from)) };
+  };
+  // the run at 1x from event i0 (at film time `from`) up to i1
+  const go = (at, i0, i1, o = {}) => {
+    const from = o.from != null ? o.from : at, run0 = o.run0 || 0, f = byRun(R, i0, i1, from, run0);
+    const { from: _f, run0: _r, ...rest } = o;
+    return { at, seek: f, ...rest, elapsed: t => el(f(t).index, E[i0].ts + run0 + (t - from)) };
+  };
+  const after = (i, type) => R.after(i, type);
+  const present = (theme, dpr) => ({ size: 'present', theme, query: `present&theme=${theme}`, vp: { width: 1280, height: 720, deviceScaleFactor: dpr } });
+  // what the scene builder needs beside the frames: the canon, the zoom ceiling and why, the stand-in word times
+  const info = (day, time, dpr, planned, lines) => ({ manifest: {
+    canon: { day, time, stamps: D_STAMPS }, fixture: path.relative(ROOT, fxFile).replace(/\\/g, '/'),
+    zoom: { max: dpr, planned, rule: 'the camera scale (output px per CSS px on the 1920x1080 stage) at which this capture is 1:1; the engine never upscales a capture, so no shot of this set may push in further' },
+    ...(lines.some(n => spread.includes(n)) ? { words_spread: lines.filter(n => spread.includes(n)), words_note: 'no word times for these held lines (no take yet, or none in words.json): the words heard are spread over the line\'s speech by their letters until a take with its words exists; re-run then' } : {}) } });
+  const base = { fixture: D_FIXTURE, settle: true, arriveSpan: 40, cutCheck: true };
+  const sel = (id, b = 'primary') => `#card-${id} .actions .${b}`;
+  const KEPT = { kept: '.msg.decision.kept', kept_no: '.msg.decision.kept.no', tally: '.card.choice .tally', pin_q: 'body.pinned .pin-in .pin-q' };
+
+  // ── summon, Thursday 21:47, dark: the connecting card at work on the run's clock (connected as his bubble lands, so the
+  //    System window opens beside the finished plan), Space held for "I wrote it when I was fourteen, so be kind." (Listening,
+  //    the words), his bubble, Thinking and his first look on the run's clock (Barnaby says nothing aloud); Space held
+  //    again for "Look after them for me." (off screen in D: the README), his second bubble ──
+  const conn = R.first('system.connecting'), connd = R.first('system.connected'), t1 = R.ts(1), t1end = after(t1, 'turn.end');
+  const t2 = R.ts(2), thuEnd = after(t2, 'turn.end');
+  {
+    const c0 = M('bubble1') - R.runT(connd, conn);
+    T.summon = { ...base, ...present('dark', 3), clock: ['21:47', D_STAMPS],
+      ...info('Thu 19 Nov', '21:47', 3, 'd2_the_system: the connect plan at 1.98, tilted, the System window beside it; a crash zoom with its after-image to about 2.1', [1, 2]),
+      about: 'Thursday 21:47, dark, the full-frame app: the connecting card at work on the run\'s clock (Reading its code, the scan), Space held for "I wrote it when I was fourteen, so be kind." (Listening, the words heard), connected as his bubble lands at bubble1 (the plan finished: Connected the shop\'s back office, 23 things, the 6 that only look), Thinking and his first look on the run\'s clock; Space held for "Look after them for me.", his second bubble at bubble2',
+      ranges: [[M('summon_in') - .05, M('bubble2') + .8]],
+      state: (() => {
+        const moments = [go(-Infinity, conn, connd - 1, { from: c0 }), go(M('bubble1'), t1, t1end), go(M('bubble2'), t2, thuEnd)];
+        return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 1), talkOf(R, 2)]) });
+      })() };
+  }
+  // ── ask, Monday 08:52 (EP. 1): Thursday's thread; Hold to talk hovered and held for "I fix bikes. I don't do computers."
+  //    (his bubble, no reply), held again for his question, his bubble, Thinking, the live line from ep1_live on the
+  //    run's clock; the answer with the jobs due (Anika's row flagged) at ep1_jobs, his turn's end; held for the scouter ──
+  const t3 = R.ts(3), t3end = after(t3, 'turn.end'), due = R.ts(4), call = after(due, 'tool.call'), ans = R.say(5), dueEnd = after(ans, 'turn.end');
+  T.ask = { ...base, ...present('light', 4), clock: ['08:52', D_STAMPS],
+    ...info('Mon 23 Nov', '08:52', 4, 'd6_scouter: the jobs due at 1.86, the scouter locked on Anika\'s row (about 2.5 on the row); "I fix bikes. I don\'t do computers." as a single line, up to about 4', [3, 4]),
+    about: 'Monday 08:52: Thursday\'s thread (the plan, Theo\'s two bubbles), Hold to talk hovered (talk3 - 0.3) and held for "I fix bikes. I don\'t do computers." (Listening, the words), his bubble at bubble3 (a turn with no reply), held for "Can you tell me what\'s due tomorrow..." , his bubble at bubble4, Thinking, the live line on the run\'s clock from ep1_live, the answer (the jobs due, Anika\'s row flagged, his words whole) at ep1_jobs, the turn\'s end at the line\'s end, held through the scouter',
+    ranges: [[M('ep1_desk') - .05, M('ep1_scouter_out') + .05]],
+    state: (() => {
+      const moments = [hold(-Infinity, thuEnd), go(M('bubble3'), t3, t3end), hold(M('bubble4'), due), go(M('ep1_live'), call, ans - 1),
+        hold(M('ep1_jobs'), ans), hold(off(5), dueEnd)];
+      return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 3), talkOf(R, 4)], [[M('talk3') - .3, Infinity]]) });
+    })() };
+  // ── unlock, 08:55-08:56 (EP. 2): the answer; his order held, his bubble, "Theo built the system a way to order..." whole at
+  //    its onset; the key card rising at ep2_key_card; "Give him the key" hovered once the hand is there and pressed at
+  //    ep2_key_click ("Go right ahead."); Fitting the new key on the run's clock; the order card (its own approval: 10 x
+  //    Brake pads from Madison, 65.00) at ep2_order_card; "Order them" hovered and pressed at ep2_order_click (silent);
+  //    the receipt, order no. 3, with the call's result; the run on under the text box ──
+  const ord = R.ts(6), a2 = R.asked('a2'), ordEnd = after(ord, 'turn.end');
+  {
+    const ck = M('ep2_key_click'), oc = M('ep2_order_click'), k1 = sel('a1'), k2 = sel('a2'), hes = M('ep2_hover') + NEAR;
+    const moments = [hold(-Infinity, dueEnd), hold(M('bubble6'), ord), hold(on(7), R.say(7)), hold(M('ep2_key_card'), 'a1', { open: ['a1'] }),
+      go(ck + .12, answered('a1'), a2 - 1), hold(M('ep2_order_card'), 'a2', { open: ['a2'] }),
+      go(oc + .12, after(answered('a2'), 'tool.result'), ordEnd)];
+    T.unlock = { ...base, ...present('light', 3), clock: ['08:56', D_STAMPS],
+      ...info('Mon 23 Nov', '08:55-08:56', 3, 'd3_learned_order_parts: the key given and the receipt at 2.0, the text box under them', [6]),
+      about: 'Monday 08:55: the answer; Hold to talk hovered and held for "Alright, order ten from Madison, then.", his bubble, "Theo built the system a way to order. I\'d need the key. Shall I?" whole at its onset, the key card rising at ep2_key_card, "Give him the key" hovered from ep2_hover + 0.7 and pressed at ep2_key_click, Fitting the new key on the run\'s clock; the order card (Order 10 x Brake pads, From Madison, 65.00, 6.50 each) at ep2_order_card, "Order them" hovered from ep2_order_hover and pressed at ep2_order_click, the receipt (order no. 3, with your click) and the run on to the box\'s end',
+      ranges: [[M('ep2_desk') - .05, M('ep2_box_out') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 6)], [[M('talk6') - .3, M('ep2_hover')]]),
+        ...first(t >= hes && t < ck ? { hover: { box: 'primary', sel: k1 } } : null, click(t, ck, 'primary', k1),
+          t >= M('ep2_order_hover') && t < oc ? { hover: { box: 'primary', sel: k2 } } : null, click(t, oc, 'primary', k2)) }) };
+  }
+  // ── compose, 10:41 / 11:58 / 13:30 / 14:20 (EP. 3): three hand-backs, each its text card clicked (Sofia's held in full;
+  //    Kwame's and Jana's cut in at their words, time passing across each cut, so each range opens settled); the record
+  //    answered on the montage's last stop, READY the turn's end; the offer whole at its onset; the shortcut card (its
+  //    three steps) at ep3_offer_card; its yes pressed at the end of "Can you?" (ep3_fuse_click); Joining the steps into
+  //    one on the run's clock until HA! (ep3_ha: the run's 45 s join, done under the flash); "Tom's Brompton." held, his
+  //    bubble, his card (the new shortcut, for job 4481), its yes at ep3_tom_click, the run on to the cut to the cafe ──
+  const so = R.ts(9), kw = R.ts(10), ja = R.ts(11), tom = R.ts(14);
+  const soEnd = after(so, 'turn.end'), kwEnd = after(kw, 'turn.end'), offer = R.say(12), a11 = R.asked('a11');
+  const cdone = R.first('growth.compose.done'), tomEnd = after(tom, 'turn.end');
+  {
+    const hb = (k, msg, rec, end) => {           // one hand-back: its text card, the click, the record on the last stop, READY
+      const c = M(`ep3_hb${k}_click`);
+      return [hold(M(`ep3_hb${k}_card`), msg, { open: [msg] }), go(c + .12, answered(msg), R.asked(rec) - 1),
+        go(M(`ep3_hb${k}_stop4`), answered(rec), end), hold(M(`ep3_hb${k}_ready`), end)];
+    };
+    const moments = [hold(-Infinity, ordEnd), hold(M('bubble9'), so), ...hb(1, 'a5', 'a6', soEnd),
+      hold(M('ep3_cut2'), soEnd), hold(M('bubble10'), kw), ...hb(2, 'a7', 'a8', kwEnd),
+      hold(M('ep3_cut3'), kwEnd), hold(M('bubble11'), ja), ...hb(3, 'a9', 'a10', offer - 1),
+      hold(on(12), offer), hold(M('ep3_offer_card'), 'a11', { open: ['a11'] }),
+      go(M('ep3_fuse_click') + .12, answered('a11'), cdone - 1), go(M('ep3_ha'), cdone, tom - 1),
+      hold(M('bubble14'), tom), hold(M('ep3_tom_card'), 'a12', { open: ['a12'] }), go(M('ep3_tom_click') + .12, answered('a12'), tomEnd)];
+    const cks = [[M('ep3_hb1_click'), sel('a5')], [M('ep3_hb2_click'), sel('a7')], [M('ep3_hb3_click'), sel('a9')], [M('ep3_fuse_click'), sel('a11')], [M('ep3_tom_click'), sel('a12')]];
+    const cutOf = { 10: M('ep3_cut2'), 11: M('ep3_cut3') };   // a press off screen: the button shows held from the cut in
+    const fuseHover = on(13) + NEAR;                    // "Can you?": his hand sets off as he says it, and rests on the yes
+    const leave = c => c - .15 - NEAR;                  // the hand leaves Hold to talk for a card above it
+    T.compose = { ...base, ...present('light', 3), clock: ['14:20', D_STAMPS],
+      boxes: { ...KEPT, chip1: '.card.choice .chain .node:nth-child(1)', chip2: '.card.choice .chain .node:nth-child(2)', chip3: '.card.choice .chain .node:nth-child(3)', chain: '.card.choice .chain' },
+      ...info('Mon 23 Nov', '10:41, 11:58, 13:30, 14:20', 3, 'd7_fusion: the shortcut card at 1.72 with its three steps (chip1-chip3); a card read at about 2', [9, 10, 11, 14]),
+      about: 'Monday, three hand-backs as a montage: 10:41, Hold to talk hovered and held for "Barnaby - Sofia\'s bike\'s done.", his bubble, Thinking; her text card (the keys given above it) at ep3_hb1_card, "Yes, send it" pressed at ep3_hb1_click, the text sent, the record answered at the last stop, the turn\'s end at READY; CUT to 11:58 (in at "Kwame\'s.", held): the same for Kwame; CUT to 13:30 (in at "And Jana\'s."): the same for Jana; "That\'s three bikes handed back..." whole at its onset; the shortcut card ("Hand back a bike in one step", its three steps) at ep3_offer_card, its yes hovered as he says "Can you?" and pressed at its end; Joining the steps into one on the run\'s clock; at HA! the join done (the run\'s 45 s); "Tom\'s Brompton." held, his bubble, his card (job 4481, the three steps) at ep3_tom_card, pressed at ep3_tom_click, the run on to the cut to the cafe',
+      ranges: [[M('ep3_desk') - .05, M('ep3_cut2') - FR], [M('ep3_cut2'), M('ep3_cut3') - FR], [M('ep3_cut3'), M('ep3_cafe') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t),
+        ...talkAt(t, [talkOf(R, 9), talkOf(R, 10), talkOf(R, 11), talkOf(R, 14)].filter(b => !(b.press_offscreen && t < cutOf[b.line])),
+          [[M('talk9') - .3, leave(cks[0][0])], [M('talk10_up'), leave(cks[1][0])], [M('talk11_up'), leave(cks[2][0])], [M('talk14') - .3, leave(cks[4][0])]]),
+        ...first(t >= fuseHover && t < cks[3][0] ? { hover: { box: 'primary', sel: cks[3][1] } } : null, ...cks.map(([c, s]) => click(t, c, 'primary', s))) }) };
+  }
+  // ── build, 16:14-16:16 (EP. 4): the 14:20 thread; his question held, his bubble; "I could write it, if you like." whole at
+  //    its onset, his turn's end; "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; six jump
+  //    cuts on ep4_tick1-6, each a state of the plan's steps (the last event of each, its timer the run's own, on at 1x);
+  //    the Build card and "Done..." at ep4_card, the eased scroll to its buttons on "Shall I add it?"; "Mm-hmm. Add it."
+  //    held, his bubble, the reminder at its onset; "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at
+  //    ep4_add_click; Adding it on the run's clock, the receipt's head in view, into the evolution ──
+  const q = R.ts(15), could = R.say(16), qEnd = after(could, 'turn.end'), cd = R.ts(17), B0 = R.first('growth.build.started');
+  const a13 = R.asked('a13'), add = R.ts(19), needs = R.say(20);
+  // the plan's states, as the app ticks them (planBuildStep): 0 the copy made; 1 Theo's checks pass (reading); 2 writing;
+  // 3 writing checks; 4 written (running every check); 5 every check passes; 6 the piece named and explained
+  const phaseOf = e => {
+    const d = e.data || {}, t = String(d.target || '');
+    if (d.phase) return d.phase;
+    if (/\bpytest\b(?!\.)|npm (run )?test|go test|cargo test|unittest/.test(t)) return 'check';
+    if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(d.tool)) return /(^|[\\/])tests?[\\/]|(^|[\\/])test_[^\\/]*$|_test\.\w+$|\.test\.\w+$/.test(t) ? 'test' : 'write';
+    return 'read';
+  };
+  const rank = [];
+  { let r = 0, ph = 0; for (let i = B0; i < a13; i++) {
+    const e = E[i];
+    if (e.type === 'growth.build.baseline') r = Math.max(r, 1);
+    else if (e.type === 'growth.build.step') { const p = { read: 1, write: 2, test: 3 }[phaseOf(e)] || 0; if (p > ph) { ph = p; r = Math.max(r, p); } }
+    else if (e.type === 'growth.build.written') r = Math.max(r, 4);
+    else if (e.type === 'growth.build.tested') r = Math.max(r, 5);
+    else if (e.type === 'growth.build.explained') r = Math.max(r, 6);
+    rank.push([i, r]);
+  } }
+  const TICK = [1, 2, 3, 4, 5, 6].map(r => { const hits = rank.filter(x => x[1] === r); if (!hits.length) throw new Error(`the build has no plan state ${r}`); return hits[hits.length - 1][0]; });
+  {
+    const ck = M('ep4_add_click'), c0 = ck + .12, card = sel('a13');
+    const ticks = TICK.map((i, k) => {                  // each at the run's own elapsed time (a second on where it stayed)
+      const tm = M(`ep4_tick${k + 1}`), s = E[i].ts - E[B0].ts, nx = E[i + 1] ? E[i + 1].ts - E[B0].ts : s, at = nx - s > 1.2 ? s + Math.min(1.5, (nx - s) / 2) : s;
+      return hold(tm, i, { run0: at - s });
+    });
+    const RECEIPT = { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' };
+    const moments = [hold(-Infinity, tomEnd), hold(M('bubble15'), q), hold(on(16), could), hold(off(16), qEnd), hold(M('bubble17'), cd),
+      hold(M('ep4_offer'), B0), ...ticks,
+      hold(M('ep4_card'), 'a13', { open: ['a13'], scrollTo: { to: 'foot:#card-a13', at: M('ep4_shall'), dur: .9 } }),
+      hold(M('bubble19'), add, { open: ['a13'], arriveTo: { near: 'bottom', keep: '.msg.user' } }),
+      hold(on(20), needs, { open: ['a13'], arriveTo: { near: 'bottom', keep: '.msg.barnaby:not(.pending):not(.intro)' } }),
+      go(c0, answered('a13'), R.first('growth.build.done'), { arriveTo: RECEIPT })];
+    T.build = { ...base, ...present('light', 3), clock: ['16:14', D_STAMPS], boxes: { ...KEPT, plan_doing: '.plan-build .ps.doing', plan_steps: '.plan-build .plan-steps' },
+      ...info('Mon 23 Nov', '16:14-16:16', 3, 'd8_activate: the Build card at 1.74 beside the spell card; the plan\'s ticks in jump cuts at about 2 to 2.5', [15, 17, 19]),
+      about: 'Monday 16:14: the 14:20 thread, Hold to talk hovered and held for "Okay, who\'s got too much on this week?", his bubble, "I could write it, if you like." whole at its onset, "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; ticks 1-6 (ep4_tick1-6) each a state of its steps (Theo\'s checks pass, writing, writing checks, running every check, 23 of 23, named), its timer the run\'s; the Build card and "Done. It only reads..." at ep4_card, the eased scroll to its buttons on "Shall I add it?" (0.9 s), "Mm-hmm. Add it." held, his bubble, "That one needs your click, Martin..." at its onset, "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at ep4_add_click ("fussy"), Adding it on the run\'s clock, the receipt\'s head in view',
+      ranges: [[M('ep4_desk') - .05, M('evo_in') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t),
+        ...talkAt(t, [talkOf(R, 15), talkOf(R, 17), talkOf(R, 19)], [[M('talk15') - .3, M('ep4_soon_click') - .15 - FAR], [M('talk17') - .3, M('ep4_offer')], [M('talk19') - .3, M('ep4_cursor') + .9 - NEAR]]),
+        ...first(t >= M('ep4_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
+  }
+  // ── proof, 16:21: after the evolution (a cut): the workload's result (the hour bars) under the receipt, "Dev's carrying
+  //    thirty-one hours..." at its onset, the turn's end; "Good idea." held, his bubble; CUT (proof_reassign_yes: the run
+  //    goes on, the key and both records answered by click as it had them) to the reassign done, the run on ──
+  const bdone = R.first('growth.build.done'), wl = after(bdone, 'tool.call'), wlr = after(wl, 'tool.result'), dev = R.say(22), devEnd = after(dev, 'turn.end');
+  const gi = R.ts(23), moveEnd = after(gi, 'turn.end');
+  {
+    const yes = M('proof_reassign_yes');
+    const moments = [hold(-Infinity, wlr, { from: M('proof_in') }), hold(on(22), dev), hold(off(22), devEnd), hold(M('bubble23'), gi),
+      go(yes, answered('a16'), moveEnd, { cut: true })];
+    T.proof = { ...base, ...present('light', 3), clock: ['16:21', D_STAMPS], boxes: { ...KEPT, bars: '.sticker' },
+      ...info('Mon 23 Nov', '16:21', 3, 'd4_proof: the hour bars and his words at 2.03', [23]),
+      about: 'Monday 16:21, after the evolution: the workload\'s result (Booked this week: Dev 31 h of 20, Ravi, Priya) under the build\'s receipt, the work line on the run\'s clock, "Dev\'s carrying thirty-one hours..." whole at its onset, the turn\'s end at the line\'s end, Hold to talk hovered and held for "Good idea.", his bubble at bubble23 (his request opens the reassign); CUT at proof_reassign_yes to the reassign done (the key and both records answered by click, as the run had them: You said yes, give job 4471 and 4472 to Priya), the run on',
+      ranges: [[M('proof_in') - .05, M('proof_reassign_yes') - FR], [M('proof_reassign_yes'), M('proof_out') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 23)], [[M('talk23') - .3, Infinity]]) }) };
+  }
+  // ── tue, Tuesday 08:35: a new conversation (Monday's under Earlier conversations, "Yesterday, 16:23": the conversation
+  //    was last used for the post-credits order), Priya's press, Listening, her words, her bubble, "Guilty." whole at its
+  //    onset, the turn's end; held through the freeze ──
+  {
+    const pr = R.ts(24), split = [{ at: { index: pr - 1 }, when: 'Yesterday, 16:23' }], gu = R.say(25);
+    const moments = [hold(-Infinity, pr - 1, { split }), hold(M('bubble24'), pr, { split }), hold(on(25), gu, { split }), hold(off(25), after(gu, 'turn.end'), { split })];
+    T.tue = { ...base, ...present('light', 4), clock: ['08:35', D_STAMPS],
+      ...info('Tue 24 Nov', '08:35', 4, 'd5_to_be_continued: her line and "Guilty." filling the frame (about 2.4 across both; her bubble alone about 3.5 to 4)', [24]),
+      about: 'Tuesday 08:35: a new conversation (the welcome, Monday\'s thread under Earlier conversations, Yesterday, 16:23), Hold to talk hovered and held for "So you\'re why I\'ve got two wheel builds on my first day?" (Listening, the words), her bubble at bubble24, "Guilty." whole at its onset, the turn\'s end; held through the freeze (tue_freeze)',
+      ranges: [[M('tue_in') - .05, M('tue_freeze_out') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...(t >= on(25) ? { noLeave: true } : {}), ...talkAt(t, [talkOf(R, 24)], [[M('talk24') - .3, Infinity]]) }) };
+  }
+  // ── post, later that Monday (16:23): the reassign's thread; "Barnaby. Order four hundred brake pads." held, his bubble;
+  //    "Four hundred, Martin?" whole at its onset; the order card for 400 x Brake pads (2,600.00) at post_card; his hand
+  //    drifts to Not now (post_pointer), hovers it, presses it at post_click; the card becomes its kept line ("Not now:
+  //    ..."), the call's result is the refusal, Thinking on the run's clock (his reply is not in D) ──
+  {
+    const po = R.ts(26), ns = sel('a17', 'secondary'), pc = M('post_click');
+    const moments = [hold(-Infinity, moveEnd), hold(M('bubble26'), po), hold(on(27), R.say(27)), hold(M('post_card'), 'a17', { open: ['a17'] }),
+      go(pc + .12, answered('a17'), after(answered('a17'), 'turn.end') - 1)];
+    T.post = { ...base, ...present('light', 3), clock: ['16:23', D_STAMPS], boxes: { ...KEPT },
+      ...info('Mon 23 Nov', '16:23 (a little after the reassign, 16:21)', 3, 'the order card and Not now at about 2 (as d3, d7); "Four hundred, Martin?" larger', [26]),
+      about: 'Monday, later (16:23): the reassign\'s thread, Hold to talk hovered and held for "Barnaby. Order four hundred brake pads." (the words: spread until the take exists), his bubble at bubble26, "Four hundred, Martin?" whole at its onset, the order card (Order 400 x Brake pads (Shimano resin, pair)? From Madison, 2,600.00, 6.50 each) at post_card, Not now hovered from post_pointer + 0.7 and pressed at post_click; the card becomes its kept line (Not now: 400 x Brake pads... from Madison, 16:23), the call\'s result (the person declined), Thinking on the run\'s clock',
+      ranges: [[M('post_in') - .05, Math.min(M('post_out') + .05, cues.duration)]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 26)], [[M('talk26') - .3, M('post_pointer')]]),
+        ...first(t >= M('post_pointer') + NEAR && t < pc ? { hover: { box: 'secondary', sel: ns } } : null, click(t, pc, 'secondary', ns)) }) };
+  }
+  // Theo's 2009 pages, where D shows them: the shop PC look page (the states rough cut 1's desk and the style frames
+  // use), 1920x1080 CSS (the 1280x720 desktop at 1.5) at 2x, so a push-in to 2x on the 1920 stage stays 1:1
+  const pages = { out: path.join(D, 'assets', 'realapp', 'pages'), css: [1920, 1080], scale: 2, list: [
+    { name: 'reports_soon', state: 'shop-reports-soon', about: 'EP. 4: Theo\'s "Reports (coming soon!!)" page, Mon 16:14 (the crash zoom)' },
+    { name: 'po', state: 'shop-po', about: 'EP. 2: Purchase Orders with order no. 3 (the run\'s order, highlighted), Mon 08:56' },
+    { name: 'reports', state: 'shop-reports', about: 'EP. 4 and the proof: the built Reports page with the Workload tab, Mon 16:16' }] };
+  return { T, K, cues, pages, serve: { [D_FIXTURE]: () => fs.readFileSync(fxFile) }, out: path.join(D, 'assets', 'realapp', 'track'),
+    check: fxArg ? null : path.join(D, 'd_fixture.js') };
+}
+
+// D's pages: Theo's 2009 pages as stills (no backend; the look page in this process's static server), the middle dots
+// in their text made commas as D's comps make them (video/ad/d/look: the ad's copy rule), counted in the manifest
+async function capturePages(browser, BASE, P) {
+  fs.mkdirSync(P.out, { recursive: true });
+  const page = await browser.newPage(), rows = [], flags = new Set();
+  await page.setViewport({ width: P.css[0], height: P.css[1], deviceScaleFactor: P.scale });
+  for (const p of P.list) {
+    const url = `/video/v2/look/shop-pc/index.html?state=${p.state}&blur=0`;
+    await page.goto(BASE + url, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 15000 });
+    const dots = await page.evaluate(() => {
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), dot = String.fromCharCode(0xb7), found = [];
+      for (let n; (n = tw.nextNode());) if (n.nodeValue.includes(dot)) { found.push(n.nodeValue.trim().slice(0, 60)); n.nodeValue = n.nodeValue.split(new RegExp('\\s*' + dot + '\\s*')).join(', '); }
+      return found;
+    });
+    await sleep(150);
+    const file = `${p.name}.png`;
+    await page.screenshot({ path: path.join(P.out, file) });
+    const left = await page.evaluate(() => { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = tw.nextNode());) if (/[·•⋅]/.test(n.nodeValue) && n.parentElement && n.parentElement.getClientRects().length) out.push(n.nodeValue.trim().slice(0, 60)); return out; });
+    if (left.length) flags.add(`${p.name}: middle dots left: ${left[0]}`);
+    rows.push({ ...p, file, url, css: P.css, scale: P.scale, px: [P.css[0] * P.scale, P.css[1] * P.scale], dots_made_commas: dots.length, dots_left: left });
+    console.log(`pages: ${file}  ${p.state}${dots.length ? `  (${dots.length} middle dots made commas)` : ''}`);
+  }
+  fs.writeFileSync(path.join(P.out, 'pages.json'), JSON.stringify({ about: 'Theo\'s 2009 pages as concept D shows them: the shop PC look page (video/v2/look/shop-pc) in the states rough cut 1 and the style frames use; zoom ceiling 2 on the 1920x1080 stage (1920x1080 CSS at 2x)', generated: new Date().toISOString(), pages: rows }, null, 1));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#26231f;color:#eee;font:13px/1.3 Segoe UI,sans-serif}h1{font-size:19px;margin:0 0 10px}.g{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0;background:#111;padding:3px}img{display:block;height:300px}figcaption{font-size:12px;color:#ccc;padding-top:3px}</style><h1>D's pages: Theo's 2009 pages, ${P.css.join('x')} CSS at ${P.scale}x</h1><div class="g">` +
+    rows.map(r => `<figure><img src="/capture/pages/${esc(r.file)}"><figcaption>${esc(r.name)}: ${esc(r.about)}</figcaption></figure>`).join('') + '</div>';
+  const sh = await browser.newPage();
+  await sh.setViewport({ width: 1700, height: 400, deviceScaleFactor: 1 });
+  await sh.setRequestInterception(true);
+  sh.on('request', rq => { const u = new URL(rq.url()).pathname; if (u === '/capture/pages.html') return rq.respond({ status: 200, contentType: 'text/html', body: html }); if (u.startsWith('/capture/pages/')) return rq.respond({ status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(P.out, decodeURIComponent(u.slice(15)))) }); rq.continue(); });
+  await sh.goto(BASE + '/capture/pages.html', { waitUntil: 'networkidle0' });
+  await sh.screenshot({ path: path.join(P.out, '_sheet.jpg'), type: 'jpeg', quality: 82, fullPage: true });
+  await sh.close(); await page.close();
+  return { set: 'pages', frames: rows.length, unique: rows.length, moving: 0, px: [P.css[0] * P.scale, P.css[1] * P.scale], from: 0, to: 0, flags: [...flags].join('; ') };
+}
+
 // ── in the page: an element's top in the column's own coordinates (whatever the scroll; the app's sub-pixel rest in) ──
 function anchorTop(sel) {
   const sc = document.querySelector('main.grid'), a = [...document.querySelectorAll(sel)].pop();
   if (!a) return null;
   return a.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (parseFloat(sc.style.getPropertyValue('--film-sub')) || 0);
+}
+
+// ── in the page: the lines of text in the column that its top or bottom edge, or the pinned request, cuts (a read-only
+//    check: it moves nothing) ──
+function cutLines() {
+  const sc = document.querySelector('main.grid'), r = sc.getBoundingClientRect();
+  let top = r.top + sc.clientTop; const bot = top + sc.clientHeight;
+  const pin = document.body.classList.contains('pinned') && document.querySelector('.pin-in');
+  if (pin) top = Math.max(top, pin.getBoundingClientRect().bottom);
+  const shown = n => { if (n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; for (let e = n; e && e !== sc; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) return false; } return true; };
+  const tw = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT), range = document.createRange(), cut = [];
+  for (let t; (t = tw.nextNode());) {
+    if (!t.nodeValue.trim()) continue;
+    const p = t.parentElement; if (!p || p.closest('#map') || (pin && pin.contains(p)) || !shown(p)) continue;
+    range.selectNodeContents(t);
+    for (const q of range.getClientRects()) if (q.height > .5 && ((q.top < top - .5 && q.bottom > top + .5) || (q.top < bot - .5 && q.bottom > bot + .5))) { cut.push(t.nodeValue.trim().slice(0, 40)); break; }
+  }
+  return cut;
 }
 
 // ── in the page: apply a frame's state (everything but the seek); what it shows, for the manifest and the dedupe ──
@@ -1168,6 +1503,10 @@ function applyFrame(o) {
   const h = o.press || o.hover;
   if (h) { const n = document.querySelector(h.sel); if (n) { n.classList.add('film-hover'); if (o.press) n.classList.add('film-press'); } }
   const r = F.arrive(o.arriveSec, { from: o.from, to: o.to, last: o.last, delay: o.delay || 0 });   // the newest arrival's rise, the column's glide
+  // D: a seek replays the run from its start, so in a new conversation every arrival "replaces" the welcome again (the
+  // replay rebuilds it and the first message takes it away); where the frame before no longer showed it, its fading
+  // copy is the replay's, not the app's, and is not drawn
+  if (o.noLeave) { const lv = document.querySelector('.col-leaving'); if (lv) lv.style.opacity = '0'; }
   let sc2 = null;
   if (o.scrollTo && o.scrollT != null && o.scrollT >= 0) sc2 = F.scroll(o.scrollTo.to, { t: o.scrollT, dur: o.scrollTo.dur });   // an eased scroll
   const mv = F.moving(); if (o.sheet && o.sheetScroll && o.sheetScroll.t >= 0 && o.sheetScroll.t <= o.sheetScroll.dur) { mv.any = true; mv.scrolling = true; }
@@ -1209,9 +1548,10 @@ function dryRun(T, want) {
 async function tracks() {
   const plan = trackPlan(), { T, K, cues } = plan;
   TRACK_OUT = arg('out') ? path.resolve(String(arg('out'))) : plan.out;
-  const want = typeof arg('track') === 'string' ? String(arg('track')).split(',').map(x => x.trim().toLowerCase()) : Object.keys(T);
-  for (const k of want) if (!T[k]) throw new Error(`no set ${k} (sets: ${Object.keys(T).join(', ')})`);
-  if (arg('dry')) return dryRun(T, want);
+  const all = Object.keys(T).concat(plan.pages ? ['pages'] : []);   // a plan's stills of Theo's pages (D's), if it has them
+  const want = typeof arg('track') === 'string' ? String(arg('track')).split(',').map(x => x.trim().toLowerCase()) : all;
+  for (const k of want) if (!T[k] && !(k === 'pages' && plan.pages)) throw new Error(`no set ${k} (sets: ${all.join(', ')})`);
+  if (arg('dry')) return dryRun(T, want.filter(k => T[k]));
   if (plan.check) execFileSync(process.execPath, [plan.check, '--check'], { stdio: 'inherit' });   // the fixture is current
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
   const srv = http.createServer((rq, rs) => {
@@ -1231,6 +1571,7 @@ async function tracks() {
   const summary = [];
   try {
     for (const name of want) {
+      if (name === 'pages') { if (!arg('sheet-only')) summary.push(await capturePages(browser, BASE, plan.pages)); continue; }
       if (!arg('sheet-only')) summary.push(await captureTrack(browser, BASE, name, T[name], cues, K));
       await trackSheet(browser, BASE, name);
     }
@@ -1240,7 +1581,7 @@ async function tracks() {
 }
 
 async function captureTrack(browser, BASE, name, set, cues, K) {
-  const vp = TSIZE[set.size], dir = path.join(TRACK_OUT, name);
+  const vp = set.vp || TSIZE[set.size], dir = path.join(TRACK_OUT, name), BOX = set.boxes ? { ...TBOXES, ...set.boxes } : TBOXES;   // a set's own size and boxes (D's)
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const page = await browser.newPage();
   await page.setViewport(vp);
@@ -1272,11 +1613,20 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
         //                                                     shows there has already risen and glided into place
         const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
         // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
-        if (st.arriveTo && typeof st.arriveTo === 'object' && !st.arriveTo.anchor) {   // the nearest clean scroll to the app's own that shows it whole
+        if (st.arriveTo && typeof st.arriveTo === 'object' && st.arriveTo.near === 'bottom') {   // D: the nearest clean scroll to the
+          // column's foot that shows it whole (an open card above keeps the app's own scroll on the card)
+          await page.evaluate(() => window.barnabyFilm.scroll('bottom'));
+          to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep], span: 200 })).s;
+        } else if (st.arriveTo && typeof st.arriveTo === 'object' && !st.arriveTo.anchor) {   // the nearest clean scroll to the app's own that shows it whole
           to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep], span: 200 })).s;
         } else if (st.arriveTo && typeof st.arriveTo === 'object') {   // an element's head just under the pinned request (or the top), whole
           const y = await page.evaluate(() => { const p = document.body.classList.contains('pinned') && document.querySelector('.pin-in'); return p ? Math.round(p.getBoundingClientRect().height) + 10 : 12; });
           to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep || st.arriveTo.anchor], anchor: { sel: st.arriveTo.anchor, y }, span: 200 })).s;
+        } else if (st.arriveTo !== 'bottom' && set.arriveSpan) {   // a set that wants its arrival near the app's own scroll (D's
+          // full frame: a clean scroll within arriveSpan px, strict or text, before a strict one further off, which can
+          // leave the newest lines under the composer), else as below
+          const near = await page.evaluate(cleanScroll, { keepAlt: [[]], span: set.arriveSpan });
+          to0 = near.clean !== 'no' ? near.s : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
         } else to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
         const ya = yb != null ? await page.evaluate(anchorTop, anchorSel) : null;
         from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll + (ya != null ? ya - yb : 0), bottom);   // a cut: no glide
@@ -1306,10 +1656,10 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
       n++;
       if (!mv && sig === lastSig) continue;               // nothing moved, nothing changed: the engine holds the frame before
       lastSig = sig; if (mv) moving++;
-      const ins = await page.evaluate(inspect, { boxes: TBOXES });
+      const ins = await page.evaluate(inspect, { boxes: BOX });
       const cover = await page.evaluate(() => { const m = document.getElementById('map'); if (m.hidden) return null; const r = m.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
       if (cover) for (const k of Object.keys(ins.boxes)) {           // under the sheet, unless it is in the sheet
-        const b = ins.boxes[k], inSheet = await page.evaluate(sel => [...document.querySelectorAll(sel)].some(n => n.closest('#map')), TBOXES[k]);
+        const b = ins.boxes[k], inSheet = await page.evaluate(sel => [...document.querySelectorAll(sel)].some(n => n.closest('#map')), BOX[k]);
         if (!inSheet && k !== 'sheet' && b.x >= cover.l && b.x <= cover.r && b.y >= cover.t && b.y <= cover.b) delete ins.boxes[k];
       }
       const file = `f${String(f).padStart(5, '0')}.png`;
@@ -1324,6 +1674,10 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
         hover, press, scroll: +res.scroll.toFixed(3), arrive: +(t - seekAt).toFixed(3), moving: res.moving, sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme,
         timers: ins.timers, stamps: ins.stamps, split: !!st.split, ...(res.sheetScroll ? { sheetScroll: +res.sheetScroll.toFixed(1) } : {}) };
       if (typed) rec.state.typed = typed;
+      if (set.cutCheck) {                                // D: the lines of text the column's edges or the pinned request cut
+        rec.cut = await page.evaluate(cutLines);
+        if (rec.cut.length && !mv) flags.add(`cut at rest: ${rec.cut[0]} (${file})`);
+      }
       frames.push(rec);
     }
   }
@@ -1332,7 +1686,7 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
     theme: set.theme, fps: FPS, query: `?mock=1&film&${set.query}&fixture=${set.fixture}`, clock: String(cues.version).slice(0, 60), ranges: set.ranges.map(r => r.map(x => +x.toFixed(3))),
     generated: new Date().toISOString(), ui: { commit: git('rev-parse', '--short', 'HEAD'), dirty: !!git('status', '--porcelain', '--', 'ui') },
     note: 'A frame per film frame while anything moves (barnabyFilm.moving()), else one per change: the engine shows the last frame at or before a film time. Boxes are CSS px of the client (x scale for image px). press names the box shown pressed (a pointer press; Space holds have none). state.typed is lib/keys.js typedFields(t) at the frame. No cursor is drawn: the desk draws it.',
-    frames };
+    ...(set.manifest || {}), frames };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 1));
   await page.close();
   console.log(`${name}: ${frames.length} frames written for ${n} film frames (${moving} moving)${flags.size ? '  [' + [...flags].join('; ') + ']' : ''}`);
@@ -1348,7 +1702,7 @@ async function trackSheet(browser, BASE, name) {
   const step = Math.max(1, Math.ceil(fr.length / 40)); fr.forEach((x, i) => { if (i % step === 0) keep.add(x.file); });
   const pick = fr.filter(x => keep.has(x.file)).slice(0, 120);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const h = m.size === 'max' ? 170 : 250;
+  const h = m.size === 'max' ? 170 : m.size === 'present' ? 200 : 250;
   const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#26231f;color:#eee;font:13px/1.3 Segoe UI,sans-serif}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 12px;color:#bbb;max-width:1900px}.g{display:flex;flex-wrap:wrap;gap:7px}figure{margin:0;background:#111;padding:3px;border-radius:3px}figure.p{outline:3px solid #d9a852}img{display:block;height:${h}px}figcaption{width:0;min-width:100%;font-size:11.5px;color:#ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
     <h1>${esc(name)}: ${fr.length} frames written, ${m.px.join('x')} (${m.css.join('x')} CSS at ${m.scale}x), ${esc(m.theme)}</h1><p>${esc(m.about)}. Shown: ${pick.length} (where a press, a hover, a hold, the words, the sheet or the moment of the run changes, and a sample). Brass outline: pressed.</p><div class="g">` +
     pick.map(x => `<figure class="${x.press ? 'p' : ''}"><img src="/capture/sheet/${esc(name)}/${esc(x.file)}"><figcaption>${x.t.toFixed(2)}s ${esc(x.state.event || '')}${x.press ? ', PRESS ' + esc(x.press) : x.state.hover ? ', hover ' + esc(x.state.hover) : ''}${x.state.listen ? ', held' : ''}${x.state.heard ? ', words ' + esc(x.state.heard) : ''}${x.state.timers.length ? ', ' + esc(x.state.timers.join(' ')) : ''}</figcaption></figure>`).join('') + '</div>';
@@ -1367,4 +1721,5 @@ else if (arg('stills') || arg('sheet')) stills().catch(e => { console.error(e); 
 else console.log(['node video/v2/film/capture_app.js --track[=r0,s3,...] [--sheet-only]   (v4: the 24 fps tracks)',
   '                                  --stills [--only=R3] [--size=compact|full]          (v3-style stills, to realapp_v4/stills)',
   '  --track[=hook,...] --cues=video/ad/cues.json [--fixture=<file>] [--out=<dir>]   (the ad\'s sets, to video/ad/assets/realapp/track)',
+  '  --track[=summon,...,pages] --cues=video/ad/d/cues.json                          (concept D\'s sets, to video/ad/d/assets/realapp)',
   '  --track --dry[=<file>]                                                          (every frame\'s state hashed per set; no browser)'].join('\n'));

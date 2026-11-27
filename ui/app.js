@@ -1977,7 +1977,10 @@
   // APP3: the connect form says what is happening inside the sheet: "Reading quorum… found 13 things"
   function connectProgress(stage, d) {
     const f = $('#connect-form'); if (!APP3 || !f) return;
-    let p = f.querySelector('.cprog'); if (!p) { p = el('div', 'cprog'); p.setAttribute('role', 'status'); f.append(p); }
+    let p = f.querySelector('.cprog'), fresh = false;
+    if (!p) { p = el('div', 'cprog'); p.setAttribute('role', 'status'); f.append(p); fresh = true; }
+    // the progress row is the answer to pressing Connect: bring it into view (it can sit below the sheet's fold)
+    if (fresh && !FILM) requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     const name = S.connName || (d && d.title) || S.connTitle || 'it';
     f.classList.toggle('busy', stage === 'reading' || stage === 'found'); f.classList.add('has-prog');
     p.className = 'cprog ' + stage + (stage === 'reading' || stage === 'found' ? ' live' : '');

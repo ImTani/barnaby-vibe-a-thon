@@ -1,23 +1,13 @@
-# The ad's anime sound effects and music
+# The ad's sound effects: played, not clipped
 
-Dropped in by hand (any format ffmpeg reads; the names below are what the mix looks for). Everything here except this
-file and `.gitignore` stays out of git: they're clips of other people's work, and the repo is public.
+The director's call (2026-11-28): "We could actually do the sound effects for everything with our own instruments, that
+way it feels as much more cohesive with the music. The music becomes the effects, in a way."
 
-The director's calls (2026-11-28): famous anime sound effects and music only (and the real GBA Pokémon sounds), no internet meme sounds; the real
-copyrighted cues are fine because the ad is hosted on Drive for the judges only. Don't upload this cut to YouTube as is
-(Content ID claims the songs).
+So no clips are needed: every anime and GBA reference's sound is played by the ad's own band (SSD5 drums, Ample Metal
+Eclipse or Shreddage through Guitar Rig 7, MODO BASS 2, the Ample acoustic, Soundtoys and Valhalla) plus a synthesised
+GBA-style chip voice, as a quote of its famous motif, in the score's key and on its tempo grid. The cue list is in
+concept D's pitch (.demo/review/ad/concepts/d-mix/PITCH.md, "Sound").
 
-| File | Where it plays | What |
-|---|---|---|
-| `system` | Barnaby arriving, the System window, the Next time card | Solo Leveling's System notification chime |
-| `scouter` | the scouter readout over the jobs list (Ask) | Dragon Ball's scouter beeps (the readout counting up) |
-| `learned` | "BARNABY learned ORDER PARTS!" (Unlock) | the GBA (3rd gen) "learned a new move" fanfare |
-| `blip` | each Pokémon-style text box advancing (Unlock, the evolution) | the GBA games' text-advance (A button) sound |
-| `fusion` | the three nodes fusing into one (Compose) | Dragon Ball's "Fu... sion... HA!" and its flash |
-| `activate` | the Yu-Gi-Oh! card, activated by Martin's click (Build) | the card-activation sound, and the duel theme after it if you have it (`duel`) |
-| `evolve` | the evolution sequence (Build's result) | the GBA (3rd gen) evolution music, with its flashes |
-| `evo_sfx` | optional: the evolution's own sparkle and flash sounds, if separate from the music | GBA (3rd gen) |
-| `evolved` | "...evolved into BACK OFFICE + WORKLOAD REPORT!" | the GBA (3rd gen) congratulations fanfare |
-| `tbc` | the To Be Continued freeze on "Guilty." | "Roundabout", from just before the freeze |
-
-Synthesised in the mix (no clips): whooshes and impacts.
+This folder holds reference clips only if the director drops one in to check a motif by ear. Everything here except
+this file and `.gitignore` stays out of git (other people's work; the repo is public). The ad is hosted on Drive for
+the judges only, so its quoted melodies are fine there; don't upload it to YouTube as is.

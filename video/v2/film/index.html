@@ -8,8 +8,12 @@
   RENDER   node video/v2/film/render.js            -> out/frames -> out/barnaby_v2.mp4 (1920x1080, 24 fps, with sound)
            node video/v2/film/render.js sheets     -> out/sheets/scene_<n>.jpg (one contact sheet per scene)
   ENGINE   ../../lib.js (v1: timing, easing, DOM helpers, the Scene registry) + shots.js (stills with a camera, the
-           Blender agent's sequences, the approved look-dev pages driven live through their state keys) + main.js
-           (frame loop) + scenes/s1..s9.js. No captions: on-screen text only where the script has it.
+           Blender agent's sequences, the approved look-dev pages driven live through their state keys; the API is
+           documented at its top) + lib/screen.js (v4: app tracks, the pointer, the desk, screen cameras) + lib/lint.js
+           (the screen-grammar checks) + main.js (frame loop) + scenes/s1..s9.js. No captions: on-screen text only
+           where the script has it.
+  SCRATCH  index.html?scenes=x.js,y.js loads those scene files instead of scenes/manifest.js's list (relative to
+           scenes/, or ../ paths): test scenes outside scenes/ without touching the film (render.js --scenes=...).
 -->
 <html lang="en-GB"><head><meta charset="utf-8"><title>Barnaby, the film (v3)</title>
 <style>
@@ -62,7 +66,13 @@ body.loading .scene,body.loading .shot{display:block!important;visibility:hidden
 <script src="data/film-run.js"></script>
 <script src="../look/synapse/data/run.js"></script>
 <script src="shots.js"></script>
+<script src="lib/screen.js"></script>
+<script src="lib/lint.js"></script>
 <script src="scenes/manifest.js"></script>
-<script>document.write(SCENE_FILES.map(f => `<script src="scenes/${f}"><\/script>`).join(''));</script>
+<script>(function () {             // ?scenes=a.js,b.js: scratch scenes instead of the film's (render.js --scenes=...)
+  const q = new URLSearchParams(location.search).get('scenes');
+  const files = q ? q.split(',').filter(Boolean) : SCENE_FILES;
+  document.write(files.map(f => `<script src="${/^(\.\.?\/|[a-z]+:)/i.test(f) ? f : 'scenes/' + f}"><\/script>`).join(''));
+})();</script>
 <script src="main.js"></script>
 </body></html>

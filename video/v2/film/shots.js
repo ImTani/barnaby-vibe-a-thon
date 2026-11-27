@@ -29,12 +29,98 @@
  *     open {x, y, d} / close {x, y, d}   a world opens out of his window (a circle reveal), or closes back into it
  *          over the next item (the reveal reversed).
  *     blClock t -> frame   re-time an item's Blender sequence (where only the light moves).
+ *
+ * ===================================================== v4 (FIX_PLAN.md section 1) ===================================
+ * lib/screen.js and lib/lint.js implement this; everything is still a pure function of t. Write a v4 screen beat as:
+ * ONE pointer and ONE desk per machine per scene, every 2D desktop shot and every 3D glass driven by that desk, the app
+ * in its window from a track, cameras from the desk's framings, worlds opening out of an element of the window.
+ *
+ *   const P  = pointer('shop', { rest: [S, 700, 470] });       // where his hand is when the scene starts (logical px)
+ *   const op = winOpen(M('open_click'), { mode: 'slot' });      // rule 3, the Windows 7 open on that click
+ *   P.click(M('open_click'), 'bell').busy(...op.busy)            // the pinned taskbar bell; the busy ring
+ *    .talk(10)                                                  // line 10 said by holding "Hold to talk" (rule 11)
+ *    .click(sfxT('mouse_click', M('click_unlock')), 'app:primary');
+ *   const D  = desk({ pointer: P,
+ *     state: t => Object.assign({ preset: 'mon-desktop' }, tick('08:51:58', t - S), op.state(t)),   // the page's keys
+ *     app: [[S, null], [op.paint, appTrack('s3')]] });          // what's in his client: blank, then the s3 track
+ *   run = seq(root, [
+ *     { src: 'world/04_medium_monday.png', at: S, cam: hold(960, 600, 1.12) },     // its glass shows D (automatic)
+ *     { src: 'live/shop', at: M('clock'), pin: { d: .8 }, cam: D.move(M('push'), 'whole', 'work') },
+ *     { src: 'comp/martin-key', at: M('walk'), open: { from: 'app:bell' }, close: { into: 'app:receipt' }, cam: [960, 540, 1] },
+ *     { src: 'live/shop', at: M('back'), cam: D.cam('work') },                  // back to the framing we left
+ *     { bl: { id: 's5_afternoon', from: 100 }, at: M('lull'), glassFromStill: true },
+ *   ], E, { scene: 3, desk: D });
+ *
+ * APP TRACKS (rule 12)  appTrack(set, o) -> tr   the real app's 24 fps capture `set` (capture_app.js ->
+ *   assets/realapp_v4/track/<set>/manifest.json + its frames), played by film time like a Blender sequence: the frame
+ *   up is the last one at or before t (before the first, the first). o.root: another folder of tracks (a scratch test).
+ *   tr.at(t) -> frame {t, key, boxes, ...}   tr.key(t)   tr.box(name, t) -> {x, y, w, h, cx, cy} (the app's CSS px)
+ *   tr.covers(t)   tr.t0 / tr.t1   tr.css [w, h]   tr.scale (DSF)   tr.px [w, h]   tr.ok (false: not captured yet)
+ *   Manifest: {set, size: 'compact' | 'max', css: [460, 578], scale: 3, px: [1380, 1734], theme, fps: 24,
+ *     frames: [{file, t | mark (+ dt) | at: 'mark+0.4', boxes: {name: {left, top, width, height}}, press?, state?}]}
+ *     (or the track's own t0 / mark and one frame per film frame); `file` is relative to the set's folder; `press`
+ *     names a button shown pressed (the lint checks it against the hand's presses).
+ *
+ * THE POINTER (rule 10)  pointer(machine, o) -> P, one per machine ('shop', 'lisbon': the desk's logical px, drawn by
+ *   the page so it scales with the camera; 'plan' or any other: a comp layer's px, drawn with P.draw(layer)).
+ *   o.rest [t, x, y] (required: where it is at t). Targets: [x, y], a page box id ('bell' = 'tb:bell', 'icon:barnaby',
+ *   'nav:po', 'caps:close', 'client', 'window'...: look/shop-pc/os.js BOXES), 'app:<box>' (a box of the capture in his
+ *   window at that moment), or a function t -> [x, y]. Options on any act: {dx, dy, pick: [u, v], d, name}.
+ *   P.click(t, target)          press at t: the hand travels 0.6-1.0 s (by distance; o.d to choose), eased on a slight
+ *                               arc, arrives >= 0.15 s before the press, button down 0.12 s, then rests there
+ *   P.dblclick(t, target)       two presses 0.16 s apart (Theo's desktop icon)
+ *   P.hold(a, b, target)        press at a, release at b (rule 11)   P.talk(n[, 'app:talk'])  = hold(V(n), VE(n), ...)
+ *   P.to(t, target)             arrive at t (a rest off text)        P.busy(a, b)  the busy ring
+ *   P.hide(t) / P.show(t, at) / P.jump(t, at)   only on a cut (the lint warns otherwise)
+ *   P(t) -> {x, y, busy, down, hidden, hover, pressed}   P.cursor(t) -> the page's cursor key   P.clicks -> [{t,
+ *   presses, releases, target, double, hold, x, y}] (the foley's times; `render.js clicks` prints them all)
+ *   P.draw(layer[, scale 1.5]) -> over-hook t => ...   the same 2009 arrow on Martin's plan
+ *   A trip shorter than 0.6 s (or longer than 1.0) is planned anyway and reported by the lint ('hand').
+ *
+ * THE DESK (rule 4)  desk(o) -> D, a machine's screen as ONE state function. o.src 'live/shop' (default); o.state
+ *   t -> the page's keys (look/shop-pc/os.js STATE CONTRACT: barnaby, barnabyK, barnabyMax, theme, focus, sel, page,
+ *   po, reports, time, secs, ...); o.pointer P (sets cursor, hover and press: never set `cursor` yourself); o.app a
+ *   track, a capture key ('rapp4/...', a v3 'compact/...' file), null (the blank client), t -> any of those, or a
+ *   schedule [[t, app], ...]; it becomes the page's appSrc. o.targets {name: box id}; o.map (s, t) -> s last.
+ *   D(t) -> the page state (use it as an item's state, a room's screen, or give seq {desk: D}: then every room shot
+ *   with a glass shows D, and every item of D's src without a state uses D)
+ *   D.point(t, spec) -> [x, y, r] source px   D.rect(t, name) -> {x, y, w, h}   D.appAt(t) -> {key, track, frame}
+ *   D.frame('whole' | 'work' | 'card', t, {on, s, dx, dy, keep}) -> [x, y, s]: s=1; s=1.25 his window whole in width
+ *     with its left edge, Theo's columns and the taskbar; s<=1.5 on a card (on: 'app:card' or [x, y]) with his
+ *     window's edge and Theo's page kept in frame (rule 7)
+ *   D.cam(name, x) -> an item cam held on that framing   D.move(a, from, to, x) -> one eased move (camMove's rules)
+ *   D.clamp([x, y, s], t, {keep: 160}) the desktop clamp (inside the desktop, s <= 1.5, >= keep px of Theo's page
+ *     left of his window while it sits in its slot)
+ *   The page is measured in a hidden copy (no effect on the frames); the glass composites the 1280x720 desktop.
+ *
+ * CAMERAS (rules 6-8)  camMove(a, from, to, {on: 'screen' | 'plan', d}) one eased move (easeInOutSine), at least
+ *   0.6 s, no faster than 0.25 scale/s on screens (0.35 on plans) and a third of the frame a second; holds before and
+ *   after. camHold(x, y, s). screenCam(x, y, s) caps s at 1.5; planCam(x, y, s) at 1.6.
+ *   winOpen(c, {mode, lag, grow, blank}) -> {k, state(t), painted(t), paint, busy}; winClose(c) -> {k, state(t)};
+ *   tick('08:51:58', dt) -> {time, secs} (as the page's PC.tick).
+ *
+ * WORLDS (rule 15)  open: {from: spec, d} on the world item opens the circle out of an element of the screen item
+ *   before it, under that item's camera at that moment (spec 'app:bell', 'app:live', 'desk:tb:bell', [x, y] source px
+ *   of that item, or t -> [x, y, r] frame px); the brass mark at its heart has the element's size. close: {into: spec,
+ *   d} closes it back into an element of the screen item after it, under that item's camera. {x, y} still works (v3).
+ *
+ * THE ROOM (rules 4, 15)  glass: 'world/04_medium_monday.png' (or a shot id) borrows that still's quad (the same
+ *   camera: 06_medium_dusk, s5_afternoon, s6_lamp_on); glassFromStill: true uses the item's own still's. Any room
+ *   item with a glass can be pushed through (pin on the next live item).
+ *   bl: 'id' | {id, from = 1, rate = 1, to} plays that Blender shot, any scene's, on the item's own clock (frame =
+ *   from + (t - at) * 24 * rate, held on `to`); src may be left out (the still it replaces).
+ *
+ * THE LINT  render.js test / at / sheet / verify print it for the shots on screen at those times; `render.js lint
+ *   [t0 t1]` for the film or a range; --scenes=a.js,b.js renders scratch scenes instead of the film's. Kinds: cap,
+ *   upscale, detail, establish, still, bare, speed, pan, short, moves, drift, hold, ladder, pin, open, world-hold,
+ *   glass, continuity, cause, cut-cause, cursor, hand, foley, press, engine. window.lint(a, b, {at}) in the page.
  */
 (function (G) {
 'use strict';
 const SRC = {
   world: '../world/out/', look: '../look/frames/', worlds: '../look/worlds2/frames/', app3: '../look/app3/frames/',
   scr: '../animatic/assets/screens/', realapp: '../look/lisbon-pc/realapp/', rapp: 'assets/realapp/', rapp3: 'assets/realapp_v3/',
+  rapp4: 'assets/realapp_v4/',
 };
 const SIZE = {
   'world/photo_2009.png': [1500, 1000], 'world/x_close_half_shop.png': [960, 1080], 'world/x_close_half_lisbon.png': [960, 1080],
@@ -45,7 +131,14 @@ const SIZE = {
 };
 const LIVE = {
   // s.app: a real-app capture (film/assets/realapp_v3, compact) shown in his window on the 2009 desktop (#barnaby-client)
-  shop: { url: '../look/shop-pc/index.html?state=desktop&blur=0', apply: (w, s) => { w.pc.render(w.pc.preset(s.preset || 'desktop', s)); pcApp(w, s.app); } },
+  // v4: the page's own state contract (look/shop-pc/os.js): appSrc is drawn by the page in the client (pc.pending()
+  // resolves when it is decoded); on a page without it, the engine draws it (pcApp), as v3's `app` file still is
+  shop: { url: '../look/shop-pc/index.html?state=desktop&blur=0', apply: (w, s) => {
+    w.pc.render(w.pc.preset(s.preset || 'desktop', s));
+    const own = w.PC && w.PC.DEFAULT && 'appSrc' in w.PC.DEFAULT;
+    if (own && w.pc.pending) { const p = w.pc.pending(); if (p && p.then) G.__pending.push(p.catch(() => {})); }
+    pcApp(w, s.app || (!own && s.appSrc) || null);
+  } },
   'lis-main': { url: '../look/lisbon-pc/index.html?monitor=main', apply: (w, s) => w.desk.render(w.LX.preset(s.preset || 'rest', s)) },
   // s.realapp: a real-app capture (film/assets/realapp_v3) in the browser tile instead of the look-dev's old one
   'lis-main-empty': { url: '../look/lisbon-pc/index.html?monitor=main&realimg=empty', apply: (w, s) => { w.desk.render(w.LX.preset(s.preset || 'rest', s)); lisApp(w, s.realapp); } },
@@ -54,12 +147,14 @@ const LIVE = {
 const path = key => {
   if (key.startsWith('rapp/')) return SRC.rapp + key.slice(5);
   if (key.startsWith('rapp3/')) return SRC.rapp3 + key.slice(6);
+  if (key.startsWith('rapp4/')) return SRC.rapp4 + key.slice(6);
   const i = key.indexOf('/'); return SRC[key.slice(0, i)] + key.slice(i + 1);
 };
 const sizeOf = key => {
   if (key.startsWith('rapp/')) return SIZE['realapp/barnaby-connect.png'];
   if (key.startsWith('rapp3/full/')) return [2560, 1440];             // the real app, full frame (1280x720 CSS at 2x)
   if (key.startsWith('rapp3/compact/')) return [920, 1156];          // his window on the 2009 desktop (460x578 CSS at 2x)
+  if (key.startsWith('rapp4/')) { const px = G.capturePx && G.capturePx(key); if (px) return px; }
   const wf = G.WORLD_FILES && key.startsWith('world/') && G.WORLD_FILES[key.slice(6)];
   return wf || SIZE[key] || [1920, 1080];
 };
@@ -158,15 +253,48 @@ function camAt(cam, t) {
   return out;
 }
 
-/** Place an element of natural size (w, h) so source point (x, y) is at the frame centre, zoom s over cover. */
-function frameImg(img, w, h, x, y, s, fit) {
+/** Where an element of natural size (w, h) goes so source point (x, y) is at the frame centre, zoom s over cover:
+ * {L, T, k} (frame px = L + k * source px). Pure (the lint and the element-box helpers use it without the DOM). */
+function placeOf(w, h, x, y, s, fit) {
   const k0 = fit === 'contain' ? Math.min(W / w, H / h) : Math.max(W / w, H / h);
   const k = k0 * s, vw = w * k, vh = h * k;
   let L = W / 2 - x * k, T = H / 2 - y * k;
   if (vw >= W) L = clamp(L, W - vw, 0); else L = (W - vw) / 2;
   if (vh >= H) T = clamp(T, H - vh, 0); else T = (H - vh) / 2;
-  img.style.transform = `translate(${L.toFixed(2)}px,${T.toFixed(2)}px) scale(${k.toFixed(5)})`;
   return { L, T, k };
+}
+/** Place an element of natural size (w, h) so source point (x, y) is at the frame centre, zoom s over cover. */
+function frameImg(img, w, h, x, y, s, fit) {
+  const r = placeOf(w, h, x, y, s, fit);
+  img.style.transform = `translate(${r.L.toFixed(2)}px,${r.T.toFixed(2)}px) scale(${r.k.toFixed(5)})`;
+  return r;
+}
+/** An item's camera at t as [x, y, s] in its source px (the same arithmetic as still.place, without the DOM). */
+function camOf(it, t) {
+  const [w, h] = sizeOf(it.src);
+  let c = camAt(typeof it.cam === 'function' ? it.cam(t, it) : it.cam, t) || [w / 2, h / 2, 1];
+  if (it.cam && it.src.startsWith('world/') && !SIZE[it.src] && (w !== W || h !== H)) c = [c[0] * w / W, c[1] * h / H, c[2]];
+  return c;
+}
+/** An item's placement at t: {L, T, k, w, h, c} (no operator's hand; screens and worlds have none). */
+function placeAt(it, t) {
+  const [w, h] = sizeOf(it.src);
+  if (it.bl) return Object.assign(placeOf(w, h, w / 2, h / 2, 1, it.fit), { w, h, c: [w / 2, h / 2, 1] });   // Blender's own camera
+  const c = camOf(it, t);
+  return Object.assign(placeOf(w, h, c[0], c[1], c[2], it.fit), { w, h, c });
+}
+/** A point of an item's picture in frame px at t: spec = [x, y, r?] in the item's source px, 'app:<box>' (a box of
+ * the real app in the desk's window at t), 'desk:<selector or name>' (an element of the desktop), or a function
+ * t -> [x, y, r] already in frame px. Returns [x, y, r] (frame px) or null. */
+function pointIn(it, spec, t) {
+  if (!it || spec == null) return null;
+  if (typeof spec === 'function') return spec(t);
+  let p = null;
+  if (Array.isArray(spec)) p = [spec[0], spec[1], spec[2] == null ? 20 : spec[2]];
+  else if (typeof spec === 'string' && it.desk) p = it.desk.point(t, spec);
+  if (!p) return null;
+  const r = placeAt(it, t);
+  return [r.L + r.k * p[0], r.T + r.k * p[1], r.k * p[2]];
 }
 
 /** No middle dots on screen (the director's rule: an AI tell): in the approved look-dev pages the film drives live
@@ -228,11 +356,13 @@ function still(parent, key, o = {}) {
  * 9 and the titles), for the short crossfade of a push into the screen (pin), or an item's own keepFi. Room shots
  * (world stills and Blender sequences) get the fine grain and the soft vignette; screens and worlds stay clean. */
 function seq(root, items, end, o = {}) {
-  const list = items.map(it => ({ ...it, s: still(root, it.src, it) }));
-  list.forEach((it, i) => { if (!o.dissolves && !it.keepFi && !it.pin) it.fi = 0; it.prev = list[i - 1] || null; });
+  const list = items.map(it => { const x = normItem(it, o.desk); x.s = still(root, x.src, x); return x; });
+  list.forEach((it, i) => { if (!o.dissolves && !it.keepFi && !it.pin) it.fi = 0; it.prev = list[i - 1] || null; it.next = list[i + 1] || null; });
   // which Blender sequence plays each room still (on the shot's plain window), then the pins: a push into the screen
   // only pins when the shot under it IS the sequence the quad belongs to (else, e.g. after an insert, a cut)
-  list.forEach((it, i) => { const nx = list[i + 1]; it.bl = blenderFor(it.src, it.at, it.until != null ? it.until : nx ? nx.at + (nx.fi || 0) : end, o.scene);
+  list.forEach((it, i) => { const nx = list[i + 1];
+    if (it.blWant) { blNamed(it); return; }                // bl: another scene's (or this scene's) shot, on its own clock
+    it.bl = blenderFor(it.src, it.at, it.until != null ? it.until : nx ? nx.at + (nx.fi || 0) : end, o.scene);
     // an item may re-time its sequence where nothing but the light moves (blClock: t -> fractional frame)
     if (it.bl) it.blFrame = it.blClock ? (t => clamp(Math.floor(it.blClock(t) + 1e-6), 1, it.bl.frames)) : seqClock(it.bl).frame; });
   // v2.3: the monitor's glass in every room shot that has one (per Blender frame, or the still's screen_quad) shows the
@@ -264,21 +394,23 @@ function seq(root, items, end, o = {}) {
     }
     if (it.close) {                                    // his mark, where the world closes back into his window
       it.closeMark = el('div', { html: markSVG('#D3A14A') }, it.s.box);
-      css(it.closeMark, { position: 'absolute', width: '132px', height: '132px', left: (it.close.x - 66) + 'px', top: (it.close.y - 74) + 'px', zIndex: 60, pointerEvents: 'none',
+      css(it.closeMark, { position: 'absolute', width: '132px', height: '132px', left: ((it.close.x || 0) - 66) + 'px', top: ((it.close.y || 0) - 74) + 'px', zIndex: 60, pointerEvents: 'none',
         filter: 'drop-shadow(0 0 18px rgba(211,161,74,.55))', display: 'none' });
+      if (it.close.mark === false) it.closeMark.style.visibility = 'hidden';
     }
     if (it.bl) { it.blDir = `../world/out/anim/${it.bl.id}/`; it.blN = -1; }
     if (isRoom(it.src) && !it.clean) it.finish = finish(it.s.box);
     if (isRoom(it.src) && !it.tripod) it.hh = handheld(it.src + '@' + it.at.toFixed(2));
     if (it.open) {                                     // his mark, at the heart of the opening
       it.openMark = el('div', { html: markSVG('#D3A14A') }, it.s.box);
-      css(it.openMark, { position: 'absolute', width: '132px', height: '132px', left: (it.open.x - 66) + 'px', top: (it.open.y - 74) + 'px', zIndex: 60, pointerEvents: 'none',
+      css(it.openMark, { position: 'absolute', width: '132px', height: '132px', left: ((it.open.x || 0) - 66) + 'px', top: ((it.open.y || 0) - 74) + 'px', zIndex: 60, pointerEvents: 'none',
         filter: 'drop-shadow(0 0 18px rgba(211,161,74,.55))' });
+      if (it.open.mark === false) it.openMark.style.visibility = 'hidden';
     }
     if (it.build) it.build(it.s.layer, it.s);
   });
-  return {
-    list,
+  const api = {
+    list, end, scene: o.scene,
     render(t) {
       for (const it of list) {
         const vis = t >= (it.showAt != null ? it.showAt : it.at) - 1e-6 && t < it.end;
@@ -348,7 +480,13 @@ function seq(root, items, end, o = {}) {
           }
         }
         if (it.finish) it.finish(t);
-        if (it.open) {                                   // Barnaby's window opening out of the screen
+        if (it.open && it.open.from != null) {           // v4: the world opens out of an element of the screen under it
+          const d = it.open.d || .6, u = clamp((t - it.at) / d), p = circleAt(it.prev, it.open.from, t, it);
+          if (u < 1) it.s.box.style.clipPath = `circle(${lerp(p[2], farCorner(p), easeInOutCubic(u)).toFixed(1)}px at ${p[0].toFixed(1)}px ${p[1].toFixed(1)}px)`;
+          else if (it.s.box.style.clipPath) it.s.box.style.clipPath = '';
+          const mk = clamp(1 - (t - it.at) / (d * .9));
+          markAt(it.openMark, p, mk, 1 + .35 * (1 - mk));
+        } else if (it.open) {                            // Barnaby's window opening out of the screen
           const d = it.open.d || .55, u = clamp((t - it.at) / d);
           if (u < 1) {
             const R = 2300 * easeInOutCubic(u) + 40 * (1 - u);
@@ -361,14 +499,19 @@ function seq(root, items, end, o = {}) {
         }
         if (it.close) {                                  // the world closing back into his window: the open, reversed
           const nx = list[list.indexOf(it) + 1], d = it.close.d || .6, u = nx ? clamp((t - nx.at) / d) : 0;
+          const into = it.close.into != null;            // v4: into an element of the screen it closes into, under its camera
           if (u > 0) {
-            const v = 1 - u, R = 2300 * easeInOutCubic(v) + 40 * (1 - v);
-            it.s.box.style.clipPath = `circle(${R.toFixed(1)}px at ${it.close.x}px ${it.close.y}px)`;
+            const p = into ? circleAt(nx, it.close.into, t, it) : null;
+            const v = 1 - u, R = into ? lerp(p[2], farCorner(p), easeInOutCubic(v)) : 2300 * easeInOutCubic(v) + 40 * (1 - v);
+            it.s.box.style.clipPath = `circle(${R.toFixed(1)}px at ${into ? p[0].toFixed(1) : it.close.x}px ${into ? p[1].toFixed(1) : it.close.y}px)`;
             it.s.box.style.zIndex = 3;                  // over the screen it closes into
             const mk = clamp((u - .1) / .5) * (1 - clamp((u - .85) / .15));
-            it.closeMark.style.display = mk > .01 ? 'block' : 'none';
-            it.closeMark.style.opacity = mk.toFixed(3);
-            it.closeMark.style.transform = `scale(${(1 + .35 * (1 - clamp((u - .1) / .5))).toFixed(3)})`;
+            if (into) markAt(it.closeMark, p, mk, 1 + .35 * (1 - clamp((u - .1) / .5)), true);
+            else {
+              it.closeMark.style.display = mk > .01 ? 'block' : 'none';
+              it.closeMark.style.opacity = mk.toFixed(3);
+              it.closeMark.style.transform = `scale(${(1 + .35 * (1 - clamp((u - .1) / .5))).toFixed(3)})`;
+            }
           } else {
             if (!it.open && it.s.box.style.clipPath) it.s.box.style.clipPath = '';
             it.closeMark.style.display = 'none';
@@ -382,7 +525,60 @@ function seq(root, items, end, o = {}) {
       }
     },
   };
+  (G.SEQS = G.SEQS || []).push(api);                     // for the lint (lib/lint.js)
+  return api;
 }
+
+/* ---- v4 seq helpers ------------------------------------------------------------------------------------------ */
+/** An item as given -> as seq uses it: a desk as a state or a screen; the scene's desk on every room glass and every
+ * page of the desk's src without a state of its own; bl: kept aside for blNamed. */
+function normItem(it, D) {
+  const x = { ...it };
+  if (!x.src && x.bl) {                                  // bl without src: the still the shot replaces (same camera)
+    const sh = blShot(typeof x.bl === 'string' ? x.bl : x.bl.id), rep = sh && (Array.isArray(sh.replaces) ? sh.replaces[0] : sh.replaces);
+    x.src = rep || 'world/04_medium_monday.png';
+  }
+  if (x.screen && x.screen.isDesk) x.screen = { src: x.screen.src, state: x.screen, desk: x.screen };
+  else if (x.screen && x.screen.state && x.screen.state.isDesk) x.screen = Object.assign({ desk: x.screen.state }, x.screen);
+  if (x.state && x.state.isDesk) x.desk = x.state;
+  if (D && isRoom(x.src) && !x.screen && x.glass !== false) x.screen = { src: D.src, state: D, desk: D, auto: true };
+  if (D && x.src === D.src && !x.state) { x.state = D; x.desk = D; }
+  if (x.bl != null) { x.blWant = typeof x.bl === 'string' ? { id: x.bl } : x.bl; delete x.bl; }
+  return x;
+}
+function blShot(id) { const m = blenderManifest(); return m && m.shots ? m.shots.find(s => s.id === id) : null; }
+/** bl: 'id' | {id, from = 1, rate = 1, to} (+ blClock t -> frame): the item plays that Blender shot (any scene's) on
+ * its own clock: frame = from + (t - at) * 24 * rate, held on `to` (default its last frame). */
+function blNamed(it) {
+  const w = it.blWant, sh = blShot(w.id);
+  if (!sh || sh.status !== 'done' || !(sh.frames > 0)) {
+    lintNote(`bl: ${w.id} is not a done Blender shot (${sh ? sh.status : 'not in shots.json'}): the still ${it.src} plays instead`);
+    it.bl = null; return;
+  }
+  it.bl = sh;
+  const from = w.from || 1, rate = w.rate || 1, to = Math.min(w.to || sh.frames, sh.frames);
+  it.blFrame = it.blClock ? (t => clamp(Math.floor(it.blClock(t) + 1e-6), 1, sh.frames))
+    : (t => clamp(Math.floor(from + (t - it.at) * FILM_FPS * rate + 1e-6), Math.min(from, to), to));
+}
+/** The opening (or closing) circle's centre and first radius in frame px: an element of `under` at t. */
+function circleAt(under, spec, t, it) {
+  const p = pointIn(under, spec, t);
+  if (p) return [p[0], p[1], Math.max(10, p[2])];
+  if (!it.__circleWarned) { it.__circleWarned = true; lintNote(`${it.src} @${it.at.toFixed(2)}: the element ${typeof spec === 'string' ? spec : JSON.stringify(spec)} isn't on the screen under it: the circle opens at the frame centre`); }
+  return [W / 2, H / 2, 24];
+}
+const farCorner = p => Math.max(Math.hypot(p[0], p[1]), Math.hypot(W - p[0], p[1]), Math.hypot(p[0], H - p[1]), Math.hypot(W - p[0], H - p[1])) + 6;
+/** The brass mark at the heart of an opening: the size of the element it opens out of (the app's bell). */
+function markAt(m, p, k, sc) {
+  if (!m) return;
+  m.style.display = k > .01 ? 'block' : 'none';
+  if (k <= .01) return;
+  const s = clamp(2.2 * p[2], 44, 170);
+  css(m, { left: (p[0] - s / 2).toFixed(1) + 'px', top: (p[1] - s * .56).toFixed(1) + 'px', width: s.toFixed(1) + 'px', height: s.toFixed(1) + 'px',
+    opacity: k.toFixed(3), transform: `scale(${sc.toFixed(3)})`, transformOrigin: '50% 56%' });
+}
+/** A note for the lint report (engine-level: a fallback taken, a request it can't honour). Printed by render.js. */
+function lintNote(msg) { const n = (G.__lintNotes = G.__lintNotes || []); if (!n.includes(msg)) { n.push(msg); console.warn('[engine] ' + msg); } }
 
 /* ---- the real app (assets/realapp_v3, written by capture_app.js): its manifest, frames and boxes ---------------- */
 let APPM;
@@ -417,6 +613,9 @@ function appSwap(it, keys, size = 'full') {
     return f;
   };
 }
+/** A capture's path for the page: 'rapp4/...' (assets/realapp_v4: v4 stills and tracks), 'rapp3/...', a URL, or (v3)
+ * a file relative to assets/realapp_v3. */
+const appURL = f => /^([a-z]+:|\.\.?\/|\/)/i.test(f) ? f : f.startsWith('rapp4/') ? SRC.rapp4 + f.slice(6) : f.startsWith('rapp3/') ? SRC.rapp3 + f.slice(6) : SRC.rapp3 + f;
 /** In a live shop-pc page: the compact capture `file` in his window's client area (or nothing). */
 function pcApp(w, file) {
   const c = w.pc && w.pc.barnabyClient; if (!c) return;
@@ -428,7 +627,7 @@ function pcApp(w, file) {
     if (w.getComputedStyle(c).position === 'static') c.style.position = 'relative';
     c.appendChild(im);
   }
-  const url = new URL(SRC.rapp3 + file, document.baseURI).href;
+  const url = new URL(appURL(file), document.baseURI).href;
   im.style.display = 'block';
   if (im.getAttribute('src') !== url) { im.setAttribute('src', url); G.__pending.push(im.decode().catch(() => {})); }
 }
@@ -436,7 +635,7 @@ function pcApp(w, file) {
 /** In the live Lisbon page: the browser tile's app image swapped for a capture (or left as the look-dev has it). */
 function lisApp(w, file) {
   const im = w.document.querySelector('.br-page img.realapp'); if (!im || !file) return;
-  const url = new URL(SRC.rapp3 + file, document.baseURI).href;
+  const url = new URL(appURL(file), document.baseURI).href;
   if (im.getAttribute('src') !== url) { im.setAttribute('src', url); G.__pending.push(im.decode().catch(() => {})); }
 }
 
@@ -654,6 +853,15 @@ function glassOf(it) {
     const n = q.every(p => Math.abs(p[0]) <= 1.5 && Math.abs(p[1]) <= 1.5);
     return q.map(p => n ? [p[0] * w, p[1] * h] : [p[0] * sx, p[1] * sy]);
   };
+  if (typeof it.glass === 'string') {                // v4: borrow another still's (or shot's) glass: the same camera
+    const id = it.glass.replace(/^world\//, '').replace(/[.]png$/, '');
+    const st = m && m.shots && m.shots.find(x => (x.id === id || x.file === 'world/' + id + '.png') && (x.screen_quad || (x.screen && x.screen.quad) || x.screen_quads));
+    if (!st) { lintNote(`${it.src} @${it.at.toFixed(2)}: glass '${it.glass}' has no quad in shots.json`); return null; }
+    let q0 = st.screen_quad || (st.screen && st.screen.quad);
+    if (!q0) { const ks = Object.keys(st.screen_quads).map(Number).sort((a, b) => a - b); q0 = st.screen_quads[ks[ks.length - 1]]; }
+    const q = norm(q0);
+    return q ? () => q : null;
+  }
   if (it.bl && !it.glassFromStill) {                 // glassFromStill: a locked-off sequence framed as its still
     const sh = it.bl, ck = { frame: it.blFrame || seqClock(sh, (m && m.fps) || FILM_FPS).frame };
     if (sh.screen_quads) {
@@ -774,5 +982,7 @@ function typed(s, t, a, b) {
 }
 
 Object.assign(G, { SRC, SIZE, V, VE, M, camAt, still, seq, synLayer, appManifest, appFrame, appBox, appSwap, appKey, noteCard, pcApp, frameImg, label, fadeEl, markSVG, markAnim, sizeOf, imgPath: path, reveal, sweep,
-  cursor, path2, clickK, typed, LIVE_FRAMES: frames, FILM_FPS, hold, move, pan, sfxT, sfxAll, hand, pressAt, pick, quadOf, seqClock, shotDone });
+  cursor, path2, clickK, typed, LIVE_FRAMES: frames, FILM_FPS, hold, move, pan, sfxT, sfxAll, hand, pressAt, pick, quadOf, seqClock, shotDone,
+  // v4 (the engine's own helpers; lib/screen.js and lib/lint.js build on them)
+  LIVE, placeOf, camOf, placeAt, pointIn, appURL, lintNote, blShot, blenderManifest, glassOf, isRoom, isLive });
 })(window);

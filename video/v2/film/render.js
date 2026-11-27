@@ -12,14 +12,21 @@
  *   node video/v2/film/render.js verify <t> ...   determinism: each t rendered in three passes (forward, reverse,
  *                                                 shuffled with a jump in between) must be byte-identical
  *   node video/v2/film/render.js encode | mux     re-encode frames / re-mux the soundtrack (after a new mix)
+ *   node video/v2/film/render.js lint [t0 t1]     the screen-grammar lint (lib/lint.js) over the film or [t0, t1):
+ *                                                 upscaled captures, framing caps, cuts into a detail, stills where a
+ *                                                 track exists, the push and the circles, the glass, the cursor
+ *   node video/v2/film/render.js clicks           every pointer click (the foley's times) as JSON
  *   flags: --fps=24 --workers=2 --scale=1 --quality=92 --no-encode --resume (skip frames already on disk)
  *          --name=barnaby_v2_review (output base name, for encode and mux too)
+ *          --scenes=../../../.demo/x/t.js,s3.js   scratch scenes instead of the film's (relative to scenes/)
+ *          --no-lint (test, at, sheet, verify print the lint for the shots on screen at those times unless this)
  */
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process');
 const HERE = __dirname;
 const puppeteer = require(path.resolve(HERE, '../../node_modules/puppeteer-core'));
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const URL = 'file:///' + path.resolve(HERE, 'index.html').replace(/\\/g, '/');
+const sceneFlag = (process.argv.find(a => a.startsWith('--scenes=')) || '').slice(9);
+const URL = 'file:///' + path.resolve(HERE, 'index.html').replace(/\\/g, '/') + (sceneFlag ? '?scenes=' + encodeURIComponent(sceneFlag) : '');
 const CUES = JSON.parse(fs.readFileSync(path.resolve(HERE, '../cues.json'), 'utf8'));
 const DUR = CUES.duration;
 
@@ -48,6 +55,12 @@ const readBlender = () => {
   readBlender.warned = true;
   return m;
 };
+// the real app's v4 tracks on disk (assets/realapp_v4/track/<set>/manifest.json), for the lint's "a still where a
+// track exists"
+function trackSets() {
+  const d = path.resolve(HERE, 'assets/realapp_v4/track');
+  try { return fs.readdirSync(d).filter(x => fs.existsSync(path.join(d, x, 'manifest.json'))); } catch (e) { return []; }
+}
 const OUT = path.join(HERE, 'out');
 const dir = d => { const p = path.join(OUT, d); fs.mkdirSync(p, { recursive: true }); return p; };
 const ARGS = ['--hide-scrollbars', '--allow-file-access-from-files', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
@@ -59,7 +72,8 @@ async function worker(tag, scale = SCALE) {
   p.on('console', m => { if (m.type() === 'error') console.log(`  [page ${tag}]`, m.text()); });
   p.on('pageerror', e => console.log(`  [pageerror ${tag}]`, e.message));
   await p.setViewport({ width: 1920, height: 1080, deviceScaleFactor: scale });
-  await p.evaluateOnNewDocument((m, wf) => { window.BLENDER = m; window.WORLD_FILES = wf; }, readBlender(), worldFiles());
+  await p.evaluateOnNewDocument((m, wf, ts, v4) => { window.BLENDER = m; window.WORLD_FILES = wf; window.APP_TRACK_SETS = ts; window.APP_V4_MANIFEST = v4; },
+    readBlender(), worldFiles(), trackSets(), fs.existsSync(path.resolve(HERE, 'assets/realapp_v4/manifest.json')));
   await p.goto(URL, { waitUntil: 'load' });
   await p.waitForFunction('window.__ready === true', { timeout: 180000 });
   await p.evaluate(async () => { await document.fonts.ready; for (let t = 0; t < window.DURATION; t += 2) { window.render(t); await window.settle(); } });
@@ -73,7 +87,14 @@ async function worker(tag, scale = SCALE) {
     }, t, stamp || null);
     return p.screenshot({ path: file, type: 'jpeg', quality: q, optimizeForSpeed: true });
   };
-  return { b, p, shot, errors: () => p.evaluate(() => window.__errors.slice()), fallbacks: () => p.evaluate(() => (window.__fallbacks || []).slice()) };
+  return { b, p, shot, errors: () => p.evaluate(() => window.__errors.slice()), fallbacks: () => p.evaluate(() => (window.__fallbacks || []).slice()),
+    lint: (a, b2, o) => p.evaluate((a, b2, o) => window.lintText(window.lint(a, b2, o)), a, b2, o || {}) };
+}
+/** The lint for the shots on screen at `times` (printed after test, at, sheet and verify unless --no-lint). */
+async function printLint(k, times) {
+  if (flags['no-lint'] || !times.length) return;
+  const lines = await k.lint(0, 0, { at: times });
+  console.log(`lint (the shots on screen at ${times.length > 6 ? times.length + ' times' : times.join(', ')}):\n` + lines.join('\n'));
 }
 
 function ffmpeg(args) {
@@ -146,7 +167,9 @@ async function stills(times, name, stamp, scale = SCALE) {
       const t = times[i]; const f = path.join(out, name(t, i)); files[i] = f;
       await k.shot(t, f, 90, stamp ? stamp(t, i) : null);
     }
-    errs = errs.concat(await k.errors()); await k.b.close();
+    errs = errs.concat(await k.errors());
+    if (w === 0) await printLint(k, times);
+    await k.b.close();
   }));
   if (errs.length) { console.log('PAGE ERRORS:\n  ' + [...new Set(errs)].join('\n  ')); process.exitCode = 2; }
   return files;
@@ -182,7 +205,7 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`
       if (only.length && !only.includes(s.id)) continue;
       for (let i = 0; i < n; i++) jobs.push({ s, i, t: +(s.start + (i + .5) * (s.end - s.start) / n).toFixed(2) });
     }
-    const files = await stills(jobs.map(j => j.t), (t, k) => `_sh_${jobs[k].s.id}_${String(jobs[k].i).padStart(2, '0')}.jpg`, (t, k) => `${jobs[k].s.id} · ${fmt(t)}`, .5);
+    const files = await stills(jobs.map(j => j.t), (t, k) => `_sh_${jobs[k].s.id}_${String(jobs[k].i).padStart(2, '0')}.jpg`, (t, k) => `scene ${jobs[k].s.id}  ${fmt(t)}`, .5);
     for (const id of [...new Set(jobs.map(j => j.s.id))]) {
       const outf = path.join(dir('sheets'), `scene_${id}.jpg`);
       ffmpeg(['-start_number', '0', '-i', path.join(OUT, 'stills', `_sh_${id}_%02d.jpg`), '-frames:v', '1',
@@ -204,18 +227,39 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`
           const px = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
           const [ia, ib] = await Promise.all([load(a), load(b)]); const da = px(ia), db = px(ib); let max = 0, n = 0, n8 = 0;
           for (let i = 0; i < da.length; i++) { const v = Math.abs(da[i] - db[i]); if (v) { n++; if (v > 8) n8++; if (v > max) max = v; } }
-          return { max, n, n8 };
+          // the worst 16x16 block's mean difference: edge antialiasing (a sub-pixel raster offset under a scaled live
+          // page) stays small there; a moved cursor, another app frame or a window state shows up by tens
+          const w = ia.width, h = ia.height, B = 16; let block = 0;
+          for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) {
+            let sum = 0, cnt = 0;
+            for (let y = by; y < Math.min(h, by + B); y++) for (let x = bx; x < Math.min(w, bx + B); x++) { const i = (y * w + x) * 4; sum += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]); cnt += 3; }
+            if (sum / cnt > block) block = sum / cnt;
+          }
+          return { max, n, n8, block: +block.toFixed(2) };
         }, A[t].toString('base64'), B.toString('base64'));
         // a leak moves or changes something (thousands of values by a lot); Chrome's GPU raster differs run to run by
         // a few levels across a soft area, or on a handful of anti-aliased edge pixels at tile seams
-        if (d.max <= 4 || d.n8 <= 600) { same = true; console.log(`  t=${t}: ${d.n} channel values differ (${d.n8} by more than 8/255, max ${d.max}): raster noise, not a leak`); }
-        else console.log(`  t=${t}: ${d.n} channel values differ (${d.n8} by more than 8/255, max ${d.max})`);
+        if (d.max <= 4 || d.n8 <= 600 || d.block <= 5) { same = true; console.log(`  t=${t}: ${d.n} channel values differ (${d.n8} by more than 8/255, max ${d.max}, worst 16 px block ${d.block}): raster noise, not a leak`); }
+        else console.log(`  t=${t}: ${d.n} channel values differ (${d.n8} by more than 8/255, max ${d.max}, worst 16 px block ${d.block})`);
       }
       if (!same) { bad++; fs.writeFileSync(path.join(dir('stills'), `verify_${t}_a.png`), A[t]); fs.writeFileSync(path.join(dir('stills'), `verify_${t}_b${pi}.png`), B); }
       console.log(`pass ${pi + 2} t=${t}: ${same ? 'identical' : 'DIFFERENT (state leaks between frames!)'}`);
     }
     console.log(bad ? `VERIFY FAILED: ${bad} mismatches` : `VERIFY OK: ${times.length} times x 3 passes identical`);
+    await printLint(k, times);
     await k.b.close(); process.exitCode = bad ? 3 : 0;
+  } else if (mode === 'lint') {
+    const k = await worker(0, .25), a = pos[1] != null ? +pos[1] : 0, b = pos[2] != null ? +pos[2] : DUR;
+    const lines = await k.lint(a, b);
+    console.log(`lint ${fmt(a)}-${fmt(b)}${sceneFlag ? ' (scenes ' + sceneFlag + ')' : ''}:\n` + lines.join('\n'));
+    const errs = await k.errors(); if (errs.length) { console.log('PAGE ERRORS:\n  ' + [...new Set(errs)].join('\n  ')); process.exitCode = 2; }
+    await k.b.close();
+  } else if (mode === 'clicks') {
+    const k = await worker(0, .25);
+    const c = await k.p.evaluate(() => (window.POINTERS || []).map(P => ({ machine: P.machine, scene: P.scene ? P.scene.id : null,
+      clicks: P.plan().clicks.map(c => ({ t: +c.t.toFixed(3), presses: c.presses.map(x => +x.toFixed(3)), releases: c.releases.map(x => +x.toFixed(3)), target: c.target, name: c.name, double: c.double, hold: c.hold, x: +c.x.toFixed(1), y: +c.y.toFixed(1) })) })));
+    console.log(JSON.stringify(c, null, 1));
+    await k.b.close();
   } else if (mode === 'encode') {
     encode(0, Math.round(DUR * FPS));
   } else if (mode === 'mux') {

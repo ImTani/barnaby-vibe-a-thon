@@ -1,6 +1,6 @@
 /* The film's frame loop (from the animatic's main.js): builds every registered scene once, then exposes
- * window.render(t). A scene's fadeIn is a crossfade OVER the previous scene (which stays fully up until the new one is
- * in). Before __ready: every image is decoded, every live look-dev page (iframe) has signalled body[data-ready=1] and
+ * window.render(t) (and, from lib/lint.js, window.lint(a, b) for render.js). A scene's fadeIn is a crossfade OVER the
+ * previous scene (which stays fully up until the new one is in). Before __ready: every image is decoded, every live look-dev page (iframe) has signalled body[data-ready=1] and
  * its fonts are in, and each scene's optional ready() hook has run (geometry read once from the live pages).
  * Pure function of t; render.js awaits window.settle() after render(t) so swapped sequence frames are decoded. */
 (function () {
@@ -19,7 +19,9 @@ SCENES.forEach((s, i) => { s.next = SCENES[i + 1] || null; });
 for (const s of SCENES) {
   s.root = el('div', { cls: 'scene', attrs: { id: 'scene-' + s.id } }, stage);
   s.root.style.zIndex = SCENES.indexOf(s) + 1;
+  Q.building = s;                                 // the engine knows which scene a pointer or desk belongs to
   try { s.build(s.root, s); } catch (e) { logErr('build ' + s.id, e); s._broken = true; }
+  Q.building = null;
 }
 
 function opacityOf(s, t) {
@@ -62,6 +64,7 @@ Promise.all([document.fonts.ready, ...imgs.map(imgReady), ...LIVE_FRAMES.map(fra
     const bad = imgs.filter(im => !im.naturalWidth).map(im => im.getAttribute('src'));
     if (bad.length) logErr('images', 'missing: ' + [...new Set(bad)].join(', '));
     for (const s of SCENES) if (s.ready) try { s.ready(); } catch (e) { logErr('ready ' + s.id, e); }
+    window.ENGINE_READY = true;                    // v4: the desks' pages are measurable, the pointers plan once
     document.body.classList.remove('loading');
     window.render(0);
     return window.settle();

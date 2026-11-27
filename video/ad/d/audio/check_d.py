@@ -1,15 +1,16 @@
 """Measure concept D's soundtrack (in the spirit of video/ad/audio/check_ad.py, with the film's check tooling pointed at
-D's cue sheet): every musical hit sounds at its time, no music under any line, every plugin produced sound, the level of
-every stem, no clicks at the edits; and loudness, true peak, the one-shot effects against their cues, the dialogue
-against everything under it.
+D's cue sheet): every musical hit sounds at its time, every line stays intelligible over the band bed, every plugin
+produced sound, the level of every stem, no clicks at the edits; and loudness, true peak, the one-shot effects against
+their cues.
 
   runtime/audio/.venv/Scripts/python video/ad/d/audio/check_d.py
 
 Reads video/ad/d/audio/*.wav and score_d.py's .cache/audio/ad_d/ (the band's stems, score_d.json); writes
 video/ad/d/audio/check_d.json. Targets: -16 LUFS (+-0.5), true peak <= -1.0 dBTP, no sample at full scale; every hit's
-onset within 60 ms of its time; the music at digital silence under every line (-80 dBFS); every line >= 14 dB over
-everything under it; every one-shot effect within 40 ms of its cue; no click (an isolated spike in the second
-difference, 12x over its 20 ms surroundings) at any edit.
+onset within 60 ms of its time; intelligibility under every line: the voice band (1-4 kHz) at least 12 dB over the
+music's while it plays, no crash, fill or lead onset inside it, and the bed's dialogue layer under it (the music
+present, every bed beat over it in its talk pattern); every one-shot effect within 40 ms of its cue; no click (an
+isolated spike in the second difference, 12x over its 20 ms surroundings) at any edit.
 """
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ C.CUES, C.MARK, C.HERE = CUES, MARK, HERE
 foley.extra_cues = lambda cues: []                            # D lists every cue itself (as score_d.py)
 CACHE = ROOT / ".cache" / "audio" / "ad_d"
 SWELLS = {"ep4_swell", "tue_tbc"}                             # reversed swells: they rise, they have no attack
-CLEAR_MIN, HIT_MS, FX_MS, SILENT_DB = 14.0, 60, 40, -80.0
+BAND_MIN, HIT_MS, FX_MS, BED_MIN_DB = 12.0, 60, 40, -65.0
 
 
 def env_db(x, sr, hop=.002):
@@ -140,17 +141,38 @@ def main() -> int:
                else (f"swell, rises {r['rises_db']} dB" if r["kind"] == "swell" else "NOT HEARD"))
         print(f"   {r['t']:7.2f} {r['hit']:18} {tag:24} {'ok ' if r['ok'] else 'BAD'} {', '.join(r['who'])}")
 
-    # 2. no music under any line (the slots too)
-    under = []
-    for v in CUES["voice"]:
+    # 2. intelligibility under every line (the slots too): the voice band over the music's, no crash, fill or lead
+    # onset inside it, the dialogue layer under it
+    from scipy import signal as sg
+    sos = sg.butter(4, [1000, 4000], btype="bandpass", fs=sr, output="sos")
+    vb, mb = sg.sosfilt(sos, st["voice"].mean(0)), sg.sosfilt(sos, st["music"].mean(0))
+    tags = [tuple(x) for x in rep.get("tags", [])]
+    modes = rep.get("modes", [])
+    lines_ = []
+    for v in sorted(CUES["voice"], key=lambda v: v["speech"][0]):
         a, b = v["speech"]
-        seg = st["music"][:, int(a * sr): int(b * sr)]
-        under.append({"line": v["line"], "who": v["who"], "t": a, "music_max_dbfs": round(C.db(np.abs(seg).max()), 1),
-                      "slot": v.get("src") == "slot"})
-    worst = max(under, key=lambda r: r["music_max_dbfs"])
-    res["music_under_lines"] = {"worst": worst, "ok": bool(worst["music_max_dbfs"] <= SILENT_DB)}
-    print(f"\n2. music under the lines: the loudest is line {worst['line']} ({worst['who']}, {worst['t']:.2f} s) at "
-          f"{worst['music_max_dbfs']} dBFS (silence: <= {SILENT_DB})")
+        i0, i1 = int(a * sr), int(b * sr)
+        heard = bool(v.get("file")) or v.get("src") != "slot"
+        clear = round(C.db(C.rms(vb[i0:i1])) - C.db(C.rms(mb[i0:i1])), 1) if heard else None
+        inside = [f"{k} {t:.2f}" for t, k in tags if a <= t <= b]
+        bed_db = round(C.db(C.rms(st["music"][:, i0:i1])), 1)
+        over = [m for t, m, _ in modes if a - .05 <= t <= b]
+        layer = bool(bed_db > BED_MIN_DB and all(m == "talk" for m in over))
+        ok = bool((clear is None or clear >= BAND_MIN) and not inside and layer)
+        lines_.append({"line": v["line"], "who": v["who"], "t": a, "voice_band_over_music_db": clear,
+                       "onsets_inside": inside, "bed_dbfs": bed_db, "bed_beats": len(over), "layer": layer, "ok": ok})
+    bad_lines = [r for r in lines_ if not r["ok"]]
+    cl_ = [r["voice_band_over_music_db"] for r in lines_ if r["voice_band_over_music_db"] is not None]
+    res["intelligibility"] = {"min_db": min(cl_), "median_db": float(np.median(cl_)), "lines": lines_,
+                              "failed": bad_lines}
+    print(f"\n2. intelligibility: the voice band over the music's under {len(cl_)} heard lines: min {min(cl_)} dB, "
+          f"median {np.median(cl_):.1f} dB (target >= {BAND_MIN}); crash, fill or lead onsets inside a line: "
+          f"{sum(len(r['onsets_inside']) for r in lines_)}; the dialogue layer under {sum(r['layer'] for r in lines_)} "
+          f"of {len(lines_)} lines (the slots included)")
+    for r in lines_:
+        print(f"   line {r['line']:2d} {r['who']:8} {r['t']:7.2f}: voice band +{r['voice_band_over_music_db']} dB, "
+              f"bed {r['bed_dbfs']} dBFS over {r['bed_beats']} beats {'talk' if r['layer'] else 'NO LAYER'}"
+              f"{'  ! ' + ', '.join(r['onsets_inside']) if r['onsets_inside'] else ''}{'' if r['ok'] else '  BAD'}")
 
     # 3. every plugin produced sound, and where each instrument plays
     hits_by = {k: sum(k in r["who"] for r in rows) for k in band if k != "room"}
@@ -193,11 +215,7 @@ def main() -> int:
         print(f"   ! {r['type']} at {r['t']:.2f} ({r['label'][:60]}): {r['dev_ms']} ms")
 
     # 5. clicks: anywhere in the mix and the music, and at every edit (the music's windows, the speech gate, the lines)
-    edits = sorted({round(x, 3) for ws in rep["windows"].values() for a, b, fo in ws for x in (a, b, b - fo)}
-                   | {round(float(v["speech"][0]) - .37, 3) for v in CUES["voice"]}
-                   | {round(float(v["speech"][1]) + .05, 3) for v in CUES["voice"]}
-                   | {round(float(r["t"]), 3) for r in rep["voices"]}
-                   | {round(float(r["t"]) + float(r["dur"]), 3) for r in rep["voices"]})
+    edits = sorted(set(rep["edits"]))
     edits = [t for t in edits if .02 < t < res["dur"] - .02]
     anywhere = {"mix": clicks(mix, sr), "music": clicks(st["music"], sr)}
     # a spike the voice stem alone has, inside a line's speech, is the take's own (a consonant: rough cut 1's
@@ -218,7 +236,7 @@ def main() -> int:
         print(f"   ! mix: {t} s, x{r}")
 
     ok = (eb["TP"] is not None and eb["TP"] <= -1.0 and abs(eb["I"] + 16) <= .5 and res["sample_peak_dbfs"] < 0
-          and not bad_hits and res["music_under_lines"]["ok"] and not silent and cl.min() >= CLEAR_MIN and not fbad
+          and not bad_hits and not bad_lines and not silent and not fbad
           and not stray and not anywhere["music"] and worst_edit[1] <= 12 and sr == 48000 and mix.shape[0] == 2)
     res["pass"] = bool(ok)
     (HERE / "check_d.json").write_text(json.dumps(res, indent=1), encoding="utf-8")

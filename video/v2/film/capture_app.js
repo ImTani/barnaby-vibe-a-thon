@@ -747,8 +747,10 @@ function trackPlan() {
   const talk = (t, L, space) => (!space && t >= L.on - .3 && t < L.on ? { hover: tk } : t >= L.on && t < L.off ? { listen: true, press: space ? null : tk, hover: space ? null : tk } : null);
   const first = (...xs) => xs.find(Boolean) || {};
   const S4 = scene(4).start, S5 = scene(5).start, S7 = scene(7).start;
-  const clicks = [M('slot_click'), M('theme_flip'), M('app_close')].sort((x, y) => x - y);
-  const THEME = clicks[0], RESTORE = clicks[1], CLOSE = clicks[2];   // the lead: the sun first, then restore, then close
+  // Thursday's three clicks (the lead: the sun, then the restore into the slot, then the close): the clock's own names
+  // since e779ba6 (sun_click, restore_click), else the three click marks after "Noted." in time order
+  const has = k => cues.marks[k] != null, old = [M('slot_click'), M('theme_flip'), M('app_close')].sort((x, y) => x - y);
+  const THEME = has('sun_click') ? M('sun_click') : old[0], RESTORE = has('restore_click') ? M('restore_click') : old[1], CLOSE = M('app_close');
   const L = { 7: V('Barnaby', 'Twenty-three endpoints'), 8: V('Theo', "It's Theo."), 9: V('Barnaby', 'Noted.'), m9: V('Martin', 'Right. Barnaby, is it?'),
     10: V('Barnaby', 'Good morning'), 11: V('Martin', 'Can you tell me'), 13: V('Martin', 'Alright, order ten'), 14: V('Barnaby', "I can't order parts"),
     19: V('Martin', "Barnaby — Sofia's"), 20: V('Barnaby', "I'll need to text her"), 29: V('Martin', "Okay, who's got"), 30: V('Barnaby', "The system can't tell me"),
@@ -822,7 +824,7 @@ function trackPlan() {
   // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, "Mm-hmm. Add it." held, the reminder, the click ──
   const E6 = t => runT(I.Tested, I.B0) + (t - M('tick6'));   // the run's clock, landing "23 of 23" on tick6, at 1x
   T.r10 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:16', STAMPS],
-    about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x), 23 of 23 at tick6, the card and his explanation at build_card, the scroll down to its buttons, "Mm-hmm. Add it." held, the reminder, hover and press "Yes, add it" on "fussy", Adding it, then (on the cut at reload) Added',
+    about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x), 23 of 23 at tick6, the card and his explanation at build_card, the scroll down to its buttons, "Mm-hmm. Add it." held, the reminder, hover and press "Yes, add it" on "fussy", Adding it, then on the cut at reload the head of the receipt in view ("Added to the shop\'s back office", with your click)',
     ranges: [[M('build_close') - .05, M('new_room') + .8]],
     state: t => {
       const ck = M('click_build'), card = '#card-a13 .actions .primary';
@@ -832,7 +834,8 @@ function trackPlan() {
       else if (t < L[36].on) st = { seek: { index: I.Mm }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
       else if (t < ck + .12) st = { seek: { index: I.S36 }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
       else if (t < M('reload')) st = { seek: 'a13+', elapsed: E6(t) };
-      else st = { seek: { index: I.Bdone } };
+      // on the cut at reload (the scene 6 agent): the receipt's head in view, Added to the shop's back office
+      else st = { seek: { index: I.Bdone }, arriveTo: { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' }, cut: true };
       return { ...st, ...first(talk(t, L[35]), t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) };
     } };
   // ── r11, 16:21: the Jobs desk with his window: the reassign done ("Done. Both wheel builds are now Priya's...") ──
@@ -952,8 +955,11 @@ async function captureTrack(browser, BASE, name, set, version) {
         seekKey = key; seekAt = t; anim = null;
         const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
         // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
-        to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
-        from0 = prevScroll != null ? Math.min(prevScroll, bottom) : to0;
+        if (st.arriveTo && typeof st.arriveTo === 'object') {   // an element's head just under the pinned request (or the top), whole
+          const y = await page.evaluate(() => { const p = document.body.classList.contains('pinned') && document.querySelector('.pin-in'); return p ? Math.round(p.getBoundingClientRect().height) + 10 : 12; });
+          to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep || st.arriveTo.anchor], anchor: { sel: st.arriveTo.anchor, y }, span: 200 })).s;
+        } else to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
+        from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll, bottom);   // a cut: no glide
       }
       let scrollPx = null;
       if (st.scroll && t >= st.scroll.t0) {               // a scroll the frame asks for (down a tall card to its buttons)

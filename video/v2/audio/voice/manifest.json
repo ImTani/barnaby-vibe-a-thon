@@ -48,14 +48,14 @@
   "sps": 5.07
  },
  {
-  "t": 30.07,
+  "t": 36.77,
   "scene": 2,
   "who": "Theo",
   "pace": "wistful",
   "text": "Ah\u2026 seventeen years.",
   "speech": [
-   30.24,
-   32.62
+   36.94,
+   39.32
   ],
   "file": "voice/04_Theo.wav",
   "dur": 2.81,
@@ -64,14 +64,14 @@
   "sps": 2.1
  },
  {
-  "t": 43.2,
+  "t": 73.526,
   "scene": 2,
   "who": "Theo",
   "pace": "wistful",
   "text": "Right. Barnaby \u2014 this is the shop's system. I wrote it when I was fourteen, so be kind. Look after them for me.",
   "speech": [
-   43.29,
-   51.35
+   73.616,
+   81.676
   ],
   "file": "voice/05_Theo.wav",
   "dur": 9.0,
@@ -80,14 +80,14 @@
   "sps": 3.35
  },
  {
-  "t": 52.32,
+  "t": 82.696,
   "scene": 2,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Twenty-three endpoints, sir. I've taken the six that only read \u2014 nobody's given me any keys yet.",
   "speech": [
-   52.35,
-   58.03
+   82.726,
+   88.406
   ],
   "file": "voice/06_Barnaby.wav",
   "dur": 5.99,
@@ -96,14 +96,14 @@
   "sps": 4.4
  },
  {
-  "t": 58.08,
+  "t": 89.076,
   "scene": 2,
   "who": "Theo",
   "pace": "dry",
   "text": "It's Theo. And don't call my uncle sir \u2014 he'll unplug you.",
   "speech": [
-   58.48,
-   62.64
+   89.476,
+   93.636
   ],
   "file": "voice/07_Theo.wav",
   "dur": 4.86,
@@ -112,14 +112,14 @@
   "sps": 3.12
  },
  {
-  "t": 63.09,
+  "t": 94.536,
   "scene": 2,
   "who": "Barnaby",
   "pace": "dry",
   "text": "Noted.",
   "speech": [
-   63.24,
-   64.35
+   94.686,
+   95.796
   ],
   "file": "voice/08_Barnaby.wav",
   "dur": 1.26,
@@ -128,14 +128,14 @@
   "sps": 1.8
  },
  {
-  "t": 76.63,
+  "t": 112.606,
   "scene": 3,
   "who": "Martin",
   "pace": "tired",
   "text": "Right. Barnaby, is it?",
   "speech": [
-   77.0,
-   79.12
+   112.976,
+   115.096
   ],
   "file": "voice/09_Martin.wav",
   "dur": 2.94,
@@ -144,14 +144,14 @@
   "sps": 2.83
  },
  {
-  "t": 79.52,
+  "t": 116.096,
   "scene": 3,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Good morning, Martin.",
   "speech": [
-   79.57,
-   80.57
+   116.146,
+   117.146
   ],
   "file": "voice/10_Barnaby.wav",
   "dur": 1.16,
@@ -160,14 +160,14 @@
   "sps": 5.0
  },
  {
-  "t": 80.93,
+  "t": 118.026,
   "scene": 3,
   "who": "Martin",
   "pace": "brisk",
   "text": "Can you tell me what's due tomorrow \u2014 and are we short on anything?",
   "speech": [
-   81.17,
-   84.78
+   118.266,
+   121.876
   ],
   "file": "voice/11_Martin.wav",
   "dur": 3.9,
@@ -176,14 +176,14 @@
   "sps": 4.71
  },
  {
-  "t": 86.23,
+  "t": 123.586,
   "scene": 3,
   "who": "Barnaby",
   "pace": "explain",
   "text": "Five bikes due tomorrow. Only Anika's is a problem \u2014 her brakes need two pairs of pads, and we've one left.",
   "speech": [
-   86.37,
-   93.06
+   123.726,
+   130.416
   ],
   "file": "voice/12_Barnaby.wav",
   "dur": 7.28,
@@ -192,14 +192,14 @@
   "sps": 4.19
  },
  {
-  "t": 94.56,
+  "t": 132.536,
   "scene": 4,
   "who": "Martin",
   "pace": "brisk",
   "text": "Alright, order ten from Madison, then.",
   "speech": [
-   94.86,
-   96.92
+   132.836,
+   134.896
   ],
   "file": "voice/13_Martin.wav",
   "dur": 3.0,
@@ -208,14 +208,14 @@
   "sps": 4.85
  },
  {
-  "t": 97.36,
+  "t": 135.936,
   "scene": 4,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "I can't order parts myself yet \u2014 but Theo built the system a way to. Shall I take that on?",
   "speech": [
-   97.37,
-   103.24
+   135.946,
+   141.816
   ],
   "file": "voice/14_Barnaby.wav",
   "dur": 6.16,
@@ -224,14 +224,14 @@
   "sps": 3.75
  },
  {
-  "t": 103.95,
+  "t": 142.526,
   "scene": 4,
   "who": "Martin",
   "pace": "neutral",
   "text": "Go right ahead.",
   "speech": [
-   104.34,
-   105.21
+   142.916,
+   143.786
   ],
   "file": "voice/15_Martin.wav",
   "dur": 2.15,
@@ -240,14 +240,14 @@
   "sps": 4.6
  },
  {
-  "t": 108.14,
+  "t": 154.546,
   "scene": 4,
   "who": "Barnaby",
   "pace": "explain",
   "text": "Ten pairs from Madison, at six pounds fifty a pair. Shall I?",
   "speech": [
-   108.41,
-   112.28
+   154.816,
+   158.686
   ],
   "file": "voice/16_Barnaby.wav",
   "dur": 4.28,
@@ -256,14 +256,14 @@
   "sps": 3.88
  },
  {
-  "t": 112.38,
+  "t": 159.506,
   "scene": 4,
   "who": "Martin",
   "pace": "neutral",
   "text": "Yes.",
   "speech": [
-   112.68,
-   113.67
+   159.806,
+   160.796
   ],
   "file": "voice/17_Martin.wav",
   "dur": 1.32,
@@ -272,14 +272,14 @@
   "sps": 1.01
  },
  {
-  "t": 119.26,
+  "t": 169.126,
   "scene": 5,
   "who": "Martin",
   "pace": "brisk",
   "text": "Barnaby \u2014 Sofia's bike's done.",
   "speech": [
-   119.57,
-   121.29
+   169.436,
+   171.156
   ],
   "file": "voice/18_Martin.wav",
   "dur": 2.76,
@@ -288,14 +288,14 @@
   "sps": 4.65
  },
  {
-  "t": 121.69,
+  "t": 172.156,
   "scene": 5,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "I'll need to text her and mark it ready. May I?",
   "speech": [
-   121.74,
-   125.16
+   172.206,
+   175.626
   ],
   "file": "voice/19_Barnaby.wav",
   "dur": 3.99,
@@ -304,14 +304,14 @@
   "sps": 3.51
  },
  {
-  "t": 125.51,
+  "t": 175.976,
   "scene": 5,
   "who": "Martin",
   "pace": "brisk",
   "text": "Go on.",
   "speech": [
-   125.66,
-   126.55
+   176.126,
+   177.016
   ],
   "file": "voice/20_Martin.wav",
   "dur": 1.74,
@@ -320,14 +320,14 @@
   "sps": 2.25
  },
  {
-  "t": 129.73,
+  "t": 189.728,
   "scene": 5,
   "who": "Martin",
   "pace": "brisk",
   "text": "Kwame's.",
   "speech": [
-   129.9,
-   130.51
+   189.898,
+   190.508
   ],
   "file": "voice/21_Martin.wav",
   "dur": 1.32,
@@ -336,14 +336,14 @@
   "sps": 3.28
  },
  {
-  "t": 132.61,
+  "t": 192.608,
   "scene": 5,
   "who": "Martin",
   "pace": "brisk",
   "text": "And Jana's.",
   "speech": [
-   132.61,
-   134.5
+   192.608,
+   194.498
   ],
   "file": "voice/22_Martin.wav",
   "dur": 1.98,
@@ -352,14 +352,14 @@
   "sps": 1.59
  },
  {
-  "t": 135.22,
+  "t": 195.218,
   "scene": 5,
   "who": "Barnaby",
   "pace": "dry",
   "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
   "speech": [
-   135.4,
-   140.79
+   195.398,
+   200.788
   ],
   "file": "voice/23_Barnaby.wav",
   "dur": 5.94,
@@ -368,14 +368,14 @@
   "sps": 3.53
  },
  {
-  "t": 140.91,
+  "t": 200.908,
   "scene": 5,
   "who": "Martin",
   "pace": "surprised",
   "text": "Can you?",
   "speech": [
-   141.19,
-   142.47
+   201.188,
+   202.468
   ],
   "file": "voice/24_Martin.wav",
   "dur": 1.74,
@@ -384,14 +384,14 @@
   "sps": 1.56
  },
  {
-  "t": 142.71,
+  "t": 203.058,
   "scene": 5,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Give me a moment.",
   "speech": [
-   142.92,
-   144.08
+   203.268,
+   204.428
   ],
   "file": "voice/25_Barnaby.wav",
   "dur": 1.55,
@@ -400,14 +400,14 @@
   "sps": 4.31
  },
  {
-  "t": 150.14,
+  "t": 222.35,
   "scene": 5,
   "who": "Martin",
   "pace": "neutral",
   "text": "Tom's Brompton.",
   "speech": [
-   150.53,
-   151.86
+   222.74,
+   224.07
   ],
   "file": "voice/26_Martin.wav",
   "dur": 2.04,
@@ -416,14 +416,14 @@
   "sps": 2.26
  },
  {
-  "t": 152.33,
+  "t": 224.54,
   "scene": 5,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Tom's been texted, and it's marked ready.",
   "speech": [
-   152.46,
-   154.75
+   224.67,
+   226.96
   ],
   "file": "voice/27_Barnaby.wav",
   "dur": 2.54,
@@ -432,14 +432,14 @@
   "sps": 4.37
  },
  {
-  "t": 160.61,
+  "t": 233.84,
   "scene": 6,
   "who": "Martin",
   "pace": "neutral",
   "text": "Okay, who's got too much on this week?",
   "speech": [
-   160.65,
-   163.33
+   233.88,
+   236.56
   ],
   "file": "voice/28_Martin.wav",
   "dur": 3.36,
@@ -448,14 +448,14 @@
   "sps": 3.36
  },
  {
-  "t": 163.91,
+  "t": 237.59,
   "scene": 6,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "The system can't tell me \u2014 there's no report for it. Theo always meant to write one.",
   "speech": [
-   163.93,
-   169.36
+   237.61,
+   243.04
   ],
   "file": "voice/29_Barnaby.wav",
   "dur": 5.72,
@@ -464,14 +464,14 @@
   "sps": 3.68
  },
  {
-  "t": 169.87,
+  "t": 243.55,
   "scene": 6,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "I could write it, if you like.",
   "speech": [
-   170.06,
-   171.89
+   243.74,
+   245.57
   ],
   "file": "voice/30_Barnaby.wav",
   "dur": 2.12,
@@ -480,14 +480,14 @@
   "sps": 3.83
  },
  {
-  "t": 172.27,
+  "t": 246.57,
   "scene": 6,
   "who": "Martin",
   "pace": "surprised",
   "text": "You can do that?",
   "speech": [
-   172.34,
-   174.15
+   246.64,
+   248.45
   ],
   "file": "voice/31_Martin.wav",
   "dur": 2.34,
@@ -496,14 +496,14 @@
   "sps": 2.21
  },
  {
-  "t": 174.47,
+  "t": 249.37,
   "scene": 6,
   "who": "Barnaby",
   "pace": "explain",
   "text": "With your say-so. I'll work on a copy \u2014 nothing changes until you've seen it.",
   "speech": [
-   174.6,
-   179.29
+   249.5,
+   254.19
   ],
   "file": "voice/32_Barnaby.wav",
   "dur": 5.18,
@@ -512,14 +512,14 @@
   "sps": 4.05
  },
  {
-  "t": 189.17,
+  "t": 264.07,
   "scene": 6,
   "who": "Barnaby",
   "pace": "explain",
   "text": "Done. It adds up each mechanic's hours, the way Theo's notes count them. It only reads, and all of Theo's checks still pass. Shall I add it?",
   "speech": [
-   189.29,
-   198.29
+   264.19,
+   273.19
   ],
   "file": "voice/33_Barnaby.wav",
   "dur": 9.35,
@@ -528,14 +528,14 @@
   "sps": 3.44
  },
  {
-  "t": 198.61,
+  "t": 274.13,
   "scene": 6,
   "who": "Martin",
   "pace": "neutral",
   "text": "Mm-hmm. Add it.",
   "speech": [
-   198.74,
-   199.76
+   274.26,
+   275.28
   ],
   "file": "voice/34_Martin.wav",
   "dur": 1.8,
@@ -544,14 +544,14 @@
   "sps": 3.92
  },
  {
-  "t": 200.0,
+  "t": 276.12,
   "scene": 6,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "That one needs your click, Martin. I don't change the system on a word.",
   "speech": [
-   200.21,
-   204.57
+   276.33,
+   280.69
   ],
   "file": "voice/35_Barnaby.wav",
   "dur": 4.86,
@@ -560,14 +560,14 @@
   "sps": 3.67
  },
  {
-  "t": 204.84,
+  "t": 280.96,
   "scene": 6,
   "who": "Martin",
   "pace": "dry",
   "text": "Ah\u2026 fussy.",
   "speech": [
-   205.17,
-   206.14
+   281.29,
+   282.26
   ],
   "file": "voice/36_Martin.wav",
   "dur": 1.62,
@@ -576,14 +576,14 @@
   "sps": 3.09
  },
  {
-  "t": 211.29,
+  "t": 299.549,
   "scene": 6,
   "who": "Barnaby",
   "pace": "explain",
   "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow \u2014 shall I give her the two wheel builds?",
   "speech": [
-   211.54,
-   217.88
+   299.799,
+   306.139
   ],
   "file": "voice/37_Barnaby.wav",
   "dur": 6.74,
@@ -592,14 +592,14 @@
   "sps": 3.94
  },
  {
-  "t": 218.02,
+  "t": 306.749,
   "scene": 6,
   "who": "Martin",
   "pace": "neutral",
   "text": "Good idea.",
   "speech": [
-   218.48,
-   219.08
+   307.209,
+   307.809
   ],
   "file": "voice/38_Martin.wav",
   "dur": 2.04,
@@ -608,14 +608,14 @@
   "sps": 5.0
  },
  {
-  "t": 227.04,
+  "t": 331.249,
   "scene": 7,
   "who": "Priya",
   "pace": "dry",
   "text": "So you're why I've got two wheel builds on my first day?",
   "speech": [
-   227.26,
-   231.22
+   331.469,
+   335.429
   ],
   "file": "voice/39_Priya.wav",
   "dur": 4.98,
@@ -624,14 +624,14 @@
   "sps": 3.03
  },
  {
-  "t": 231.65,
+  "t": 336.309,
   "scene": 7,
   "who": "Barnaby",
   "pace": "dry",
   "text": "Guilty. Dev had thirty-one hours booked. You had none.",
   "speech": [
-   231.82,
-   236.0
+   336.479,
+   340.659
   ],
   "file": "voice/40_Barnaby.wav",
   "dur": 4.59,
@@ -640,14 +640,14 @@
   "sps": 3.11
  },
  {
-  "t": 236.28,
+  "t": 341.409,
   "scene": 7,
   "who": "Priya",
   "pace": "dry",
   "text": "Fair. What else can this thing do?",
   "speech": [
-   236.6,
-   239.44
+   341.729,
+   344.569
   ],
   "file": "voice/41_Priya.wav",
   "dur": 3.3,
@@ -656,14 +656,14 @@
   "sps": 2.46
  },
  {
-  "t": 240.58,
+  "t": 347.329,
   "scene": 7,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Your jobs, the parts they need, who's collecting what. And Theo left you a note: never trust the stock count on a Friday.",
   "speech": [
-   240.69,
-   248.27
+   347.439,
+   355.019
   ],
   "file": "voice/42_Barnaby.wav",
   "dur": 7.82,
@@ -672,14 +672,14 @@
   "sps": 3.56
  },
  {
-  "t": 248.74,
+  "t": 355.489,
   "scene": 7,
   "who": "Priya",
   "pace": "dry",
   "text": "Noted.",
   "speech": [
-   249.07,
-   250.23
+   355.819,
+   356.979
   ],
   "file": "voice/43_Priya.wav",
   "dur": 1.62,
@@ -688,14 +688,14 @@
   "sps": 1.72
  },
  {
-  "t": 260.78,
+  "t": 374.833,
   "scene": 8,
   "who": "Theo",
   "pace": "neutral",
   "text": "Barnaby \u2014 new job. This is the crew's memory.",
   "speech": [
-   261.23,
-   263.84
+   375.283,
+   377.893
   ],
   "file": "voice/44_Theo.wav",
   "dur": 3.9,
@@ -704,14 +704,14 @@
   "sps": 4.6
  },
  {
-  "t": 265.02,
+  "t": 383.733,
   "scene": 8,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Thirteen endpoints, sir \u2014 and two deadlines in dispute. Shall I flag them?",
   "speech": [
-   265.04,
-   269.58
+   383.753,
+   388.293
   ],
   "file": "voice/45_Barnaby.wav",
   "dur": 4.89,
@@ -720,14 +720,14 @@
   "sps": 3.74
  },
  {
-  "t": 269.71,
+  "t": 388.843,
   "scene": 8,
   "who": "Theo",
   "pace": "dry",
   "text": "Still Theo.",
   "speech": [
-   270.18,
-   271.12
+   389.313,
+   390.253
   ],
   "file": "voice/46_Theo.wav",
   "dur": 1.92,
@@ -736,14 +736,14 @@
   "sps": 2.13
  },
  {
-  "t": 271.45,
+  "t": 391.133,
   "scene": 8,
   "who": "Barnaby",
   "pace": "dry",
   "text": "Theo.",
   "speech": [
-   271.62,
-   272.16
+   391.303,
+   391.843
   ],
   "file": "voice/47_Barnaby.wav",
   "dur": 0.94,
@@ -752,14 +752,14 @@
   "sps": 1.85
  },
  {
-  "t": 273.06,
+  "t": 393.063,
   "scene": 8,
   "who": "Theo",
   "pace": "neutral",
   "text": "And the render box?",
   "speech": [
-   273.06,
-   275.33
+   393.063,
+   395.333
   ],
   "file": "voice/48_Theo.wav",
   "dur": 2.35,
@@ -768,14 +768,14 @@
   "sps": 2.2
  },
  {
-  "t": 275.56,
+  "t": 396.163,
   "scene": 8,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Twenty-eight endpoints. It's on the big card, and three jobs are queued.",
   "speech": [
-   275.78,
-   280.13
+   396.383,
+   400.733
   ],
   "file": "voice/49_Barnaby.wav",
   "dur": 4.74,
@@ -784,14 +784,14 @@
   "sps": 3.45
  },
  {
-  "t": 280.42,
+  "t": 401.223,
   "scene": 8,
   "who": "Theo",
   "pace": "dry",
   "text": "Show-off.",
   "speech": [
-   280.83,
-   281.66
+   401.633,
+   402.463
   ],
   "file": "voice/50_Theo.wav",
   "dur": 1.74,
@@ -800,14 +800,14 @@
   "sps": 2.41
  },
  {
-  "t": 285.59,
+  "t": 408.793,
   "scene": 9,
   "who": "Martin",
   "pace": "closing",
   "text": "Night, Barnaby.",
   "speech": [
-   285.66,
-   287.32
+   408.863,
+   410.523
   ],
   "file": "voice/51_Martin.wav",
   "dur": 2.4,
@@ -816,14 +816,14 @@
   "sps": 2.41
  },
  {
-  "t": 287.7,
+  "t": 410.903,
   "scene": 9,
   "who": "Barnaby",
   "pace": "closing",
   "text": "Goodnight, Martin.",
   "speech": [
-   287.92,
-   288.98
+   411.123,
+   412.183
   ],
   "file": "voice/52_Barnaby.wav",
   "dur": 1.54,
@@ -832,14 +832,14 @@
   "sps": 3.77
  },
  {
-  "t": 292.65,
+  "t": 415.853,
   "scene": 9,
   "who": "Theo",
   "pace": "closing",
   "text": "Night, Barnaby.",
   "speech": [
-   293.08,
-   294.17
+   416.283,
+   417.373
   ],
   "file": "voice/53_Theo.wav",
   "dur": 2.15,
@@ -848,14 +848,14 @@
   "sps": 3.67
  },
  {
-  "t": 294.59,
+  "t": 417.793,
   "scene": 9,
   "who": "Barnaby",
   "pace": "closing",
   "text": "Goodnight, Theo.",
   "speech": [
-   294.77,
-   295.74
+   417.973,
+   418.943
   ],
   "file": "voice/54_Barnaby.wav",
   "dur": 1.42,
@@ -864,14 +864,14 @@
   "sps": 3.09
  },
  {
-  "t": 2.57,
+  "t": 26.11,
   "scene": 1,
   "who": "Martin",
   "pace": "neutral",
   "text": "And when you're in Lisbon\u2026 who looks after all this, then?",
   "speech": [
-   2.6,
-   6.93
+   26.14,
+   30.47
   ],
   "file": "voice/55_Martin.wav",
   "dur": 4.44,

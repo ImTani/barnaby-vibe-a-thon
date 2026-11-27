@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the spell card</title>
+<!--
+THE SPELL CARD (video/ad/d/SCRIPT.md beat 11, EP. 4 Build: I ACTIVATE IT... WITH A [CLICK]): the Build card as a
+trading card, our own layout in the spirit of a spell card: a teal frame, a name bar (Bahnschrift Condensed), a type line
+[SPELL CARD] with a simple icon, an art window (Theo's real Reports page with the workload report: assets/
+theo_reports_art.jpg, captured from the shop PC look page), an effect box in Georgia, a stats line. Its back is our own
+too (charcoal and teal, Barnaby's bell). No game frame art, fonts or logos. The real Build card stays level and readable
+beside it, in the app under this page. A 1920x1080 page driven every frame through window.COMP.render(state). Output =
+f(state): no clock of its own, no timers. Transparent outside the card and its glow.
+
+Motion: the card is drawn: it slides in from the lower left, turning, face down (0.35 s), and flips face up (0.4 s); it
+glows and floats a little; the caption slams in; on activate (Martin's click) a white flash crosses the card, it pulses
+(1.06 and back, 0.4 s), the glow flares and rays burst from it. It leaves at out.
+
+THE STATE (every key optional; none = the card face up, activated, the caption up). Times are seconds from the start.
+  t          now
+  in         when the card is drawn (default 0)
+  activate   the click (default 2.4; null = never)
+  capAt      when the caption slams (default 1.2); caption: its lines (default I ACTIVATE IT... / WITH A [CLICK]); null = none
+  capX, capY the caption's top-left (default 700, 34); capLite (default true: the app's ivory under it)
+  x, y, rot  the card's top-left and turn when settled (defaults 34, 142, -5)
+  art        the art window's image (default assets/theo_reports_art.jpg)
+  name, type, effect, stats   the card's words (defaults the script's)
+  out        when it leaves (default null)
+COMP.render(state)   COMP.defaults
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #stage3d { position: absolute; left: 0; top: 0; width: 584px; height: 806px; perspective: 1800px; transform-origin: 50% 50%; }
+  #flip { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 16px; }
+  .front { padding: 22px 24px 0; background:
+             repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 3px, rgba(0,0,0,.04) 3px 7px),
+             linear-gradient(160deg, #3DB3A2 0%, #208C7E 38%, #17695F 72%, #11564E 100%);
+           border: 7px solid #0B2A26; }
+  .back { transform: rotateY(180deg); border: 7px solid #0B2A26; background:
+            radial-gradient(circle at 50% 50%, rgba(211,161,74,.22), rgba(211,161,74,0) 42%),
+            repeating-linear-gradient(45deg, rgba(61,179,162,.18) 0 10px, rgba(0,0,0,0) 10px 24px),
+            repeating-linear-gradient(-45deg, rgba(61,179,162,.18) 0 10px, rgba(0,0,0,0) 10px 24px), #1F1E1C; }
+  .back .rim { position: absolute; inset: 22px; border: 4px solid #D3A14A; border-radius: 10px; box-shadow: inset 0 0 0 6px #1F1E1C, inset 0 0 0 9px rgba(211,161,74,.6); }
+  .back .emb { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%;
+               border: 5px solid #D3A14A; display: grid; place-items: center; background: radial-gradient(circle, #2a2925, #1F1E1C 70%); }
+  .back .emb .mark { width: 130px; height: 130px; }
+  #glowEl { position: absolute; inset: 0; border-radius: 16px; pointer-events: none; }
+  .name { height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px 0 16px;
+          background: linear-gradient(180deg, #FBF6E8, #EADFC4); border: 3px solid #0B2A26; border-radius: 4px;
+          box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.12);
+          font: 600 37px/1 'Bahnschrift SemiBold Condensed', 'Bahnschrift Condensed', 'Bahnschrift', sans-serif; letter-spacing: .01em; color: #141414; white-space: nowrap; }
+  .name .attr { width: 50px; height: 50px; flex: none; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #F6D88E, #C08A2E 70%); border: 3px solid #0B2A26; }
+  .name .attr .mark { width: 30px; height: 30px; }
+  .type { text-align: right; margin: 10px 4px 10px; font: 600 30px/1 'Bahnschrift SemiBold Condensed', 'Bahnschrift Condensed', 'Bahnschrift', sans-serif; color: #071F1C;
+          letter-spacing: .03em; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  .type .ic { width: 30px; height: 30px; border: 3px solid #071F1C; border-radius: 4px; display: grid; place-items: center; font: 900 24px/1 'Segoe UI', sans-serif; }
+  .art { height: 372px; border: 5px solid #0B2A26; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 0 0 3px rgba(255,255,255,.25); background: #fff no-repeat 0 0 / cover; }
+  .fx { margin-top: 14px; height: 204px; padding: 12px 16px 0; background: linear-gradient(180deg, #FBF6E8, #EFE5CD); border: 3px solid #0B2A26; border-radius: 4px;
+        font: 400 23px/1.26 Georgia, Constantia, serif; color: #161410; }
+  .fx .st { margin-top: 10px; padding-top: 8px; border-top: 2px solid #3A3122; text-align: right; font: 600 27px/1 'Bahnschrift SemiBold Condensed', 'Bahnschrift Condensed', 'Bahnschrift', sans-serif; letter-spacing: .03em; }
+  .sheen { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; }
+  .flashc { position: absolute; inset: 0; border-radius: 10px; background: #fff; opacity: 0; pointer-events: none; }
+  #rays { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+</style></head>
+<body>
+<svg id="rays" viewBox="0 0 1920 1080"></svg>
+<div id="stage3d"><div id="flip">
+  <div class="face back"><div class="rim"></div><div class="emb"><span class="mark" id="backMark"></span></div></div>
+  <div class="face front" id="front">
+    <div class="name"><span id="nm"></span><span class="attr"><span class="mark" id="attrMark"></span></span></div>
+    <div class="type"><span id="ty"></span><span class="ic">+</span><span>]</span></div>
+    <div class="art" id="art"></div>
+    <div class="fx"><span id="ef"></span><div class="st" id="stl"></div></div>
+    <div class="sheen" id="sheen"></div>
+    <div class="flashc" id="flashc"></div>
+  </div>
+</div><div id="glowEl"></div></div>
+<div id="cap"></div>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, easeInOutCubic, f2, f4, esc, meme, slam, jolt, rng, backOut } = Object.assign({}, AD, DL);
+  const DEF = { in: 0, activate: 2.4, capAt: 1.2, caption: ['I activate it...', 'with a [click]'], capX: 700, capY: 34, capLite: true,
+    x: 34, y: 142, rot: -5, art: 'assets/theo_reports_art.jpg', name: 'WEEKLY WORKLOAD REPORT', type: '[SPELL CARD',
+    effect: 'Add to the shop’s back office. Reads the jobs and the mechanics’ hours. Changes nothing. This card can only be activated by Martin’s click, not a spoken yes.',
+    stats: 'THEO’S CHECKS 19 / NEW CHECKS 4', out: null };
+  const $ = id => document.getElementById(id);
+  const s3 = $('stage3d'), flip = $('flip'), glow = $('glowEl'), rays = $('rays'), capEl = $('cap');
+  $('backMark').innerHTML = AD.markSVG('#D3A14A'); $('attrMark').innerHTML = AD.markSVG('#1F1E1C');
+  let CAP = null, capKey = null, wordsKey = null;
+
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0, at = +o.in;
+    const wk = JSON.stringify([o.name, o.type, o.effect, o.stats, o.art]);
+    if (wk !== wordsKey) { wordsKey = wk; $('nm').textContent = o.name; $('ty').textContent = o.type + ' '; $('ef').textContent = o.effect; $('stl').textContent = o.stats; $('art').style.backgroundImage = `url("${o.art}")`; }
+    // drawn: in from the lower left, turning, face down; then the flip
+    const dk = easeOutCubic(P(t, at, .35)), fk = easeInOutCubic(P(t, at + .25, .4));
+    const out = o.out == null ? Infinity : +o.out, ok = easeInOutSine(P(t, out, .35));
+    const x = lerp(-700, +o.x, dk) - ok * 760, y = lerp(1250, +o.y, dk), rot = lerp(-38, +o.rot, dk);
+    const float = dk >= 1 ? 6 * Math.sin((t - at) * 1.7) : 0;
+    // activate: the pulse
+    const A = o.activate == null ? Infinity : +o.activate, pk = P(t, A, .4), pulse = t >= A ? 1 + .06 * Math.sin(Math.PI * pk) : 1;
+    s3.style.display = t >= at && ok < 1 ? 'block' : 'none';
+    s3.style.transform = `translate(${f2(x)}px, ${f2(y + float)}px) rotate(${f2(rot)}deg) scale(${f4(pulse)})`;
+    flip.style.transform = `rotateY(${f2(180 * (1 - fk))}deg)`;
+    // the glow: up once face up, flaring on activate
+    const gk = easeOutCubic(P(t, at + .5, .4)), fl = t >= A ? Math.pow(1 - P(t, A, .9), 2) : 0;
+    // (the shadow follows the face: edge-on in the flip there is no card to cast it)
+    glow.style.boxShadow = `0 0 0 2px rgba(255,255,255,${f2(.55 * gk)}), 0 0 ${f2(36 + 40 * fl)}px ${f2(10 + 16 * fl)}px rgba(56,214,192,${f2(.55 * gk + .3 * fl)}), 0 0 ${f2(110 + 80 * fl)}px ${f2(34 + 30 * fl)}px rgba(211,161,74,${f2(.38 * gk + .4 * fl)}), 0 40px 70px -20px rgba(0,0,0,${f2(.55 * dk * Math.abs(Math.cos(Math.PI * (1 - fk))))})`;
+    // the sheen crosses as it lands face up; the flash crosses on activate
+    const sh = P(t, at + .6, .6), shx = lerp(-60, 160, sh);
+    $('sheen').style.background = `linear-gradient(115deg, rgba(255,255,255,0) ${f2(shx - 12)}%, rgba(255,255,255,.3) ${f2(shx)}%, rgba(255,255,255,0) ${f2(shx + 12)}%)`;
+    $('flashc').style.opacity = f4(t >= A ? Math.pow(1 - P(t, A, .3), 2) * .9 : 0);
+    // the rays burst from the card on activate
+    if (t >= A && t < A + .7 && ok < 1) {
+      const cx = +o.x + 292, cy = +o.y + 403, e = easeOutCubic(P(t, A, .7)), R = rng(7); let s = '';
+      for (let i = 0; i < 28; i++) {
+        const a = i / 28 * Math.PI * 2 + R() * .1, r0 = 380 + 320 * e, r1 = r0 + 120 + 140 * R();
+        s += `<line x1="${f2(cx + Math.cos(a) * r0)}" y1="${f2(cy + Math.sin(a) * r0)}" x2="${f2(cx + Math.cos(a) * r1)}" y2="${f2(cy + Math.sin(a) * r1)}" stroke="${i % 2 ? '#7DF0DC' : '#F1C774'}" stroke-width="${f2(10 * (1 - e) + 2)}" stroke-linecap="round" opacity="${f4(1 - e)}"/>`;
+      }
+      rays.innerHTML = s;
+    } else if (rays.innerHTML) rays.innerHTML = '';
+    // the caption
+    if (o.caption) {
+      const ck = JSON.stringify([o.caption, o.capLite]);
+      if (ck !== capKey) { capKey = ck; CAP = meme(capEl, o.caption, { size: 'c', lite: !!o.capLite }); }
+      const on = t >= +o.capAt;
+      capEl.style.display = on ? 'block' : 'none';
+      if (on) {
+        const hit = slam(CAP.words, t, +o.capAt, { step: .09 }), [jx, jy] = jolt(t, hit, 9);
+        capEl.style.left = f2(+o.capX + jx) + 'px'; capEl.style.top = f2(+o.capY + jy) + 'px'; capEl.style.transform = 'rotate(-2deg)';
+        capEl.style.opacity = f4(1 - ok);
+      }
+    } else capEl.style.display = 'none';
+  }
+  const DEFAULT = { t: 3.4 };
+  window.COMP = { render, defaults: DEF };
+  // the art is an image: ready once it has loaded
+  const im = new Image(); im.onload = im.onerror = () => AD.ready(() => render(AD.queryState() || DEFAULT)); im.src = DEF.art;
+})();
+</script>
+</body></html>

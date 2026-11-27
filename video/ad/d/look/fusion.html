@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the fusion</title>
+<!--
+THE FUSION (video/ad/d/SCRIPT.md beat 9, EP. 3 Compose: FU... SION... [HA!]): our own fusion effect over the real app.
+No figures and no poses: the three steps of the real shortcut card are the fighters. One syllable each: on FU the
+first step lights gold and its light lifts off and flies to the meeting point; on SION the second; on HA! the third,
+the three lights meet and fuse, a white flash fills the frame, and a gold aura blazes around the one fused card (its
+rectangle left clean, the real card showing through), with energy streaks and sparks. The syllables slam in, in the
+caption face, HA! on the brass block. A 1920x1080 page driven every frame through window.COMP.render(state). Output =
+f(state): no clock of its own, no timers, seeded sparks. Transparent outside the effect.
+
+THE STATE (every key optional; none = just after HA!, the aura up). Times are seconds from the comp's start.
+  t        now
+  nodes    [[x, y, w, h] x 3] the three steps' rectangles in frame px (default the shortcut card's chips in the d7 plate)
+  card     [x, y, w, h] the fused card's rectangle (default the d7 plate's card)
+  fu, sion, ha   the syllables' times (defaults .3, .9, 1.5)
+  out      when the aura fades (default 3.6; null = stays)
+  title    [lines] the caption-face title (default ['Fu... sion... [Ha!]']); tx, ty: its top-left (default centred, 34);
+           lite: the lighter outline (default true: the app's ivory, then the aura's white, under it)
+  tag      a small label under the card (default 'Fused name: LOOKTEXTATUS'; null = none); tagAt (default ha + .45)
+COMP.render(state)   COMP.defaults
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  #title { transform-origin: 50% 100%; }
+  .tag { position: absolute; padding: 10px 22px 12px; background: #1F1E1C; color: #F3E3BD; border: 3px solid #D3A14A; border-radius: 6px;
+         font: 600 32px/1.1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; letter-spacing: .02em; transform: rotate(-2deg);
+         box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); white-space: nowrap; }
+  .tag b { color: #fff; font-weight: 800; letter-spacing: .06em; }
+</style></head>
+<body>
+<svg id="fx" viewBox="0 0 1920 1080"></svg>
+<div id="flash"></div>
+<div id="title"></div>
+<div class="tag" id="tag"></div>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, easeInOutCubic, f2, f4, esc, meme, slamScale, jolt, rng, sparkle } = Object.assign({}, AD, DL);
+  const DEF = { nodes: [[483, 565, 319, 69], [855, 565, 266, 69], [1175, 565, 332, 69]], card: [341, 345, 1238, 542],
+    fu: .3, sion: .9, ha: 1.5, out: 3.6, title: ['Fu... sion... [Ha!]'], ty: 34, lite: true, tag: 'Fused name: LOOKTEXTATUS' };
+  const $ = id => document.getElementById(id);
+  const fx = $('fx'), flash = $('flash'), titleEl = $('title'), tag = $('tag');
+  let T = null, tkey = null;
+
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0, fu = +o.fu, sion = +o.sion, ha = +o.ha;
+    const [cx0, cy0, cw, ch] = o.card, cx = cx0 + cw / 2, cy = cy0 + ch / 2, r = 27;
+    const [mx, my] = [o.nodes[1][0] + o.nodes[1][2] / 2, o.nodes[1][1] + o.nodes[1][3] / 2];   // the meeting point
+    const out = o.out == null ? Infinity : +o.out, fade = easeInOutSine(P(t, out, .5));
+    let s = `<defs>
+      <radialGradient id="aura" cx="${f2(cx)}" cy="${f2(cy)}" r="1150" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#FFF6C8"/><stop offset=".56" stop-color="#FFD84A"/>
+        <stop offset=".74" stop-color="#F2A516"/><stop offset="1" stop-color="#B85E06"/></radialGradient>
+      <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>`;
+    // the aura (after HA!): everywhere but the card, which is left clean
+    const ak = easeOutCubic(P(t, ha, .14)) * (1 - fade);
+    if (ak > 0) {
+      const [x0, y0, x1, y1] = [cx0, cy0, cx0 + cw, cy0 + ch];
+      const hole = `M0 0H1920V1080H0Z M${f2(x0 + r)} ${f2(y0)} H${f2(x1 - r)} Q${f2(x1)} ${f2(y0)} ${f2(x1)} ${f2(y0 + r)} V${f2(y1 - r)} Q${f2(x1)} ${f2(y1)} ${f2(x1 - r)} ${f2(y1)} H${f2(x0 + r)} Q${f2(x0)} ${f2(y1)} ${f2(x0)} ${f2(y1 - r)} V${f2(y0 + r)} Q${f2(x0)} ${f2(y0)} ${f2(x0 + r)} ${f2(y0)} Z`;
+      s += `<g opacity="${f4(ak)}"><path d="${hole}" fill-rule="evenodd" fill="url(#aura)"/>`;
+      // the streaks: long tapering rays from the card's edge outward, flickering in length on the frame clock
+      const R = rng(11), fr = Math.floor(t * 24);
+      for (let i = 0; i < 64; i++) {
+        const a = i / 64 * Math.PI * 2 + R() * .05, w = .006 + R() * .014, base = 260 + R() * 620, wob = 1 + .14 * Math.sin(fr * .9 + i * 2.3);
+        const e = 1 / Math.max(Math.abs(Math.cos(a)) / (cw / 2 + 30), Math.abs(Math.sin(a)) / (ch / 2 + 30));
+        const grow = easeOutCubic(P(t, ha, .3)), r0 = e, r1 = e + base * wob * grow;
+        const p = (rr, q) => `${f2(cx + Math.cos(q) * rr)},${f2(cy + Math.sin(q) * rr)}`;
+        s += `<polygon points="${p(r0, a - w)} ${p(r0, a + w)} ${p(r1, a)}" fill="${i % 3 ? '#FFFFFF' : '#FFE27A'}" opacity="${f2(.55 + R() * .45)}"/>`;
+      }
+      // the sparks: drifting outward
+      const S2 = rng(23);
+      for (let i = 0; i < 46; i++) {
+        const a = S2() * Math.PI * 2, d0 = 420 + S2() * 560, k = 6 + S2() * 12, drift = 60 * (t - ha);
+        const x = cx + Math.cos(a) * (d0 + drift) * 1.25, y = cy + Math.sin(a) * (d0 + drift) * .62;
+        if (x > x0 - 40 && x < x1 + 40 && y > y0 - 40 && y < y1 + 40) continue;
+        s += `<path d="${sparkle(x, y, k)}" fill="#fff" opacity="${f2(.6 + S2() * .4)}"/>`;
+      }
+      s += `<rect x="${f2(x0 - 10)}" y="${f2(y0 - 10)}" width="${f2(cw + 20)}" height="${f2(ch + 20)}" rx="${r + 10}" fill="none" stroke="#FFF7D6" stroke-width="16" filter="url(#soft)"/>
+            <rect x="${f2(x0 - 3)}" y="${f2(y0 - 3)}" width="${f2(cw + 6)}" height="${f2(ch + 6)}" rx="${r + 3}" fill="none" stroke="#FFFFFF" stroke-width="5" filter="url(#glow)"/></g>`;
+    }
+    // the three lights: each lights on its syllable, lifts off and flies to the meeting point, arriving on HA!
+    if (t < ha + .25) {
+      [fu, sion, ha].forEach((at, i) => {
+        const [nx, ny, nw, nh] = o.nodes[i];
+        if (t < at - .05) return;
+        const lit = easeOutCubic(P(t, at - .05, .12));
+        const fly = easeInOutCubic(P(t, at + .08, Math.max(.1, ha - at - .02)));
+        const x = lerp(nx + nw / 2, mx, fly), y = lerp(ny + nh / 2, my, fly) - 60 * Math.sin(Math.PI * fly) * (i === 1 ? -1 : 1);
+        const w = lerp(nw, o.nodes[1][2] * .8, fly), h = nh, gone = easeOutCubic(P(t, ha, .2));
+        // the step itself glows where it is
+        s += `<rect x="${f2(nx - 6)}" y="${f2(ny - 6)}" width="${f2(nw + 12)}" height="${f2(nh + 12)}" rx="16" fill="none" stroke="#FFD84A" stroke-width="6" filter="url(#glow)" opacity="${f4(lit * (1 - gone))}"/>`;
+        // its light, flying, with a trail
+        if (fly > 0) {
+          for (let j = 4; j >= 1; j--) {
+            const fj = Math.max(0, fly - j * .06), xj = lerp(nx + nw / 2, mx, fj), yj = lerp(ny + nh / 2, my, fj) - 60 * Math.sin(Math.PI * fj) * (i === 1 ? -1 : 1);
+            s += `<rect x="${f2(xj - w / 2)}" y="${f2(yj - h / 2)}" width="${f2(w)}" height="${f2(h)}" rx="16" fill="#FFC93A" opacity="${f4(.22 * (5 - j) / 4 * (1 - gone))}"/>`;
+          }
+          s += `<rect x="${f2(x - w / 2)}" y="${f2(y - h / 2)}" width="${f2(w)}" height="${f2(h)}" rx="16" fill="rgba(255,214,90,.62)" stroke="#FFFFFF" stroke-width="7" filter="url(#glow)" opacity="${f4(1 - gone)}"/>`;
+        }
+      });
+    }
+    fx.innerHTML = s;
+    // the flash on HA!
+    flash.style.opacity = f4(t >= ha ? Math.pow(1 - P(t, ha, .35), 2) : 0);
+    // the title: one syllable each, HA! on the brass block, with the hit
+    const tk = JSON.stringify([o.title, !!o.lite]);
+    if (tk !== tkey) { tkey = tk; T = meme(titleEl, o.title, { size: 't', lite: !!o.lite }); titleEl.style.transform = 'none'; T.w = titleEl.offsetWidth; }
+    const at3 = [fu, sion, ha];
+    T.words.forEach((w, i) => {
+      const a = at3[Math.min(i, 2)], k = P(t, a, w.hl ? .24 : .2), sc = k <= 0 ? 0 : slamScale(k, w.hl ? 2.1 : 1.75);
+      w.e.style.opacity = f4(clamp(k / .3));
+      w.e.style.transform = k >= 1 ? (w.hl ? 'rotate(-2deg)' : '') : `scale(${f4(sc)})${w.hl ? ' rotate(-2deg)' : ''}`;
+    });
+    const [jx, jy] = jolt(t, ha + .13, 16);
+    const tx = o.tx != null ? +o.tx : 960 - T.w / 2;
+    titleEl.style.left = f2(tx + jx) + 'px'; titleEl.style.top = f2(+o.ty + jy) + 'px';
+    titleEl.style.transform = 'rotate(-2deg)';
+    titleEl.style.opacity = f4(1 - fade);
+    // the tag (the fused name)
+    if (o.tag) {
+      tag.innerHTML = esc(o.tag).replace(/: (.+)$/, ': <b>$1</b>');
+      const tagAt = o.tagAt != null ? +o.tagAt : ha + .45, k = easeOutCubic(P(t, tagAt, .25));
+      tag.style.display = k > 0 ? 'block' : 'none';
+      tag.style.left = f2(cx0 + cw - 560) + 'px'; tag.style.top = f2(cy0 + ch + 34) + 'px';
+      tag.style.opacity = f4(k * (1 - fade)); tag.style.transform = `rotate(-2deg) translateY(${f2((1 - k) * 16)}px)`;
+    } else tag.style.display = 'none';
+  }
+  const DEFAULT = { t: 2.6 };
+  window.COMP = { render, defaults: DEF };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

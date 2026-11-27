@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: Theo's README, the quest log</title>
+<!--
+THEO'S README.txt (video/ad/d/SCRIPT.md beats 3, 6, 8, 10, 14): the quest log. His README in a Windows 7-era Notepad
+(our own recreation of the window: the glass title bar, the menus, Lucida Console as Notepad set it in 2009) on his
+desktop at night (the shop PC look page, video/v2/look/shop-pc, state thu-desktop, dimmed). The text is Theo's, exactly
+as SCRIPT.md has it. A struck line gets a brass pen stroke, drawn left to right in 0.4 s, a little uneven, as a hand.
+A 1920x1080 page driven every frame through window.COMP.render(state). Output = f(state): no clock of its own, no
+timers; the caret blinks on t.
+
+THE STATE (every key optional; none = the README with line 2 struck). Times are seconds from the comp's start.
+  t        now
+  strike   [{line, at}]: README lines (2..5) struck in brass, each drawn from at over 0.4 s (default [{line: 2, at: .4}])
+  ground   'desk' (default: Theo's desktop, at night) | 'none' (transparent: the scene supplies the desktop)
+  night    how dark the desktop is, 0..1 (default .55)
+  win      [x, y, w] the window (default [170, 150, 1580])
+  cam      {scale, x, y}: a push in on the frame point (x, y) (default none: the whole frame)
+  caret    true: the caret blinks at the end of the last line (default true)
+COMP.render(state)   COMP.defaults   COMP.lines (the README as drawn)   COMP.lineBox(n) -> line n's text box in frame px
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #desk { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; }
+  #night { position: absolute; inset: 0; background: radial-gradient(130% 110% at 50% 45%, rgba(2,8,22,.55), rgba(1,4,12,.86)); }
+  /* the Notepad window: our own Windows 7-era chrome */
+  .np { position: absolute; border-radius: 8px 8px 5px 5px; padding: 0 9px 9px;
+        background: linear-gradient(180deg, rgba(186,214,240,.96) 0, rgba(158,191,224,.96) 46px, rgba(146,182,218,.96) 100%);
+        box-shadow: 0 0 0 1px rgba(10,20,40,.75), inset 0 0 0 1px rgba(255,255,255,.55), 0 14px 46px rgba(0,0,0,.6); font-family: 'Segoe UI', sans-serif; }
+  .np .tb { height: 46px; display: flex; align-items: center; gap: 10px; padding-left: 6px; }
+  .np .tb .ic { width: 26px; height: 26px; border-radius: 3px; background: linear-gradient(#fff, #dfe9f4); border: 1px solid #6d86a3; position: relative; }
+  .np .tb .ic::before { content: ''; position: absolute; left: 4px; right: 4px; top: 6px; height: 2px; background: #6d86a3; box-shadow: 0 5px 0 #6d86a3, 0 10px 0 #6d86a3; }
+  .np .tb .tt { font-size: 22px; color: #0b1626; text-shadow: 0 0 10px #fff, 0 0 4px #fff; }
+  .np .caps { position: absolute; right: 9px; top: 0; display: flex; }
+  .np .caps i { width: 50px; height: 30px; border: 1px solid rgba(40,60,90,.7); border-top: 0; background: linear-gradient(#e6eef8, #b9cbe0); position: relative; }
+  .np .caps i:first-child { border-radius: 0 0 0 6px; } .np .caps i:last-child { width: 82px; border-radius: 0 0 6px 0; background: linear-gradient(#e9a598, #c7412b 60%, #d65a3f); }
+  .np .caps i.mn::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: 9px; height: 3px; background: #23354b; }
+  .np .caps i.mx::before { content: ''; position: absolute; left: 17px; right: 17px; top: 8px; bottom: 8px; border: 2px solid #23354b; border-top-width: 4px; }
+  .np .caps i.cl::before, .np .caps i.cl::after { content: ''; position: absolute; left: 34px; top: 13px; width: 15px; height: 4px; background: #fff; transform: rotate(45deg); }
+  .np .caps i.cl::after { transform: rotate(-45deg); }
+  .np .menu { height: 40px; display: flex; align-items: center; gap: 30px; padding-left: 14px; background: #f5f6f7; border: 1px solid #8e9fb6; border-bottom: 0;
+              font-size: 22px; color: #111; }
+  .np .ed { position: relative; background: #fff; border: 1px solid #8e9fb6; padding: 18px 22px 28px; font: 400 35px/1.34 'Lucida Console', Consolas, monospace; color: #111; white-space: pre; }
+  .np .ed .ln { position: relative; display: block; height: 1.34em; }
+  .np .caret { position: absolute; width: 2px; height: 1.1em; background: #000; }
+  #strokes { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+</style></head>
+<body>
+<div id="world">
+  <iframe id="desk" scrolling="no" tabindex="-1"></iframe>
+  <div id="night"></div>
+  <div class="np" id="np">
+    <div class="tb"><span class="ic"></span><span class="tt">README.txt - Notepad</span></div>
+    <div class="caps"><i class="mn"></i><i class="mx"></i><i class="cl"></i></div>
+    <div class="menu"><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Help</span></div>
+    <div class="ed" id="ed"></div>
+  </div>
+  <svg id="strokes" viewBox="0 0 1920 1080"></svg>
+</div>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, easeInOutSine, f2, f4, esc, rng } = DL;
+  // Theo's README.txt (video/ad/d/SCRIPT.md), exactly
+  const LINES = ['README', 'for whoever looks after it next', '', '1. The system is this PC. Don\'t unplug it.',
+    '2. What\'s due? Jobs tab, then Parts tab, then the calendar.', '3. Supplier logins are in the red binder.',
+    '4. Bike done? Mark it ready, find their number, text them. Every time.', '5. Reports: coming soon!!', '', 'Look after him. - T'];
+  const ROW = n => 2 + n;   // README line n (1..5) is row 2 + n
+  const DEF = { strike: [{ line: 2, at: .4 }], ground: 'desk', night: .55, win: [170, 150, 1580], caret: true };
+  const STROKE_D = .4;
+  const $ = id => document.getElementById(id);
+  const world = $('world'), np = $('np'), ed = $('ed'), svg = $('strokes'), desk = $('desk'), night = $('night');
+  ed.innerHTML = LINES.map(l => `<span class="ln">${esc(l) || ' '}</span>`).join('') + '<span class="caret" id="caret"></span>';
+  const rows = [...ed.querySelectorAll('.ln')], caret = $('caret');
+  let geoKey = null, boxes = null;
+
+  /** line n's text box in frame px (before the camera) */
+  function textBox(row) {
+    const r = rows[row], rr = document.createRange(); rr.selectNodeContents(r);
+    const b = rr.getBoundingClientRect(), wr = world.getBoundingClientRect(), s = world._s || 1;
+    return { x: (b.left - wr.left) / s, y: (b.top - wr.top) / s, w: b.width / s, h: b.height / s };
+  }
+  // a hand's stroke through the line's middle: a few control points with a small seeded wobble
+  function strokePath(b, seed) {
+    const R = rng(seed), y = b.y + b.h * .56, x0 = b.x - 10, x1 = b.x + b.w + 12, n = 5;
+    let d = `M${f2(x0)} ${f2(y + (R() - .5) * 4)}`;
+    for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, yy = y + (R() - .5) * 7 - i * .6; d += ` Q${f2(x - (x1 - x0) / n / 2)} ${f2(yy + (R() - .5) * 6)} ${f2(x)} ${f2(yy)}`; }
+    return d;
+  }
+  function layout(o) {
+    const k = JSON.stringify(o.win);
+    if (k === geoKey) return; geoKey = k;
+    const [x, y, w] = o.win;
+    np.style.left = x + 'px'; np.style.top = y + 'px'; np.style.width = w + 'px';
+    world.style.transform = 'none'; world._s = 1;
+    boxes = {}; for (let n = 2; n <= 5; n++) boxes[n] = textBox(ROW(n));
+    svg.innerHTML = [2, 3, 4, 5].map(n => `<path id="sk${n}" d="${strokePath(boxes[n], 31 + n)}" fill="none" stroke="#A77A2E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`).join('');
+    for (let n = 2; n <= 5; n++) { const p = $('sk' + n); p._len = p.getTotalLength(); p.style.strokeDasharray = p._len; }
+    const last = textBox(rows.length - 1); caret.style.left = f2(last.x - x - 9 - 1 + last.w + 4) + 'px';
+    caret.style.top = f2(rows[rows.length - 1].offsetTop + 4) + 'px';
+  }
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    desk.style.display = o.ground === 'desk' ? 'block' : 'none';
+    night.style.display = o.ground === 'desk' ? 'block' : 'none';
+    night.style.opacity = f4(clamp(+o.night / .55, 0, 1.6));
+    layout(o);
+    const strikes = o.strike || [];
+    for (let n = 2; n <= 5; n++) {
+      const p = $('sk' + n), s = strikes.find(x => +x.line === n);
+      const k = s ? easeInOutSine(P(t, +s.at, STROKE_D)) : 0;
+      p.style.display = k > 0 ? 'block' : 'none';
+      p.style.strokeDashoffset = f2(p._len * (1 - k));
+      rows[ROW(n)].style.color = k >= 1 ? '#6B665C' : '';
+    }
+    caret.style.display = o.caret && (Math.floor(t / .53) % 2 === 0) ? 'block' : 'none';
+    // the camera: a push in on a frame point
+    if (o.cam) { const s = +o.cam.scale || 1, cx = +o.cam.x, cy = +o.cam.y; world._s = s; world.style.transform = `translate(${f2(960 - cx * s)}px, ${f2(540 - cy * s)}px) scale(${f4(s)})`; }
+    else { world._s = 1; world.style.transform = 'none'; }
+  }
+  const lineBox = n => boxes && boxes[n];
+  const DEFAULT = { t: 1.2 };
+  window.COMP = { render, defaults: DEF, lines: LINES, lineBox };
+  // the desktop: Theo's shop PC, Thursday night, no pointer on it
+  let deskReady = new Promise(r => { desk.addEventListener('load', () => r(), { once: true }); });
+  desk.src = '../../../v2/look/shop-pc/index.html?state=thu-desktop&blur=0&cursor=-80,-80&hover=';
+  deskReady.then(() => new Promise(r => { try { desk.contentDocument.fonts.ready.then(r, r); } catch (e) { r(); } }))
+    .then(() => { try { const w = desk.contentDocument.createTreeWalker(desk.contentDocument.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (n.nodeValue.includes('·')) n.nodeValue = n.nodeValue.replace(/\s*·\s*/g, ', '); } catch (e) {} })
+    .then(() => AD.ready(() => render(AD.queryState() || DEFAULT)));
+})();
+</script>
+</body></html>

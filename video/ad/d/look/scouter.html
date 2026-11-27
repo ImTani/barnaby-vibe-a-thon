@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the scouter</title>
+<!--
+THE SCOUTER (video/ad/d/SCRIPT.md beat 5, EP. 1 Ask): our own recreation of a scouter-style readout over the real
+answer: a green glass over one eye (the right third of the frame), scan lines, bracket corners, a reticle that hunts and
+then locks on a target (Anika's row), readouts in a plain bold mono (Consolas) typing in with their numbers racing
+before they settle. The punchline in the caption face (THE BRAKE PAD LEVEL... IT'S [UNDER TWO!]) is the brass.
+A 1920x1080 page driven every frame through window.COMP.render(state). Output = f(state): no clock of its own, no
+timers; the racing digits are a hash of the frame number. Transparent outside the glass: the app shows through.
+
+Motion: the glass slides in from the right (0.3 s, eased); a bright scan line sweeps down it (0.8 s); the reticle comes
+in and hunts across the list (three stops), then locks on the target: the brackets snap from wide onto it and the
+reticle settles; a small counter races through job numbers and stops on the locked one; the readouts type in (34
+characters a second), each figure racing for 0.35 s before it settles; the caption slams in; the glass leaves at out.
+
+THE STATE (every key optional; none = everything settled). Times are seconds from the comp's start.
+  t        now
+  target   [x, y, w, h] the locked rectangle in frame px (default Anika's row in the d6 plate: [75, 435, 1269, 171])
+  lockId   the counter's final number (default '4478'); ids: the numbers it races through (default the five jobs due)
+  in       when the glass slides in (default 0); sweep: when the scan line starts (default .2)
+  hunt     when the reticle comes in (default .35); lock: when it locks (default 1.1)
+  type     when the readouts start typing (default 1.2); cps: characters a second (default 34)
+  lines    the readouts: [[small, big], ...] (default the script's: SCAN: JOBS, TUE 24 NOV / DUE TOMORROW: 5;
+           LOCK: JOB 4478 / SHORT: BRAKE PADS, 1 OF 2)
+  caption  the punchline lines (default the script's; [brackets] = the brass block); capAt: when it slams (default 2.3);
+           caption: null for none; capLite: true (the app's ivory under it); capAt defaults to 3.95, as the last
+           readout settles
+  veil     the top of a band of the app's ivory under the caption, left of the glass, that comes in with it (keeps the
+           composer out of the punchline's way; default 892; null = none)
+  out      when the glass leaves (default null: it stays)
+COMP.render(state)   COMP.defaults
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #hud { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .ro { position: absolute; font: 700 52px/1.12 Consolas, 'Lucida Console', monospace; color: #032E17; letter-spacing: .02em; white-space: pre;
+        text-shadow: 0 0 1px rgba(220,255,228,.6), 0 0 9px rgba(200,255,214,.8); }
+  .ro small { display: block; font-size: 32px; color: #07401F; letter-spacing: .06em; margin-bottom: 8px; }
+  #ctr { position: absolute; font: 700 32px/1 Consolas, monospace; color: #07401F; letter-spacing: .08em; text-shadow: 0 0 8px rgba(200,255,214,.8); }
+  #cap { left: 54px; bottom: 34px; }
+</style></head>
+<body>
+<div id="veil" style="position:absolute;left:0;width:1180px;bottom:0;background:#F6F4EE;display:none"></div>
+<div id="glass"><svg id="hud" viewBox="0 0 1920 1080"></svg><div id="ros"></div><div id="ctr"></div></div>
+<div id="cap"></div>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, easeInOutCubic, f2, f4, esc, meme, slam, jolt } = Object.assign({}, AD, DL);
+  const DEF = { target: [75, 435, 1269, 171], lockId: '4478', ids: ['4471', '4475', '4478', '4485', '4490'], in: 0, sweep: .2, hunt: .35, lock: 1.1, type: 1.2, cps: 34,
+    lines: [['SCAN: JOBS, TUE 24 NOV', 'DUE TOMORROW: 5'], ['LOCK: JOB 4478', 'SHORT:\nBRAKE PADS,\n1 OF 2']],
+    caption: ['The brake pad level...', 'it\'s [under two!]'], capAt: 3.95, capLite: true, veil: 892, out: null };
+  const LENS_X = 1196, L = 'M 1196 -20 Q 1100 540 1196 1100 L 1940 1100 L 1940 -20 Z', RACE = .35, IN_D = .3;
+  const $ = id => document.getElementById(id);
+  const hud = $('hud'), ros = $('ros'), ctr = $('ctr'), glass = $('glass'), capEl = $('cap');
+  const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0); };
+  let capKey = null, CAP = null, roKey = null;
+
+  // the readouts: typed so far, each digit racing until RACE s after it was typed
+  function typedRace(s, t, at, cps, salt) {
+    let out = '';
+    const n = Math.floor((t - at) * cps), frame = Math.floor(t * 24);
+    for (let i = 0; i < s.length && i < n; i++) {
+      const ch = s[i], typedAt = at + (i + 1) / cps;
+      out += /\d/.test(ch) && t < typedAt + RACE ? String(hash(frame * 131 + i * 7 + salt) % 10) : ch;
+    }
+    return out;
+  }
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    const [tx, ty, tw, th] = o.target, tcx = tx + tw - 150, tcy = ty + th / 2;
+    // the glass: slides in from the right, out at out
+    const inK = easeOutCubic(P(t, +o.in, IN_D)), outK = o.out == null ? 0 : easeInOutSine(P(t, +o.out, IN_D));
+    const gx = (1 - inK) * 760 + outK * 760;
+    glass.style.transform = `translateX(${f2(gx)}px)`;
+    glass.style.display = inK > 0 && outK < 1 ? 'block' : 'none';
+    // the reticle: in at hunt, three stops, then the lock
+    const stops = [[1720, 210], [1330, 860], [1560, 330], [tcx, tcy]];
+    const hk = P(t, +o.hunt, +o.lock - +o.hunt), seg = Math.min(2, Math.floor(hk * 3)), sk = easeInOutCubic(hk * 3 - seg);
+    let [rx, ry] = hk >= 1 ? [tcx, tcy] : [lerp(stops[seg][0], stops[seg + 1][0], sk), lerp(stops[seg][1], stops[seg + 1][1], sk)];
+    if (hk < 1) { rx += 6 * Math.sin(t * 37); ry += 5 * Math.cos(t * 29); }
+    const lk = easeOutCubic(P(t, +o.lock, .18)), retOn = t >= +o.hunt;
+    const R = lerp(92, 72, lk);
+    // the brackets snap onto the target's end inside the glass
+    const bx0 = LENS_X + 14, bx1 = tx + tw + 14, by0 = ty - 12, by1 = ty + th + 12, grow = (1 - lk) * 60, k = 26;
+    const B = [bx0 - grow, by0 - grow, bx1 + grow, by1 + grow];
+    // the scan line
+    const sw = P(t, +o.sweep, .8), sy = lerp(-60, 1140, easeInOutSine(sw));
+    let h = `<defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46F07F" stop-opacity=".52"/><stop offset=".55" stop-color="#23C866" stop-opacity=".44"/><stop offset="1" stop-color="#0E9A4A" stop-opacity=".58"/></linearGradient>
+      <pattern id="sl" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="2" fill="#03361A" opacity=".22"/></pattern>
+      <linearGradient id="glare" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8FFD6" stop-opacity="0"/><stop offset=".8" stop-color="#C8FFD6" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>
+      <clipPath id="lens"><path d="${L}"/></clipPath>
+      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <path d="${L}" fill="url(#g)"/>
+    <g clip-path="url(#lens)"><rect width="1920" height="1080" fill="url(#sl)"/><path d="M 1500 -40 L 1640 -40 L 1300 1120 L 1160 1120 Z" fill="url(#glare)" opacity=".55"/>
+      ${sw > 0 && sw < 1 ? `<rect x="1000" y="${f2(sy - 90)}" width="940" height="90" fill="url(#sweep)"/>` : ''}</g>
+    <path d="${L}" fill="none" stroke="#0B5A2B" stroke-width="12" opacity=".55"/>
+    <g fill="none" stroke="#B4FFC6" filter="url(#glow)"><path d="${L}" stroke-width="5"/>
+      <path d="M 1262 70 l 0 -36 l 36 0 M 1866 34 l 36 0 l 0 36 M 1262 1010 l 0 36 l 36 0 M 1866 1046 l 36 0 l 0 -36" stroke-width="5"/></g>`;
+    if (retOn) {
+      const ro = easeOutCubic(P(t, +o.hunt, .2));
+      h += `<g fill="none" stroke="#064A22" stroke-width="5" opacity="${f4(ro)}">
+        <circle cx="${f2(rx)}" cy="${f2(ry)}" r="${f2(R)}"/><circle cx="${f2(rx)}" cy="${f2(ry)}" r="${f2(R - 16)}" stroke-width="2" stroke-dasharray="10 8" transform="rotate(${f2(t * 140)} ${f2(rx)} ${f2(ry)})"/>
+        <circle cx="${f2(rx)}" cy="${f2(ry)}" r="7" fill="#064A22"/>
+        <path d="M ${f2(rx - R - 26)} ${f2(ry)} h 34 M ${f2(rx + R - 8)} ${f2(ry)} h 34 M ${f2(rx)} ${f2(ry - R - 26)} v 34 M ${f2(rx)} ${f2(ry + R - 8)} v 34"/></g>`;
+    }
+    if (t >= +o.lock) {
+      const [a, b, c, d] = B, op = easeOutCubic(P(t, +o.lock, .12));
+      h += `<g fill="none" stroke="#064A22" stroke-width="5" opacity="${f4(op)}">
+        <path d="M ${f2(a)} ${f2(b + k)} V ${f2(b)} H ${f2(a + k)} M ${f2(c - k)} ${f2(b)} H ${f2(c)} V ${f2(b + k)} M ${f2(a)} ${f2(d - k)} V ${f2(d)} H ${f2(a + k)} M ${f2(c - k)} ${f2(d)} H ${f2(c)} V ${f2(d - k)}"/>
+        <path d="M ${f2(rx + R * .7)} ${f2(ry + R * .7)} L 1416 ${f2(tcy + 140)}" stroke-width="3" stroke-dasharray="${f2(300 * easeOutCubic(P(t, +o.lock + .1, .2)))} 400"/></g>`;
+    }
+    hud.innerHTML = h;
+    // the counter: races through the job numbers while it hunts, stops on the lock
+    if (t >= +o.hunt) {
+      const ids = o.ids, n = t < +o.lock ? ids[hash(Math.floor(t * 18) * 17) % ids.length] : o.lockId;
+      ctr.textContent = `TARGET #${n}`; ctr.style.left = f2(Math.min(rx + R + 22, 1920 - 330)) + 'px'; ctr.style.top = f2(ry - R - 30) + 'px';
+      ctr.style.display = t < +o.lock + .5 ? 'block' : 'none';
+    } else ctr.style.display = 'none';
+    // the readouts
+    const rk = JSON.stringify(o.lines);
+    if (rk !== roKey) { roKey = rk; ros.innerHTML = o.lines.map((_, i) => `<div class="ro" id="ro${i}"><small></small><span></span></div>`).join(''); }
+    let at = +o.type;
+    o.lines.forEach(([small, big], i) => {
+      const e = $('ro' + i);
+      e.style.left = '1432px'; e.style.top = (i === 0 ? 150 : tcy + 112) + 'px';
+      e.querySelector('small').textContent = typedRace(small, t, at, +o.cps, i * 1000 + 1) || ' ';
+      at += small.length / +o.cps;
+      e.querySelector('span').textContent = typedRace(big, t, at, +o.cps, i * 1000 + 500);
+      at += big.length / +o.cps + .15;
+    });
+    // the veil under the caption, then the caption (the brass)
+    const vl = $('veil'), von = o.caption && o.veil != null && t >= +o.capAt - .08;
+    vl.style.display = von ? 'block' : 'none';
+    if (von) { vl.style.top = (+o.veil) + 'px'; vl.style.opacity = f4(easeOutCubic(P(t, +o.capAt - .08, .12))); }
+    if (o.caption) {
+      const ck = JSON.stringify([o.caption, o.capLite]);
+      if (ck !== capKey) { capKey = ck; CAP = meme(capEl, o.caption, { size: 'c', lite: !!o.capLite }); capEl.style.left = '54px'; capEl.style.top = 'auto'; capEl.style.bottom = '34px'; }
+      const on = t >= +o.capAt;
+      capEl.style.display = on ? 'block' : 'none';
+      if (on) { const hit = slam(CAP.words, t, +o.capAt, { step: .07 }); const [jx, jy] = jolt(t, hit, 9); capEl.style.transform = `translate(${f2(jx)}px, ${f2(jy)}px) rotate(-2deg)`; }
+    } else capEl.style.display = 'none';
+  }
+  const DEFAULT = { t: 4.8 };
+  window.COMP = { render, defaults: DEF };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

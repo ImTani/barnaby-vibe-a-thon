@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the light-novel title slam</title>
+<!--
+THE TITLE SLAM (video/ad/d/SCRIPT.md beats 1, 5, 7, 9, 11, 16): the isekai light-novel title, in the caption face.
+A 1920x1080 page driven every frame through window.COMP.render(state). Output = f(state): no clock of its own, no timers,
+no unseeded random. Transparent: the picture under it shows through (ground 'dark' gives it its own card).
+
+Motion: the words slam in one by one in reading order (each from big, a small overshoot, settling; STEP 0.085 s apart,
+0.2 s each); the brass-block phrase lands last, after a beat, with a hit (it lands bigger, the whole title jolts, impact
+lines burst from the block and fade in 0.22 s). It holds, then leaves: a small push and a fade (0.28 s).
+
+THE STATE (every key optional; none = the opening title, fully landed). Times are seconds from the comp's start.
+  t        now
+  preset   'open' | 'ep1' | 'ep2' | 'ep3' | 'ep4' | 'next' (the script's titles, broken into lines; default 'open')
+  lines    the title's lines (overrides the preset); [brackets] mark the phrase on the brass block
+  at       when the first word slams (default .1); step: the gap between words (default .085)
+  out      when it leaves (default 3.2; null = it stays)
+  lite     true on a light ground (the app's ivory): a lighter outline (default false)
+  size     't' TITLE 104 px (default) | 'c' CAPTION 70 px
+  tilt     degrees (default -2.2)
+  anchor   'bl' (default: its bottom-left at x, y) | 'tl' | 'center' (its centre at x, y)
+  x, y     the anchor point in frame px (defaults 62, 1026 for 'bl'; 960, 540 for 'center'; 70, 40 for 'tl')
+  ground   'none' (default) | 'dark' (a charcoal card with brass speed lines, for the EP title cards)
+COMP.render(state)   COMP.defaults   COMP.presets   COMP.hitAt(state) -> when the block lands (for the sound's hit)
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #ground { background: #1F1E1C; display: none; }
+  #lines { display: none; }
+  #wrap { position: absolute; left: 0; top: 0; }
+  #burst { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+</style></head>
+<body>
+<div class="ov" id="ground"></div>
+<svg class="ov" id="lines" viewBox="0 0 1920 1080"></svg>
+<div id="wrap"><div id="title"></div></div>
+<svg id="burst" viewBox="0 0 1920 1080"></svg>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, f2, f4, jolt, meme, slam, rng } = DL;
+  const PRESETS = {
+    open: ['That time I got summoned', 'into a bike shop’s', '[2009 back office]'],
+    ep1: ['EP. 1: The owner doesn’t', 'do computers, so he', '[just asks me]'],
+    ep2: ['EP. 2: I didn’t have', 'the key to order parts,', 'so I [asked for one]'],
+    ep3: ['EP. 3: He handed back', 'three bikes the same way,', 'so I [fused the steps]'],
+    ep4: ['EP. 4: The Reports tab has', 'said “coming soon” since', '2011, so I [wrote it]'],
+    next: ['Next time: that time', 'I got summoned into a', '[film crew’s notes app]'],
+  };
+  const DEF = { preset: 'open', at: .1, step: .085, out: 3.2, lite: false, size: 't', tilt: -2.2, anchor: 'bl', ground: 'none' };
+  const ANCH = { bl: [62, 1026], tl: [70, 40], center: [960, 540] };
+  const OUT_D = .28;
+  const $ = id => document.getElementById(id);
+  const wrap = $('wrap'), host = $('title'), burst = $('burst'), ground = $('ground'), sl = $('lines');
+  let M = null, key = null, box = null;
+
+  // the dark ground's speed lines (brass, faint), drawn once
+  (function () {
+    const R = rng(4); let s = '';
+    for (let i = 0; i < 70; i++) {
+      const a = i / 70 * Math.PI * 2 + R() * .04, w = .003 + R() * .006, r0 = 1250, r1 = 520 + R() * 420, p = (r, q) => `${f2(960 + Math.cos(q) * r)},${f2(540 + Math.sin(q) * r * .62)}`;
+      s += `<polygon points="${p(r0, a - w)} ${p(r0, a + w)} ${p(r1, a)}" fill="#D3A14A" opacity="${f2(.08 + R() * .14)}"/>`;
+    }
+    sl.innerHTML = s;
+  })();
+
+  function build(o) {
+    const lines = o.lines || PRESETS[o.preset] || PRESETS.open, k = JSON.stringify([lines, o.size, !!o.lite]);
+    if (k === key) return;
+    key = k;
+    M = meme(host, lines, { size: o.size, lite: !!o.lite });
+    host.style.position = 'relative';
+    wrap.style.transform = 'none';
+    box = { w: host.offsetWidth, h: host.offsetHeight };
+  }
+  function hitAt(st) { const o = Object.assign({}, DEF, st || {}); build(o); return slam(M.words, -1e9, +o.at, { step: +o.step }) ; }
+
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    build(o);
+    ground.style.display = sl.style.display = o.ground === 'dark' ? 'block' : 'none';
+    // place: anchor -> the block's top-left, turned about the anchor
+    const [ax, ay] = [o.x != null ? +o.x : ANCH[o.anchor][0], o.y != null ? +o.y : ANCH[o.anchor][1]];
+    const ox = o.anchor === 'center' ? box.w / 2 : 0, oy = o.anchor === 'bl' ? box.h : o.anchor === 'center' ? box.h / 2 : 0;
+    const hit = slam(M.words, t, +o.at, { step: +o.step });
+    const [jx, jy] = jolt(t, hit, 12);
+    const out = o.out == null ? Infinity : +o.out, k = easeInOutSine(P(t, out, OUT_D));
+    wrap.style.transformOrigin = '0 0';
+    wrap.style.transform = `translate(${f2(ax + jx)}px, ${f2(ay + jy)}px) rotate(${f2(+o.tilt)}deg) scale(${f4(1 + .06 * k)}) translate(${f2(-ox)}px, ${f2(-oy)}px)`;
+    wrap.style.opacity = f4(1 - k);
+    if (o.ground === 'dark') ground.style.opacity = sl.style.opacity = '1';
+    // the hit: impact lines from the block's centre, out and gone in 0.22 s
+    const u = t - hit, hl = M.words.find(w => w.hl);
+    if (hl && u >= 0 && u < .22 && k < 1) {
+      const r = hl.e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = rng(9);
+      const e = easeOutCubic(u / .22); let s = '';
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2 + R() * .2, r0 = Math.max(r.width, r.height) * .5 + 20 + 90 * e, r1 = r0 + 70 + 60 * R();
+        s += `<line x1="${f2(cx + Math.cos(a) * r0 * 1.2)}" y1="${f2(cy + Math.sin(a) * r0 * .7)}" x2="${f2(cx + Math.cos(a) * r1 * 1.2)}" y2="${f2(cy + Math.sin(a) * r1 * .7)}" stroke="${i % 2 ? '#fff' : '#D3A14A'}" stroke-width="${f2(8 * (1 - e) + 2)}" stroke-linecap="round" opacity="${f4(1 - e)}"/>`;
+      }
+      burst.innerHTML = s;
+    } else if (burst.innerHTML) burst.innerHTML = '';
+  }
+  const DEFAULT = { t: 2.2 };
+  window.COMP = { render, defaults: DEF, presets: PRESETS, hitAt };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

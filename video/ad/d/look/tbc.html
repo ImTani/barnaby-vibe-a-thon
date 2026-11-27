@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: to be continued</title>
+<!--
+TO BE CONTINUED (video/ad/d/SCRIPT.md beat 15, Tuesday, on Barnaby's "Guilty."): the freeze-frame gag, our own
+recreation: the picture freezes and warms to sepia, grain and a vignette come in, and our own arrow (pointing left,
+Barnaby's brass, a black keyline, the caption face inside) slides in from the left with a small bounce. No show art.
+A 1920x1080 page driven every frame through window.COMP.render(state). Output = f(state): no clock of its own, no
+timers; the grain crawls on the frame number.
+
+THE PICTURE. A comp can't filter what lies under its iframe. Either the scene gives the frozen frame as an image (bg:
+the app frozen at "Guilty."; it is drawn here, sepia-filtered), or it leaves bg out and puts COMP.sepia(t, state) (a
+CSS filter string) on its own layer under this one; this page then lays only a warm wash, the grain, the vignette and
+the arrow over it.
+
+THE STATE (every key optional; none = everything in). Times are seconds from the comp's start.
+  t        now
+  bg       the frozen frame's image URL (default none: transparent, the warm wash only)
+  freeze   when the picture freezes (default 0); the sepia comes in over .18 s, the grain and the vignette over .25 s
+  arrow    when the arrow starts sliding in (default .3; it takes .42 s, overshooting and settling)
+  text     the arrow's words (default 'To be continued')
+COMP.render(state)   COMP.defaults   COMP.sepia(t, state) -> the CSS filter for the scene's own layer
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  #pic { position: absolute; inset: 0; background: no-repeat 0 0 / 1920px 1080px; display: none; }
+  #wash { position: absolute; inset: 0; background: #C98B3E; mix-blend-mode: multiply; }
+  #washN { position: absolute; inset: 0; background: rgba(150,98,36,.34); }
+  #vig { position: absolute; inset: 0; background: radial-gradient(118% 100% at 50% 40%, rgba(60,30,0,0) 46%, rgba(60,30,0,.55) 100%); }
+  #grain { position: absolute; inset: 0; mix-blend-mode: multiply; }
+  #arrow { position: absolute; left: 56px; bottom: 58px; width: 880px; height: 156px; transform-origin: 0 100%; }
+  #arrow svg { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); overflow: visible; }
+  #arrow .meme { left: 150px; top: 50%; text-shadow: none; }
+</style></head>
+<body>
+<div id="pic"></div>
+<div id="wash"></div><div id="washN"></div>
+<svg id="grain" width="1920" height="1080"><filter id="n"><feTurbulence id="turb" type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .05  0 0 0 1.2 0"/></filter><rect width="1920" height="1080" filter="url(#n)"/></svg>
+<div id="vig"></div>
+<div id="arrow">
+  <svg viewBox="-14 -14 908 184">
+    <polygon points="0,78 118,0 880,0 880,156 118,156" transform="translate(12,12)" fill="#000"/>
+    <polygon points="0,78 118,0 880,0 880,156 118,156" fill="#A77A2E" stroke="#000" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="22,78 124,12 868,12 868,144 124,144" fill="none" stroke="#F3D79B" stroke-width="3" stroke-linejoin="round" opacity=".9"/>
+  </svg>
+  <span class="meme c" id="atext"></span>
+</div>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, f2, f4, esc, backOut } = DL;
+  const DEF = { bg: null, freeze: 0, arrow: .3, text: 'To be continued' };
+  const $ = id => document.getElementById(id);
+  const pic = $('pic'), wash = $('wash'), washN = $('washN'), vig = $('vig'), grain = $('grain'), turb = $('turb'), arrow = $('arrow'), atext = $('atext');
+  /** the sepia, for the picture: k 0..1 */
+  const filterOf = k => `sepia(${f4(k)}) saturate(${f4(1 + .7 * k)}) hue-rotate(${f2(-8 * k)}deg) contrast(${f4(1 + .16 * k)}) brightness(${f4(1 - .07 * k)})`;
+  const sepia = (t, st) => { const o = Object.assign({}, DEF, st || {}); return filterOf(easeOutCubic(P(t, +o.freeze, .18))); };
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    const sk = easeOutCubic(P(t, +o.freeze, .18)), gk = easeOutCubic(P(t, +o.freeze, .25));
+    // the picture (if given), filtered; otherwise a warm wash alone (normal blending: it is all that reaches the scene)
+    pic.style.display = o.bg ? 'block' : 'none';
+    if (o.bg) { pic.style.backgroundImage = `url("${o.bg}")`; pic.style.filter = filterOf(sk); }
+    wash.style.display = o.bg ? 'block' : 'none'; wash.style.opacity = f4(.34 * sk);
+    washN.style.display = o.bg ? 'none' : 'block'; washN.style.opacity = f4(sk);
+    vig.style.opacity = f4(gk);
+    grain.style.opacity = f4(.13 * gk);
+    turb.setAttribute('seed', String(4 + Math.floor(t * 12) % 9));
+    // the arrow: in from the left, past its mark and back
+    atext.textContent = o.text;
+    const ak = P(t, +o.arrow, .42), x = lerp(-1000, 0, backOut(ak, 1.4));
+    arrow.style.display = ak > 0 ? 'block' : 'none';
+    arrow.style.transform = `translateX(${f2(x)}px) rotate(-2deg)`;
+    atext.style.transform = 'translateY(-53%)';
+  }
+  const DEFAULT = { t: 1.2 };
+  window.COMP = { render, defaults: DEF, sepia };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

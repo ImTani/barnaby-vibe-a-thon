@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the pixel text box</title>
+<!--
+THE PIXEL TEXT BOX (video/ad/d/SCRIPT.md beat 7, EP. 2 Unlock: BARNABY learned ORDER PARTS!): our own recreation of a
+handheld-era game text box, drawn pixel by pixel at the console's own scale (the frame is 240 native pixels wide: one
+native pixel = 8 frame px), in our own 5x7 bitmap font (lib/pix.js). A dark frame, a coloured inner line, a white field,
+dark text with a pale shadow; the text types out at a game's pace (30 characters a second); when a page is done the
+red marker blinks under its last line until the next page. A 1920x1080 page driven every frame through
+window.COMP.render(state). Output = f(state): no clock of its own, no timers (the blink is on t). Transparent outside
+the box: the app shows through.
+
+THE STATE (every key optional; none = the one page, typed, its marker lit). Times are seconds from the comp's start.
+  t        now
+  pages    [{lines: [..], at}] each page's lines (one or two) and when it starts typing (default the script's one page
+           at .15: BARNABY learned ORDER PARTS!)
+  cps      characters a second (default 30)
+  in, out  when the box appears and goes (defaults: the first page's at; null = stays)
+  scale    frame px per native pixel (default 8: the 240-wide native frame); x, bottom: where (defaults 16, 16 frame px)
+  frame, line   the box's frame and inner line colours (defaults #2B2F3A and #5C6B8A)
+COMP.render(state)   COMP.defaults   COMP.pageDone(state, i) -> when page i has finished typing (for the blip sound)
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<style>
+  #box { position: absolute; image-rendering: pixelated; }
+</style></head>
+<body>
+<canvas id="box"></canvas>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script src="lib/pix.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, f2 } = DL;
+  const DEF = { pages: [{ lines: ['BARNABY learned ORDER PARTS!'], at: .15 }], cps: 30, out: null, scale: 8, x: 16, bottom: 16, frame: '#2B2F3A', line: '#5C6B8A' };
+  const cv = document.getElementById('box');
+  let X = null, key = null;
+  const NW = 236;                                       // native width (the 240 frame less a margin)
+  const hOf = n => 8 + 13 * (n - 1) + 9 + 7;           // native height for n lines
+  const pageDone = (st, i) => { const o = Object.assign({}, DEF, st || {}), p = o.pages[i]; return p ? +p.at + PIX.len(p.lines) / +o.cps : null; };
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0, pages = o.pages || [];
+    const n = Math.max(1, ...pages.map(p => p.lines.length)), H = hOf(n), k = JSON.stringify([H, o.scale]);
+    if (k !== key) { key = k; X = PIX.make(cv, NW, H); cv.style.width = NW * o.scale + 'px'; cv.style.height = H * o.scale + 'px'; }
+    cv.style.left = f2(+o.x) + 'px'; cv.style.top = f2(1080 - +o.bottom - H * o.scale) + 'px';
+    const inAt = o.in != null ? +o.in : (pages[0] ? +pages[0].at : 0), out = o.out == null ? Infinity : +o.out;
+    const on = t >= inAt && t < out;
+    cv.style.display = on ? 'block' : 'none';
+    if (!on) return;
+    X.clear();
+    X.box(0, 0, NW, H, { frame: o.frame, line: o.line });
+    // the page now: the last whose at has come
+    let pi = -1; pages.forEach((p, i) => { if (t >= +p.at) pi = i; });
+    if (pi >= 0) {
+      const p = pages[pi], total = PIX.len(p.lines), chars = Math.floor((t - +p.at) * +o.cps);
+      X.text(p.lines, 12, 8, { chars });
+      if (chars >= total) {
+        const done = +p.at + total / +o.cps, lit = Math.floor((t - done) / .3) % 2 === 0;
+        if (lit) X.more(NW - 18, H - 10);
+      }
+    }
+    X.flush();
+  }
+  const DEFAULT = { t: 1.4 };
+  window.COMP = { render, defaults: DEF, pageDone };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

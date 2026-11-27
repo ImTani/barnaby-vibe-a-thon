@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the evolution</title>
+<!--
+THE EVOLUTION (video/ad/d/SCRIPT.md beat 12): our own pixel recreation of a handheld-era (third generation) evolution
+scene, drawn at the console's native 240x160 (lib/pix.js: hard pixels, our own 5x7 bitmap font) and shown 6x with
+nearest-neighbour (1440x960, pillarboxed in the 1920x1080 frame). The creature is Theo's back office: his real
+"Reports (coming soon!!)" page before (assets/theo_reports_soon.jpg) and his real Reports page with the workload
+report after (assets/theo_reports_built.jpg), both captured from the shop PC look page and shrunk to sprites on a
+16-level palette. No game sprites, fonts or interface art.
+
+Phases: the old form stands, the box types "What? THE SHOP'S BACK OFFICE / is evolving!"; the old form washes to a
+white silhouette; then the old and the new silhouettes (the new a size up) alternate, faster and faster, while light
+rays and sparkles converge on it; a white flash fills the screen and fades in steps; the new form stands in its colours
+with a brass ring, sparkles bursting out; the box: "Congratulations! Your SHOP'S / BACK OFFICE evolved into", then
+"BACK OFFICE + WORKLOAD REPORT!". A 1920x1080 page driven every frame through window.COMP.render(state). Output =
+f(state): no clock of its own, no timers, seeded sparkles.
+
+THE STATE (every key optional; none = the reveal, the last page typed). Times are seconds from the comp's start.
+  t        now
+  white    when the old form starts washing to white (default 1.6; it takes .4 s)
+  flick    when the alternation starts (default 2.0; it starts at .45 s a form and ends at .05 s)
+  flash    the flash (default 6.0); reveal: when the new form stands (default 6.3)
+  pages    [{lines, at}] the box's pages (defaults: the script's, at .3, 7.0 and 8.7); cps: 30
+  bars     'black' (default) | 'none' (the pillarbox transparent)
+COMP.render(state)   COMP.defaults
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<style>
+  #bars { position: absolute; inset: 0; background: #000; }
+  #gba { position: absolute; left: 240px; top: 60px; width: 1440px; height: 960px; image-rendering: pixelated; }
+</style></head>
+<body>
+<div id="bars"></div>
+<canvas id="gba"></canvas>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script src="lib/pix.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, rng } = DL;
+  const W = 240, H = 160;
+  const DEF = { white: 1.6, flick: 2.0, flash: 6.0, reveal: 6.3, cps: 30, bars: 'black',
+    pages: [{ lines: ['What? THE SHOP\'S BACK OFFICE', 'is evolving!'], at: .3 },
+            { lines: ['Congratulations! Your SHOP\'S', 'BACK OFFICE evolved into'], at: 7.0 },
+            { lines: ['BACK OFFICE + WORKLOAD REPORT!'], at: 8.7 }] };
+  const X = PIX.make(document.getElementById('gba'), W, H), { put, line } = X;
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const ground = new Uint8ClampedArray(W * H * 4);
+  (function () {
+    const top = PIX.hex('#0B1236'), bot = PIX.hex('#24396E');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const tt = y / (H - 1), d = (BAYER[y & 3][x & 3] + .5) / 16, k = Math.min(4, Math.floor(tt * 4 + d)), i = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) ground[i + c] = Math.round(top[c] + (bot[c] - top[c]) * k / 4);
+      ground[i + 3] = 255;
+    }
+  })();
+  // the sprites: shrunk in halving steps (so colours average), snapped to 16 levels
+  function sprite(img, w, h) {
+    let can = document.createElement('canvas'), cw = img.naturalWidth, ch = img.naturalHeight;
+    can.width = cw; can.height = ch; can.getContext('2d').drawImage(img, 0, 0);
+    while (cw / 2 > w * 1.4) { const n = document.createElement('canvas'); n.width = Math.round(cw / 2); n.height = Math.round(ch / 2); const g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(can, 0, 0, n.width, n.height); can = n; cw = n.width; ch = n.height; }
+    const s = document.createElement('canvas'); s.width = w; s.height = h; const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(can, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, snap = v => Math.max(0, Math.min(255, Math.round(v / 17) * 17));
+    const px = [], lum = [];
+    for (let i = 0; i < w * h; i++) { px.push([snap(d[i * 4]), snap(d[i * 4 + 1]), snap(d[i * 4 + 2])]); lum.push((d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255); }
+    return { w, h, px, lum };
+  }
+  let OLD = null, NEW = null;
+  const CX = 120, CY = 52;
+  function drawSprite(S, mode, wash = 0) {
+    const x0 = Math.round(CX - S.w / 2), y0 = Math.round(CY - S.h / 2);
+    for (let j = 0; j < S.h; j++) for (let i = 0; i < S.w; i++) {
+      const k = j * S.w + i;
+      if (mode === 'white') put(x0 + i, y0 + j, S.lum[k] < .5 ? '#CFE2FA' : '#FFFFFF');
+      else { const c = S.px[k]; put(x0 + i, y0 + j, wash > 0 ? c.map(v => Math.round((v + (255 - v) * wash) / 17) * 17) : c); }
+    }
+    const ink = mode === 'white' ? '#8FC2FF' : '#08091A';
+    for (let i = -1; i <= S.w; i++) { put(x0 + i, y0 - 1, ink); put(x0 + i, y0 + S.h, ink); }
+    for (let j = -1; j <= S.h; j++) { put(x0 - 1, y0 + j, ink); put(x0 + S.w, y0 + j, ink); }
+    return [x0, y0];
+  }
+  const spark = (x, y, big, tint) => {
+    put(x, y, '#FFFFFF'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + dx, y + dy, big ? '#FFFFFF' : '#BFE3FF');
+    if (big) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) put(x + dx, y + dy, tint);
+  };
+  /** which form shows during the alternation: the period shrinks from .45 s to .05 s between flick and flash */
+  function formAt(t, a, b) {
+    if (t < a) return 'old';
+    const T = b - a, p0 = .45, p1 = .05, L = Math.log(p0 / p1);
+    // the elapsed time maps to a count of swaps n(t) = integral of 1/period; period(u) = p0 * (p1/p0)^(u/T)
+    const u = Math.min(t - a, T), n = (T / (p0 * L)) * (Math.exp(L * u / T) - 1);
+    return Math.floor(n) % 2 === 0 ? 'old' : 'new';
+  }
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    document.getElementById('bars').style.display = o.bars === 'black' ? 'block' : 'none';
+    X.P.set(ground);
+    const white = +o.white, flick = +o.flick, flash = +o.flash, reveal = +o.reveal;
+    // the light: rays and sparkles converging from white to the flash; bursting out after the reveal
+    const conv = t >= white && t < flash, burst = t >= reveal;
+    const R = rng(9);
+    if (conv) {
+      const speed = lerp(30, 140, P(t, white, flash - white));
+      for (let n = 0; n < 24; n++) {
+        const a = n / 24 * Math.PI * 2 + R() * .12, len = 18 + R() * 30, ph = R();
+        const r0 = 120 - ((t - white) * speed + ph * 120) % 120 + 40, r1 = r0 + len;
+        const ex = r => [CX + Math.cos(a) * r * 1.35, CY + Math.sin(a) * r * .9];
+        const [x0, y0] = ex(r0), [x1, y1] = ex(r1);
+        if (y0 > 108 && y1 > 108) continue;
+        line(x0, Math.min(y0, 108), x1, Math.min(y1, 108), n % 3 ? '#9FD0FF' : '#FFFFFF');
+      }
+      for (let n = 0; n < 30; n++) {
+        const a = R() * Math.PI * 2, ph = R(), r = 110 - ((t - white) * 40 + ph * 110) % 100;
+        const x = CX + Math.cos(a) * r * 1.4, y = CY + Math.sin(a) * r * .9;
+        if (y > 106 || (Math.abs(x - CX) < 80 && Math.abs(y - CY) < 50)) continue;
+        spark(x, y, R() > .6, '#8FC2FF');
+      }
+    }
+    // the creature
+    if (OLD && NEW) {
+      if (t < reveal) {
+        if (t < white) drawSprite(OLD, 'colour');
+        else if (t < flick) { const w = P(t, white, .4); if (w < 1) drawSprite(OLD, 'colour', w); else drawSprite(OLD, 'white'); }
+        else drawSprite(formAt(t, flick, flash) === 'old' ? OLD : NEW, 'white');
+      } else {
+        const [x0, y0] = drawSprite(NEW, 'colour');
+        for (let i = -3; i < NEW.w + 3; i++) { put(x0 + i, y0 - 3, '#D3A14A'); put(x0 + i, y0 + NEW.h + 2, '#D3A14A'); }
+        for (let j = -3; j < NEW.h + 3; j++) { put(x0 - 3, y0 + j, '#D3A14A'); put(x0 + NEW.w + 2, y0 + j, '#D3A14A'); }
+      }
+    }
+    if (burst) {
+      const B = rng(21), e = easeOutCubic(P(t, reveal, 1.2));
+      for (let n = 0; n < 26; n++) {
+        const a = B() * Math.PI * 2, r = 70 + B() * 30 + 50 * e;
+        const x = CX + Math.cos(a) * r * 1.3, y = CY + Math.sin(a) * r * .8;
+        if (y > 100 || (Math.abs(x - CX) < 80 && Math.abs(y - CY) < 50)) continue;
+        if (B() < e * .5) continue;
+        spark(x, y, B() > .5, '#F1C774');
+      }
+    }
+    // the message box and the page now
+    const BX = 3, BY = 116, BW = W - 6, BH = H - BY - 3;
+    X.box(BX, BY, BW, BH);
+    let pi = -1; o.pages.forEach((p, i) => { if (t >= +p.at) pi = i; });
+    if (pi >= 0) {
+      const p = o.pages[pi], total = PIX.len(p.lines), chars = Math.floor((t - +p.at) * +o.cps);
+      X.text(p.lines, BX + 10, BY + 8, { chars });
+      if (chars >= total && pi < o.pages.length - 1 && Math.floor((t - (+p.at + total / +o.cps)) / .3) % 2 === 0) X.more(BX + BW - 15, BY + BH - 10);
+    }
+    // the flash: full white, fading in four steps
+    if (t >= flash && t < flash + .6) {
+      const k = P(t, flash, .6), a = [1, .75, .5, .25][Math.min(3, Math.floor(k * 4))];
+      for (let i = 0; i < W * H; i++) { const j = i * 4; X.P[j] = X.P[j] + (255 - X.P[j]) * a; X.P[j + 1] = X.P[j + 1] + (255 - X.P[j + 1]) * a; X.P[j + 2] = X.P[j + 2] + (255 - X.P[j + 2]) * a; }
+    }
+    X.flush();
+  }
+  const DEFAULT = { t: 10 };
+  window.COMP = { render, defaults: DEF };
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  Promise.all([load('assets/theo_reports_soon.jpg'), load('assets/theo_reports_built.jpg')]).then(([a, b]) => {
+    OLD = sprite(a, 120, 73); NEW = sprite(b, 144, 87);
+  }).catch(e => console.error('evolution: sprites', e)).then(() => AD.ready(() => render(AD.queryState() || DEFAULT)));
+})();
+</script>
+</body></html>

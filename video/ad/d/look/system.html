@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the System window</title>
+<!--
+THE SYSTEM WINDOW (video/ad/d/SCRIPT.md beats 2, 3, 6, 8, 10, 14): our own recreation of the isekai "System" notice
+(a glowing, translucent blue window with a bracketed header), in its own blue and Segoe UI; Barnaby's brass is the bell
+in the header and the rule under it. The pun: Theo's system is the System. A 1920x1080 page driven every frame through
+window.COMP.render(state). Output = f(state): no clock of its own, no timers. Transparent outside the window.
+
+Opening: a line of light draws out from the window's centre (0.14 s), the window opens to its height (0.2 s), the
+bracketed header comes up first (its brackets slide out from the middle), then the rows tick in one by one (0.1 s apart),
+each figure counting up from 0 (0.5 s). Closing (at close): it folds back to a line and goes (0.24 s).
+
+MODES
+  status   [ THE SYSTEM ]: You have been summoned into: Spokes & Sprockets Back Office v2.3 (2009); Skills found,
+           Usable now, Need a key, Sealed; Scan time. The figures are read from the canonical run (video/v2/film/data/
+           film-run.js, FILM_RUN.survey), never typed; "Scanned by Synapse CLI" under the window.
+  quests   [ NEW QUESTS ] from README.txt: README lines 2 to 5 (Theo's words exactly, SCRIPT.md), each with a box;
+           done marks the cleared ones (a tick, the line struck in brass).
+  cleared  the 1 s banner: [ QUEST CLEARED ] with the quest's README line struck in brass under it; all: true gives
+           [ ALL QUESTS CLEARED ] (beat 14). It comes in at at, leaves at out.
+
+THE STATE (every key optional; none = the status window, fully open). Times are seconds from the comp's start.
+  t         now
+  mode      'status' (default) | 'quests' | 'cleared'
+  at        when it starts opening (default 0)
+  close     when it closes (default: never for status and quests; .78 for cleared, so the banner is 1 s)
+  x, y, w   the window's top-left and width in frame px (defaults: status 900, 470, 960; quests centred, 1120 wide;
+            cleared centred, 1180 wide)
+  rowStep   the gap between rows ticking in (default .1)
+  done      quests: how many are cleared (a number: lines 2..1+done) or a list of README line numbers
+  line      cleared: the README line under the banner (2..5; default 2)
+  all       cleared: true for ALL QUESTS CLEARED
+COMP.render(state)   COMP.defaults   COMP.readme (the README's lines)   COMP.figures (as drawn, for a check)
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<link rel="stylesheet" href="lib/d-look.css">
+<style>
+  :root { --sys-edge: #B4E4FF; --sys-glow: 90,175,255; --sys-text: #EAF5FF; --sys-dim: #CFE6FA; }
+  .sys { position: absolute; color: var(--sys-text); font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; transform-origin: 50% 50%;
+         background: linear-gradient(180deg, rgba(14,34,66,.94), rgba(8,20,42,.96)); border: 2px solid var(--sys-edge); border-radius: 4px;
+         box-shadow: 0 0 0 1px rgba(154,216,255,.45), 0 0 16px 3px rgba(var(--sys-glow),.95), 0 0 60px 10px rgba(40,120,255,.45), inset 0 0 34px rgba(var(--sys-glow),.28);
+         text-shadow: 0 0 10px rgba(110,190,255,.75); overflow: hidden; }
+  .sys .scan { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(160,210,255,.05) 0 2px, rgba(0,0,0,0) 2px 5px); pointer-events: none; }
+  .hd { position: relative; margin: 26px auto 0; width: max-content; display: flex; align-items: center; gap: 18px; padding: 8px 30px 10px 22px;
+        border: 2px solid var(--sys-edge); box-shadow: 0 0 14px rgba(var(--sys-glow),.7), inset 0 0 14px rgba(var(--sys-glow),.35);
+        font-weight: 600; font-size: 40px; letter-spacing: .14em; white-space: nowrap; }
+  .hd .bell { width: 52px; height: 52px; display: grid; place-items: center; border: 2px solid #D3A14A; border-radius: 50%; box-shadow: 0 0 12px rgba(211,161,74,.6); flex: none; }
+  .hd .bell .mark { width: 34px; height: 34px; filter: drop-shadow(0 0 6px rgba(211,161,74,.7)); }
+  .hd .br { display: inline-block; }
+  .rule { height: 3px; margin: 22px 44px 0; background: linear-gradient(90deg, rgba(211,161,74,0), #D3A14A 18%, #D3A14A 82%, rgba(211,161,74,0)); box-shadow: 0 0 10px rgba(211,161,74,.6); transform-origin: 50% 50%; }
+  .body { padding: 16px 50px 30px; }
+  .row { will-change: opacity, transform; }
+  /* status */
+  .into { text-align: center; font-size: 34px; line-height: 1.3; color: var(--sys-dim); }
+  .into b { display: block; color: #fff; font-weight: 700; font-size: 38px; }
+  .stats { margin: 20px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; }
+  .s { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; font-size: 34px; padding: 6px 0; border-bottom: 1px solid rgba(154,216,255,.28); }
+  .s b { font-size: 46px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .s.now b { color: #F1C774; text-shadow: 0 0 12px rgba(211,161,74,.8); }
+  .scanline { margin-top: 16px; text-align: center; font-size: 34px; color: var(--sys-dim); }
+  .scanline b { color: #fff; font-variant-numeric: tabular-nums; }
+  .by { position: absolute; font: 400 28px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: #B9AE98; letter-spacing: .02em; }
+  /* quests */
+  .from { text-align: center; font-size: 32px; color: var(--sys-dim); letter-spacing: .04em; }
+  .q { display: flex; align-items: center; gap: 22px; font-size: 36px; line-height: 1.25; padding: 12px 4px; border-bottom: 1px solid rgba(154,216,255,.22); }
+  .q .bx { width: 34px; height: 34px; flex: none; border: 2px solid var(--sys-edge); box-shadow: 0 0 8px rgba(var(--sys-glow),.6); position: relative; }
+  .q .bx i { position: absolute; left: 8px; top: 1px; width: 12px; height: 22px; border: solid #F1C774; border-width: 0 5px 5px 0; transform: rotate(40deg); filter: drop-shadow(0 0 4px rgba(211,161,74,.8)); }
+  .q .tx { position: relative; }
+  .q .tx s { position: absolute; left: -6px; right: -6px; top: 52%; height: 5px; background: #D3A14A; box-shadow: 0 0 8px rgba(211,161,74,.7); transform-origin: 0 50%; border-radius: 3px; text-decoration: none; }
+  .q.dn .tx { color: #9FB7CE; }
+  /* the banner */
+  .ban .hd { font-size: 64px; padding: 12px 40px 14px 28px; margin-top: 30px; }
+  .ban .hd .bell { width: 70px; height: 70px; } .ban .hd .bell .mark { width: 46px; height: 46px; }
+  .ban .ql { text-align: center; font-size: 36px; color: var(--sys-dim); padding: 18px 40px 30px; }
+  .ban .ql .tx { position: relative; display: inline-block; }
+  .ban .ql .tx s { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: #D3A14A; box-shadow: 0 0 10px rgba(211,161,74,.8); transform-origin: 0 50%; border-radius: 3px; }
+  .flare { position: absolute; height: 4px; background: #fff; box-shadow: 0 0 16px 4px rgba(var(--sys-glow),.95); border-radius: 2px; }
+</style></head>
+<body>
+<div id="root"></div>
+<script src="../../../v2/film/data/film-run.js"></script>
+<script src="../../look/lib/ad-look.js"></script>
+<script src="lib/d-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, clamp, lerp, easeOutCubic, easeInOutSine, f2, f4, esc, countUp } = DL;
+  // Theo's README (video/ad/d/SCRIPT.md), exactly
+  const README = { 1: '1. The system is this PC. Don\'t unplug it.', 2: '2. What\'s due? Jobs tab, then Parts tab, then the calendar.',
+    3: '3. Supplier logins are in the red binder.', 4: '4. Bike done? Mark it ready, find their number, text them. Every time.', 5: '5. Reports: coming soon!!' };
+  const SV = (window.FILM_RUN && window.FILM_RUN.survey) || null, errors = [];
+  if (!SV) errors.push('system: FILM_RUN.survey missing');
+  const FIG = SV ? { found: SV.discovered, now: SV.exposed, key: SV.needKey, sealed: SV.keptShut, scan: +(+SV.seconds).toFixed(1) } : { found: 23, now: 6, key: 16, sealed: 1, scan: 9.1 };
+  const DEF = { mode: 'status', at: 0, rowStep: .1, line: 2, all: false, done: 0 };
+  const GEO = { status: [900, 470, 960], quests: [400, 250, 1120], cleared: [370, 330, 1180] };
+  const root = document.getElementById('root');
+  const bell = () => `<span class="bell"><span class="mark">${AD.markSVG('#D3A14A')}</span></span>`;
+  let key = null, W = null;
+
+  function build(o) {
+    const k = JSON.stringify([o.mode, o.line, !!o.all]);
+    if (k === key) return; key = k;
+    let h = '';
+    if (o.mode === 'status') {
+      h = `<div class="sys" id="win"><div class="scan"></div>
+        <div class="hd">${bell()}<span class="br l">[</span><span class="lbl">THE SYSTEM</span><span class="br r">]</span></div>
+        <div class="rule"></div>
+        <div class="body">
+          <div class="into row">You have been summoned into:<b>Spokes &amp; Sprockets Back Office v2.3 (2009)</b></div>
+          <div class="stats">
+            <div class="s row">Skills found <b data-v="${FIG.found}">0</b></div>
+            <div class="s now row">Usable now <b data-v="${FIG.now}">0</b></div>
+            <div class="s row">Need a key <b data-v="${FIG.key}">0</b></div>
+            <div class="s row">Sealed <b data-v="${FIG.sealed}">0</b></div>
+          </div>
+          <div class="scanline row">Scan time: <b data-v="${FIG.scan}" data-u=" s">0</b></div>
+        </div></div><div class="by" id="by">Scanned by Synapse CLI</div>`;
+    } else if (o.mode === 'quests') {
+      h = `<div class="sys" id="win"><div class="scan"></div>
+        <div class="hd">${bell()}<span class="br l">[</span><span class="lbl">NEW QUESTS</span><span class="br r">]</span></div>
+        <div class="rule"></div>
+        <div class="body"><div class="from row">from README.txt</div>
+          ${[2, 3, 4, 5].map(n => `<div class="q row" data-n="${n}"><span class="bx"><i></i></span><span class="tx">${esc(README[n])}<s></s></span></div>`).join('')}
+        </div></div>`;
+    } else {
+      const lbl = o.all ? 'ALL QUESTS CLEARED' : 'QUEST CLEARED';
+      h = `<div class="sys ban" id="win"><div class="scan"></div>
+        <div class="hd">${bell()}<span class="br l">[</span><span class="lbl">${lbl}</span><span class="br r">]</span></div>
+        <div class="rule"></div>
+        <div class="ql row"><span class="tx">${esc(o.all ? 'README.txt: 4 of 4' : README[o.line] || README[2])}${o.all ? '' : '<s></s>'}</span></div>
+      </div>`;
+    }
+    root.innerHTML = h + '<div class="flare" id="flare"></div>';
+    W = { win: document.getElementById('win'), by: document.getElementById('by'), flare: document.getElementById('flare') };
+    W.rows = [...W.win.querySelectorAll('.row')];
+    W.figs = [...W.win.querySelectorAll('b[data-v]')];
+    W.hd = W.win.querySelector('.hd'); W.rule = W.win.querySelector('.rule');
+    W.brl = W.win.querySelector('.br.l'); W.brr = W.win.querySelector('.br.r'); W.lbl = W.win.querySelector('.lbl');
+    W.win.style.transform = 'none';
+    W.h = W.win.offsetHeight;
+  }
+
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0, at = +o.at;
+    build(o);
+    const g = GEO[o.mode] || GEO.status, w = o.w != null ? +o.w : g[2];
+    const x = o.x != null ? +o.x : (o.mode === 'status' ? g[0] : 960 - w / 2), y = o.y != null ? +o.y : (o.mode === 'status' ? g[1] : 540 - W.h / 2);
+    W.win.style.left = x + 'px'; W.win.style.top = y + 'px'; W.win.style.width = w + 'px';
+    const close = o.close != null ? +o.close : (o.mode === 'cleared' ? at + .78 : Infinity);
+    // open: the line of light, then the height; close: the reverse
+    const lineK = easeOutCubic(P(t, at, .14)), openK = easeInOutSine(P(t, at + .1, .2)), shut = easeInOutSine(P(t, close, .24));
+    const sx = lineK, sy = Math.max(.012, openK) * (1 - shut) + (shut > 0 ? .012 * shut : 0);
+    const vis = t >= at && shut < 1;
+    W.win.style.display = vis ? 'block' : 'none';
+    W.win.style.transform = `scale(${f4(sx)}, ${f4(sy)})`;
+    W.win.style.opacity = f4(1 - easeInOutSine(P(t, close + .14, .1)));
+    // the flare: a bright line across the window's middle while it opens and closes
+    const fk = vis ? Math.max(1 - P(t, at + .14, .2), shut > 0 && shut < 1 ? 1 - shut : 0) : 0;
+    W.flare.style.display = fk > .01 ? 'block' : 'none';
+    W.flare.style.left = f2(x + w / 2 - w * lineK / 2) + 'px'; W.flare.style.width = f2(w * lineK) + 'px';
+    W.flare.style.top = f2(y + W.h / 2 - 2) + 'px'; W.flare.style.opacity = f4(fk);
+    // the header first: its brackets slide out from the middle as the label comes up
+    const hk = easeOutCubic(P(t, at + .22, .22));
+    W.hd.style.opacity = f4(hk);
+    const sp = (1 - hk) * 40;
+    W.brl.style.transform = `translateX(${f2(sp)}px)`; W.brr.style.transform = `translateX(${f2(-sp)}px)`;
+    W.lbl.style.letterSpacing = (o.mode === 'cleared' ? lerp(.4, .14, hk) : lerp(.4, .14, hk)).toFixed(3) + 'em';
+    if (W.rule) W.rule.style.transform = `scaleX(${f4(easeOutCubic(P(t, at + .32, .3)))})`;
+    // the rows tick in; the figures count up
+    const r0 = at + .42;
+    W.rows.forEach((r, i) => { const k = easeOutCubic(P(t, r0 + i * +o.rowStep, .16)); r.style.opacity = f4(k); r.style.transform = k >= 1 ? '' : `translateY(${f2((1 - k) * 12)}px)`; });
+    W.figs.forEach(b => {
+      const row = b.closest('.row'), i = W.rows.indexOf(row), a = r0 + i * +o.rowStep;
+      b.textContent = countUp(+b.dataset.v, t, a, .5) + (b.dataset.u || '');
+    });
+    if (W.by) { W.by.style.left = (x + w - 300) + 'px'; W.by.style.top = (y + W.h + 22) + 'px'; W.by.style.opacity = f4(easeOutCubic(P(t, r0 + W.rows.length * +o.rowStep, .3)) * (1 - shut)); W.by.style.display = vis ? 'block' : 'none'; }
+    // quests: the cleared ones ticked and struck in brass (they are shown cleared once their row is in)
+    if (o.mode === 'quests') {
+      const dn = Array.isArray(o.done) ? o.done.map(Number) : [2, 3, 4, 5].slice(0, +o.done || 0);
+      W.win.querySelectorAll('.q').forEach(q => {
+        const on = dn.includes(+q.dataset.n);
+        q.classList.toggle('dn', on);
+        q.querySelector('.bx i').style.display = on ? 'block' : 'none';
+        q.querySelector('s').style.display = on ? 'block' : 'none';
+      });
+    }
+    // the banner's line is struck as it lands (a 0.3 s stroke)
+    if (o.mode === 'cleared') {
+      const s = W.win.querySelector('.ql s');
+      if (s) s.style.transform = `scaleX(${f4(easeInOutSine(P(t, at + .34, .3)))})`;
+    }
+  }
+  const DEFAULT = { t: 2.5 };
+  window.COMP = { render, defaults: DEF, readme: README, figures: FIG, errors };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

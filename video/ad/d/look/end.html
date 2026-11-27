@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Concept D: the end card</title>
+<!--
+CONCEPT D'S END CARD (video/ad/d/SCRIPT.md beat 17, "End card"), in silence, on the brand's warm charcoal. Rough cut 1's
+end card (video/look/end-card.html) is the model: its type scale (88, 60, 40, 28: ../../look/lib/ad-look.css) and its
+figures' source (the canonical run: video/v2/film/data/film-run.js and video/v2/look/synapse/data/run.js, never typed),
+with D's lines: Barnaby's mark; Barnaby; "A butler for the software you already run."; the four verbs with their Synapse
+steps and the run's figures (Ask: 6 of 23 open to start; Unlock: the key fitted in 0.33 s; Compose: joined in 45 s;
+Build: 23 of 23 checks, Theo's 19 and 4 new); Built on Synapse CLI and the repo; the event credit; the voices, Barnaby's
+voice, the music; the parody small print. Brass is the mark alone.
+A 1920x1080 page driven every frame through window.COMP.render(state). Output = f(state): no clock of its own, no timers.
+
+Motion, in reading order, nothing bouncing: the charcoal dissolves in (0.5 s); the mark comes up and rings once; the name;
+the line; the first rule draws; the verbs settle one by one; the second rule; Built on Synapse CLI and the repo; the
+credits; the small print (each 0.7 s, a 10 px rise).
+
+THE STATE (every key optional; none = the card, fully up). Times are seconds from the card's start.
+  t        now
+  mark     when the mark comes up (default .3; it rings .2 s later); name (default 1.0); line (default 1.6)
+  verbs    when the verbs start (default 2.4; .25 s apart)
+  rest     when Built on Synapse CLI, the repo and the credits start (default 3.8)
+  fine     when the small print comes up (default 4.6)
+  ground   'card' (default: the charcoal dissolves in from t = 0) | 'none' (the charcoal from the first frame)
+  smallprint   the small print (default the script's)
+COMP.render(state)   COMP.defaults   COMP.figures -> the verbs, steps and figures as drawn (for a check against the run)
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="../../look/lib/ad-look.css">
+<style>
+  #ground { background: var(--charcoal); }
+  #card > * { position: absolute; }
+  .lk { left: 160px; top: 116px; display: flex; align-items: flex-end; gap: 30px; height: 104px; }
+  .lk .mark { width: 100px; height: 100px; }
+  .lk .w { font: 600 var(--hero)/1 var(--serif-head); color: var(--ivory); letter-spacing: -.01em; margin-bottom: 4px; }
+  .line { left: 160px; top: 252px; font: 400 var(--read)/1.1 var(--serif); color: var(--ivory-2); }
+  .rule { left: 160px; width: 1600px; height: 1px; background: var(--hair-dark); transform-origin: 0 50%; }
+  .verbs { left: 160px; top: 386px; width: 1600px; }
+  .verbs .row { display: flex; align-items: baseline; height: 64px; }
+  .verbs b { width: 236px; flex: none; font: 600 var(--body)/1 var(--serif-head); color: var(--ivory); }
+  .verbs code { width: 600px; flex: none; font: 400 var(--body)/1 var(--mono); color: var(--ivory); white-space: nowrap; }
+  .verbs code i { font-style: normal; color: var(--ivory-3); }
+  .verbs .fig { flex: 1; text-align: right; font: 600 var(--body)/1 var(--sans-text); color: var(--ivory); white-space: nowrap; }
+  .built { left: 160px; top: 690px; display: flex; align-items: baseline; gap: 40px; white-space: nowrap; }
+  .built b { font: 600 var(--body)/1 var(--serif-head); color: var(--ivory); }
+  .built span { font: 400 var(--body)/1 var(--sans-text); color: var(--ivory); letter-spacing: -.003em; }
+  .cred { left: 160px; top: 768px; width: 1600px; display: flex; flex-wrap: wrap; gap: 8px 56px; font: 400 var(--small)/1.3 var(--sans-text); color: var(--ivory-2); }
+  .fine { left: 160px; top: 902px; width: 1600px; font: 400 var(--small)/1.42 var(--sans-text); color: var(--ivory-3); text-wrap: pretty; }
+</style></head>
+<body>
+<div class="ov" id="ground"></div>
+<div class="ov" id="card">
+  <div class="lk" id="lk"><span class="mark" id="mark"></span><span class="w" id="name">Barnaby</span></div>
+  <div class="line" id="line">A butler for the software you already run.</div>
+  <div class="rule" id="rule1" style="top: 352px"></div>
+  <div class="verbs" id="verbs"></div>
+  <div class="rule" id="rule2" style="top: 652px"></div>
+  <div class="built" id="built"><b>Built on Synapse CLI</b><span>github.com/ImTani/barnaby-vibe-a-thon</span></div>
+  <div class="cred" id="cred"><span>2nd Brain Labs × Geek Room Vibe-a-thon</span><span>Voices: zoonie, sylenthsnares and Tani</span><span>Barnaby’s voice: ElevenLabs</span><span>Music played on SSD5, Ample Metal Eclipse, MODO BASS 2 and an Ample acoustic, through Soundtoys and Valhalla</span></div>
+  <div class="fine" id="fine"></div>
+</div>
+<script src="../../../v2/film/data/film-run.js"></script>
+<script src="../../../v2/look/synapse/data/run.js"></script>
+<script src="../../look/lib/ad-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, easeOutCubic, easeInOutSine, f2, f4, esc } = AD;
+  const FINE = 'Parody. Solo Leveling, Dragon Ball, Pokémon, Yu-Gi-Oh! and JoJo’s Bizarre Adventure belong to their owners. Every card and figure in the app is from one recorded run.';
+  const DEF = { mark: .3, name: 1.0, line: 1.6, verbs: 2.4, rest: 3.8, fine: 4.6, ground: 'card', smallprint: FINE };
+  const $ = id => document.getElementById(id);
+
+  // ---- the figures, from the run (never typed) ----
+  const FR = window.FILM_RUN, SR = window.SYNAPSE_RUN, errors = [];
+  const flag = r => ((SR && SR.revs || []).find(x => x.rev === r) || {}).flag;
+  const sv = FR && FR.survey, un = FR && FR.unlocks && FR.unlocks[0], co = FR && FR.compose, ck = FR && FR.build && FR.build.checks;
+  const VERBS = (sv && un && co && ck) ? [
+    ['Ask', flag('A'), `${sv.exposed} of ${sv.discovered} open to start`],
+    ['Unlock', flag('B'), `the key fitted in ${un.time}`],
+    ['Compose', flag('D'), `joined in ${co.time}`],
+    ['Build', flag('E'), `${ck.total} of ${ck.total} checks: Theo’s ${ck.theirs} and ${ck.new} new`],
+  ] : [];
+  if (VERBS.length !== 4 || VERBS.some(v => !v[1])) { errors.push('end: a Synapse step or a figure is missing from the run'); console.error(errors[0]); }
+  const nb = s => String(s).replace(/ (s)$/, ' $1');
+  $('verbs').innerHTML = VERBS.map(v => `<div class="row"><b>${esc(v[0])}</b><code><i>synapse build</i> ${esc(v[1])}</code><span class="fig">${esc(nb(v[2]))}</span></div>`).join('');
+  $('mark').innerHTML = AD.markSVG('#D3A14A');
+
+  const settle = (e, t, a, d = .7, rise = 10) => { const k = easeOutCubic(P(t, a, d)); e.style.opacity = f4(k); e.style.transform = k >= 1 ? '' : `translateY(${f2((1 - k) * rise)}px)`; return k; };
+  function render(st) {
+    st = st || {};
+    const o = Object.assign({}, DEF, st), t = +o.t || 0;
+    $('ground').style.opacity = f4(o.ground === 'none' ? 1 : easeInOutSine(P(t, 0, .5)));
+    $('fine').textContent = o.smallprint;
+    settle($('lk'), t, +o.mark);
+    $('name').style.opacity = f4(easeOutCubic(P(t, +o.name, .7)));
+    AD.ring($('mark'), (t - (+o.mark + .2)) / 1.4, .8);
+    settle($('line'), t, +o.line);
+    $('rule1').style.transform = `scaleX(${f4(easeInOutSine(P(t, +o.line + .5, .7)))})`;
+    [...$('verbs').children].forEach((r, i) => settle(r, t, +o.verbs + .25 * i));
+    $('rule2').style.transform = `scaleX(${f4(easeInOutSine(P(t, +o.rest - .2, .7)))})`;
+    settle($('built'), t, +o.rest);
+    settle($('cred'), t, +o.rest + .3);
+    settle($('fine'), t, +o.fine);
+  }
+  const DEFAULT = { t: 6.5 };
+  window.COMP = { render, defaults: DEF, figures: VERBS.map(v => ({ verb: v[0], step: 'synapse build ' + v[1], figure: v[2] })), errors };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

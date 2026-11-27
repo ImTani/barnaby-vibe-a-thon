@@ -33,7 +33,7 @@
       st.upto = Math.max(0, REVS.indexOf(st.rev));
     }
     host.style.display = '';
-    if (st.sheet != null) host.style.opacity = String(st.sheet);
+    host.style.opacity = st.sheet == null ? '' : String(st.sheet);     // every render sets it (output = f(state))
     return SH.render(st);
   }
   function box() { const r = host.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }

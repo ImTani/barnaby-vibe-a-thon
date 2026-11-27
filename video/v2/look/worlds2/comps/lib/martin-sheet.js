@@ -142,8 +142,17 @@
     const c = counts(st), up = rowsFiled(st), L = st.landing;
     const pend = st.pending || (L && L.row > up && !(L.file > 0) ? { row: L.row, yes: 1 } : null);
     const day = st.day || 'Monday 23 November', clock = st.clock == null ? '08:53' : st.clock;
+    // a band-only landing (landing.band): the pen comes down to its row and signs it; as it files, the wash moves there
+    const BL = L && L.band && L.row === up + 1 && (clamp(L.sign) > 0 || clamp(L.file) > 0) && clamp(L.file) < 1 ? L : null;
+    const washOld = BL ? 1 - ease(clamp(BL.file)) : 1;
+    const wash = a => a >= 1 ? '' : `background:rgba(248,237,207,${clamp(a).toFixed(3)})`;
     const rows = REC.map((r, i) => {
-      const filing = L && L.row === i && L.file > 0 && L.file < 1, show = i <= up || filing;
+      if (BL && i === BL.row) {
+        const sg = clamp(BL.sign), fk = clamp(BL.file), d = clamp(sg / .3), q = fk > 0 ? 1 : clamp((sg - .15) / .85);
+        return `<div class="r newest" style="${wash(ease(fk))}"><div class="g">${GLYPH[r.mark](26)}</div><div class="w"><b>${esc(r.what)}</b></div>
+          <div class="d" style="opacity:${d.toFixed(3)}">${esc(r.secs)}</div><div class="y"><span class="ink" style="${q < 1 ? `clip-path:inset(-10px ${((1 - q) * 100).toFixed(2)}% -10px -2px)` : ''}"><span class="sig${r.hand === 'theo' ? ' theo' : ''}">${esc(r.who)}</span><span class="t">${esc(r.when)}</span></span></div></div>`;
+      }
+      const filing = L && !L.band && L.row === i && L.file > 0 && L.file < 1, show = i <= up || filing;
       const isPend = pend && pend.row === i && !show;
       if (!show && !isPend) return '<div class="r"></div>';
       const sig = `<span class="sig${r.hand === 'theo' ? ' theo' : ''}">${esc(r.who)}</span>`;
@@ -152,8 +161,8 @@
         return `<div class="r pending" style="opacity:${k.toFixed(3)}"><div class="g">${GLYPH[r.mark](26, { dash: 1 })}</div><div class="w">${esc(r.what)}</div><div class="d"></div>
           <div class="y"><span class="wait" style="opacity:${(1 - y).toFixed(3)}">${esc(pend.say || r.pendingSay)}</span></div></div>`;
       }
-      const fade = filing ? clamp((L.file - .72) / .28) : 1, newest = i === (L && L.file > 0 && L.file < 1 ? L.row : up);
-      return `<div class="r ${newest ? 'newest' : 'old'}"><div class="g" style="opacity:${fade}">${GLYPH[r.mark](26)}</div><div class="w" style="opacity:${fade}"><b>${esc(r.what)}</b></div>
+      const fade = filing ? clamp((L.file - .72) / .28) : 1, newest = i === (L && !L.band && L.file > 0 && L.file < 1 ? L.row : up);
+      return `<div class="r ${newest ? 'newest' : 'old'}" style="${newest && BL ? wash(washOld) : ''}"><div class="g" style="opacity:${fade}">${GLYPH[r.mark](26)}</div><div class="w" style="opacity:${fade}"><b>${esc(r.what)}</b></div>
         <div class="d" style="opacity:${fade}">${esc(r.secs)}</div><div class="y" style="opacity:${fade}">${sig}<span class="t">${esc(r.when)}</span></div></div>`;
     }).join('');
     const pen = penAtRest(st) ? penSvg(30) : '';
@@ -454,10 +463,11 @@
     return d;
   }
   const PEN_REST = () => { const r = D.band.querySelector('.pen-rest'); if (!r) return [690, 60]; const b = r.getBoundingClientRect(), sb = D.stage.getBoundingClientRect(), sc = sb.width / 1920 || 1; return [(b.left - sb.left) / sc + 6, (b.top - sb.top) / sc + 28]; };
-  let penRestCache = null;
   function marks(st) {
     D.marks.innerHTML = ''; D.flying.innerHTML = ''; D.pen.innerHTML = '';
-    const L = st.landing; if (!L || !CHANGE[L.row]) return { clouds: [] };
+    const L = st.landing; if (!L) return { clouds: [] };
+    if (L.band) return bandPen(st);
+    if (!CHANGE[L.row]) return { clouds: [] };
     const C = CHANGE[L.row], ck = clamp(L.cloud), nk = clamp(L.note), fk = clamp(L.file), out = { clouds: [] };
     let pen = null;
     // the clouds: inked on one after another; lifted as the note files
@@ -520,7 +530,7 @@
       }
     }
     // the pen: out of the band, to the cloud, writing, home again
-    const rest = penRestCache || (penRestCache = PEN_REST());
+    const rest = PEN_REST();
     const go = clamp(L.pen), taut = clamp(st.taut);
     if (!pen && go >= 1 && ck <= 0 && L.row === 3 && taut > 0 && taut < 1) {   // Synapse joining the steps: the pen runs the passage
       const q = at(PASS, 1 - ease(taut)); pen = [q[0] + 4, q[1] - 16];
@@ -534,6 +544,22 @@
     if (pen && go > 0 && fk < 1) D.pen.innerHTML = `<g transform="translate(${pen[0].toFixed(1)},${pen[1].toFixed(1)}) rotate(32)">${NIB}</g>`;
     out.note = noteEl;
     return out;
+  }
+  /* a band-only landing: out of its rest beside "Synapse CLI" (pen), down to its row's YES FROM, writing the signature
+     and the time (sign), resting there, and home again as the row files (file) */
+  function bandPen(st) {
+    const L = st.landing, go = clamp(L.pen), sg = clamp(L.sign), fk = clamp(L.file);
+    if (go <= 0 || fk >= 1) return { clouds: [] };
+    const row = D.band.querySelectorAll('.chg .r')[L.row]; if (!row) return { clouds: [] };
+    const cell = boxIn(row.querySelector('.y')), ink = row.querySelector('.y .ink');
+    const inkW = ink ? ink.offsetWidth : 200, x0 = cell.x + 14, y0 = cell.y + cell.h * .72, rest = PEN_REST();
+    const q = fk > 0 ? 1 : clamp((sg - .15) / .85), head = [x0 + inkW * q, y0];
+    let pen;
+    if (sg <= 0) { const e = ease(go); pen = [lerp(rest[0], x0, e), lerp(rest[1], y0, e) - Math.sin(Math.PI * e) * 34]; }
+    else if (fk <= 0) pen = head;
+    else { const e = ease(fk); pen = [lerp(head[0], rest[0], e), lerp(head[1], rest[1], e) - Math.sin(Math.PI * e) * 34]; }
+    D.pen.innerHTML = `<g transform="translate(${pen[0].toFixed(1)},${pen[1].toFixed(1)}) rotate(32) scale(.72)">${NIB}</g>`;
+    return { clouds: [] };
   }
   function nearestOn(poly, p) {
     let best = null, bd = 1e9;
@@ -570,7 +596,6 @@
     return div;
   }
   function pins(st) {
-    D.floor.querySelectorAll('.pin, .bubble').forEach(e => e.remove());
     const list = (st.pins || []).filter(p => p && clamp(p.k == null ? 1 : p.k) > 0);
     if (list.length > 2) console.error('[martin-sheet] rule 20: at most two asks at a time, got ' + list.length);
     let below = null; const out = [];
@@ -655,6 +680,7 @@
   function render(state) {
     const st = Object.assign({}, state || {}), s = defaults(st);
     last = s;
+    D.floor.innerHTML = ''; D.flying.innerHTML = ''; D.marks.innerHTML = ''; D.pen.innerHTML = '';
     band(s);
     if (OPT.plan) plan(s);
     tracing(s);
@@ -801,6 +827,10 @@
     landingCloud: { clock: '08:55', upto: 0, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, moment: 'synUnlock', keys: { back: { turn: 1 } }, landing: { row: 1, pen: 1, cloud: .55 } },
     landingWrite: { clock: '08:55', upto: 0, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, moment: 'synUnlock', keys: { back: { turn: 1 } }, landing: { row: 1, pen: 1, cloud: 1, note: .55 } },
     landingFile: { clock: ['08:55', '08:56', .5], upto: 0, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, moment: 'synUnlock', keys: { back: { turn: 1 } }, landing: { row: 1, pen: 1, cloud: 1, note: 1, file: .55 } },
+    // a band-only landing (row 5, Reassigning jobs, 16:21): the pen down to the row, the signature, the row filing
+    assignBandPen: { clock: '16:21', upto: 4, focus: 'workshop', hours: 1, moves: 1, bell: [13.0, 6.9], landing: { row: 5, band: true, pen: .6 } },
+    assignBandSign: { clock: '16:21', upto: 4, focus: 'workshop', hours: 1, moves: 1, bell: [13.0, 6.9], landing: { row: 5, band: true, pen: 1, sign: .6 } },
+    assignBandFile: { clock: '16:21', upto: 4, focus: 'workshop', hours: 1, moves: 1, bell: [13.0, 6.9], landing: { row: 5, band: true, pen: 1, sign: 1, file: .5 } },
     keyTurning: { clock: '08:55', upto: 0, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, keys: { back: { turn: .5 } }, pending: { row: 1, yes: .5 }, caption: 'Fitting the new key', captionSide: 'l' },
     keysNote: { clock: '14:20', upto: 1, focus: 'shop', moment: 'synKeys', bell: [10.6, 6.9], rail: 1, counter: 1, landing: { row: 2, pen: 1, cloud: 1, note: 1 } },
     assignNote: { clock: '16:21', upto: 4, focus: 'workshop', moment: 'synReassign', hours: 1, bell: [8.2, 6.9], keys: { arch: { flash: .4 } }, landing: { row: 5, pen: 1, cloud: 1, note: 1 } },

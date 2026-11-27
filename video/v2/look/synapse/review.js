@@ -1,5 +1,6 @@
 /* Martin's drawing sheet (v4): the review stills. Run from anywhere:
  *   node video/v2/look/synapse/review.js [substring ...]
+ *   node video/v2/look/synapse/review.js determinism     the same state draws the same pixels after any other state
  * For each still below: frames/v4/<name>.png (1920x1080, the film's camera applied to the page as shots.js frames it)
  * and frames/v4/<name>-640.png (that picture 640 px wide, as on a phone), plus frames/v4/problems.json (the sheet's own
  * overlap check per still: a cloud over a label, a dot row or the walk; a note or an ask over anything). The comp is
@@ -42,10 +43,52 @@ const STILLS = [
   ['08e_key_turning', 'keyTurning', 'backHalf'],
   ['08f_two_keys_note', 'keysNote', 'counter'],
   ['08g_reassign_note', 'assignNote', 'counter'],
+  // the band-only landing (row 6, Reassigning jobs): pen out, signing, filing
+  ['09a_band_pen', 'assignBandPen', 'wide'],
+  ['09b_band_sign', 'assignBandSign', 'wide'],
+  ['09c_band_file', 'assignBandFile', 'wide'],
 ];
+
+/* node review.js determinism: the same state must draw the same pixels whatever was rendered before it. Each target
+   is drawn on a fresh page, then on a page that first drew each prior state; the screenshots are compared pixel by pixel. */
+const TARGETS = ['landingWrite', 'landingFile', 'keysNote', 'tautMid', 'tautDone', 'assignBandSign', 'assignBandFile', 'final', 'monday'];
+const PRIORS = ['keysAsked', 'landingWrite', 'tracingMid', 'assignNote', 'landingFile'];
+async function determinism(page) {
+  const go = async st => { await page.goto(url.pathToFileURL(COMP).href + `?preset=${st}&cam=wide`, { waitUntil: 'load' }); await page.waitForSelector('body[data-ready="1"]', { timeout: 15000 }); };
+  const shot = async () => page.screenshot({ clip: { x: 0, y: 0, width: 1920, height: 1080 }, encoding: 'base64' });
+  const diff = async (a, b) => page.evaluate(async (a, b) => {
+    const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
+    const [A, B] = await Promise.all([load(a), load(b)]), px = im => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, 1920, 1080).data; };
+    const p = px(A), q = px(B); let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, mx = 0;
+    for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); if (d) { n++; mx = Math.max(mx, d); const k = i / 4, x = k % 1920, y = (k / 1920) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
+    return n ? `${n} (max ${mx}/255 in ${x0},${y0}-${x1},${y1})` : 0;
+  }, a, b);
+  let bad = 0;
+  for (const t of TARGETS) {
+    await go(t); const ref = await shot();
+    const res = [];
+    for (const pr of PRIORS) {
+      await go(pr);
+      await page.evaluate(t => window.COMP.render(window.COMP.presets[t]), t);
+      await new Promise(r => setTimeout(r, 60));
+      const n = ref === await shot() ? 0 : await diff(ref, await shot());
+      // as render.js verify: a handful of pixels off by a level or two is Chrome's raster noise, a leak is far more
+      const leak = n && +/max (\d+)/.exec(n)[1] > 4;
+      if (leak) bad++; res.push(`${pr}: ${n ? n + (leak ? ' LEAK' : ' noise') : 'identical'}`);
+    }
+    console.log(`${t.padEnd(16)} after ${res.join('; ')}`);
+  }
+  console.log(bad ? `NOT deterministic (${bad} pairs differ)` : 'deterministic: every target draws the same after every prior (any difference is raster noise, <= 4/255)');
+  return bad;
+}
 
 (async () => {
   const only = process.argv.slice(2);
+  if (only[0] === 'determinism') {
+    const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none', '--allow-file-access-from-files'] });
+    const page = await browser.newPage(); await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
+    const bad = await determinism(page); await browser.close(); process.exit(bad ? 3 : 0);
+  }
   const list = STILLS.filter(s => !only.length || only.some(a => s[0].includes(a)));
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,

@@ -54,6 +54,7 @@ body.overlay, body.overlay html { background: transparent !important; }
 #band .chg .r.old .t, #band .chg .r.pending .t { color: var(--ink3); }
 #band .chg .r.newest { background: var(--wash); }
 #band .chg .r .y { gap: 10px; }
+#band .chg .r .y .ink { display: inline-flex; align-items: center; gap: 10px; }
 #band .chg .r .t { color: var(--ink2); }
 .sig { font-family: var(--hand); font-size: 31px; line-height: 1; letter-spacing: .01em; }
 .sig.theo { font-family: var(--hand-theo); font-size: 23px; letter-spacing: 0; }

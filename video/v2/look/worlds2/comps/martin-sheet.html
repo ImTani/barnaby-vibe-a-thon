@@ -17,6 +17,12 @@ and its ghost loop are drawn once row 4 is filed, the Workload room once row 5 i
              (its mark, the name, "Redrawn by Synapse in 0.33 s", YES FROM, the signature and the time) with its leader;
              hold >= 2 s; file = the note flies up into its row as the counts tick and the cloud lifts. At file = 1 the
              row is filed (pass upto = row afterwards). The pen rests beside "Synapse CLI" when not landing.
+             Rows are 0-based here as everywhere in this state: row 5 is the sixth row (Reassigning jobs).
+             {row, band: true, pen, sign, file}   a band-only landing (a change with no time for a floor note, e.g.
+             row 5, Reassigning jobs): no cloud, no note. pen = Synapse's pen from its rest down to the row's YES FROM
+             (the row stands pending until then); sign = the row inks in (mark, name, "drawn in"), the signature and
+             the time written left to right under the pen; file = the counts tick (10 -> 11 of 24, 13 -> 12 need your
+             key), the wash moves from the last row to this one, the pen goes home. At file = 1 the row is filed.
   moment     the plan's dots (default: the filed row's). Between rows: 'synUnlock' (the ordering key turned),
              'synKeys1' (texting given, marking not yet), 'synKeys', 'synCompose', 'build', 'synReassign'.
   focus      the room in full colour: 'shop' 'office' 'reports' 'workshop' 'stockroom' 'goodsin' (or null)
@@ -51,6 +57,8 @@ and its ghost loop are drawn once row 4 is filed, the Workload room once row 5 i
              room 0..1 the Workload room in ink; sticker 0..1 its NEW sticker
              hours 0..1 each mechanic's week under his stand (the report's own result), rolling to after as jobs move
              moves 0..1 tickets 4471 then 4472 slide from Dev's slot to Priya's
+Every render starts from a clean page: the same state draws the same pixels whatever was rendered before it
+(review.js determinism proves it).
 COMP.rects()   named boxes (sheet px): room.*, door.*, key.*, stand.*, passage, passage.stand, passage.counter,
                reports.outline, rail, rail.ready, counter.cardfile, counter.phone, drawer1, band, band.shop, band.by,
                band.use, band.changes, band.clock, band.row1..6, band.pen, bell, bell.caption, label.*, dots.*, pin.*, note,

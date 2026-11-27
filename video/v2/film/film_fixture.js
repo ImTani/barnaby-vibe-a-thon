@@ -25,13 +25,13 @@
  *
  *   node video/v2/film/film_fixture.js            write video/v2/film/assets/film-run.json, print what changed
  *   node video/v2/film/film_fixture.js --check    fail if film-run.json is not what this script writes
- *   --srt=<file>   the captions (default: barnaby_v4.en.srt when it exists, else barnaby_v3.en.srt)
+ *   --srt=<file>   the captions (default: the newest of barnaby_v5, v4, v3 .en.srt)
  * Lines are found in the SRT by their words (so a renumbered SRT still lines up) and must match video/v2/cues.json. */
 const fs = require('fs'), path = require('path');
 const HERE = __dirname, ROOT = path.resolve(HERE, '../..', '..');
 const SRC = path.join(ROOT, 'ui/fixtures/demo-run.json');
 const argSrt = (process.argv.find(a => a.startsWith('--srt=')) || '').slice(6);
-const SRT = argSrt ? path.resolve(argSrt) : ['barnaby_v4.en.srt', 'barnaby_v3.en.srt'].map(f => path.join(HERE, f)).find(f => fs.existsSync(f));
+const SRT = argSrt ? path.resolve(argSrt) : ['barnaby_v5.en.srt', 'barnaby_v4.en.srt', 'barnaby_v3.en.srt'].map(f => path.join(HERE, f)).find(f => fs.existsSync(f));
 const CUES = path.join(ROOT, 'video/v2/cues.json');
 const OUT = path.join(HERE, 'assets/film-run.json');
 const RUNJS = path.join(ROOT, 'video/v2/look/synapse/data/run.js');   // A4's figures, derived from the same run (derive.js)

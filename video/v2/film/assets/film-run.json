@@ -3694,7 +3694,7 @@
  ],
  "film": {
   "source": "ui/fixtures/demo-run.json",
-  "words": "video/v2/film/barnaby_v4.en.srt",
+  "words": "video/v2/film/barnaby_v5.en.srt",
   "script": "video/v2/film/film_fixture.js",
   "note": "The real run with the film's words in the thread (FIX_PLAN section 4 item 5); every card, fact, figure, plan step, receipt, sticker and timestamp is the run's, except the order's answer (by voice, as the film has it). data.film_line is the caption number."
  }

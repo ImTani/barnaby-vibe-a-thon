@@ -1,6 +1,7 @@
-/* v4 (FIX_PLAN rule 12): `--track` captures the real app as 24 fps tracks keyed to the v4 clock, for the engine's
- * appTrack(set): assets/realapp_v4/track/<set>/manifest.json. The sets, their stretches and states are in trackPlan()
- * below (r0, r0slot, s3, s4, s5, r9, r10, r11, r12, r13; every compact one with the app's top bar). No backend: a static server in this
+/* v5 (FIX_PLAN rule 12, V5_PLAN): `--track` captures the real app as 24 fps tracks on the clock (cues.json: marks,
+ * voice, talk, keys), for the engine's appTrack(set): assets/realapp_v4/track/<set>/manifest.json. The sets, their
+ * stretches and states are in trackPlan() below (r0, r0slot, s3, s4, s5, r9, r10, r11, r12, r13; every compact one
+ * with the app's top bar); every time comes from the clock, so a re-lay needs only a re-run. No backend: a static server in this
  * process. The v3 notes follow; `--stills` keeps that mode, writing to assets/realapp_v4/stills (never realapp_v3).
  *
  * The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
@@ -680,195 +681,266 @@ async function stills() {
   }
 }
 
-// ════════════════════════════════════ v4: the real app as 24 fps tracks (FIX_PLAN rule 12) ════════════════════════════
+// ════════════════════════════════════ v5: the real app as 24 fps tracks (FIX_PLAN rule 12, V5_PLAN) ═══════════════════
 // node video/v2/film/capture_app.js --track[=r0,s3,...] [--sheet-only]
-// Each set is the app as the film shows it over stretches of the v4 clock (video/v2/cues.json marks and voice times):
-// the state at every film frame (24 fps) is a function of film time: which event of the fixture it is at (seek), the
-// live timers (elapsed), the bell's working loop and the listening bars (phase = film seconds), Hold to talk held (rule
-// 11: pressed for the whole line, hovered just before; Theo holds Space: no hover), hover and press on the button the
-// hand goes to (rule 10: hovered from 0.3 s before, down 0.12 s), a new bubble's or card's rise and the column's glide
-// (arrive), the sheet, the side panel, the theme, the connect form a keystroke at a time. A frame is written only when
-// it differs from the one before (the engine shows the last frame at or before a film time: appTrack in shots.js).
+// Each set is the app as the film shows it over stretches of the clock (video/v2/cues.json: marks, voice, talk, keys).
+// Every frame's state is a function of film time t and nothing else, so a re-laid clock needs only a re-run:
+//   the moment of the run (seek), the live timers (elapsed), his working mark, the level bars and the plan's spinner
+//   (phase = t), each held line (cues.talk: Hold to talk pressed with the mouse, hovered 0.3 s before, or Space held;
+//   "Listening..." from the press; the words heard growing in the composer on the voice's word times, words.json; at
+//   the release the words settle; at bubble<n> the bubble lands, the words leave), each letter typed at its own time
+//   (cues.keys through lib/keys.js: typedFields, the same schedule the sounds and the engine's lint use; the focus
+//   moves on Tab), hover and a 0.12 s press at each click mark, a new bubble's or card's rise and the column's glide
+//   (arrive), eased scrolls and the sheet's fade (the app's film API), New conversation and its split.
+// A frame is written whenever anything moves (barnabyFilm.moving()) or anything changes; otherwise the engine holds the
+// frame before (appTrack in shots.js shows the last frame at or before a film time).
 // Writes assets/realapp_v4/track/<set>/{f<frame>.png, manifest.json, _sheet.jpg}. One static server (127.0.0.1, this
 // process, stopped after), one headless Chrome; no backend (the replay is the app's own mock mode).
 const TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');
 const FPS = 24;
 const TSIZE = { compact: { width: 460, height: 578, deviceScaleFactor: 3 }, max: { width: 1280, height: 657, deviceScaleFactor: 2 } };
-// every compact set has the app's top bar (the lead, 27 Nov: the window doesn't change overnight; Priya clicks What he can do in it)
+// every compact set has the app's top bar (the lead, 27 Nov: the window doesn't change overnight)
 const COMPACT_Q = theme => `present=compact&top=1&theme=${theme}`;
-const QUORUM = '/capture/quorum-connect.json';      // Lisbon: Theo's new Barnaby, then his Connect (system.connecting)
+const LISBON = '/capture/lisbon-run.json';          // Lisbon: Theo's new Barnaby and his Quorum (composed: see lisbonRun)
 // the boxes every frame names where they exist (the scenes aim the pointer at them): the last visible match, CSS px
 const TBOXES = {
   talk: '#talk', bell: '.act.live .act-line .bmark.work, .msg.pending .act-line .bmark.work, .plan.live .plan-head > .bmark',
   live: '.act.live .act-line, .msg.pending .act-line, .plan.live .plan-head', plan: '.plan', plan_mark: '.plan .plan-head > .bmark',
   card: '.card.choice', primary: '.card.choice .actions .primary', secondary: '.card.choice .actions .secondary',
   receipt: '.receipt, .msg.decision.kept', bubble: '.msg.user', say: '.msg.barnaby:not(.pending):not(.intro)', sticker: '.sticker',
-  theme: '.icon-btn.theme', whatcan: '#toggle-map', whatcan_panel: '.imore', panel: '#inspector', changes: '#inspector .irow.change',
-  connect: '.connect-first', connect_panel: '.iconnect', connect_submit: '#connect-form button[type="submit"]',
+  theme: '.icon-btn.theme', whatcan: '#toggle-map', newconv: '.icon-btn.newconv', whatcan_panel: '.imore', panel: '#inspector',
+  changes: '#inspector .irow.change', connect: '.connect-first', connect_panel: '.iconnect', connect_submit: '#connect-form button[type="submit"]',
   field_name: '#connect-form [name="name"]', field_repo: '#connect-form [name="repo"]', field_url: '#connect-form [name="base_url"]',
-  progress: '#connect-form .cprog', sheet: '#map', close_sheet: '#close-map', chip: '.sys-chip', welcome: '.msg.intro > .bmark', column: 'main.grid',
+  progress: '#connect-form .cprog', heard: '.input .heard', sheet: '#map', close_sheet: '#close-map', chip: '.sys-chip',
+  welcome: '.msg.intro > .bmark', column: 'main.grid',
 };
-const PRESS_SEL = { talk: '#talk', connect: '.connect-first', connect_submit: '#connect-form button[type="submit"]', theme: '.icon-btn.theme', whatcan: '#toggle-map' };
+const PRESS_SEL = { talk: '#talk', connect: '.connect-first', connect_submit: '#connect-form button[type="submit"]', theme: '.icon-btn.theme',
+  whatcan: '#toggle-map', newconv: '.icon-btn.newconv' };
 // the canon times printed on receipts and kept lines (by card) and on Changes (CONTINUITY.md, D6)
 const STAMPS = { a1: '08:55', a2: '08:56', a3: '14:20', a4: '14:20', a5: '14:20', a6: '14:20', a7: '14:20', a8: '14:20', a9: '14:20', a10: '14:20',
   a11: '14:20', a12: '14:20', a13: '16:16', a14: '16:21', a15: '16:21', a16: '16:21' };
 const CHANGES_TUE = { 'connect:shop': 'Thu 21:47', a1: 'Mon 08:55', a3: 'Mon 14:20', a11: 'Mon 14:20', a13: 'Mon 16:16', a14: 'Mon 16:21' };
 
+// Lisbon (r13): there is no recorded run of Theo connecting Quorum, so the replay is composed, and only from what the
+// film already shows: the real Synapse scan of Quorum (look/lisbon-pc/endpoints.js: 13 endpoints, their methods), his
+// terminal's own log of this connection beside the app (look/lisbon-pc/content.js: 6 of the 7 read-only exposed, the two
+// builds 0.51 s and 0.38 s), and the film's words (lines 45 to 49: Theo's two held lines as his bubbles). The server's
+// start (1.81 s) is assumed, so the card is still at work when his world opens out of it (the connect + 2.5 s). No tool
+// calls, no cards, no other figures.
+function lisbonRun(cues) {
+  const src = fs.readFileSync(path.join(VIDEO, 'v2', 'look', 'lisbon-pc', 'endpoints.js'), 'utf8');
+  const scans = JSON.parse(src.slice(src.indexOf('{'), src.lastIndexOf('}') + 1)), q = scans.quorum;
+  if (!q || q.count !== 13) throw new Error('endpoints.js has no 13-endpoint Quorum scan');
+  const eps = q.endpoints.map(e => ({ key: `${e.m} ${e.p}`, tool: e.tool, method: e.m, path: e.p, description: '', read_only: e.m === 'GET' }));
+  const exposed = eps.filter(e => e.read_only).slice(0, 6).map(e => e.key);           // as the terminal's starterOf
+  const sys = { name: 'quorum', title: 'quorum', repo: '/home/theo/crew/quorum', base_url: 'http://localhost:8001', currency: '', running: true,
+    exposed, denied: [], skills: [], endpoints: eps.map(e => ({ ...e, exposed: exposed.includes(e.key), denied: false })) };
+  const line = n => cues.voice[n - 1].text, t0 = 1795770000, ev = (type, dt, data) => ({ type, ts: +(t0 + dt).toFixed(3), data });
+  const events = [
+    ev('system.connecting', 0, { system: 'quorum', title: 'quorum', repo: sys.repo }),
+    ev('system.started', 1.81, { system: 'quorum', base_url: sys.base_url, pid: 0 }),
+    ev('synapse.run', 1.81, { system: 'quorum', args: ['build', '--auto', '--local', '--all-endpoints'] }),
+    ev('synapse.built', 2.32, { system: 'quorum', seconds: 0.51, exposed: 13, discovered: 13 }),
+    ev('synapse.run', 2.32, { system: 'quorum', args: ['build', '--auto', '--local', '--endpoints', exposed.join(',')] }),
+    ev('synapse.built', 2.70, { system: 'quorum', seconds: 0.38, exposed: 6, discovered: 13 }),
+    ev('system.connected', 2.70, { system: 'quorum', title: 'quorum', discovered: 13, exposed, read_only: eps.filter(e => e.read_only).length, seconds: 0.38 }),
+    ev('say', 9.0, { turn: 1, text: line(45), final: true, film_line: 45 }), ev('turn.end', 13.6, { turn: 1 }),
+    ev('turn.start', 15.0, { turn: 2, text: line(46), via: 'voice', film_line: 46 }), ev('say', 17.0, { turn: 2, text: line(47), final: true, film_line: 47 }), ev('turn.end', 17.6, { turn: 2 }),
+    ev('turn.start', 20.0, { turn: 3, text: line(48), via: 'voice', film_line: 48 }), ev('say', 23.3, { turn: 3, text: line(49), final: true, film_line: 49 }), ev('turn.end', 27.7, { turn: 3 }),
+  ].map((e, i) => ({ id: i + 1, ...e }));
+  return { state_before: { systems: [sys] }, events, film: { composed: 'capture_app.js lisbonRun(): the real Quorum scan (look/lisbon-pc/endpoints.js), the terminal log beside it (content.js), the film\'s lines 45-49; the server start 1.81 s assumed' } };
+}
+
 function trackPlan() {
   const cues = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'cues.json'), 'utf8'));   // video/v2/cues.json
-  if (!/^4\./.test(String(cues.version))) throw new Error('cues.json is not the v4 clock: ' + String(cues.version).slice(0, 40));
+  if (!/^5\./.test(String(cues.version))) throw new Error('cues.json is not the v5 clock: ' + String(cues.version).slice(0, 40));
+  const K = require(path.join(HERE, 'lib', 'keys.js')).load(cues);
+  const WORDS = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'audio', 'voice', 'words.json'), 'utf8'));
   const M = k => { const v = cues.marks[k]; if (v == null) throw new Error('no mark ' + k); return v; };
-  const norm = x => x.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
-  const V = (who, start) => { const v = cues.voice.filter(x => x.who === who && norm(x.text).startsWith(norm(start))); if (v.length !== 1) throw new Error(`${v.length} ${who} lines "${start}"`); return { on: v[0].speech[0], off: v[0].speech[1] }; };
+  const VO = n => { const v = cues.voice[n - 1]; if (!v) throw new Error('no line ' + n); return v; };
+  const on = n => VO(n).speech[0], off = n => VO(n).speech[1];
   const scene = n => cues.scenes.find(x => x.id === n);
-  const E = JSON.parse(fs.readFileSync(FILM_RUN, 'utf8')).events;
-  const need = (i, what) => { if (i < 0) throw new Error('the fixture has no ' + what); return i; };
-  const fl = (n, type) => need(E.findIndex(e => e.data.film_line === n && (!type || e.type === type)), 'film line ' + n);
-  const after = (i, p) => { for (let k = i + 1; k < E.length; k++) if (p(E[k])) return k; throw new Error('nothing after ' + i); };
-  const asked = id => need(E.findIndex(e => e.type === 'approval.requested' && e.data.id === id), id);
-  const type1 = t => need(E.findIndex(e => e.type === t), t);
-  const I = { conn: type1('system.connecting'), L7: fl(7), L8: fl(8), L9: fl(9), G: fl(10), Gs: fl(11), Due: fl(12), Ord: fl(14), OrdSay: fl(15),
-    a1: asked('a1'), Sofia: fl(19), SofiaSay: fl(20), B29: fl(29), S30: fl(30), S31: fl(31), S32: fl(32), S33: fl(33), B0: type1('growth.build.started'),
-    Tested: type1('growth.build.tested'), A13: asked('a13'), Mm: fl(35), S36: fl(36), Bdone: type1('growth.build.done'), Move: fl(39), P40: fl(40), S41: fl(41) };
-  Object.assign(I, { L7end: after(I.L7, e => e.type === 'turn.end'), ThuEnd: after(I.L9, e => e.type === 'turn.end'), Gend: after(I.Gs, e => e.type === 'turn.end'),
-    DueCall: after(I.Due, e => e.type === 'tool.call'), DueEnd: after(I.Due, e => e.type === 'turn.end'), a1r: after(I.a1, e => e.type === 'approval.resolved'),
-    OrdEnd: after(I.Ord, e => e.type === 'turn.end'), TomEnd: I.B29 - 1, S31end: after(I.S31, e => e.type === 'turn.end'),
-    MoveEnd: after(I.Move, e => e.type === 'turn.end'), P41end: after(I.S41, e => e.type === 'turn.end'), P42: fl(42), S43: fl(43) });
-  if (E[I.TomEnd].type !== 'turn.end') throw new Error('no turn.end before the build question');
-  const a2 = asked('a2');
-  // an event's moment in the run (seconds after another), and the last event of a stretch the run had reached by then
-  const runT = (i, i0) => E[i].ts - E[i0].ts;
-  const byRun = (i0, i1, filmT0, run0 = 0) => t => { let k = i0; for (let i = i0; i <= i1; i++) if (runT(i, i0) <= run0 + (t - filmT0) + 1e-6) k = i; return { index: k }; };
-  // hover then press on a button at a click (rule 10): [click - .3, click) hovered, [click, click + .12) down
-  const click = (t, c, box, sel) => (t >= c - .3 && t < c ? { hover: { box, sel } } : t >= c && t < c + .12 ? { press: { box, sel } } : null);
-  // Hold to talk for a line (rule 11): hovered .3 s before its onset, held to its end (the bubble lands at end + .1);
-  // Theo holds Space instead (no hover, the button shows held all the same)
+  const norm = x => String(x || '').replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
+  // the film's run (film-run.json) and Lisbon's: each line's event found by its words (a re-numbered SRT changes nothing)
+  const RUNS = { [FIXTURE]: JSON.parse(fs.readFileSync(FILM_RUN, 'utf8')).events, [LISBON]: lisbonRun(cues).events };
+  const finder = E => {
+    const at = (type, n, from = 0) => {
+      const want = norm(VO(n).text);
+      const i = E.findIndex((e, k) => k >= from && e.type === type && e.data && e.data.text && (norm(e.data.text) === want || (type === 'turn.start' && want.endsWith(' ' + norm(e.data.text)))));
+      if (i < 0) throw new Error(`the fixture has no ${type} for line ${n}`); return i;
+    };
+    const after = (i, type) => { for (let k = i + 1; k < E.length; k++) if (E[k].type === type) return k; throw new Error(`no ${type} after ${i}`); };
+    const first = type => { const i = E.findIndex(e => e.type === type); if (i < 0) throw new Error('no ' + type); return i; };
+    const asked = id => { const i = E.findIndex(e => e.type === 'approval.requested' && e.data.id === id); if (i < 0) throw new Error(id); return i; };
+    return { E, ts: n => at('turn.start', n), say: n => at('say', n), after, first, asked, runT: (i, i0) => E[i].ts - E[i0].ts };
+  };
+  const F1 = finder(RUNS[FIXTURE]);
+  // the last event of a stretch the run had reached `run0 + (t - filmT0)` seconds in (its own clock, at 1x)
+  const byRun = (R, i0, i1, filmT0, run0 = 0) => t => { let k = i0; for (let i = i0; i <= i1; i++) if (R.runT(i, i0) <= run0 + (t - filmT0) + 1e-6) k = i; return { index: k }; };
+  // a held line (cues.talk): its text as its bubble (the fixture's turn.start, else the line), its word times
+  const TALK = new Map(cues.talk.map(x => [x.line, x]));
+  const talkOf = (R, n) => {
+    const x = TALK.get(n); if (!x) throw new Error('no talk beat for line ' + n);
+    let text = VO(n).text; try { text = R.E[R.ts(n)].data.text; } catch (_) { /* a spoken yes: no bubble of its own */ }
+    return { ...x, text, words: WORDS[String(n).padStart(2, '0')] || null, vt: VO(n).t };
+  };
+  // the talk overlay: hovered (the mouse) 0.3 s before the press; held from the press to the release (Listening, the
+  // words growing); released to the bubble (the words settled); the bubble's own seek is in the set's moments
   const tk = { box: 'talk', sel: '#talk' };
-  const talk = (t, L, space) => (!space && t >= L.on - .3 && t < L.on ? { hover: tk } : t >= L.on && t < L.off ? { listen: true, press: space ? null : tk, hover: space ? null : tk } : null);
+  const talkAt = (t, beats) => {
+    for (const b of beats) {
+      if (b.how === 'mouse' && t >= b.press - .3 && t < b.press) return { hover: tk };
+      if (t >= b.press && t < b.release) return { listen: true, interim: { text: b.text, words: b.words, t: +(t - b.vt).toFixed(4) }, ...(b.how === 'mouse' ? { hover: tk, press: tk } : {}) };
+      if (t >= b.release && t < b.bubble) return { listen: false, interim: { text: b.text, final: true } };
+    }
+    return {};
+  };
+  // hover then press on a button at a click mark (rule 10): [click - .3, click) hovered, [click, click + .12) down
+  const click = (t, c, box, sel = PRESS_SEL[box]) => (t >= c - .3 && t < c ? { hover: { box, sel } } : t >= c && t < c + .12 ? { press: { box, sel } } : null);
   const first = (...xs) => xs.find(Boolean) || {};
-  const S4 = scene(4).start, S5 = scene(5).start, S7 = scene(7).start;
-  // Thursday's three clicks (the lead: the sun, then the restore into the slot, then the close): the clock's own names
-  // since e779ba6 (sun_click, restore_click), else the three click marks after "Noted." in time order
-  const has = k => cues.marks[k] != null, old = [M('slot_click'), M('theme_flip'), M('app_close')].sort((x, y) => x - y);
-  const THEME = has('sun_click') ? M('sun_click') : old[0], RESTORE = has('restore_click') ? M('restore_click') : old[1], CLOSE = M('app_close');
-  const L = { 7: V('Barnaby', 'Twenty-three endpoints'), 8: V('Theo', "It's Theo."), 9: V('Barnaby', 'Noted.'), m9: V('Martin', 'Right. Barnaby, is it?'),
-    10: V('Barnaby', 'Good morning'), 11: V('Martin', 'Can you tell me'), 13: V('Martin', 'Alright, order ten'), 14: V('Barnaby', "I can't order parts"),
-    19: V('Martin', "Barnaby — Sofia's"), 20: V('Barnaby', "I'll need to text her"), 29: V('Martin', "Okay, who's got"), 30: V('Barnaby', "The system can't tell me"),
-    31: V('Barnaby', 'I could write it'), 32: V('Martin', 'You can do that?'), 33: V('Barnaby', 'With your say-so'), 35: V('Martin', 'Mm-hmm. Add it.'),
-    36: V('Barnaby', 'That one needs your click'), 40: V('Priya', "So you're why"), 41: V('Barnaby', 'Guilty.'), 42: V('Priya', 'Fair. What else'), 43: V('Barnaby', 'Your jobs') };
+  // the moment of the run: the last of the set's moments at or before t (each {at, seek | run, elapsed, ...})
+  const momentAt = (list, t) => { let m = list[0]; for (const x of list) if (x.at <= t + 1e-9) m = x; return m; };
+  const resolve = (m, t) => ({ seek: typeof m.seek === 'function' ? m.seek(t) : m.seek, open: m.open, split: m.split, arriveTo: m.arriveTo, cut: m.cut,
+    elapsed: typeof m.elapsed === 'function' ? m.elapsed(t) : m.elapsed, scrollTo: m.scrollTo });
+  // the connect form, typed from the clock's keystroke schedule (cues.keys); the focus is on a field from the Tab
+  // that brought it (the first from the form's opening) to its own Tab
+  const fieldsOf = kb => K.list.filter(s => s.kb === kb && s.field && !s.shortcuts);
+  const focusAt = (t, kb) => {
+    const fs0 = fieldsOf(kb), tabOf = s => { const k = s.keys.find(x => x.kind === 'tab'); return k ? k.t : Infinity; };
+    for (let i = 0; i < fs0.length; i++) { const a = i ? tabOf(fs0[i - 1]) : -Infinity, b = tabOf(fs0[i]); if (t >= a - 1e-6 && t < b - 1e-6) return `#connect-form [name="${fs0[i].field}"]`; }
+    return null;
+  };
+  const form = (t, kb, open, submit) => (t >= open && t < submit ? { type: K.typedFields(t, { kb }), focus: focusAt(t, kb) } : {});
   const T = {};
+  const S3 = scene(3).start, S4 = scene(4).start, S5 = scene(5).start, S7 = scene(7).start;
+
   // ── r0, Thursday 21:47, Theo's first run: the maximized window, dark ──
-  const NAME = "the shop's back office", REPO = 'C:\\Shop\\BackOffice', URL = 'http://localhost:8101';
-  T.r0 = { size: 'max', theme: 'dark', query: 'theme=dark', fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
-    about: 'Thursday 21:47, Theo\'s first run, maximized, dark: the empty page, Connect a system, the form typed, Connect, connecting; then (after his world) connected with the side panel, Space held for "It\'s Theo...", "Noted.", the theme switch (the sun) and the light page',
-    ranges: [[M('bell_arrive') - .05, M('reading') + .62], [M('holo_close') - .05, RESTORE + .3]],
-    state: t => {
-      const cc = M('connect_click'), ty = M('theo_types'), ff = M('fields_filled'), cp = M('connect_press');
-      if (t < cp + .12) {
-        const typed = t < ty ? { name: '' } : t < ff ? { name: NAME.slice(0, Math.min(NAME.length, 1 + Math.floor((t - ty) / (1.3 * .95 / NAME.length)))) } : { name: NAME, repo: REPO, base_url: URL };
-        return { seek: { index: -1 }, panel: 'auto', sheet: t >= cc + .12, type: t >= cc + .12 ? typed : null,
-          focus: t >= cc + .12 ? (t < ff ? '#connect-form [name="name"]' : '#connect-form [name="base_url"]') : null,
-          ...first(click(t, cc, 'connect', '.connect-first'), click(t, cp, 'connect_submit', PRESS_SEL.connect_submit)) };
-      }
-      if (t < M('holo_close') - .2) return { seek: { index: I.conn }, panel: 'auto', sheet: true, type: { name: NAME, repo: REPO, base_url: URL }, elapsed: t - (cp + .12) };
-      const base = { panel: 'auto', sheet: false, theme: t >= THEME + .12 ? 'light' : 'dark' };
-      const st = t < L[7].off ? { seek: { index: I.L7 } } : t < L[8].off + .1 ? { seek: { index: I.L7end } } : t < L[9].on ? { seek: { index: I.L8 }, elapsed: t - (L[8].off + .1) }
-        : t < L[9].off ? { seek: { index: I.L9 } } : { seek: { index: I.ThuEnd } };
-      return { ...base, ...st, ...first(talk(t, L[8], true), click(t, THEME, 'theme', PRESS_SEL.theme)) };
-    } };
-  // Thursday at the slot's size (after the restore, until he closes it): the window Martin opens on Monday
-  T.r0slot = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
-    about: 'Thursday, restored into the slot (460x578), light: the connected thread, until he closes it', ranges: [[RESTORE - .05, CLOSE + .35]],
-    state: () => ({ seek: { index: I.ThuEnd } }) };
-  // ── s3, Monday 08:52: the window opens on Thursday's thread; "Barnaby, is it?", the greeting, his question, the live line ──
-  T.s3 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:52', STAMPS],
-    about: 'Monday 08:52: Thursday\'s thread, "Barnaby, is it?" (held from his name, ask_app), "Good morning, Martin.", his question held, his bubble, Thinking, the live line until his world opens',
-    ranges: [[M('open_paint') - .05, M('walk') + .8]],
-    state: t => {
-      const st = t < M('ask_hi') ? { seek: { index: I.ThuEnd } } : t < L[10].on ? { seek: { index: I.G }, elapsed: t - M('ask_hi') }
-        : t < L[10].off ? { seek: { index: I.Gs } } : t < M('ask_bubble') ? { seek: { index: I.Gend } }
-        : t < M('ask_live') ? { seek: { index: I.Due }, elapsed: t - M('ask_bubble') }
-        : { seek: byRun(I.DueCall, I.DueEnd - 1, M('ask_live'))(t), elapsed: t - M('ask_live') };
-      return { ...st, ...first(talk(t, { on: M('ask_app'), off: L.m9.off }), talk(t, L[11])) };
-    } };
-  // ── s4, 08:55-08:56: his order held, the key card rises, "Give him the key", Fitting the new key; then the receipt ──
-  T.s4 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:56', STAMPS],
-    about: 'Monday 08:55: the answer, his order held, his bubble, the offer, the key card (rise and glide), hover and press "Give him the key", the key given and "Fitting the new key" until his world opens; 08:56: his world closes into the order receipt (answered by voice)',
-    ranges: [[S4 - .05, M('unlock_plan') + .8], [M('close_po') - .05, S5 + .05]],
-    state: t => {
-      const ck = M('click_unlock'), card = '#card-a1 .actions .primary';
-      if (t >= M('close_po') - .2) return { seek: { index: I.OrdEnd } };
-      const st = t < L[13].off + .1 ? { seek: { index: I.DueEnd } } : t < L[14].on ? { seek: { index: I.Ord }, elapsed: t - (L[13].off + .1) }
-        : t < M('unlock_card') ? { seek: { index: I.OrdSay } } : t < ck + .12 ? { seek: 'a1', open: ['a1'] }
-        : { seek: byRun(I.a1r, a2 - 1, ck + .12)(t), elapsed: runT(I.a1r, I.Ord) + (t - (ck + .12)) };
-      return { ...st, ...first(talk(t, L[13]), click(t, ck, 'primary', card)) };
-    } };
+  {
+    const R = F1, E = R.E, cc = M('connect_click'), cp = M('connect_press'), conn = R.first('system.connecting'), connd = R.first('system.connected');
+    const beats = [talkOf(R, 5), talkOf(R, 7)], sun = M('sun_click');
+    const moments = [{ at: -Infinity, seek: { index: -1 } },
+      { at: cp + .12, seek: byRun(R, conn, connd - 1, cp + .12), elapsed: t => t - (cp + .12) },
+      { at: M('bubble5'), seek: { index: R.ts(5) }, elapsed: t => t - M('bubble5') },
+      { at: on(6), seek: { index: R.say(6) } }, { at: off(6), seek: { index: R.after(R.say(6), 'turn.end') } },
+      { at: M('bubble7'), seek: { index: R.ts(7) }, elapsed: t => t - M('bubble7') },
+      { at: on(8), seek: { index: R.say(8) } }, { at: off(8), seek: { index: R.after(R.say(8), 'turn.end') } }];
+    T.r0 = { size: 'max', theme: 'dark', query: 'theme=dark', fixture: FIXTURE, kb: 'shop', clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+      about: 'Thursday 21:47, Theo\'s first run, maximized, dark: the empty page, Connect a system, the form typed letter by letter (cues.keys, Tab between fields), Connect, the connecting card at work, his Space held for line 5 (Listening, the words); then, after his world, connected with the side panel, Space held for "It\'s Theo...", his bubble, "Noted.", the sun hovered and pressed, the light page',
+      ranges: [[M('bell_arrive') - .05, M('reading') + .62], [M('holo_close') - .05, M('restore_click') + .3]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), panel: 'auto', sheet: t >= cc + .12 && t < M('holo_close') - .2, ...form(t, 'shop', cc + .12, cp),
+        theme: t >= sun + .12 ? 'light' : 'dark', ...talkAt(t, beats), ...first(click(t, cc, 'connect'), click(t, cp, 'connect_submit'), click(t, sun, 'theme')) }) };
+    // the slot (after the restore, until he closes it): the window Martin opens on Monday
+    const thuEnd = R.after(R.say(8), 'turn.end');
+    T.r0slot = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+      about: 'Thursday, restored into the slot (460x578), light: the connected thread, until he closes it', ranges: [[M('restore_click') - .05, M('app_close') + .35]],
+      state: () => ({ seek: { index: thuEnd } }) };
+    T.r0._thuEnd = thuEnd;
+  }
+  const thuEnd = T.r0._thuEnd; delete T.r0._thuEnd;
+  // ── s3, Monday 08:52: Thursday's thread; "Barnaby, is it?" held, the greeting, his question held, the live line ──
+  {
+    const R = F1, due = R.ts(11), call = R.after(due, 'tool.call'), dueEnd = R.after(due, 'turn.end');
+    const moments = [{ at: -Infinity, seek: { index: thuEnd } },
+      { at: M('bubble9'), seek: { index: R.ts(9) }, elapsed: t => t - M('bubble9') },
+      { at: on(10), seek: { index: R.say(10) } }, { at: off(10), seek: { index: R.after(R.say(10), 'turn.end') } },
+      { at: M('bubble11'), seek: { index: due }, elapsed: t => t - M('bubble11') },
+      { at: M('ask_live'), seek: byRun(R, call, dueEnd - 1, M('ask_live')), elapsed: t => t - M('ask_live') }];
+    const beats = [talkOf(R, 9), talkOf(R, 11)];
+    T.s3 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:52', STAMPS],
+      about: 'Monday 08:52: Thursday\'s thread, Hold to talk hovered and held for "Barnaby, is it?" (Listening, the words growing), his bubble, "Good morning, Martin.", his question held, his bubble, Thinking, the live line until his world opens',
+      ranges: [[M('open_paint') - .05, M('walk') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+  }
+  // ── s4, 08:55-08:56: his order held, the key card, "Give him the key", Fitting the new key; then the receipt ──
+  {
+    const R = F1, ord = R.ts(13), a1r = R.after(R.asked('a1'), 'approval.resolved'), a2 = R.asked('a2'), ck = M('click_unlock');
+    const moments = [{ at: -Infinity, seek: { index: R.after(R.ts(11), 'turn.end') } },
+      { at: M('bubble13'), seek: { index: ord }, elapsed: t => t - M('bubble13') },
+      { at: on(14), seek: { index: R.say(14) } }, { at: M('unlock_card'), seek: 'a1', open: ['a1'] },
+      { at: ck + .12, seek: byRun(R, a1r, a2 - 1, ck + .12), elapsed: t => R.runT(a1r, ord) + (t - (ck + .12)) },
+      { at: M('close_po') - .2, seek: { index: R.after(ord, 'turn.end') } }];
+    const beats = [talkOf(R, 13)];
+    T.s4 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:56', STAMPS],
+      about: 'Monday 08:55: the answer, his order held, his bubble, the offer, the key card (rise and glide), "Give him the key" hovered and pressed, the key given and "Fitting the new key" until his world opens; 08:56: his world closes into the order receipt (his spoken yes)',
+      ranges: [[S4 - .05, M('unlock_plan') + .8], [M('close_po') - .05, S5 + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats), ...first(click(t, ck, 'primary', '#card-a1 .actions .primary')) }) };
+  }
   // ── s5, 14:20: the morning's thread; "Barnaby, Sofia's bike's done." held; his first words as his world opens ──
-  T.s5 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['14:20', STAMPS],
-    about: 'Monday 14:20: the morning\'s thread, "Barnaby, Sofia\'s bike\'s done." held, his bubble, "I\'ll need to text her..." as his world opens',
-    ranges: [[S5 - .05, M('compose_world') + .8]],
-    state: t => ({ ...(t < L[19].off + .1 ? { seek: { index: I.OrdEnd } } : t < L[20].on ? { seek: { index: I.Sofia }, elapsed: t - (L[19].off + .1) } : { seek: { index: I.SofiaSay } }),
-      ...first(talk(t, L[19])) }) };
-  // ── r9, 16:14: the afternoon thread (the lull, the lamp), his question held, the offer, "You can do that?", the plan ──
-  const t9 = M('tick1');                               // the plan rises with "Make a copy" ticked; the run's own clock from there
-  T.r9 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:14', STAMPS],
-    about: 'Monday 14:31 to 16:14: the 14:20 thread through the lull and the lamp, "Okay, who\'s got too much on this week?" held, his two lines, "You can do that?" held, "With your say-so...", the plan on a copy at 1x (19 of 19 at tick2) until his world opens',
-    ranges: [[M('lull') - .05, M('build_world') + .8]],
-    state: t => {
-      const st = t < L[29].off + .1 ? { seek: { index: I.TomEnd } } : t < L[30].on ? { seek: { index: I.B29 }, elapsed: t - (L[29].off + .1) }
-        : t < L[31].on ? { seek: { index: I.S30 } } : t < L[31].off ? { seek: { index: I.S31 } } : t < L[32].off + .1 ? { seek: { index: I.S31end } }
-        : t < L[33].on ? { seek: { index: I.S32 }, elapsed: t - (L[32].off + .1) } : t < t9 ? { seek: { index: I.S33 } }
-        : { seek: byRun(I.B0, I.Tested - 1, t9)(t), elapsed: t - t9 };
-      return { ...st, ...first(talk(t, L[29]), talk(t, L[32])) };
-    } };
-  // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, "Mm-hmm. Add it." held, the reminder, the click ──
-  const E6 = t => runT(I.Tested, I.B0) + (t - M('tick6'));   // the run's clock, landing "23 of 23" on tick6, at 1x
-  T.r10 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:16', STAMPS],
-    about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x), 23 of 23 at tick6, the card and his explanation at build_card, the scroll down to its buttons, "Mm-hmm. Add it." held, the reminder, hover and press "Yes, add it" on "fussy", Adding it, then on the cut at reload the head of the receipt in view ("Added to the shop\'s back office", with your click)',
-    ranges: [[M('build_close') - .05, M('new_room') + .8]],
-    state: t => {
-      const ck = M('click_build'), card = '#card-a13 .actions .primary';
-      let st;
-      if (t < M('build_card')) st = { seek: { index: Math.min(I.Tested, byRun(I.B0, I.Tested, M('tick6'), runT(I.Tested, I.B0))(t).index) }, elapsed: E6(t) };
-      else if (t < L[35].off + .1) st = { seek: 'a13', open: ['a13'], elapsed: E6(t), scroll: { t0: M('build_shall'), dur: .9, to: 'foot:#card-a13' } };
-      else if (t < L[36].on) st = { seek: { index: I.Mm }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
-      else if (t < ck + .12) st = { seek: { index: I.S36 }, open: ['a13'], elapsed: E6(t), arriveTo: 'bottom' };
-      else if (t < M('reload')) st = { seek: 'a13+', elapsed: E6(t) };
-      // on the cut at reload (the scene 6 agent): the receipt's head in view, Added to the shop's back office
-      else st = { seek: { index: I.Bdone }, arriveTo: { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' }, cut: true };
-      return { ...st, ...first(talk(t, L[35]), t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) };
-    } };
-  // ── r11, 16:21: the Jobs desk with his window: the reassign done ("Done. Both wheel builds are now Priya's...") ──
+  {
+    const R = F1, moments = [{ at: -Infinity, seek: { index: R.after(R.ts(13), 'turn.end') } },
+      { at: M('bubble18'), seek: { index: R.ts(18) }, elapsed: t => t - M('bubble18') }, { at: on(19), seek: { index: R.say(19) } }];
+    const beats = [talkOf(R, 18)];
+    T.s5 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['14:20', STAMPS],
+      about: 'Monday 14:20: the morning\'s thread, "Barnaby, Sofia\'s bike\'s done." held, his bubble, "I\'ll need to text her..." as his world opens',
+      ranges: [[S5 - .05, M('compose_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+  }
+  // ── r9, 14:31 to 16:14: the 14:20 thread (the lull, the lamp), his question held, the offer, "You can do that?", the plan ──
+  const B0 = F1.first('growth.build.started'), Tested = F1.first('growth.build.tested');
+  {
+    const R = F1, t9 = M('tick1');                       // the plan rises with "Make a copy" ticked; the run's clock from there
+    const moments = [{ at: -Infinity, seek: { index: R.ts(28) - 1 } },
+      { at: M('bubble28'), seek: { index: R.ts(28) }, elapsed: t => t - M('bubble28') },
+      { at: on(29), seek: { index: R.say(29) } }, { at: on(30), seek: { index: R.say(30) } }, { at: off(30), seek: { index: R.after(R.say(30), 'turn.end') } },
+      { at: M('bubble31'), seek: { index: R.ts(31) }, elapsed: t => t - M('bubble31') }, { at: on(32), seek: { index: R.say(32) } },
+      { at: t9, seek: byRun(R, B0, Tested - 1, t9), elapsed: t => t - t9 }];
+    const beats = [talkOf(R, 28), talkOf(R, 31)];
+    T.r9 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:14', STAMPS],
+      about: 'Monday 14:31 to 16:14: the 14:20 thread through the lull and the lamp, "Okay, who\'s got too much on this week?" held, his two lines, "You can do that?" held, "With your say-so...", the plan on a copy, its timer, spinner and steps on the run\'s clock (19 of 19 at tick2) until his world opens',
+      ranges: [[M('lull') - .05, M('build_world') + .8]], state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats) }) };
+  }
+  // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, the scroll, "Mm-hmm. Add it." held, the click ──
+  {
+    const R = F1, E6 = t => R.runT(Tested, B0) + (t - M('tick6')), ck = M('click_build'), card = '#card-a13 .actions .primary';
+    const moments = [{ at: -Infinity, seek: t => ({ index: Math.min(Tested, byRun(R, B0, Tested, M('tick6'), R.runT(Tested, B0))(t).index) }), elapsed: E6 },
+      { at: M('build_card'), seek: 'a13', open: ['a13'], elapsed: E6, scrollTo: { to: 'foot:#card-a13', at: M('build_shall'), dur: .9 } },
+      { at: M('bubble34'), seek: { index: R.ts(34) }, open: ['a13'], elapsed: E6, arriveTo: 'bottom' },
+      { at: on(35), seek: { index: R.say(35) }, open: ['a13'], elapsed: E6, arriveTo: 'bottom' },
+      { at: ck + .12, seek: 'a13+', elapsed: E6 },
+      // on the cut at reload (the scene 6 agent): the head of the receipt in view, "Added to the shop's back office"
+      { at: M('reload'), seek: { index: R.first('growth.build.done') }, arriveTo: { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' }, cut: true }];
+    const beats = [talkOf(R, 34)];
+    T.r10 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:16', STAMPS],
+      about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x, every frame), 23 of 23 at tick6, the card and his explanation at build_card, the eased scroll down to its buttons (build_shall, 0.9 s), "Mm-hmm. Add it." held, the reminder, "Yes, add it" hovered and pressed on "fussy", Adding it, then on the cut at reload the head of the receipt in view',
+      ranges: [[M('build_close') - .05, M('new_room') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, beats), ...first(t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
+  }
+  // ── r11, 16:21: the Jobs desk with his window: the reassign done ──
+  const moveEnd = F1.after(F1.ts(38), 'turn.end');
   T.r11 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS],
     about: 'Monday 16:21: both records answered and his summary, beside Theo\'s Jobs page', ranges: [[M('build_jobsflip') - .05, M('s6_chair') + .05]],
-    state: () => ({ seek: { index: I.MoveEnd } }) };
-  // ── r12, Tuesday 08:34: Priya holds Space (the lead, 27 Nov): her question, "Guilty.", then "Fair. What else can this
-  // thing do?" held while she clicks What he can do mid-line; the sheet opens; her bubble and his answer land under it
-  T.r12 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
-    about: 'Tuesday 08:34: Monday\'s thread, "So you\'re why..." held on Space (the button shown held, the bars), her bubble, "Guilty...", then "Fair. What else can this thing do?" held on Space while she hovers and presses What he can do (the top bar\'s plan icon) at priya_click; the sheet at its top (the bar says Listening, then what he is doing) until her world opens; her bubble and his answer land under the sheet',
-    ranges: [[S7 - .05, M('priya_world') + .8]],
-    state: t => {
-      const pc = M('priya_click');
-      const st = t < L[40].off + .1 ? { seek: { index: I.MoveEnd } } : t < L[41].on ? { seek: { index: I.P40 }, elapsed: t - (L[40].off + .1) }
-        : t < L[41].off ? { seek: { index: I.S41 } } : t < L[42].off + .1 ? { seek: { index: I.P41end } }
-        : t < L[43].on ? { seek: { index: I.P42 }, elapsed: t - (L[42].off + .1) } : { seek: { index: I.S43 } };
-      return { ...st, sheet: t >= pc + .12, ...(talk(t, L[40], true) || {}), ...(talk(t, L[42], true) || {}), ...(click(t, pc, 'whatcan', PRESS_SEL.whatcan) || {}) };
-    } };
-  // ── r13, Lisbon Tue 09:39: Theo's new Barnaby, dark: the welcome, Connect a system, the form, Connect, connecting ──
-  const QN = 'quorum', QR = '/home/theo/crew/quorum', QU = 'http://localhost:8001';
-  T.r13 = { size: 'compact', theme: 'dark', query: COMPACT_Q('dark'), fixture: QUORUM, clock: ['09:40', {}],
-    about: 'Lisbon, Tuesday 09:39, dark: the welcome, hover and press Connect a system, the form (the name typed, the folder pasted, the address typed), hover and press Connect, connecting (Reading quorum...) until his world opens. No connected frame: there is no recorded run of this connection',
-    ranges: [[M('realapp') - .05, M('theo_world') + .8]],
-    state: t => {
-      const cc = M('lis_connect_click'), ty = M('typing'), pa = M('paste'), cp = M('connect'), u0 = pa + .45;
-      const nameN = Math.min(QN.length, Math.max(0, 1 + Math.floor((t - ty) / .12))), urlN = Math.min(QU.length, Math.max(0, 1 + Math.floor((t - u0) / (1.15 / QU.length))));
-      const typed = { name: t >= ty ? QN.slice(0, nameN) : '', repo: t >= pa ? QR : '', base_url: t >= u0 ? QU.slice(0, urlN) : '' };
-      if (t < cp + .12) return { seek: { index: -1 }, sheet: t >= cc + .12, type: t >= cc + .12 ? typed : null,
-        focus: t < cc + .12 ? null : t < ty + 1.1 ? '#connect-form [name="name"]' : t < pa + .35 ? '#connect-form [name="repo"]' : '#connect-form [name="base_url"]',
-        ...first(click(t, cc, 'connect', '.connect-first'), t >= M('connect_hover') && t < cp ? { hover: { box: 'connect_submit', sel: PRESS_SEL.connect_submit } } : null, click(t, cp, 'connect_submit', PRESS_SEL.connect_submit)) };
-      return { seek: { index: 0 }, sheet: true, type: { name: QN, repo: QR, base_url: QU }, elapsed: t - (cp + .12) };
-    } };
-  return { T, version: cues.version };
+    state: () => ({ seek: { index: moveEnd } }) };
+  // ── r12, Tuesday 08:34: Priya: New conversation, her question held with the mouse, "Guilty.", her second line held,
+  //    What he can do clicked after it, the sheet's fade; his answer under the sheet ──
+  {
+    const R = F1, nc = M('new_conv'), pc = M('priya_click'), split = [{ at: { index: R.ts(39) - 1 }, when: 'Yesterday, 16:21' }];
+    const moments = [{ at: -Infinity, seek: { index: moveEnd } },
+      { at: nc + .12, seek: { index: R.ts(39) - 1 }, split },
+      { at: M('bubble39'), seek: { index: R.ts(39) }, split, elapsed: t => t - M('bubble39') },
+      { at: on(40), seek: { index: R.say(40) }, split }, { at: off(40), seek: { index: R.after(R.say(40), 'turn.end') }, split },
+      { at: M('bubble41'), seek: { index: R.ts(41) }, split, elapsed: t => t - M('bubble41') },
+      { at: on(42), seek: { index: R.say(42) }, split }];
+    const beats = [talkOf(R, 39), talkOf(R, 41)];
+    T.r12 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
+      about: 'Tuesday 08:34: Monday\'s thread, New conversation hovered and pressed (the thread to Earlier conversations, the welcome rising), "So you\'re why..." held with the mouse (Listening, the words), her bubble, "Guilty...", "Fair. What else can this thing do?" held, her bubble, What he can do hovered and pressed, the sheet and the column\'s fade behind it; his answer lands under the sheet',
+      ranges: [[S7 - .05, M('priya_world') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), sheet: t >= pc + .12, sheetT: t - (pc + .12), ...talkAt(t, beats),
+        ...first(click(t, nc, 'newconv'), click(t, pc, 'whatcan')) }) };
+  }
+  // ── r13, Lisbon Tue 09:39, dark: the welcome, Connect a system, every field typed, Connect, the card at work; after
+  //    his world, his screen: Quorum connected, his two held lines as bubbles, Barnaby's three ──
+  {
+    const R = finder(RUNS[LISBON]), E = R.E, cc = M('lis_connect_click'), cp = M('connect'), connd = R.first('system.connected');
+    const moments = [{ at: -Infinity, seek: { index: -1 } },
+      { at: cp + .12, seek: byRun(R, 0, connd, cp + .12), elapsed: t => t - (cp + .12) },
+      { at: M('lis_close') - .2, seek: { index: E.length - 1 } }];
+    T.r13 = { size: 'compact', theme: 'dark', query: COMPACT_Q('dark'), fixture: LISBON, kb: 'lisbon', clock: ['09:40', {}],
+      about: 'Lisbon, Tuesday 09:39, dark: the welcome, Connect a system hovered and pressed, the form (name, folder and address, each typed letter by letter on cues.keys, Tab between), Connect hovered and pressed, the connecting card at work until his world opens; then his screen after it: Quorum connected, "Still Theo." and "And the render box?" as his bubbles, Barnaby\'s three lines (a composed replay: see lisbonRun)',
+      ranges: [[M('realapp') - .05, M('theo_world') + .8], [M('lis_close') - .05, M('lis_room') + .05]],
+      // after Connect the sheet eases down 0.35 s to its progress row ("Reading quorum..."), which sat below the fold
+      state: t => ({ ...resolve(momentAt(moments, t), t), sheet: t >= cc + .12 && t < M('lis_close') - .2, sheetT: t - (cc + .12), ...form(t, 'lisbon', cc + .12, cp),
+        sheetScroll: t >= cp + .12 ? { to: '#connect-form .cprog', t: t - (cp + .12), dur: .35 } : null,
+        ...first(click(t, cc, 'connect'), t >= M('connect_hover') && t < cp ? { hover: { box: 'connect_submit', sel: PRESS_SEL.connect_submit } } : null, click(t, cp, 'connect_submit')) }) };
+  }
+  return { T, K, cues, lisbon: lisbonRun(cues) };
 }
 
 // ── in the page: apply a frame's state (everything but the seek); what it shows, for the manifest and the dedupe ──
@@ -876,41 +948,52 @@ function applyFrame(o) {
   const F = window.barnabyFilm, sc = document.querySelector('main.grid');
   if (o.theme) F.theme(o.theme);
   F.panel(o.panel == null ? false : o.panel);
-  if (!!o.sheet !== !document.getElementById('map').hidden) F.sheet(!!o.sheet);
+  F.sheet(!!o.sheet, o.sheet && o.sheetT != null ? { t: o.sheetT } : undefined);
+  if (o.sheet && o.sheetScroll) {                     // the sheet eased to show an element whole (the app's ease)
+    const m = document.getElementById('map'), n = document.querySelector(o.sheetScroll.to);
+    if (n) {
+      const to = Math.max(0, Math.min(m.scrollHeight - m.clientHeight, n.getBoundingClientRect().bottom - m.getBoundingClientRect().bottom + m.scrollTop + 12));
+      if (m.dataset.filmTo == null || o.sheetScroll.t <= 0) { m.dataset.filmFrom = String(m.scrollTop); m.dataset.filmTo = String(to); }
+      const k = Math.min(1, Math.max(0, o.sheetScroll.t / o.sheetScroll.dur)), e = 1 - Math.pow(1 - k, 3);
+      m.scrollTop = +m.dataset.filmFrom + (+m.dataset.filmTo - +m.dataset.filmFrom) * e;
+    }
+  } else { const m = document.getElementById('map'); delete m.dataset.filmTo; delete m.dataset.filmFrom; }
   if (o.type) for (const [k, v] of Object.entries(o.type)) { const n = document.querySelector(`#connect-form [name="${k}"]`); if (n && n.value !== v) F.type(`#connect-form [name="${k}"]`, v); }
   const want = o.focus ? document.querySelector(o.focus) : null;
   if (want && document.activeElement !== want) want.focus({ preventScroll: true });
   if (!want && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (o.elapsed != null) F.elapsed(o.elapsed);
   F.phase(o.phase);
-  if (!!o.listen !== document.getElementById('talk').classList.contains('on') || o.listen) F.listen(!!o.listen);   // a seek may reset the status
+  // a held line: Listening, then the words heard; let go: the words settle (a seek, the bubble's, clears them)
+  if (o.listen) F.listen(true); else if (document.getElementById('talk').classList.contains('on')) F.listen(false);
+  if (o.interim) F.interim(o.interim);
   document.querySelectorAll('.film-hover, .film-press').forEach(n => n.classList.remove('film-hover', 'film-press'));
   const h = o.press || o.hover;
   if (h) { const n = document.querySelector(h.sel); if (n) { n.classList.add('film-hover'); if (o.press) n.classList.add('film-press'); } }
   const r = F.arrive(o.arriveSec, { from: o.from, to: o.to });          // the newest arrival's rise, the column's glide
-  if (o.scrollPx != null) sc.scrollTop = o.scrollPx;                     // or a scroll the frame asks for
-  const shown = n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.closest('[hidden]') && ![...function* () { for (let e = n; e; e = e.parentElement) yield e; }()].some(e => getComputedStyle(e).display === 'none');
-  return F.done().then(() => ({ scroll: sc.scrollTop, arrive: r,
-    animating: [...document.querySelectorAll('.live .bmark.work, .talk.on')].some(shown),
+  let sc2 = null;
+  if (o.scrollTo && o.scrollT != null && o.scrollT >= 0) sc2 = F.scroll(o.scrollTo.to, { t: o.scrollT, dur: o.scrollTo.dur });   // an eased scroll
+  const mv = F.moving(); if (o.sheet && o.sheetScroll && o.sheetScroll.t >= 0 && o.sheetScroll.t <= o.sheetScroll.dur) { mv.any = true; mv.scrolling = true; }
+  return F.done().then(() => ({ scroll: sc.scrollTop, arrive: r, eased: sc2, moving: mv, sheetScroll: document.getElementById('map').scrollTop,
     sig: JSON.stringify([sc.innerText.length, [...document.querySelectorAll('.act-time, .plan-time, .ps-time')].map(n => n.textContent).join('|'),
       [...document.querySelectorAll('#connect-form input')].map(i => i.value).join('|'), document.activeElement && document.activeElement.name,
-      document.documentElement.dataset.theme, document.body.className, document.getElementById('map').hidden, Math.round(sc.scrollTop),
-      document.getElementById('status-text').textContent, document.querySelector('#connect-form .cprog') && document.querySelector('#connect-form .cprog').textContent]) }));
+      document.documentElement.dataset.theme, document.body.className, document.getElementById('map').hidden, Math.round(sc.scrollTop * 4) / 4,
+      document.getElementById('status-text').textContent, document.querySelector('.input .heard') && document.querySelector('.input .heard').textContent,
+      document.querySelector('#connect-form .cprog') && document.querySelector('#connect-form .cprog').textContent, document.getElementById('map').scrollTop]) }));
 }
 
 async function tracks() {
-  const { T, version } = trackPlan();
+  const { T, K, cues, lisbon } = trackPlan();
   const want = typeof arg('track') === 'string' ? String(arg('track')).split(',').map(x => x.trim().toLowerCase()) : Object.keys(T);
   for (const k of want) if (!T[k]) throw new Error(`no set ${k} (sets: ${Object.keys(T).join(', ')})`);
   execFileSync(process.execPath, [path.join(HERE, 'film_fixture.js'), '--check'], { stdio: 'inherit' });   // film-run.json is current
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
-  const quorum = JSON.stringify({ state_before: { systems: [] }, events: [{ id: 1, type: 'system.connecting', ts: 1795770000, data: { system: 'quorum', title: 'quorum', repo: '/home/theo/crew/quorum' } }] });
   const srv = http.createServer((rq, rs) => {
     let u = decodeURIComponent(new URL(rq.url, 'http://x').pathname);
     const send = (body, type) => { rs.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); rs.end(body); };
     if (u === '/') u = '/ui/index.html';
     if (u === FIXTURE) return send(fs.readFileSync(FILM_RUN), 'application/json');
-    if (u === QUORUM) return send(quorum, 'application/json');
+    if (u === LISBON) return send(JSON.stringify(lisbon), 'application/json');
     if (u.startsWith('/capture/sheet/')) { const f = path.join(TRACK_OUT, u.slice('/capture/sheet/'.length)); if (fs.existsSync(f)) return send(fs.readFileSync(f), MIME[path.extname(f)]); rs.writeHead(404); return rs.end(); }
     if (u.startsWith('/api/')) { rs.writeHead(503); return rs.end(); }
     const f = path.join(ROOT, u);
@@ -923,15 +1006,15 @@ async function tracks() {
   const summary = [];
   try {
     for (const name of want) {
-      if (!arg('sheet-only')) summary.push(await captureTrack(browser, BASE, name, T[name], version));
+      if (!arg('sheet-only')) summary.push(await captureTrack(browser, BASE, name, T[name], cues, K));
       await trackSheet(browser, BASE, name);
     }
   } finally { await browser.close(); srv.close(); }
-  console.log('\n' + summary.map(s => `${s.set.padEnd(11)} ${String(s.frames).padStart(4)} film frames, ${String(s.unique).padStart(4)} written, ${s.px.join('x')}, ${s.from.toFixed(2)}-${s.to.toFixed(2)} s${s.flags ? '  ' + s.flags : ''}`).join('\n'));
+  console.log('\n' + summary.map(s => `${s.set.padEnd(8)} ${String(s.frames).padStart(4)} film frames, ${String(s.unique).padStart(4)} written (${s.moving} moving), ${s.px.join('x')}, ${s.from.toFixed(2)}-${s.to.toFixed(2)} s${s.flags ? '  ' + s.flags : ''}`).join('\n'));
   console.log('server stopped; tracks in', TRACK_OUT);
 }
 
-async function captureTrack(browser, BASE, name, set, version) {
+async function captureTrack(browser, BASE, name, set, cues, K) {
   const vp = TSIZE[set.size], dir = path.join(TRACK_OUT, name);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const page = await browser.newPage();
@@ -944,15 +1027,15 @@ async function captureTrack(browser, BASE, name, set, version) {
   const F = (fn, ...a) => page.evaluate((fn, a) => window.barnabyFilm[fn](...a), fn, a);
   await F('clock', set.clock[0], set.clock[1]); await F('today', set.today || 'today'); if (set.changes) await F('changes', set.changes);
   const frames = [], flags = new Set(), events = await F('events');
-  let seekKey = null, seekAt = 0, from0 = null, to0 = null, anim = null, prevScroll = null, lastSig = null, n = 0;
+  let seekKey = null, seekAt = 0, from0 = null, to0 = null, prevScroll = null, lastSig = null, n = 0, moving = 0;
   for (const [a, b] of set.ranges) {
     prevScroll = null;                                   // a range starts on a cut: no glide into it
-    for (let f = Math.ceil(a * FPS); f <= Math.floor(b * FPS); f++) {
-      const t = f / FPS, st = set.state(t), key = JSON.stringify([st.seek, st.open || []]);
+    for (let f = Math.ceil(a * FPS - 1e-6); f <= Math.floor(b * FPS + 1e-6); f++) {
+      const t = f / FPS, st = set.state(t), key = JSON.stringify([st.seek, st.open || [], st.split || []]);
       if (key !== seekKey) {                             // a new moment of the run: seek, then where the column goes
-        await F('seek', st.seek, st.open ? { open: st.open } : {});
+        await F('seek', st.seek, { ...(st.open ? { open: st.open } : {}), ...(st.split ? { split: st.split } : {}) });
         await F('clock', set.clock[0], set.clock[1]);
-        seekKey = key; seekAt = t; anim = null;
+        seekKey = key; seekAt = t;
         const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
         // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
         if (st.arriveTo && typeof st.arriveTo === 'object') {   // an element's head just under the pinned request (or the top), whole
@@ -961,64 +1044,61 @@ async function captureTrack(browser, BASE, name, set, version) {
         } else to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
         from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll, bottom);   // a cut: no glide
       }
-      let scrollPx = null;
-      if (st.scroll && t >= st.scroll.t0) {               // a scroll the frame asks for (down a tall card to its buttons)
-        if (!anim) {
-          const toPx = await page.evaluate(sel => { const sc = document.querySelector('main.grid'), c = document.querySelector(sel); if (!c) return null;
-            return Math.min(sc.scrollHeight - sc.clientHeight, Math.round(c.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + sc.scrollTop + 16)); }, st.scroll.to.replace(/^foot:/, ''));
-          anim = { from: prevScroll != null ? prevScroll : to0, to: toPx != null ? toPx : to0 };
-        }
-        const k = Math.min(1, (t - st.scroll.t0) / st.scroll.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        scrollPx = Math.round(anim.from + (anim.to - anim.from) * e);
-      }
-      const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, scrollPx };
+      const typed = set.kb ? K.typedFields(t, { kb: set.kb }) : null;
+      const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, scrollT: st.scrollTo ? t - st.scrollTo.at : null };
       const res = await page.evaluate(applyFrame, o);
       prevScroll = res.scroll;
-      const press = st.press ? st.press.box : null, hover = st.hover ? st.hover.box : null, since = t - seekAt;
-      const moving = res.animating || since < .4 || (st.scroll && t >= st.scroll.t0 && t < st.scroll.t0 + st.scroll.dur + .05);
-      const sig = JSON.stringify([res.sig, press, hover, !!st.listen, moving ? o.phase : null, since < .4 ? +since.toFixed(3) : null]);
+      const press = st.press ? st.press.box : null, hover = st.hover ? st.hover.box : null, mv = !!(res.moving && res.moving.any);
+      const sig = JSON.stringify([res.sig, press, hover, !!st.listen, st.interim || null]);
       n++;
-      if (sig === lastSig) continue;                     // nothing changed: the engine holds the frame before
-      lastSig = sig;
+      if (!mv && sig === lastSig) continue;               // nothing moved, nothing changed: the engine holds the frame before
+      lastSig = sig; if (mv) moving++;
       const ins = await page.evaluate(inspect, { boxes: TBOXES });
+      const cover = await page.evaluate(() => { const m = document.getElementById('map'); if (m.hidden) return null; const r = m.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+      if (cover) for (const k of Object.keys(ins.boxes)) {           // under the sheet, unless it is in the sheet
+        const b = ins.boxes[k], inSheet = await page.evaluate(sel => [...document.querySelectorAll(sel)].some(n => n.closest('#map')), TBOXES[k]);
+        if (!inSheet && k !== 'sheet' && b.x >= cover.l && b.x <= cover.r && b.y >= cover.t && b.y <= cover.b) delete ins.boxes[k];
+      }
       const file = `f${String(f).padStart(5, '0')}.png`;
       await page.screenshot({ path: path.join(dir, file) });
       if (ins.dots.length) flags.add('middle dots: ' + ins.dots[0]);
       if (ins.loading) flags.add('loading');
-      const ev = typeof st.seek === 'object' ? events[st.seek.index] : null;
-      const rec = { file, t: +t.toFixed(4), frame: f, boxes: Object.fromEntries(Object.entries(ins.boxes).map(([k, v]) => [k, { left: v.left, top: v.top, width: v.width, height: v.height }])) };
+      const ev = st.seek && typeof st.seek === 'object' ? events[st.seek.index] : null;
+      const rec = { file, t: +t.toFixed(5), frame: f, boxes: Object.fromEntries(Object.entries(ins.boxes).map(([k, v]) => [k, { left: v.left, top: v.top, width: v.width, height: v.height }])) };
       if (press) rec.press = press;
       rec.state = { seek: st.seek, event: ev ? ev.type + (ev.data.film_line ? ' ' + ev.data.film_line : '') : st.seek && st.seek.index === -1 ? 'none (first run)' : String(st.seek),
-        elapsed: st.elapsed != null ? +st.elapsed.toFixed(3) : null, phase: o.phase, listen: !!st.listen, hover, press, scroll: res.scroll, arrive: +since.toFixed(3),
-        sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme, timers: ins.timers, stamps: ins.stamps, typed: st.type || null };
+        elapsed: st.elapsed != null ? +st.elapsed.toFixed(3) : null, phase: o.phase, listen: !!st.listen, heard: st.interim ? (st.interim.final ? 'settled' : 'growing') : null,
+        hover, press, scroll: +res.scroll.toFixed(2), arrive: +(t - seekAt).toFixed(3), moving: res.moving, sheet: !!st.sheet, panel: ins.panel, theme: st.theme || set.theme,
+        timers: ins.timers, stamps: ins.stamps, split: !!st.split, ...(res.sheetScroll ? { sheetScroll: +res.sheetScroll.toFixed(1) } : {}) };
+      if (typed) rec.state.typed = typed;
       frames.push(rec);
     }
   }
   if (errors.length) flags.add('page errors: ' + [...new Set(errors)].join(' / ').slice(0, 200));
   const manifest = { set: name, about: set.about, size: set.size, css: [vp.width, vp.height], scale: vp.deviceScaleFactor, px: [vp.width * vp.deviceScaleFactor, vp.height * vp.deviceScaleFactor],
-    theme: set.theme, fps: FPS, query: `?mock=1&film&${set.query}&fixture=${set.fixture}`, clock: String(version).slice(0, 60), ranges: set.ranges.map(r => r.map(x => +x.toFixed(3))),
+    theme: set.theme, fps: FPS, query: `?mock=1&film&${set.query}&fixture=${set.fixture}`, clock: String(cues.version).slice(0, 60), ranges: set.ranges.map(r => r.map(x => +x.toFixed(3))),
     generated: new Date().toISOString(), ui: { commit: git('rev-parse', '--short', 'HEAD'), dirty: !!git('status', '--porcelain', '--', 'ui') },
-    note: 'One entry per change: the engine shows the last frame at or before a film time. Boxes are CSS px of the client (x scale for image px). press names the box shown pressed. No cursor is drawn: the desk draws it.',
+    note: 'A frame per film frame while anything moves (barnabyFilm.moving()), else one per change: the engine shows the last frame at or before a film time. Boxes are CSS px of the client (x scale for image px). press names the box shown pressed (a pointer press; Space holds have none). state.typed is lib/keys.js typedFields(t) at the frame. No cursor is drawn: the desk draws it.',
     frames };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 1));
   await page.close();
-  console.log(`${name}: ${frames.length} frames written for ${n} film frames${flags.size ? '  [' + [...flags].join('; ') + ']' : ''}`);
-  return { set: name, frames: n, unique: frames.length, px: manifest.px, from: set.ranges[0][0], to: set.ranges[set.ranges.length - 1][1], flags: [...flags].join('; ') };
+  console.log(`${name}: ${frames.length} frames written for ${n} film frames (${moving} moving)${flags.size ? '  [' + [...flags].join('; ') + ']' : ''}`);
+  return { set: name, frames: n, unique: frames.length, moving, px: manifest.px, from: set.ranges[0][0], to: set.ranges[set.ranges.length - 1][1], flags: [...flags].join('; ') };
 }
 
-// a contact sheet per set: every press and every new moment, and a sample between (at most 120 frames)
+// a contact sheet per set: where a press, a hover, a hold, the sheet or the moment changes, and a sample between
 async function trackSheet(browser, BASE, name) {
   const dir = path.join(TRACK_OUT, name), mf = path.join(dir, 'manifest.json');
   if (!fs.existsSync(mf)) return;
   const m = JSON.parse(fs.readFileSync(mf, 'utf8')), fr = m.frames;
-  const keep = new Set(fr.filter((x, i) => i === 0 || x.press !== fr[i - 1].press || x.state.hover !== fr[i - 1].state.hover || JSON.stringify(x.state.seek) !== JSON.stringify(fr[i - 1].state.seek) || x.state.listen !== fr[i - 1].state.listen || x.state.sheet !== fr[i - 1].state.sheet).map(x => x.file));
+  const keep = new Set(fr.filter((x, i) => i === 0 || x.press !== fr[i - 1].press || x.state.hover !== fr[i - 1].state.hover || JSON.stringify(x.state.seek) !== JSON.stringify(fr[i - 1].state.seek) || x.state.listen !== fr[i - 1].state.listen || x.state.heard !== fr[i - 1].state.heard || x.state.sheet !== fr[i - 1].state.sheet).map(x => x.file));
   const step = Math.max(1, Math.ceil(fr.length / 40)); fr.forEach((x, i) => { if (i % step === 0) keep.add(x.file); });
   const pick = fr.filter(x => keep.has(x.file)).slice(0, 120);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const h = m.size === 'max' ? 170 : 250;
   const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#26231f;color:#eee;font:13px/1.3 Segoe UI,sans-serif}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 12px;color:#bbb;max-width:1900px}.g{display:flex;flex-wrap:wrap;gap:7px}figure{margin:0;background:#111;padding:3px;border-radius:3px}figure.p{outline:3px solid #d9a852}img{display:block;height:${h}px}figcaption{width:0;min-width:100%;font-size:11.5px;color:#ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
-    <h1>${esc(name)}: ${fr.length} frames written, ${m.px.join('x')} (${m.css.join('x')} CSS at ${m.scale}x), ${esc(m.theme)}</h1><p>${esc(m.about)}. Shown: ${pick.length} (where a press, a hover, a hold, the sheet or the moment of the run changes, and a sample). Brass outline: pressed.</p><div class="g">` +
-    pick.map(x => `<figure class="${x.press ? 'p' : ''}"><img src="/capture/sheet/${esc(name)}/${esc(x.file)}"><figcaption>${x.t.toFixed(2)}s ${esc(x.state.event || '')}${x.press ? ', PRESS ' + esc(x.press) : x.state.hover ? ', hover ' + esc(x.state.hover) : ''}${x.state.listen ? ', listening' : ''}${x.state.timers.length ? ', ' + esc(x.state.timers.join(' ')) : ''}</figcaption></figure>`).join('') + '</div>';
+    <h1>${esc(name)}: ${fr.length} frames written, ${m.px.join('x')} (${m.css.join('x')} CSS at ${m.scale}x), ${esc(m.theme)}</h1><p>${esc(m.about)}. Shown: ${pick.length} (where a press, a hover, a hold, the words, the sheet or the moment of the run changes, and a sample). Brass outline: pressed.</p><div class="g">` +
+    pick.map(x => `<figure class="${x.press ? 'p' : ''}"><img src="/capture/sheet/${esc(name)}/${esc(x.file)}"><figcaption>${x.t.toFixed(2)}s ${esc(x.state.event || '')}${x.press ? ', PRESS ' + esc(x.press) : x.state.hover ? ', hover ' + esc(x.state.hover) : ''}${x.state.listen ? ', held' : ''}${x.state.heard ? ', words ' + esc(x.state.heard) : ''}${x.state.timers.length ? ', ' + esc(x.state.timers.join(' ')) : ''}</figcaption></figure>`).join('') + '</div>';
   const page = await browser.newPage();
   await page.setViewport({ width: 2200, height: 900, deviceScaleFactor: 1 });
   await page.setRequestInterception(true);

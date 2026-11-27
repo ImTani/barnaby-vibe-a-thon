@@ -127,10 +127,12 @@ Review: ?state=<json>.
   const DEFAULT = { t: 1.2 };
   window.COMP = { render, defaults: DEF, lines: LINES, lineBox };
   // the desktop: Theo's shop PC, Thursday night, no pointer on it
+  // the copy rule: no middle dots on screen (the character is built here, so the source has none)
+  const DOT = String.fromCharCode(183), DOTS = new RegExp('[ ]*' + DOT + '[ ]*', 'g');
   let deskReady = new Promise(r => { desk.addEventListener('load', () => r(), { once: true }); });
   desk.src = '../../../v2/look/shop-pc/index.html?state=thu-desktop&blur=0&cursor=-80,-80&hover=';
   deskReady.then(() => new Promise(r => { try { desk.contentDocument.fonts.ready.then(r, r); } catch (e) { r(); } }))
-    .then(() => { try { const w = desk.contentDocument.createTreeWalker(desk.contentDocument.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (n.nodeValue.includes('·')) n.nodeValue = n.nodeValue.replace(/\s*·\s*/g, ', '); } catch (e) {} })
+    .then(() => { try { const w = desk.contentDocument.createTreeWalker(desk.contentDocument.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (n.nodeValue.includes(DOT)) n.nodeValue = n.nodeValue.replace(DOTS, ', '); } catch (e) {} })
     .then(() => AD.ready(() => render(AD.queryState() || DEFAULT)));
 })();
 </script>

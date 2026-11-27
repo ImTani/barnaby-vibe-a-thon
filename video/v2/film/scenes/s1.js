@@ -1,11 +1,14 @@
 /* 1. Nine tabs. INT. SHOP BACK OFFICE, THU 19 NOV 21:47 (CONTINUITY). Black, rain; light comes up on the wide; we
- * drift to the 2009 monitor (the Blender agent's s1_open when it is done); full screen, the shop PC LIVE (look/shop-pc,
- * preset `tabs`: the nine tabs open, Calendar up, as on the 3D monitor): Theo's cursor clicks through them, one per
- * mark (tab1..tab9); each click, the old PC loads the page (status bar), the CPU needle kicks and the MEMORY needle
- * climbs a notch into the red; the clock gadget's second hand ticks. "Tab four." -> the cursor goes to workload.xls
- * and clicks; "No — five." -> the Parts list (approved look-dev 03b); "It's the one with the spanner." -> the scene's
- * one move, a push to the spanner by PARTS LIST. The screen is otherwise full frame and locked; the hand moves at
- * human speed (shots.js hand()), each press on its click sound. */
+ * drift to the 2009 monitor (the Blender agent's s1_open); full screen, the shop PC LIVE (look/shop-pc, preset `tabs`:
+ * the nine tabs open, Calendar up, as on the 3D monitor). v4 (proposal 1, staged by sound): MARTIN is at the PC (his
+ * walk in, his chair; Theo answers from across the room, packing). During the push his hand gives the mouse a little
+ * "where's the pointer?" jiggle; then his cursor hunts through the tabs, one per mark (tab1..tab9); each click, the
+ * old PC loads the page (status bar), the CPU needle kicks and the MEMORY needle climbs a notch into the red; the clock
+ * gadget's second hand ticks. "Tab four." -> his cursor goes to workload.xls and clicks; "No — five." -> the Parts
+ * list (approved look-dev 03b); "It's the one with the spanner." -> the scene's one move, a push towards the spanner
+ * by PARTS LIST (v4: within the screen cap, 1.4, at 0.25 a second). The screen is otherwise full frame and locked;
+ * each press on its click sound. The hunt keeps v3's clicks to the frame; v4 only smooths the hops between
+ * neighbouring tabs (a quick hand's short trips, eased, instead of a jump in the last frames before each click). */
 (function () {
   const C = CUES.scenes[0], S = C.start, E = C.end;
   const TABS = ['shop', 'supplier', 'sms', 'xls', 'parts', 'invoices', 'email', 'bank', 'cal'];
@@ -39,8 +42,9 @@
   Scene({
     id: '1', start: S, end: E, fadeIn: 0,
     build(root) {
-      // the screen is full frame and locked; the one move: on "It's the one with the spanner." a push to the spanner
-      const tabCam = move(M('spanner'), Math.min(2.2, E - M('spanner') - .1), [960, 540, 1.0], [720, 262, 2.1], 0);
+      // the screen is full frame and locked; the one move: on "It's the one with the spanner." a push towards the spanner
+      // (rules 7-8: at most s=1.5 on a screen, at most 0.25 of scale a second, held >= 1 s before the cut: 1.4 in 1.6 s)
+      const tabCam = camMove(M('spanner'), [960, 540, 1.0], screenCam(720, 262, 1.4), { on: 'screen' });
       // v2.3: the whole opening is Blender's s1_open, one camera, continuous from black: black -> the light comes up on
       // `light_up` -> the drift to the desk (`medium`) -> into the monitor (`screen`). Frames 1-133 hold one framing
       // (only the light moves), so they are re-timed: black until light_up, the light up over 1.8 s (as the approved
@@ -90,11 +94,43 @@
 
   // the clicks, on the sound of each (the cue sheet's `tab` events): the nine tabs in turn, then "four", then "five"
   const CLICK = () => { const c = []; for (let k = 1; k <= 9; k++) c.push(sfxT('tab', tabT(k))); c.push(sfxT('tab', M('tab4_active')), sfxT('tab', M('tab5_active'))); return c; };
-  function cursorAt(t) {
+  // Martin's hand (logical px of the desktop). The hunt's clicks are 0.55 s apart, a tab (93 px) at a time: a quick hand
+  // presses (button down 0.08 s), leaves 0.1 s after the press and settles 0.08 s before the next, so each hop is a
+  // 0.37 s reach with a human speed profile (minimum jerk, a slight arc) instead of v3's 0.16 s snap. Longer trips
+  // (to "four", to "five", off the tab after) take 0.6-1.0 s as rule 10 asks.
+  const DOWN = .08, OFF = .10, SETTLE = .08, JIG = [.28, 11];          // the jiggle: 0.28 s, 11 px
+  let PATH = null;
+  function huntPath() {
+    if (PATH) return PATH;
     const c = CLICK(), at = id => G.tab[id], order = TABS.concat(['xls', 'parts']);
-    const clicks = c.map((ct, i) => { const p = at(order[i]); return { t: ct, x: p[0] - 6, y: p[1] + 3 }; });
-    const x5 = at('parts');
-    return hand(t, [M('screen'), at('shop')[0] + 60, at('shop')[1] + 110], clicks, [c[10] + 1.4, x5[0] + 22, x5[1] + 30]);
+    const pts = c.map((ct, i) => { const p = at(order[i]); return { t: ct, x: p[0] - 6, y: p[1] + 3 }; });
+    const rest = [at('shop')[0] + 60, at('shop')[1] + 110], x5 = at('parts'), segs = [];
+    let cur = rest, free = M('jiggle') + JIG[0];
+    const go = (a, b, to) => { segs.push({ a, b, from: cur, to, arc: (segs.length % 2 ? 1 : -1) * Math.min(.06 * Math.hypot(to[0] - cur[0], to[1] - cur[1]), 14) }); cur = to; };
+    for (const p of pts) {
+      const arrive = p.t - SETTLE, dist = Math.hypot(p.x - cur[0], p.y - cur[1]);
+      go(Math.max(free, arrive - clamp(.6 + dist * 1.5 / 1800, .6, 1.0)), arrive, [p.x, p.y]);
+      free = p.t + OFF;
+    }
+    const after = c[10] + 1.4;                                         // off the tab, where scene 2 finds it
+    go(Math.max(free, after - 1.0), after, [x5[0] + 22, x5[1] + 30]);
+    return (PATH = { rest, segs });
+  }
+  function cursorAt(t) {
+    const P = huntPath();
+    let x = P.rest[0], y = P.rest[1];
+    for (const s of P.segs) {
+      if (t < s.a) break;
+      if (t >= s.b) { x = s.to[0]; y = s.to[1]; continue; }
+      const u = (t - s.a) / (s.b - s.a), e = u * u * u * (10 - 15 * u + 6 * u * u);
+      const dx = s.to[0] - s.from[0], dy = s.to[1] - s.from[1], L = Math.hypot(dx, dy) || 1, off = s.arc * Math.sin(Math.PI * e);
+      x = s.from[0] + dx * e - dy / L * off; y = s.from[1] + dy * e + dx / L * off;
+      break;
+    }
+    // "where's the pointer?": during the push, a small quick circle before he sets off for the first tab
+    const j = (t - M('jiggle')) / JIG[0];
+    if (j > 0 && j < 1) { const env = Math.sin(Math.PI * j), w = 2 * Math.PI * 1.6 * j; x += JIG[1] * env * Math.sin(w); y += .6 * JIG[1] * env * Math.cos(w) - .6 * JIG[1] * env; }
+    return [x, y];
   }
 
   function state(t) {

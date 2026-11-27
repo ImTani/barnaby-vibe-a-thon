@@ -143,8 +143,9 @@
     build(root) {
       // the real app in his window: F4's compose track on the ad's clock
       const APP = B.track('compose');
-      // his hands. The shop PC: resting by "Hold to talk", the reach and the press for line 12 (rule 11, the talk beat)
-      const P = pointer('shop', { rest: [S, TALK[0] + 26, TALK[1] + 16] });
+      // his hands. The shop PC: resting just below "Hold to talk" (off it: the track hovers it only from just before the
+      // press), the reach and the press for line 12 (rule 11, the talk beat)
+      const P = pointer('shop', { rest: [S, TALK[0] + 26, CLIENT[1] + (513 + 44) * CLIENT[3] / 578 + 9] });
       P.talk(12);
       // his plan: the same arrow, parked on the shop's floor when his world opens (rule 10); "Yes, make it" on "you?"
       PL = pointer('plan', { rest: [W0, REST[0], REST[1]] });

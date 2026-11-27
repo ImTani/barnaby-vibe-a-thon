@@ -1,12 +1,21 @@
-/* 9. Goodnight. The shop at 18:40 (x_close_night: glasses folded on the keyboard, the PC asleep, Barnaby's bell in the
- * corner of the screen) -> Lisbon at 20:07 (lisbon_03: the monitors dim to a single small glow) -> the two desks side by
- * side (close_two_desks) -> the bell, once -> "Barnaby" / "Every system deserves a butler." -> the new desk fades; on the
- * old one: "Even the old ones." -> v3, the 10 s product card (end_card .. fade_out): Barnaby and what he is; the four
- * ways he grows, each with the Synapse step that does it; Synapse's six-row revision plate from the plan (the film's
- * chapter list: Rev F is read here); Built on Synapse, the event, the voices, the repo; the small print -> black. Titles in Barnaby's own type and brass (ui/skins/app3.css), with his mark ringing once (its working animation). */
+/* 9. Goodnight. The shop at 18:40, Lisbon at 20:07, the titles, the end card (v4: FIX_PLAN D5 and section 3, proposal
+ * 6 "as written").
+ * The shop (Blender s9_shop_night: glasses folded on the keyboard, the lamp, the PC): Martin's "Night, Barnaby." (o.s.,
+ * coat, keys), "Goodnight, Martin.", and only then the screen dims (shop_dim), goes dark with the lamp (shop_sleep) and
+ * Barnaby's bell comes up full on the sleeping screen (shop_bell): Blender's own light, re-timed on blClock (the camera
+ * is locked, only the light moves). A dissolve to Lisbon (s9_lisbon_night): "Night, Barnaby." / "Goodnight, Theo.",
+ * then the monitors dim (dim), dark (lisbon_dark), his bell up (lisbon_bell), on blClock the same way: effects after
+ * their goodnights. The two desks side by side, the bell once, "Barnaby" / "Every system deserves a butler." / the new
+ * desk fades / "Even the old ones.": unchanged.
+ * The end card (about 9 s, two beats, no revision plate) in one type scale: 48 px for the name only, 32 px for every
+ * line that is read, 24 px for the Synapse steps and their times, the credits and the small print; hierarchy from the
+ * grid, weight and colour. Beat 1 (end_card): the mark, "Barnaby", the line, the four verbs, each with its Synapse step
+ * and the run's real time. Beat 2 (end_beat2): Built on Synapse, what it is, the shop's own figures (Thursday and
+ * Tuesday), then the repo, the event, the voices and the small print with the staging disclosure. Every figure is read
+ * from the canonical run (data/film-run.js, look/synapse/data/run.js), never typed. -> black. */
 (function () {
-  const C = CUES.scenes[8], S = C.start, E = C.end, FI = .6;
-  let run, dimmer, rightOff, shade, title, mark, tag, old, card, cardParts, seam, plate, plateHost;
+  const C = CUES.scenes[8], S = C.start, E = C.end;
+  let run, rightOff, shade, title, mark, tag, old, card, beat1, beat2;
   const LOCK_TOP = 396;          // the lockup's top: its cap height sits on the frame's centre line, the hand below it
   const REPO = 'github.com/ImTani/barnaby-vibe-a-thon';   // the public repo (confirmed by the coordinator)
   /** Theo's hand, written on: word by word, left to right, behind a soft-edged mask at a pen's pace (each word's time
@@ -24,25 +33,28 @@
       at += dur + LIFT;
     }
   }
+  /** A Blender clock through [film time, frame] points (linear between them, 1x outside): the light re-timed. */
+  const through = pts => t => {
+    if (t <= pts[0][0]) return pts[0][1] + (t - pts[0][0]) * 24;
+    for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [a, fa] = pts[i - 1], [b, fb] = pts[i]; return fa + (fb - fa) * (t - a) / (b - a); }
+    const [l, fl] = pts[pts.length - 1]; return fl + (t - l) * 24;
+  };
   Scene({
     id: '9', start: S, end: E, fadeIn: 0,
     build(root) {
-      const LNIGHT = shotDone('s9_lisbon_night');
-      const ASLEEP = pick('world/lisbon_03_medium_night_asleep.png', 'world/lisbon_03_asleep_night.png', 'world/lisbon_03_night_asleep.png', '');
+      // the frames where Blender's light changes (measured on its renders): s9_shop_night: the screen and the lamp go
+      // out over frames 138-142, the bell rises over 160-188; s9_lisbon_night: the monitors dim over 78-126, the bell
+      // rises over 142-180
+      const SHOP = through([[M('shop_night'), 13], [M('shop_dim'), 138], [M('shop_dim') + .5, 142], [M('shop_sleep'), 152], [M('shop_bell'), 188]]);
+      const LIS = through([[M('lisbon_night'), 13], [M('dim'), 78], [M('lisbon_dark'), 126], [M('lisbon_bell'), 180]]);
       run = seq(root, [
-        { src: 'world/x_close_night.png', at: S, cam: hold(940, 570, 1.08) },
-        { src: LNIGHT ? 'world/lisbon_03_medium_night.png' : pick('world/lisbon_03_medium_night_on.png', 'world/lisbon_03_medium_night.png'), at: M('lisbon_night'), fi: .9, cam: hold(1010, 525, 1.06),
-          build: l => {
-            dimmer = el('div', {}, l);       // everything but Barnaby's slot sinks: the two monitors dim to one small glow
-            css(dimmer, { left: '0px', top: '0px', width: '1920px', height: '1080px', background: 'radial-gradient(circle at 1148px 480px, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 60px, rgba(0,0,0,.72) 260px)' });
-          },
-          over: t => { dimmer.style.opacity = ASLEEP || LNIGHT ? '0' : easeInOutSine(P(t, M('dim'), 1.6)).toFixed(3); } },
-      ].concat(ASLEEP && !LNIGHT ? [{ src: ASLEEP, at: M('dim'), fi: 1.6, cam: hold(1010, 525, 1.06) }] : []).concat([
+        { src: 'world/x_close_night.png', bl: { id: 's9_shop_night' }, blClock: SHOP, at: S },
+        { src: 'world/lisbon_03_medium_night.png', bl: { id: 's9_lisbon_night' }, blClock: LIS, at: M('lisbon_night'), fi: .9 },
         // the last move: the two desks, closing gently as the bell rings and the titles come up
         { src: pick('world/s9_two_desks.png', 'world/close_two_desks.png'), at: M('two_desks'), fi: .9, cam: [[M('two_desks'), 960, 540, 1.0], [E, 960, 560, 1.04]],
-          build: l => { seam = el('div', {}, l);       // the join between the two desks: a thin, feathered dark gutter
+          build: l => { const seam = el('div', {}, l);       // the join between the two desks: a thin, feathered dark gutter
             css(seam, { left: '924px', top: '0px', width: '72px', height: '1080px', background: 'linear-gradient(90deg, rgba(8,7,6,0) 0px, rgba(8,7,6,.88) 30px, rgba(8,7,6,.88) 42px, rgba(8,7,6,0) 72px)' }); } },
-      ]), E, { dissolves: true, scene: 9 });
+      ], E, { dissolves: true, scene: 9 });
       rightOff = el('div', { cls: 'ov' }, root);     // the new desk fades (right half, soft edge)
       css(rightOff, { background: 'linear-gradient(90deg, rgba(0,0,0,0) 940px, rgba(6,5,4,1) 1010px)', display: 'none' });
       // the titles over the two desks (TITLES.md): the wordmark at the centre of the frame, and under it the line and
@@ -59,7 +71,6 @@
         .s9-titles .hand.coda{color:#D3A14A;margin-top:4px;font-size:56px;transform:rotate(-1.6deg) translateX(34px)}
         .s9-titles .hand .wd{display:inline-block;padding:.12em .3em .3em;margin:-.12em -.3em -.3em}
         .s9-titles .hand .sp{display:inline-block;width:.32em}
-        .t-card .cred .vox{margin-left:auto;color:#A8A194}
         .s9-warm{position:absolute;left:-9999px;top:0;visibility:hidden;font:400 40px "TheoHand"}
       ` }, document.head);
       el('span', { cls: 's9-warm', text: 'Every system deserves a butler. Even the old ones.' }, root);
@@ -77,79 +88,68 @@
       tag = { e: T.querySelectorAll('.hand')[0] }; old = { e: T.querySelectorAll('.hand')[1] };
       for (const h of [tag, old]) h.wd = [...h.e.querySelectorAll('.wd')].map(e => ({ e, n: e.textContent.length }));
       mark = T.querySelector('.m'); mark.innerHTML = markSVG('#D3A14A');
-      // the product end card (v3, 10 s): warm charcoal; two columns on a 12-column grid (120 px margins): Barnaby, what he
-      // is, the four ways he grows with the Synapse step under each, the credits and the small print on the left;
-      // Synapse's six-row revision plate from his plan on the right (comps/synapse-layer.html, the sheet alone). Type:
-      // descriptions 26 px and up, small print 22 px and up. Brass only in the mark. Steps and figures from the run.
-      const RUNR = window.SYNAPSE_RUN.revs, flag = r => (RUNR.find(x => x.rev === r) || {}).flag;
-      const STEP = { Ask: `build ${flag('A')}`, Unlock: `build ${flag('B')}`, Compose: `build ${flag('D')}`, Build: `build ${flag('E')}` };
-      if (!document.getElementById('s9-card')) el('style', { attrs: { id: 's9-card' }, html: `
-        .t-card.v3{display:block;padding:0}
-        .t-card.v3 .col{position:absolute;left:120px;top:92px;width:1064px}
-        .t-card.v3 .head{display:block}
-        .t-card.v3 .head .lk{display:flex;align-items:flex-end;gap:22px}
-        .t-card.v3 .head .m{width:84px;height:84px;margin-bottom:6px}
-        .t-card.v3 .head .w{margin-top:0;font-size:96px}
-        .t-card.v3 .head .what{text-align:left;margin-top:20px;font-size:34px;color:#C9C2B4}
-        .t-card.v3 .grow{grid-template-columns:repeat(2,1fr);column-gap:56px;row-gap:30px;margin-top:40px;padding-top:30px}
-        .t-card.v3 .grow b{font-size:38px}
-        .t-card.v3 .grow span{font-size:26px;line-height:1.32;color:#BDB6A8;max-width:470px;margin-top:8px}
-        .t-card.v3 .grow code{display:block;margin-top:10px;font:400 23px/1.2 "Cascadia Code","Cascadia Mono",Consolas,monospace;color:#D8D1C3;letter-spacing:-.005em}
-        .t-card.v3 .grow code i{font-style:normal;color:#8F897D}
-        .t-card.v3 .cred{margin-top:40px;padding-top:28px;font-size:24px;gap:26px;flex-wrap:wrap;row-gap:8px}
-        .t-card.v3 .cred .syn{font:600 40px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;color:#EEEAE1;letter-spacing:-.005em}
-        .t-card.v3 .cred .vox{margin-left:0;flex-basis:100%;color:#B3AC9F;font-size:23px}
-        .t-card.v3 .repo{font-size:24px;margin-top:10px}
-        .t-card.v3 .fine{font-size:22px;line-height:1.42;color:#ADA699;margin-top:20px;max-width:1064px;text-wrap:pretty}
-        .t-card.v3 .plate{position:absolute;left:1236px;width:564px;top:0}
-        .t-card.v3 .plate .cap{position:absolute;left:0;font:400 23px/1.2 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#BDB6A8;white-space:nowrap}
-        .t-card.v3 .plate .clip{position:absolute;left:0;overflow:hidden;border-radius:3px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
-        .t-card.v3 .plate iframe{position:absolute;left:0;top:0;border:0;width:1920px;height:1080px;transform-origin:0 0;background:transparent}
+
+      // ---- the end card (v4): warm charcoal, 120 px margins, one rule across both columns; three sizes (48 the name,
+      // 32 what is read, 24 the steps, times, credits and small print). Brass only in the mark.
+      const FR = window.FILM_RUN, SR = window.SYNAPSE_RUN, flag = r => (SR.revs.find(x => x.rev === r) || {}).flag;
+      const VERBS = [
+        ['Ask', 'Answers from what your system can already do.', flag('A'), FR.survey.time],
+        ['Unlock', 'Asks you for a key to what it could do.', flag('B'), FR.unlocks[0].time],
+        ['Compose', 'Turns steps he keeps repeating into one.', flag('D'), FR.compose.time],
+        ['Build', 'Writes what’s missing on a copy, and adds it on your click.', flag('E'), FR.build.discover.time],
+      ];
+      // the shop's own figures: Thursday's first drawing (6 he can use of 23), and Tuesday's (the six, the four keys
+      // Martin gave and the room the Build added, of the 24 after it; and the one shortcut Compose made)
+      const thu = [FR.survey.exposed, FR.survey.discovered], tue = [FR.survey.exposed + FR.unlocks.length + 1, FR.build.discover.things];
+      const nShort = FR.compose && FR.compose.name ? 1 : 0, one = n => (n === 1 ? 'one' : String(n));
+      if (VERBS.some(v => !v[2] || !v[3])) window.__errors.push('[s9] the end card is missing a Synapse step or a time from the run');
+      if (!document.getElementById('s9-card4')) el('style', { attrs: { id: 's9-card4' }, html: `
+        .t-card.v4{display:block;padding:0;background:#1F1E1C}
+        .t-card.v4 .b1, .t-card.v4 .b2, .t-card.v4 .foot{position:absolute}
+        .t-card.v4 .b1{left:120px;top:104px;width:1040px}
+        .t-card.v4 .lk{display:flex;align-items:flex-end;gap:20px;height:64px}
+        .t-card.v4 .lk .m{display:block;width:64px;height:64px}
+        .t-card.v4 .lk .w{font:600 48px/1 "Sitka Subheading","Sitka Text",Constantia,Georgia,serif;color:#EEEAE1;letter-spacing:-.01em;margin-bottom:6px}
+        .t-card.v4 .what{font:400 32px/1.3 "Sitka Text",Constantia,Georgia,serif;color:#C9C2B4;margin-top:22px}
+        .t-card.v4 .rule{position:absolute;left:120px;width:1680px;top:300px;height:1px;background:#3B3934;transform-origin:0 50%}
+        .t-card.v4 .grow{position:absolute;left:0;top:236px;width:1040px;margin:0;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;column-gap:64px;row-gap:48px}
+        .t-card.v4 b{display:block;font:600 32px/1.15 "Sitka Subheading","Sitka Text",Constantia,Georgia,serif;color:#EEEAE1}
+        .t-card.v4 .grow span, .t-card.v4 .b2 span{display:block;font:400 32px/1.32 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#BDB6A8;margin-top:8px;max-width:none;text-wrap:pretty}
+        .t-card.v4 code{display:block;margin-top:12px;font:400 24px/1.2 "Cascadia Mono","Cascadia Code",Consolas,monospace;color:#D8D1C3}
+        .t-card.v4 code i{font-style:normal;color:#8F897D}
+        .t-card.v4 code em{font-style:normal;font-weight:600;color:#EEEAE1;margin-left:20px}
+        .t-card.v4 .b2{left:1240px;top:340px;width:560px}
+        .t-card.v4 .b2 span.shop{color:#EEEAE1;margin-top:48px}
+        .t-card.v4 .foot{left:120px;top:812px;width:1680px;border-top:1px solid #3B3934;padding-top:30px}
+        .t-card.v4 .cred{display:flex;gap:56px;margin:0;padding:0;border:0;font:400 24px/1.3 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#C9C2B4}
+        .t-card.v4 .fine{margin-top:16px;max-width:none;font:400 24px/1.42 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#ADA699;text-wrap:pretty}
       ` }, document.head);
-      card = el('div', { cls: 'ov t-card v3' }, root);
+      card = el('div', { cls: 'ov t-card v4' }, root);
       card.innerHTML = `
-        <div class="col">
-          <div class="head"><div class="lk"><span class="m"></span><div class="w">Barnaby</div></div>
-            <div class="what">A voice-first butler for the software your business already runs.</div></div>
-          <div class="grow">
-            <div><b>Ask</b><span>Answers from what your system can already do.</span><code><i>synapse</i> ${STEP.Ask}</code></div>
-            <div><b>Unlock</b><span>Asks you for a key to what it could do.</span><code><i>synapse</i> ${STEP.Unlock}</code></div>
-            <div><b>Compose</b><span>Turns steps he keeps repeating into one.</span><code><i>synapse</i> ${STEP.Compose}</code></div>
-            <div><b>Build</b><span>Writes what’s missing, and adds it when you say so.</span><code><i>synapse</i> ${STEP.Build}</code></div>
-          </div>
-          <div class="cred"><span class="syn">Built on Synapse</span><span class="ev">2nd Brain Labs × Geek Room Vibe-a-thon</span><span class="vox">Voices: zoonie and sylenthsnares</span></div>
-          ${REPO ? `<div class="repo">${REPO}</div>` : ''}
-          <div class="fine">Recreated from a real recorded run: the app screens and cards are the real app’s; the words are the film’s. Barnaby’s plans are illustrations. Quorum and ComfyUI are staged; their counts are real Synapse scans. Martin, Theo and Priya voiced by real people; Barnaby’s voice: ElevenLabs. Spokes &amp; Sprockets is a fictional shop.</div>
+        <div class="b1">
+          <div class="lk"><span class="m"></span><span class="w">Barnaby</span></div>
+          <div class="what">A voice-first butler for the software your business already runs.</div>
+          <div class="grow">${VERBS.map(v => `<div><b>${v[0]}</b><span>${v[1]}</span><code><i>synapse build</i> ${v[2]}<em>${v[3]}</em></code></div>`).join('')}</div>
         </div>
-        <div class="plate"><div class="cap">Synapse’s record, from his plan of the shop</div><div class="clip"></div></div>`;
+        <div class="rule"></div>
+        <div class="b2">
+          <div class="syn"><b>Built on Synapse</b><span>Synapse reads a system’s code and makes an MCP server of it. Barnaby asks it for one more step at a time, with your say-so.</span></div>
+          <span class="shop">At the shop: Thursday, ${thu[0]} of ${thu[1]} things. By Tuesday, ${tue[0]} of ${tue[1]} and ${one(nShort)} shortcut${nShort === 1 ? '' : 's'}.</span>
+        </div>
+        <div class="foot">
+          <div class="cred"><span>${REPO}</span><span>2nd Brain Labs × Geek Room Vibe-a-thon</span><span>Voices: zoonie and sylenthsnares</span></div>
+          <div class="fine">Recreated from a real recorded run: the app screens are the real app’s; the words are the film’s. The hologram, the plan and the bench are illustrations. Quorum and ComfyUI are staged; their counts are real Synapse scans. Martin, Theo and Priya voiced by real people; Barnaby’s voice: ElevenLabs. Spokes&nbsp;&amp;&nbsp;Sprockets is a fictional shop.</div>
+        </div>`;
       const cm = card.querySelector('.m'); cm.innerHTML = markSVG('#D3A14A'); markAnim(cm, 0, -100);   // at rest: no ring arcs
-      // the plate: the film's Synapse layer, the sheet alone at Rev F, clipped to the sheet and scaled into the column
-      plate = card.querySelector('.plate'); plateHost = el('iframe', { attrs: { src: 'comps/synapse-layer.html', scrolling: 'no', tabindex: '-1' } }, plate.querySelector('.clip'));
-      LIVE_FRAMES.push(plateHost);
-      // the build, in reading order: the mark and the name, the line, the four steps, the plate, the credit, the print
-      const head = card.querySelector('.head');
-      cardParts = [[head.querySelector('.lk'), 0], [head.querySelector('.what'), .35]]
-        .concat([...card.querySelectorAll('.grow > div')].map((e, i) => [e, .75 + .12 * i]))
-        .concat([[card.querySelector('.grow'), -1], [plate, 1.0], [card.querySelector('.cred'), 1.55]])
-        .concat(card.querySelector('.repo') ? [[card.querySelector('.repo'), 1.65]] : []).concat([[card.querySelector('.fine'), 1.8]]);
+      // the build, in reading order: [element, at (s after its beat), beat]
+      const q = s => card.querySelector(s);
+      beat1 = [[q('.lk'), 0], [q('.what'), .35], [q('.rule'), .65]].concat([...card.querySelectorAll('.grow > div')].map((e, i) => [e, .8 + .14 * i]));
+      beat2 = [[q('.b2 .syn'), 0], [q('.b2 .shop'), .45], [q('.cred'), 0, 'credit'], [q('.fine'), 0, 'small_print'], [q('.foot'), -1, 'credit']];
       css(card, { display: 'none' });
-    },
-    ready() {
-      // the plate: Rev F's sheet (all six rows), its box read from the page, scaled to the plate's width and centred
-      // on the frame's height with its caption above it
-      const was = card.style.display; card.style.display = 'block';            // laid out while it measures
-      const w = plateHost.contentWindow; w.COMP.render({ rev: 'F', plate: true });
-      const [x, y, bw, bh] = w.COMP.box(); card.style.display = was;
-      if (!(bw > 0)) { window.__errors.push('[s9] the revision plate has no size'); return; }
-      const k = 564 / bw, ch = bh * k, top = Math.round((1080 - ch) / 2 + 18);
-      const clip = plate.querySelector('.clip');
-      css(clip, { top: top + 'px', width: Math.ceil(bw * k) + 'px', height: Math.ceil(ch) + 'px' });
-      plateHost.style.transform = `scale(${k.toFixed(5)}) translate(${-x}px,${-y}px)`;
-      css(plate.querySelector('.cap'), { top: (top - 40) + 'px' });
     },
     render(t) {
       run.render(t);
-      const nd = M('new_desk_fades'), EC = CUES.marks.end_card != null ? M('end_card') : M('credit') - .2, out = EC - .75;
+      const nd = M('new_desk_fades'), EC = M('end_card'), B2 = M('end_beat2'), out = EC - .75;
       rightOff.style.display = t > nd ? 'block' : 'none';
       rightOff.style.opacity = (.66 * easeInOutSine(P(t, nd, 1.6))).toFixed(3);      // the new desk recedes, not gone
       // titles: the lockup up on the music, then the line written on in Theo's hand;
@@ -159,19 +159,27 @@
       const on = t > M('title') - .7 && t < out + .75;
       // the scrim stays down until the card has covered the desks (no lift in the light between the two)
       const sOn = t > M('title') - .7 && t < EC + .75;
-      shade.parentNode && (shade.style.display = sOn ? 'block' : 'none');
+      shade.style.display = sOn ? 'block' : 'none';
       shade.style.opacity = (easeInOutSine(P(t, M('title') - .7, 1.4)) * (1 - easeInOutSine(P(t, EC - .1, .8)))).toFixed(3);
       title.parentNode.style.display = on ? 'flex' : 'none';
       rise(title, M('title'), 1.1);
       if (on) { write(tag, t, M('title') + 1.2, 2.1, tOut); write(old, t, M('old_ones'), 1.2, tOut); }
       markAnim(mark, t, M('bell_final') + .55);            // the mark rings once, just after the real bell
-      // the end card: a dissolve in over the titles' exit, then its rows settle in turn
+      // the end card: a dissolve in over the titles' exit; beat 1 settles in reading order, beat 2 joins it
       const ck = easeInOutSine(P(t, EC - .1, .8));
       card.style.display = ck > .001 ? 'block' : 'none';
       card.style.opacity = ck.toFixed(4);
-      for (const [e, d] of cardParts) {
-        if (d < 0) { e.style.borderTopColor = `rgba(59,57,52,${easeOutCubic(P(t, EC + .85, .6)).toFixed(3)})`; continue; }   // its rule draws with the steps
-        const k = easeOutCubic(P(t, EC + d, .75)); e.style.opacity = k.toFixed(4); e.style.transform = `translateY(${((1 - k) * 10).toFixed(2)}px)`;
+      if (ck > .001) {
+        const settle = (e, a) => { const k = easeOutCubic(P(t, a, .75)); e.style.opacity = k.toFixed(4); e.style.transform = `translateY(${((1 - k) * 10).toFixed(2)}px)`; };
+        for (const [e, d] of beat1) {
+          if (e.classList.contains('rule')) { const k = easeInOutSine(P(t, EC + d, .7)); e.style.transform = `scaleX(${k.toFixed(4)})`; continue; }   // the rule draws
+          settle(e, EC + d);
+        }
+        for (const [e, d, m] of beat2) {
+          const a = (m ? M(m) : B2) + Math.max(0, d);
+          if (d < 0) { e.style.borderTopColor = `rgba(59,57,52,${easeOutCubic(P(t, a, .6)).toFixed(3)})`; continue; }   // the foot's rule
+          settle(e, a);
+        }
       }
       Q.setBlack(easeInOutSine(P(t, M('fade_out'), M('end') - M('fade_out'))));
     },

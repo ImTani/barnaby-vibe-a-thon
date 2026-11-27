@@ -1,0 +1,254 @@
+{
+ "dur": 158.22,
+ "clock": 158.22,
+ "cuts": [
+  "any",
+  "moment",
+  "order",
+  "proof",
+  "reassign",
+  "report"
+ ],
+ "pyloudnorm_I": -16.09,
+ "true_peak_dbtp_4x": -1.8,
+ "sample_peak_dbfs": -1.81,
+ "ffmpeg": {
+  "I": -16.0,
+  "LRA": 7.0,
+  "TP": -1.8,
+  "LRA_low": -21.3,
+  "LRA_high": -14.3
+ },
+ "stems_sum_err_dbfs": -76.3,
+ "stems_I": {
+  "music": -21.1,
+  "effects": -26.9,
+  "ambience": -39.8,
+  "voice": -14.6
+ },
+ "cues": {
+  "one_shots": 78,
+  "median_ms": 2.0,
+  "max_ms": 30,
+  "late_or_unheard": []
+ },
+ "cue_peaks": {
+  "dblclick": {
+   "n": 1,
+   "peak_dbfs": -4.9
+  },
+  "bell": {
+   "n": 1,
+   "peak_dbfs": -5.6
+  },
+  "mouse_click": {
+   "n": 7,
+   "peak_dbfs": -4.9
+  },
+  "space_press": {
+   "n": 1,
+   "peak_dbfs": -13.3
+  },
+  "space_release": {
+   "n": 1,
+   "peak_dbfs": -20.6
+  },
+  "lit": {
+   "n": 6,
+   "peak_dbfs": -18.4
+  },
+  "chair": {
+   "n": 1,
+   "peak_dbfs": -15.0
+  },
+  "freewheel": {
+   "n": 1,
+   "peak_dbfs": -19.1
+  },
+  "talk_press": {
+   "n": 6,
+   "peak_dbfs": -7.8
+  },
+  "talk_release": {
+   "n": 6,
+   "peak_dbfs": -18.0
+  },
+  "step": {
+   "n": 17,
+   "peak_dbfs": -11.3
+  },
+  "key_turn": {
+   "n": 1,
+   "peak_dbfs": -3.5
+  },
+  "bell_soft": {
+   "n": 1,
+   "peak_dbfs": -13.6
+  },
+  "stamp": {
+   "n": 1,
+   "peak_dbfs": -11.4
+  },
+  "pop": {
+   "n": 1,
+   "peak_dbfs": -13.8
+  },
+  "clunk": {
+   "n": 4,
+   "peak_dbfs": -7.8
+  },
+  "chime": {
+   "n": 12,
+   "peak_dbfs": -11.3
+  },
+  "chime_chord": {
+   "n": 2,
+   "peak_dbfs": -14.9
+  },
+  "phone_buzz": {
+   "n": 1,
+   "peak_dbfs": -20.0
+  },
+  "tick": {
+   "n": 6,
+   "peak_dbfs": -11.2
+  },
+  "reload": {
+   "n": 1,
+   "peak_dbfs": -16.0
+  }
+ },
+ "dialogue": {
+  "min_db": 14.4,
+  "median_db": 17.4,
+  "lowest": [
+   {
+    "line": 14,
+    "who": "Martin",
+    "t": 82.596,
+    "clear_db": 14.4,
+    "under": {
+     "music": -42.6,
+     "effects": -34.6,
+     "ambience": -49.1
+    }
+   },
+   {
+    "line": 5,
+    "who": "Martin",
+    "t": 35.45,
+    "clear_db": 15.3,
+    "under": {
+     "music": -34.1,
+     "effects": -40.7,
+     "ambience": -49.5
+    }
+   },
+   {
+    "line": 24,
+    "who": "Barnaby",
+    "t": 125.046,
+    "clear_db": 15.4,
+    "under": {
+     "music": -33.2,
+     "effects": -44.7,
+     "ambience": -51.3
+    }
+   },
+   {
+    "line": 3,
+    "who": "Martin",
+    "t": 25.03,
+    "clear_db": 15.6,
+    "under": {
+     "music": -35.1,
+     "effects": -42.6,
+     "ambience": -49.6
+    }
+   }
+  ]
+ },
+ "speakers": {
+  "Theo": {
+   "lines": 1,
+   "median_lufs": -15.2,
+   "range": [
+    -15.2,
+    -15.2
+   ]
+  },
+  "Martin": {
+   "lines": 13,
+   "median_lufs": -14.5,
+   "range": [
+    -16.2,
+    -12.4
+   ]
+  },
+  "Barnaby": {
+   "lines": 9,
+   "median_lufs": -14.0,
+   "range": [
+    -14.5,
+    -13.5
+   ]
+  }
+ },
+ "moments": {
+  "hook_bell": {
+   "from": 3.71,
+   "to": 9.21,
+   "lufs": -21.0,
+   "event_tp_dbtp": -5.1
+  },
+  "hook_theo_and_build": {
+   "from": 9.04,
+   "to": 17.7,
+   "lufs": -17.2,
+   "event_tp_dbtp": -1.8
+  },
+  "match_cut_martin": {
+   "from": 16.1,
+   "to": 22.55,
+   "lufs": -16.6,
+   "event_tp_dbtp": -10.3
+  },
+  "title": {
+   "from": 30.68,
+   "to": 34.48,
+   "lufs": -17.7,
+   "event_tp_dbtp": -6.8
+  },
+  "unlock_key_landing": {
+   "from": 58.11,
+   "to": 68.43,
+   "lufs": -20.2,
+   "event_tp_dbtp": -2.8
+  },
+  "compose_laps": {
+   "from": 71.18,
+   "to": 85.3,
+   "lufs": -16.2,
+   "event_tp_dbtp": -3.7
+  },
+  "compose_cafe": {
+   "from": 95.77,
+   "to": 104.34,
+   "lufs": -15.9,
+   "event_tp_dbtp": -1.8
+  },
+  "build_silence_fussy_lift": {
+   "from": 136.55,
+   "to": 143.32,
+   "lufs": -16.5,
+   "event_tp_dbtp": -2.2
+  },
+  "end_card": {
+   "from": 142.82,
+   "to": 158.22,
+   "lufs": -18.9,
+   "event_tp_dbtp": -2.1
+  }
+ },
+ "pass": true
+}

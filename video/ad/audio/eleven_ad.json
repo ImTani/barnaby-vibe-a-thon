@@ -1,0 +1,173 @@
+{
+ "_about": "Barnaby's new lines for the ad (eleven_ad.py): ElevenLabs eleven_v4, voice George (JBFqnCBsd6RMkjVDRZzb), stability 0.5, similarity 0.75; two seeds each; picked by the film's score (choose_eleven.py) and paced as adopt_v4.py. Word times are seconds into the adopted take.",
+ "greet": {
+  "text": "Good morning, Martin. Leave the computer to me.",
+  "takes": [
+   {
+    "seed": 4404,
+    "file": "greet_s4404.wav",
+    "transcript": "good morning martin leave the computer to me",
+    "wer": 0.0,
+    "tags_spoken": 0,
+    "speech_s": 2.63,
+    "wpm": 182.5,
+    "score": 0.013
+   },
+   {
+    "seed": 5505,
+    "file": "greet_s5505.wav",
+    "transcript": "good morning martin leave the computer to me",
+    "wer": 0.0,
+    "tags_spoken": 0,
+    "speech_s": 2.68,
+    "wpm": 179.1,
+    "score": 0.032
+   }
+  ],
+  "pick": 4404,
+  "tempo": 1.0,
+  "file": "video/ad/takes/greet_Barnaby.wav",
+  "words": [
+   [
+    "good",
+    0.0,
+    0.16
+   ],
+   [
+    "morning",
+    0.24,
+    0.52
+   ],
+   [
+    "martin",
+    0.56,
+    1.36
+   ],
+   [
+    "leave",
+    1.44,
+    1.6
+   ],
+   [
+    "the",
+    1.68,
+    1.72
+   ],
+   [
+    "computer",
+    1.76,
+    2.16
+   ],
+   [
+    "to",
+    2.24,
+    2.32
+   ],
+   [
+    "me",
+    2.4,
+    2.96
+   ]
+  ]
+ },
+ "unlock": {
+  "text": "Theo built the system a way to order. I'd need the key. Shall I?",
+  "takes": [
+   {
+    "seed": 4404,
+    "file": "unlock_s4404.wav",
+    "transcript": "theo built the system away to order i'd need the key shall i",
+    "wer": 0.111,
+    "tags_spoken": 0,
+    "speech_s": 4.56,
+    "wpm": 184.2,
+    "score": 1.115
+   },
+   {
+    "seed": 5505,
+    "file": "unlock_s5505.wav",
+    "transcript": "theo built the system away to order i'd need the key shall i",
+    "wer": 0.111,
+    "tags_spoken": 0,
+    "speech_s": 4.6,
+    "wpm": 182.6,
+    "score": 1.124
+   }
+  ],
+  "pick": 4404,
+  "tempo": 1.0,
+  "file": "video/ad/takes/unlock_Barnaby.wav",
+  "words": [
+   [
+    "theo",
+    0.0,
+    0.4
+   ],
+   [
+    "built",
+    0.48,
+    0.64
+   ],
+   [
+    "the",
+    0.72,
+    0.8
+   ],
+   [
+    "system",
+    1.0,
+    1.2
+   ],
+   [
+    "a",
+    1.28,
+    1.32
+   ],
+   [
+    "way",
+    1.36,
+    1.6
+   ],
+   [
+    "to",
+    1.68,
+    1.76
+   ],
+   [
+    "order",
+    1.84,
+    2.44
+   ],
+   [
+    "i'd",
+    2.72,
+    2.96
+   ],
+   [
+    "need",
+    3.04,
+    3.12
+   ],
+   [
+    "the",
+    3.2,
+    3.28
+   ],
+   [
+    "key",
+    3.36,
+    3.92
+   ],
+   [
+    "shall",
+    4.16,
+    4.32
+   ],
+   [
+    "i",
+    4.4,
+    4.8
+   ]
+  ]
+ }
+}

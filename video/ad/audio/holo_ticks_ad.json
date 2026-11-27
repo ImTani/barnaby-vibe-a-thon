@@ -1,0 +1,508 @@
+{
+ "clock": "ad 1.0",
+ "thursday": {
+  "secs": 5,
+  "files": [
+   {
+    "file": "app.py",
+    "at": 0.302
+   },
+   {
+    "file": "db.py",
+    "at": 0.431
+   },
+   {
+    "file": "routes_customers.py",
+    "at": 0.59
+   },
+   {
+    "file": "routes_jobs.py",
+    "at": 1.265
+   },
+   {
+    "file": "routes_mechanics.py",
+    "at": 2.209
+   },
+   {
+    "file": "routes_money.py",
+    "at": 2.399
+   },
+   {
+    "file": "routes_parts.py",
+    "at": 2.711
+   },
+   {
+    "file": "routes_reports.py",
+    "at": 3.507
+   }
+  ],
+  "routes": [
+   {
+    "tool": "search",
+    "route": "GET /api/customers/search/{name}",
+    "room": "shop",
+    "lift": 0.689,
+    "land": 1.266
+   },
+   {
+    "tool": "customer_detail",
+    "route": "GET /api/customers/{customer_id}",
+    "room": "shop",
+    "lift": 0.811,
+    "land": 1.387
+   },
+   {
+    "tool": "add_customer",
+    "route": "POST /api/customers",
+    "room": "shop",
+    "lift": 0.932,
+    "land": 1.509
+   },
+   {
+    "tool": "notify",
+    "route": "POST /api/customers/{customer_id}/notify",
+    "room": "shop",
+    "lift": 1.053,
+    "land": 1.63
+   },
+   {
+    "tool": "recent_notifications",
+    "route": "GET /api/notifications/recent",
+    "room": "shop",
+    "lift": 1.175,
+    "land": 1.752
+   },
+   {
+    "tool": "open_jobs",
+    "route": "GET /api/jobs/open",
+    "room": "workshop",
+    "lift": 1.391,
+    "land": 1.968
+   },
+   {
+    "tool": "jobs_due",
+    "route": "GET /api/jobs/due/{day}",
+    "room": "workshop",
+    "lift": 1.512,
+    "land": 2.089
+   },
+   {
+    "tool": "job_detail",
+    "route": "GET /api/jobs/{job_id}",
+    "room": "workshop",
+    "lift": 1.634,
+    "land": 2.211
+   },
+   {
+    "tool": "book_job",
+    "route": "POST /api/jobs",
+    "room": "shop",
+    "lift": 1.755,
+    "land": 2.332
+   },
+   {
+    "tool": "update_status",
+    "route": "POST /api/jobs/{job_id}/status",
+    "room": "workshop",
+    "lift": 1.876,
+    "land": 2.453
+   },
+   {
+    "tool": "assign",
+    "route": "POST /api/jobs/{job_id}/assign",
+    "room": "workshop",
+    "lift": 1.998,
+    "land": 2.575
+   },
+   {
+    "tool": "cancel_job",
+    "route": "DELETE /api/jobs/{job_id}",
+    "room": "workshop",
+    "lift": 2.119,
+    "land": 2.696
+   },
+   {
+    "tool": "mechanics",
+    "route": "GET /api/mechanics",
+    "room": "workshop",
+    "lift": 2.309,
+    "land": 2.886
+   },
+   {
+    "tool": "unpaid",
+    "route": "GET /api/invoices/unpaid",
+    "room": "shop",
+    "lift": 2.499,
+    "land": 3.076
+   },
+   {
+    "tool": "create_invoice",
+    "route": "POST /api/invoices",
+    "room": "shop",
+    "lift": 2.62,
+    "land": 3.197
+   },
+   {
+    "tool": "parts",
+    "route": "GET /api/parts",
+    "room": "stockroom",
+    "lift": 2.81,
+    "land": 3.387
+   },
+   {
+    "tool": "parts_low",
+    "route": "GET /api/parts/low",
+    "room": "stockroom",
+    "lift": 2.932,
+    "land": 3.508
+   },
+   {
+    "tool": "adjust",
+    "route": "POST /api/parts/{part_id}/adjust",
+    "room": "stockroom",
+    "lift": 3.053,
+    "land": 3.63
+   },
+   {
+    "tool": "purchase_orders",
+    "route": "GET /api/purchase-orders",
+    "room": "goodsin",
+    "lift": 3.174,
+    "land": 3.751
+   },
+   {
+    "tool": "create_purchase_order",
+    "route": "POST /api/purchase-orders",
+    "room": "goodsin",
+    "lift": 3.296,
+    "land": 3.872
+   },
+   {
+    "tool": "receive",
+    "route": "POST /api/purchase-orders/{po_id}/receive",
+    "room": "goodsin",
+    "lift": 3.417,
+    "land": 3.994
+   },
+   {
+    "tool": "today_at_a_glance",
+    "route": "GET /api/reports/today",
+    "room": "office",
+    "lift": 3.607,
+    "land": 4.184
+   },
+   {
+    "tool": "takings",
+    "route": "GET /api/reports/takings/{day}",
+    "room": "shop",
+    "lift": 3.728,
+    "land": 4.305
+   }
+  ],
+  "rooms": [
+   {
+    "room": "workshop",
+    "whole": 3.336
+   },
+   {
+    "room": "stockroom",
+    "whole": 4.08
+   },
+   {
+    "room": "goodsin",
+    "whole": 4.444
+   },
+   {
+    "room": "office",
+    "whole": 4.634
+   },
+   {
+    "room": "shop",
+    "whole": 4.755
+   }
+  ],
+  "extracted": 4.305,
+  "fold": [
+   4.313,
+   4.615
+  ],
+  "glide": [
+   4.423,
+   5
+  ]
+ },
+ "quorum": {
+  "secs": 2.6,
+  "files": [
+   {
+    "file": "edge/api.py",
+    "at": 0.181
+   },
+   {
+    "file": "edge/store.py",
+    "at": 1.362
+   }
+  ],
+  "routes": [
+   {
+    "tool": "state",
+    "route": "GET /api/state",
+    "lift": 0.333,
+    "land": 0.91
+   },
+   {
+    "tool": "events",
+    "route": "GET /api/events",
+    "lift": 0.403,
+    "land": 0.98
+   },
+   {
+    "tool": "ingest_route",
+    "route": "POST /api/ingest",
+    "lift": 0.511,
+    "land": 1.088
+   },
+   {
+    "tool": "ask",
+    "route": "POST /api/ask",
+    "lift": 0.58,
+    "land": 1.158
+   },
+   {
+    "tool": "net",
+    "route": "POST /api/net",
+    "lift": 0.688,
+    "land": 1.266
+   },
+   {
+    "tool": "resolve",
+    "route": "POST /api/conflicts/{conflict_id}/resolve",
+    "lift": 0.758,
+    "land": 1.336
+   },
+   {
+    "tool": "draft",
+    "route": "POST /api/conflicts/{conflict_id}/draft",
+    "lift": 0.828,
+    "land": 1.406
+   },
+   {
+    "tool": "inbox",
+    "route": "GET /api/inbox",
+    "lift": 0.936,
+    "land": 1.514
+   },
+   {
+    "tool": "receive",
+    "route": "POST /api/inbox/{email_id}/receive",
+    "lift": 1.006,
+    "land": 1.584
+   },
+   {
+    "tool": "look",
+    "route": "GET /api/look",
+    "lift": 1.114,
+    "land": 1.692
+   },
+   {
+    "tool": "phone",
+    "route": "GET /phone",
+    "lift": 1.184,
+    "land": 1.762
+   },
+   {
+    "tool": "stage",
+    "route": "GET /stage",
+    "lift": 1.254,
+    "land": 1.832
+   },
+   {
+    "tool": "get_index",
+    "route": "GET /",
+    "lift": 1.324,
+    "land": 1.902
+   }
+  ],
+  "extracted": 1.902
+ },
+ "renderbox": {
+  "secs": 2.2,
+  "files": [
+   {
+    "file": "server.py",
+    "at": 0.367
+   }
+  ],
+  "routes": [
+   {
+    "tool": "websocket_handler",
+    "route": "GET /ws",
+    "lift": 0.436,
+    "land": 0.949
+   },
+   {
+    "tool": "get_root",
+    "route": "GET /",
+    "lift": 0.475,
+    "land": 0.988
+   },
+   {
+    "tool": "get_embeddings",
+    "route": "GET /embeddings",
+    "lift": 0.513,
+    "land": 1.027
+   },
+   {
+    "tool": "list_model_types",
+    "route": "GET /models",
+    "lift": 0.552,
+    "land": 1.065
+   },
+   {
+    "tool": "get_models",
+    "route": "GET /models/{folder}",
+    "lift": 0.591,
+    "land": 1.104
+   },
+   {
+    "tool": "get_extensions",
+    "route": "GET /extensions",
+    "lift": 0.63,
+    "land": 1.143
+   },
+   {
+    "tool": "upload_image",
+    "route": "POST /upload/image",
+    "lift": 0.668,
+    "land": 1.182
+   },
+   {
+    "tool": "upload_mask",
+    "route": "POST /upload/mask",
+    "lift": 0.707,
+    "land": 1.22
+   },
+   {
+    "tool": "view_image",
+    "route": "GET /view",
+    "lift": 0.746,
+    "land": 1.259
+   },
+   {
+    "tool": "view_metadata",
+    "route": "GET /view_metadata/{folder_name}",
+    "lift": 0.785,
+    "land": 1.298
+   },
+   {
+    "tool": "system_stats",
+    "route": "GET /system_stats",
+    "lift": 0.823,
+    "land": 1.337
+   },
+   {
+    "tool": "get_features",
+    "route": "GET /features",
+    "lift": 0.862,
+    "land": 1.375
+   },
+   {
+    "tool": "get_default_workflow",
+    "route": "GET /default_workflow",
+    "lift": 0.901,
+    "land": 1.414
+   },
+   {
+    "tool": "get_prompt",
+    "route": "GET /prompt",
+    "lift": 0.94,
+    "land": 1.453
+   },
+   {
+    "tool": "get_object_info",
+    "route": "GET /object_info",
+    "lift": 0.978,
+    "land": 1.492
+   },
+   {
+    "tool": "get_object_info_node",
+    "route": "GET /object_info/{node_class}",
+    "lift": 1.017,
+    "land": 1.53
+   },
+   {
+    "tool": "get_jobs",
+    "route": "GET /api/jobs",
+    "lift": 1.056,
+    "land": 1.569
+   },
+   {
+    "tool": "get_job_by_id",
+    "route": "GET /api/jobs/{job_id}",
+    "lift": 1.095,
+    "land": 1.608
+   },
+   {
+    "tool": "cancel_job_by_id",
+    "route": "POST /api/jobs/{job_id}/cancel",
+    "lift": 1.133,
+    "land": 1.647
+   },
+   {
+    "tool": "cancel_jobs_batch",
+    "route": "POST /api/jobs/cancel",
+    "lift": 1.172,
+    "land": 1.685
+   },
+   {
+    "tool": "get_history",
+    "route": "GET /history",
+    "lift": 1.211,
+    "land": 1.724
+   },
+   {
+    "tool": "get_history_prompt_id",
+    "route": "GET /history/{prompt_id}",
+    "lift": 1.25,
+    "land": 1.763
+   },
+   {
+    "tool": "get_queue",
+    "route": "GET /queue",
+    "lift": 1.288,
+    "land": 1.802
+   },
+   {
+    "tool": "post_prompt",
+    "route": "POST /prompt",
+    "lift": 1.327,
+    "land": 1.84
+   },
+   {
+    "tool": "post_queue",
+    "route": "POST /queue",
+    "lift": 1.366,
+    "land": 1.879
+   },
+   {
+    "tool": "post_interrupt",
+    "route": "POST /interrupt",
+    "lift": 1.405,
+    "land": 1.918
+   },
+   {
+    "tool": "post_free",
+    "route": "POST /free",
+    "lift": 1.443,
+    "land": 1.957
+   },
+   {
+    "tool": "post_history",
+    "route": "POST /history",
+    "lift": 1.482,
+    "land": 1.995
+   }
+  ],
+  "extracted": 1.995
+ }
+}

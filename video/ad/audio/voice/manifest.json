@@ -1,0 +1,746 @@
+[
+ {
+  "n": 1,
+  "who": "Theo",
+  "text": "I wrote it when I was fourteen, so be kind. Look after them for me.",
+  "pace": "wistful",
+  "src": "take",
+  "film_line": 5,
+  "film_file": "video/v2/audio/voice/05_Theo.wav",
+  "segments": [
+   [
+    3.62,
+    null
+   ]
+  ],
+  "file": "voice/01_Theo.wav",
+  "dur": 5.38,
+  "span": [
+   0.16,
+   4.53
+  ],
+  "wpm": 206,
+  "sps": 3.89,
+  "used": true,
+  "t": 10.1,
+  "speech": [
+   10.26,
+   14.63
+  ],
+  "scene": 1
+ },
+ {
+  "n": 2,
+  "who": "Martin",
+  "src": "take",
+  "take": "video/ad/takes/ad_Martin.wav",
+  "text": "I fix bikes. I don't do computers.",
+  "pace": "dry",
+  "file": "voice/02_Martin.wav",
+  "dur": 3.36,
+  "span": [
+   0.26,
+   3.01
+  ],
+  "wpm": 153,
+  "sps": 3.64,
+  "used": true,
+  "t": 18.54,
+  "speech": [
+   18.8,
+   21.55
+  ],
+  "scene": 2
+ },
+ {
+  "n": 3,
+  "who": "Martin",
+  "text": "Right. Barnaby, is it?",
+  "pace": "tired",
+  "src": "take",
+  "film_line": 9,
+  "film_file": "video/v2/audio/voice/09_Martin.wav",
+  "segments": null,
+  "file": "voice/03_Martin.wav",
+  "dur": 2.94,
+  "span": [
+   0.37,
+   2.49
+  ],
+  "wpm": 113,
+  "sps": 2.83,
+  "used": true,
+  "t": 24.66,
+  "speech": [
+   25.03,
+   27.15
+  ],
+  "scene": 3
+ },
+ {
+  "n": 4,
+  "who": "Barnaby",
+  "text": "Good morning, Martin. Leave the computer to me.",
+  "pace": "neutral",
+  "src": "take",
+  "eleven": "greet",
+  "eleven_seed": 4404,
+  "eleven_tempo": 1.0,
+  "file": "voice/04_Barnaby.wav",
+  "dur": 2.88,
+  "span": [
+   0.08,
+   2.71
+  ],
+  "wpm": 183,
+  "sps": 4.56,
+  "used": true,
+  "t": 28.12,
+  "speech": [
+   28.2,
+   30.83
+  ],
+  "scene": 3
+ },
+ {
+  "n": 5,
+  "who": "Martin",
+  "text": "Can you tell me what's due tomorrow — and are we short on anything?",
+  "pace": "brisk",
+  "src": "take",
+  "film_line": 11,
+  "film_file": "video/v2/audio/voice/11_Martin.wav",
+  "segments": null,
+  "file": "voice/05_Martin.wav",
+  "dur": 3.9,
+  "span": [
+   0.24,
+   3.85
+  ],
+  "wpm": 216,
+  "sps": 4.71,
+  "used": true,
+  "t": 35.21,
+  "speech": [
+   35.45,
+   39.06
+  ],
+  "scene": 5
+ },
+ {
+  "n": 6,
+  "who": "Barnaby",
+  "text": "Five bikes due tomorrow. Only Anika's is a problem — her brakes need two pairs of pads, and we've one left.",
+  "pace": "explain",
+  "src": "take",
+  "film_line": 12,
+  "film_file": "video/v2/audio/voice/12_Barnaby.wav",
+  "segments": null,
+  "file": "voice/06_Barnaby.wav",
+  "dur": 7.281,
+  "span": [
+   0.14,
+   6.83
+  ],
+  "wpm": 179,
+  "sps": 4.19,
+  "used": true,
+  "t": 40.17,
+  "speech": [
+   40.31,
+   47.0
+  ],
+  "scene": 5
+ },
+ {
+  "n": 7,
+  "who": "Martin",
+  "text": "Alright, order ten from Madison, then.",
+  "pace": "brisk",
+  "src": "take",
+  "film_line": 13,
+  "film_file": "video/v2/audio/voice/13_Martin.wav",
+  "segments": null,
+  "file": "voice/07_Martin.wav",
+  "dur": 3.0,
+  "span": [
+   0.3,
+   2.36
+  ],
+  "wpm": 175,
+  "sps": 4.85,
+  "used": true,
+  "t": 48.57,
+  "speech": [
+   48.87,
+   50.93
+  ],
+  "scene": 6
+ },
+ {
+  "n": 8,
+  "who": "Barnaby",
+  "text": "Theo built the system a way to order. I'd need the key. Shall I?",
+  "pace": "neutral",
+  "src": "take",
+  "eleven": "unlock",
+  "eleven_seed": 4404,
+  "eleven_tempo": 1.0,
+  "file": "voice/08_Barnaby.wav",
+  "dur": 4.72,
+  "span": [
+   0.02,
+   4.58
+  ],
+  "wpm": 184,
+  "sps": 3.51,
+  "used": true,
+  "t": 51.96,
+  "speech": [
+   51.98,
+   56.54
+  ],
+  "scene": 6
+ },
+ {
+  "n": 9,
+  "who": "Martin",
+  "text": "Go right ahead.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 15,
+  "film_file": "video/v2/audio/voice/15_Martin.wav",
+  "segments": null,
+  "file": "voice/09_Martin.wav",
+  "dur": 2.153,
+  "span": [
+   0.39,
+   1.26
+  ],
+  "wpm": 207,
+  "sps": 4.6,
+  "used": true,
+  "t": 57.35,
+  "speech": [
+   57.74,
+   58.61
+  ],
+  "scene": 6
+ },
+ {
+  "n": 10,
+  "who": "Barnaby",
+  "text": "Ten pairs from Madison, at six pounds fifty a pair. Shall I?",
+  "pace": "explain",
+  "src": "take",
+  "film_line": 16,
+  "film_file": "video/v2/audio/voice/16_Barnaby.wav",
+  "segments": null,
+  "file": "voice/10_Barnaby.wav",
+  "dur": 4.28,
+  "span": [
+   0.27,
+   4.14
+  ],
+  "wpm": 186,
+  "sps": 3.88,
+  "used": false
+ },
+ {
+  "n": 11,
+  "who": "Martin",
+  "text": "Yes.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 17,
+  "film_file": "video/v2/audio/voice/17_Martin.wav",
+  "segments": null,
+  "file": "voice/11_Martin.wav",
+  "dur": 1.32,
+  "span": [
+   0.3,
+   1.29
+  ],
+  "wpm": 61,
+  "sps": 1.01,
+  "used": false
+ },
+ {
+  "n": 12,
+  "who": "Martin",
+  "text": "Barnaby — Sofia's bike's done.",
+  "pace": "brisk",
+  "src": "take",
+  "film_line": 18,
+  "film_file": "video/v2/audio/voice/18_Martin.wav",
+  "segments": null,
+  "file": "voice/12_Martin.wav",
+  "dur": 2.76,
+  "span": [
+   0.31,
+   2.03
+  ],
+  "wpm": 140,
+  "sps": 4.65,
+  "used": true,
+  "t": 72.386,
+  "speech": [
+   72.696,
+   74.416
+  ],
+  "scene": 7
+ },
+ {
+  "n": 13,
+  "who": "Martin",
+  "text": "Kwame's.",
+  "pace": "brisk",
+  "src": "take",
+  "film_line": 21,
+  "film_file": "video/v2/audio/voice/21_Martin.wav",
+  "segments": null,
+  "file": "voice/13_Martin.wav",
+  "dur": 1.32,
+  "span": [
+   0.17,
+   0.78
+  ],
+  "wpm": 98,
+  "sps": 3.28,
+  "used": true,
+  "t": 79.266,
+  "speech": [
+   79.436,
+   80.046
+  ],
+  "scene": 7
+ },
+ {
+  "n": 14,
+  "who": "Martin",
+  "text": "And Jana's.",
+  "pace": "brisk",
+  "src": "take",
+  "film_line": 22,
+  "film_file": "video/v2/audio/voice/22_Martin.wav",
+  "segments": null,
+  "file": "voice/14_Martin.wav",
+  "dur": 1.98,
+  "span": [
+   0.0,
+   1.89
+  ],
+  "wpm": 63,
+  "sps": 1.59,
+  "used": true,
+  "t": 82.596,
+  "speech": [
+   82.596,
+   84.486
+  ],
+  "scene": 7
+ },
+ {
+  "n": 15,
+  "who": "Barnaby",
+  "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
+  "pace": "dry",
+  "src": "take",
+  "film_line": 23,
+  "film_file": "video/v2/audio/voice/23_Barnaby.wav",
+  "segments": null,
+  "file": "voice/15_Barnaby.wav",
+  "dur": 5.94,
+  "span": [
+   0.18,
+   5.57
+  ],
+  "wpm": 189,
+  "sps": 3.53,
+  "used": true,
+  "t": 85.116,
+  "speech": [
+   85.296,
+   90.686
+  ],
+  "scene": 7
+ },
+ {
+  "n": 16,
+  "who": "Martin",
+  "text": "Can you?",
+  "pace": "surprised",
+  "src": "take",
+  "film_line": 24,
+  "film_file": "video/v2/audio/voice/24_Martin.wav",
+  "segments": null,
+  "file": "voice/16_Martin.wav",
+  "dur": 1.74,
+  "span": [
+   0.28,
+   1.56
+  ],
+  "wpm": 94,
+  "sps": 1.56,
+  "used": true,
+  "t": 90.806,
+  "speech": [
+   91.086,
+   92.366
+  ],
+  "scene": 7
+ },
+ {
+  "n": 17,
+  "who": "Barnaby",
+  "text": "Give me a moment.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 25,
+  "film_file": "video/v2/audio/voice/25_Barnaby.wav",
+  "segments": null,
+  "file": "voice/17_Barnaby.wav",
+  "dur": 1.553,
+  "span": [
+   0.21,
+   1.37
+  ],
+  "wpm": 207,
+  "sps": 4.31,
+  "used": false
+ },
+ {
+  "n": 18,
+  "who": "Martin",
+  "text": "Tom's Brompton.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 26,
+  "film_file": "video/v2/audio/voice/26_Martin.wav",
+  "segments": null,
+  "file": "voice/18_Martin.wav",
+  "dur": 2.04,
+  "span": [
+   0.39,
+   1.72
+  ],
+  "wpm": 90,
+  "sps": 2.26,
+  "used": true,
+  "t": 97.326,
+  "speech": [
+   97.716,
+   99.046
+  ],
+  "scene": 7
+ },
+ {
+  "n": 19,
+  "who": "Barnaby",
+  "text": "Tom's been texted, and it's marked ready.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 27,
+  "film_file": "video/v2/audio/voice/27_Barnaby.wav",
+  "segments": null,
+  "file": "voice/19_Barnaby.wav",
+  "dur": 2.54,
+  "span": [
+   0.13,
+   2.42
+  ],
+  "wpm": 183,
+  "sps": 4.37,
+  "used": true,
+  "t": 101.116,
+  "speech": [
+   101.246,
+   103.536
+  ],
+  "scene": 7
+ },
+ {
+  "n": 20,
+  "who": "Martin",
+  "text": "Okay, who's got too much on this week?",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 28,
+  "film_file": "video/v2/audio/voice/28_Martin.wav",
+  "segments": null,
+  "file": "voice/20_Martin.wav",
+  "dur": 3.36,
+  "span": [
+   0.04,
+   2.72
+  ],
+  "wpm": 179,
+  "sps": 3.36,
+  "used": true,
+  "t": 105.036,
+  "speech": [
+   105.076,
+   107.756
+  ],
+  "scene": 8
+ },
+ {
+  "n": 21,
+  "who": "Barnaby",
+  "text": "The system can't tell me — there's no report for it. Theo always meant to write one.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 29,
+  "film_file": "video/v2/audio/voice/29_Barnaby.wav",
+  "segments": null,
+  "file": "voice/21_Barnaby.wav",
+  "dur": 5.72,
+  "span": [
+   0.02,
+   5.45
+  ],
+  "wpm": 177,
+  "sps": 3.68,
+  "used": false
+ },
+ {
+  "n": 22,
+  "who": "Barnaby",
+  "text": "I could write it, if you like.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 30,
+  "film_file": "video/v2/audio/voice/30_Barnaby.wav",
+  "segments": null,
+  "file": "voice/22_Barnaby.wav",
+  "dur": 2.123,
+  "span": [
+   0.19,
+   2.02
+  ],
+  "wpm": 230,
+  "sps": 3.83,
+  "used": true,
+  "t": 110.286,
+  "speech": [
+   110.476,
+   112.306
+  ],
+  "scene": 8
+ },
+ {
+  "n": 23,
+  "who": "Barnaby",
+  "text": "With your say-so. I'll work on a copy — nothing changes until you've seen it.",
+  "pace": "explain",
+  "src": "take",
+  "film_line": 32,
+  "film_file": "video/v2/audio/voice/32_Barnaby.wav",
+  "segments": null,
+  "file": "voice/23_Barnaby.wav",
+  "dur": 5.18,
+  "span": [
+   0.13,
+   4.82
+  ],
+  "wpm": 192,
+  "sps": 4.05,
+  "used": true,
+  "t": 112.776,
+  "speech": [
+   112.906,
+   117.596
+  ],
+  "scene": 8
+ },
+ {
+  "n": 24,
+  "who": "Barnaby",
+  "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
+  "pace": "explain",
+  "src": "take",
+  "film_line": 33,
+  "film_file": "video/v2/audio/voice/33_Barnaby.wav",
+  "segments": [
+   [
+    0.0,
+    0.72
+   ],
+   [
+    4.72,
+    null
+   ]
+  ],
+  "file": "voice/24_Barnaby.wav",
+  "dur": 5.352,
+  "span": [
+   0.12,
+   5.12
+  ],
+  "wpm": 180,
+  "sps": 3.2,
+  "used": true,
+  "t": 124.926,
+  "speech": [
+   125.046,
+   130.046
+  ],
+  "scene": 8
+ },
+ {
+  "n": 25,
+  "who": "Martin",
+  "text": "Mm-hmm. Add it.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 34,
+  "film_file": "video/v2/audio/voice/34_Martin.wav",
+  "segments": null,
+  "file": "voice/25_Martin.wav",
+  "dur": 1.8,
+  "span": [
+   0.13,
+   1.15
+  ],
+  "wpm": 235,
+  "sps": 3.92,
+  "used": true,
+  "t": 130.986,
+  "speech": [
+   131.116,
+   132.136
+  ],
+  "scene": 8
+ },
+ {
+  "n": 26,
+  "who": "Barnaby",
+  "text": "That one needs your click, Martin. I don't change the system on a word.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 35,
+  "film_file": "video/v2/audio/voice/35_Barnaby.wav",
+  "segments": null,
+  "file": "voice/26_Barnaby.wav",
+  "dur": 4.863,
+  "span": [
+   0.21,
+   4.57
+  ],
+  "wpm": 193,
+  "sps": 3.67,
+  "used": true,
+  "t": 132.976,
+  "speech": [
+   133.186,
+   137.546
+  ],
+  "scene": 8
+ },
+ {
+  "n": 27,
+  "who": "Martin",
+  "text": "Ah… fussy.",
+  "pace": "dry",
+  "src": "take",
+  "film_line": 36,
+  "film_file": "video/v2/audio/voice/36_Martin.wav",
+  "segments": null,
+  "file": "voice/27_Martin.wav",
+  "dur": 1.621,
+  "span": [
+   0.33,
+   1.3
+  ],
+  "wpm": 124,
+  "sps": 3.09,
+  "used": true,
+  "t": 137.816,
+  "speech": [
+   138.146,
+   139.116
+  ],
+  "scene": 8
+ },
+ {
+  "n": 28,
+  "who": "Barnaby",
+  "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow — shall I give her the two wheel builds?",
+  "pace": "explain",
+  "src": "take",
+  "film_line": 37,
+  "film_file": "video/v2/audio/voice/37_Barnaby.wav",
+  "segments": null,
+  "file": "voice/28_Barnaby.wav",
+  "dur": 6.742,
+  "span": [
+   0.25,
+   6.59
+  ],
+  "wpm": 180,
+  "sps": 3.94,
+  "used": false
+ },
+ {
+  "n": 29,
+  "who": "Martin",
+  "text": "Good idea.",
+  "pace": "neutral",
+  "src": "take",
+  "film_line": 38,
+  "film_file": "video/v2/audio/voice/38_Martin.wav",
+  "segments": null,
+  "file": "voice/29_Martin.wav",
+  "dur": 2.04,
+  "span": [
+   0.46,
+   1.06
+  ],
+  "wpm": 200,
+  "sps": 5.0,
+  "used": false
+ },
+ {
+  "n": 30,
+  "who": "Priya",
+  "text": "So you're why I've got two wheel builds on my first day?",
+  "pace": "dry",
+  "src": "take",
+  "film_line": 39,
+  "film_file": "video/v2/audio/voice/39_Priya.wav",
+  "segments": null,
+  "file": "voice/30_Priya.wav",
+  "dur": 4.98,
+  "span": [
+   0.22,
+   4.18
+  ],
+  "wpm": 182,
+  "sps": 3.03,
+  "used": false
+ },
+ {
+  "n": 31,
+  "who": "Barnaby",
+  "text": "Guilty.",
+  "pace": "dry",
+  "src": "take",
+  "film_line": 40,
+  "film_file": "video/v2/audio/voice/40_Barnaby.wav",
+  "segments": [
+   [
+    0.0,
+    1.26
+   ]
+  ],
+  "file": "voice/31_Barnaby.wav",
+  "dur": 1.26,
+  "span": [
+   0.17,
+   1.07
+  ],
+  "wpm": 67,
+  "sps": 2.22,
+  "used": false
+ }
+]

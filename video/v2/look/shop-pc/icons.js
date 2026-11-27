@@ -196,10 +196,13 @@
    * The masks get a fresh id per copy (a mask inside a hidden copy would otherwise blank every later one). */
   const TIE64 = `<path d="M22.4 31.6 L29.6 36.4 L22.4 41.2 Z M41.6 31.6 L34.4 36.4 L41.6 41.2 Z" fill="#000" stroke="#000" stroke-width="2.6" stroke-linejoin="round"/><rect x="29.2" y="33.4" width="5.6" height="6" rx="2" fill="#000"/>`;
   const BELL64 = m => `<circle cx="32" cy="14.5" r="5.6"/><path d="M10.5 45.2 A21.5 21.5 0 0 1 53.5 45.2 Z" mask="url(#${m})"/><rect x="5" y="48.6" width="54" height="6.6" rx="3.3"/>`;
-  /** ui/assets/barnaby-app-icon.svg: the mark in ivory on a brass rounded square (desktop 48, taskbar 32). */
-  function bellApp(s = 48) {
-    const m = uid('bta');
-    return `<svg width="${s}" height="${s}" viewBox="0 0 512 512"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/>${TIE64}</mask></defs>
+  /** ui/assets/barnaby-app-icon.svg: the mark in ivory on a brass rounded square (desktop 48; taskbar 30 with art 22.5).
+   * o.art: the square's own size inside the s box (default s, edge to edge). The taskbar's other icons are drawn in
+   * 30 px boxes on a 32 grid, their artwork 22-25 px across (the spreadsheet's rounded square is 22.5), so the taskbar asks for
+   * bellApp(30, {art: 22.5}): the same button, the same icon size, the same margins as its neighbours. */
+  function bellApp(s = 48, o = {}) {
+    const m = uid('bta'), art = o.art || s, pad = (512 * s / art - 512) / 2, vb = (512 + 2 * pad).toFixed(2);
+    return `<svg width="${s}" height="${s}" viewBox="${(-pad).toFixed(2)} ${(-pad).toFixed(2)} ${vb} ${vb}"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/>${TIE64}</mask></defs>
       <rect width="512" height="512" rx="116" fill="#AA7C27"/><g transform="translate(76 70) scale(5.625)" fill="#FFF8EB">${BELL64(m)}</g></svg>`;
   }
   /** ui/assets/favicon.svg: the 16-pixel mark in ivory on a brass square (title bar, tray). */

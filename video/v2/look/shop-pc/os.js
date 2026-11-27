@@ -571,7 +571,7 @@
         <div class="tb-btn" data-id="files" style="--glow:rgba(250,210,110,.7)">${I.folder(32, { papers: 1 })}</div>
         <div class="tb-btn" data-id="media" style="--glow:rgba(255,160,60,.7)">${I.media(30)}</div>
         <div class="tb-btn" data-id="sheet" style="--glow:rgba(110,210,120,.7)">${I.sheetApp(30)}</div>
-        <div class="tb-btn barnaby-tb" data-id="barnaby" style="--glow:rgba(240,186,84,.78);--hot:rgba(255,206,110,.62)">${I.bellApp(32)}</div>
+        <div class="tb-btn barnaby-tb" data-id="barnaby" style="--glow:rgba(240,186,84,.78);--hot:rgba(255,206,110,.62)">${I.bellApp(30, { art: 22.5 })}</div>
       </div>
       <div class="tray">
         <span class="ti up">${ICO.upArrow(14)}</span>

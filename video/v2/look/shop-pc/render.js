@@ -1,5 +1,6 @@
 /* Shop PC stills. Run from anywhere:  node video/v2/look/shop-pc/render.js [name ...]
  *   node render.js v4       the v4 review stills (one per desktop moment, placeholder app frames), sheet, details
+ *   node render.js v5       the same stills as shop-pc-v5-*.png (v5: the taskbar's bell at its neighbours' size)
  *   node render.js verify   every preset is a pure function of its state
  * Screenshots each preset at 1920x1080 into video/v2/look/frames/shop-pc-<nn>-<name>.png using
  * video/node_modules/puppeteer-core and the installed Chrome. Nothing is downloaded. */
@@ -75,16 +76,17 @@ const V4 = [
 const DETAILS = [
   ['icon hover', '01-thu-desktop', 96, 110, 170, 170], ['icon selected', '02-thu-icon-selected', 96, 110, 170, 170],
   ['icon, window open', '12-thu-closed-pinned', 96, 110, 170, 170],
-  ['bell pinned', '13-mon-desktop-pinned', 380, 1010, 270, 70], ['bell hover', '14-mon-bell-hover', 380, 1010, 270, 70],
-  ['bell pressed', '15-mon-bell-press', 380, 1010, 270, 70], ['bell running', '22-mon-po-beside-receipt', 380, 1010, 270, 70],
-  ['bell active', '18-mon-side-by-side', 380, 1010, 270, 70],
+  // the whole superbar strip (web, files, media, sheet, bell), so the bell is read against its neighbours (v5: one size)
+  ['bell pinned', '13-mon-desktop-pinned', 84, 1010, 490, 70], ['bell hover', '14-mon-bell-hover', 84, 1010, 490, 70],
+  ['bell pressed', '15-mon-bell-press', 84, 1010, 490, 70], ['bell running (browser active)', '22-mon-po-beside-receipt', 84, 1010, 490, 70],
+  ['bell active', '18-mon-side-by-side', 84, 1010, 490, 70], ['bell starting (busy)', '17-mon-open-blank', 84, 1010, 490, 70],
   ['title bar, max', '06-thu-connected', 0, 0, 480, 60], ['restore pressed', '08-thu-restore-press', 1640, 0, 280, 60],
   ['title bar, slot', '18-mon-side-by-side', 1170, 30, 460, 80], ['close pressed', '11-thu-close-press', 1640, 30, 280, 80],
   ['nav hover', '19-mon-po-hover', 120, 340, 600, 80], ['nav pressed', '20-mon-po-press', 120, 340, 600, 80],
   ['Reports tab pressed', '25-dusk-soon-press', 700, 340, 520, 80], ['tray and clock', '18-mon-side-by-side', 1640, 1010, 280, 70],
 ];
 
-async function v4(page) {
+async function v4(page, tag = 'v4') {
   const url = 'file:///' + path.join(HERE, 'index.html').replace(/\\/g, '/');
   const fileUrl = f => 'file:///' + f.replace(/\\/g, '/');
   const outs = [], shots = {};
@@ -99,7 +101,7 @@ async function v4(page) {
       pc.render(s); await pc.pending(); pc.render(s);
     }, preset, extra, src);
     await new Promise(r => setTimeout(r, 60));
-    const out = path.join(OUT, `shop-pc-v4-${name}.png`);
+    const out = path.join(OUT, `shop-pc-${tag}-${name}.png`);
     const buf = await page.screenshot({ path: out });
     shots[name] = buf.toString('base64'); outs.push([name, out]);
     console.log(out);
@@ -108,7 +110,7 @@ async function v4(page) {
   const names = outs.map(o => o[0]), rows = Math.ceil(names.length / 4);
   await page.setViewport({ width: 1920, height: rows * 300, deviceScaleFactor: 1 });
   await page.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,480px);grid-auto-rows:300px">${names.map(n => `<div style="position:relative"><img style="width:480px;height:270px;display:block" src="data:image/png;base64,${shots[n]}"><span style="position:absolute;left:4px;top:272px;font:600 15px Segoe UI;color:#ddd">${n}</span></div>`).join('')}</body>`);
-  const sheet = path.join(OUT, 'shop-pc-v4-sheet.jpg');
+  const sheet = path.join(OUT, `shop-pc-${tag}-sheet.jpg`);
   await page.screenshot({ path: sheet, type: 'jpeg', quality: 86 });
   console.log(sheet);
   // details: 2x crops
@@ -117,7 +119,7 @@ async function v4(page) {
   await page.setContent(`<body style="margin:0;background:#1a1a1a;padding:10px;display:flex;flex-wrap:wrap;gap:14px;width:1900px;font:600 14px Segoe UI;color:#ddd">${crops.map(c => `<div><div style="width:${c.w * 2}px;height:${c.h * 2}px;overflow:hidden;position:relative;outline:1px solid #444"><img style="position:absolute;left:${-c.x * 2}px;top:${-c.y * 2}px;width:3840px;height:2160px;image-rendering:pixelated" src="data:image/png;base64,${shots[c.n]}"></div><div style="padding-top:3px">${c.label}</div></div>`).join('')}</body>`);
   const dims = await page.evaluate(() => ({ h: document.body.scrollHeight }));
   await page.setViewport({ width: 1920, height: dims.h + 20, deviceScaleFactor: 1 });
-  const det = path.join(OUT, 'shop-pc-v4-details.png');
+  const det = path.join(OUT, `shop-pc-${tag}-details.png`);
   await page.screenshot({ path: det });
   console.log(det);
   await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
@@ -185,7 +187,7 @@ async function verify(page, browser) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: zoom ? 2 : 1 });
   if (want[0] === 'verify') { await verify(page, browser); await browser.close(); return; }
-  if (want[0] === 'v4') { await v4(page); await browser.close(); return; }
+  if (want[0] === 'v4' || want[0] === 'v5') { await v4(page, want[0]); await browser.close(); return; }
   if (!zoom && (!want.length || want.some(w => 'sheet'.includes(w) || w === 'sheet'))) await sheet(page, path.join(OUT, 'shop-pc-11-tab-pages-sheet.png'));
   if (zoom) {
     const [x, y, width, height] = zoom.clip;

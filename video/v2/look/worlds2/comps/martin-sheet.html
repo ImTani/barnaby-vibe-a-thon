@@ -37,11 +37,14 @@ and its ghost loop are drawn once row 4 is filed, the Workload room once row 5 i
              asking for, 0..1 the key turns and the brass ring fills, 1 = given (brass); flash 0..1 a ring pulses (used again)
   pins       [{card, at, k, press, done, out, stamp, live}]   asks pinned to their room (rule 20, at most two):
              card 'ordering' 'order' 'texting' 'marking' 'shortcut' 'assign' (the run's own words and buttons);
-             at 'counter' | 'counter2' (stacked under the first) | 'backdoor' | 'workshop'; k 0..1 rises in; press 0..1 the
+             at 'counter' | 'counter2' (stacked under the first) | 'backdoor' | 'workshop' (compact by default in the
+             counter's and the workshop's floor: no kind line, a smaller ask; compact: false for the full card); k 0..1 rises in; press 0..1 the
              yes button pressed; done 0..1 becomes its kept line ("Key given: ...", "You said yes to a shortcut: ...");
              live ['Joining the steps into one', '0:23'] the live line under it (the scene runs the timer, rule 13);
              out 0..1 it leaves (the order card goes out through the back door into the lane)
-  Scene 5    rail 0..1 the job rail over the stands, READY end by the arch, the tickets on it
+  Scene 5    (the shortcut's landing, row 3: the pen flies out to the passage's counter end, runs it to the stand end
+             with taut, and arrives where its cloud begins: drive pen 0..1, then taut 0..1, then cloud)
+             rail 0..1 the job rail over the stands, READY end by the arch, the tickets on it
              counter 0..1 the counter's card file and phone
              ready {4475: k, 4490: k, 4488: k, 4481: k}   a ticket sliding to READY
              bubbles {4475: k, ...}   the texts at the phone, the run's own words (Tom's 4481: the shortcut's plainer text)

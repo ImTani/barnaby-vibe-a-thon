@@ -532,10 +532,14 @@
     // the pen: out of the band, to the cloud, writing, home again
     const rest = PEN_REST();
     const go = clamp(L.pen), taut = clamp(st.taut);
-    if (!pen && go >= 1 && ck <= 0 && L.row === 3 && taut > 0 && taut < 1) {   // Synapse joining the steps: the pen runs the passage
-      const q = at(PASS, 1 - ease(taut)); pen = [q[0] + 4, q[1] - 16];
+    /* the shortcut (row 3): the pen flies out to the passage's counter end, runs along it to the stand end as the loop
+       pulls taut, and arrives exactly where its cloud begins: one continuous path, rest -> counter -> stand -> cloud */
+    const runAt = e => { const q = at(PASS, 1 - e), c0 = polys[0][0];
+      return [q[0] + lerp(4, c0[0] - PASS[0][0], e), q[1] + lerp(-16, c0[1] - PASS[0][1], e)]; };
+    if (!pen && go >= 1 && ck <= 0 && L.row === 3 && taut > 0) {   // Synapse joining the steps: the pen runs the passage
+      pen = runAt(ease(taut));
     } else if (!pen && go > 0 && ck <= 0) {                // on its way out
-      const first = polys[0][0], e = ease(go);
+      const first = L.row === 3 ? runAt(ease(taut)) : polys[0][0], e = ease(go);
       pen = [lerp(rest[0], first[0], e), lerp(rest[1], first[1], e) - Math.sin(Math.PI * e) * 60];
     } else if (!pen && ck >= 1 && nk <= 0) { const p0 = polys[polys.length - 1][0]; pen = p0; }
     else if (!pen && nk >= 1 && fk <= 0) {                // resting at the note's end while it holds
@@ -579,7 +583,10 @@
   const CARD_OF = { ordering: 'ordering', texting: 'texting', marking: 'marking', assign: 'assign', order: 'order', shortcut: 'shortcut' };
   function pinCard(p) {
     const c = RUN.cards[CARD_OF[p.card]]; if (!c) return null;
-    const div = document.createElement('div'); div.className = 'pin' + (p.compact || p.at === 'workshop' ? ' compact' : ''); div.dataset.card = p.card;
+    // compact (no kind line, a smaller ask) by default in the counter's and the workshop's floor, where it must clear the
+    // card file, the phone and the loop; compact: false for the full card
+    const compact = p.compact != null ? !!p.compact : /^(counter|counter2|workshop)$/.test(p.at || 'counter');
+    const div = document.createElement('div'); div.className = 'pin' + (compact ? ' compact' : ''); div.dataset.card = p.card;
     const done = clamp(p.done), press = clamp(p.press);
     let body = '';
     // the order's slip (its ask already names the item): who from, and what it costs
@@ -740,7 +747,7 @@
     backHalf: [1560, 640, 1.6],            // scene 4: the key turning at the back door, its note in the stockroom; Stockroom and Back door labels
     backDoorCard: [1530, 640, 1.5],        // scene 4: the order card pinned at the back, the back door and the lane
     counter: [520, 655, 1.45],             // scene 5: the cards and notes in the counter's floor, the arch key, Workshop label in frame
-    wing: [830, 700, 1.36],                 // scene 5: the laps (counter, arch, rail, stands); Shop & counter and Workshop labels
+    wing: [800, 700, 1.36],                 // scene 5: the laps (counter, arch, rail, stands), the front door's key and its cloud whole
     passage: [720, 680, 1.4],              // scene 5: the passage drawn, both ends in frame, the shortcut's note
     tom: [800, 720, 1.35],                 // scene 5: Tom's one step, both ends of the passage, READY and the phone
     newRoom: [996, 360, 1.5],              // scene 6: the new room, its note and its row in the band (frame edges on the band's rules)
@@ -806,6 +813,8 @@
     keyTurn: { clock: '08:55', upto: 0, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, moment: 'synUnlock', keys: { back: { turn: 1 } },
       pending: { row: 1, yes: 1 }, landing: { row: 1, pen: 1, cloud: 1, note: 1, file: 0 }, caption: 'Fitting the new key', captionSide: 'l' },
     orderPinned: { clock: '08:56', upto: 1, focus: 'goodsin', bell: [18.15, 7.25], walk: { k: 1, fade: 1 }, pins: [{ card: 'order', at: 'backdoor' }] },
+    shortcutAsked: { clock: '14:20', upto: 2, focus: 'workshop', rail: 1, counter: 1, lap: 3, bell: [10.6, 7.0], ready: { [H0[0].job]: 1, [H0[1].job]: 1, [H0[2].job]: 1 },
+      bubbles: { [H0[0].job]: 1, [H0[1].job]: 1, [H0[2].job]: 1 }, pins: [{ card: 'shortcut', at: 'counter' }] },
     keysAsked: { clock: '14:20', upto: 1, focus: 'shop', bell: [10.6, 6.9], rail: 1, counter: 1, pins: [{ card: 'texting', at: 'counter' }, { card: 'marking', at: 'counter2' }] },
     laps: { clock: '14:20', upto: 2, focus: 'workshop', rail: 1, counter: 1, lap: 3, bell: [10.6, 7.0], ready: { [H0[0].job]: 1, [H0[1].job]: 1, [H0[2].job]: 1 },
       bubbles: { [H0[0].job]: 1, [H0[1].job]: 1, [H0[2].job]: 1 } },

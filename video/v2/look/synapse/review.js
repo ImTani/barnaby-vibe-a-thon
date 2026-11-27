@@ -23,6 +23,7 @@ const STILLS = [
   ['03b_key_turn_wide', 'keyTurn', 'wide'],
   ['04_order_pinned', 'orderPinned', 'backDoorCard'],
   ['05a_keys_asked', 'keysAsked', 'counter'],
+  ['05a2_shortcut_asked', 'shortcutAsked', 'wing'],
   ['05b_three_laps', 'laps', 'wing'],
   ['05c_four_steps', 'lapsStations', 'wing'],
   ['05d_passage_midway', 'tautMid', 'passage'],

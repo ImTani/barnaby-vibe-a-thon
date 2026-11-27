@@ -15,7 +15,12 @@ The production script. Concept and its history: `.demo/review/ad/concepts/d-mix/
 - Sound: **played, not clipped**: the director's band (SSD5, Ample Metal Eclipse, MODO BASS 2, the Ample acoustic,
   Soundtoys, Valhalla) plus our GBA-style chip voice, E minor at 168 BPM; the Pokémon quotes from the game's own music
   data; To Be Continued in free time from rhythm-notated transcriptions (`.demo/review/ad/concepts/d-mix/sound/`).
-  No music under dialogue: the band plays in the gaps. Hosted on Drive for the judges only.
+  Hosted on Drive for the judges only.
+- **A constant band bed** (the director, 2026-11-28: "The band hits only help when there's a constant BGM that then
+  BECOMES the SFX as motifs"): one groove runs the whole ad and every reference sound is a motif the groove plays.
+  Under dialogue the bed thins (kick and hats, a muted pulse, roots), ducks and clears the voice band; between lines
+  the full band. It stops dead on the To Be Continued freeze, drops to clean guitar under the proof, and the end card
+  is silent. This replaces the earlier "no music under dialogue" rule.
 
 ## The firm edit (the director, 2026-11-28: "~3:00, firm edit")
 The script as first approved ran 3:52 on the clock (the lead's 2:00 estimate was wrong). Cut to about 3:00, keeping

@@ -164,6 +164,15 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
           add(it, 'cut-cause', start, `${k} ${JSON.stringify(A[k])} -> ${JSON.stringify(B[k])} across the cut with no click (rule 1: nothing appears without a cause)`);
       }
 
+      // ---- v5: stepped motion (the director: "a bunch of animations that aren't rendered at 30"): a source on screen
+      // that changes only every N >= 2 film frames while it moves
+      // (on the film's own frames, f / 24, as render.js draws them: a frame up a hair late shows only on the grid)
+      const tf = []; for (let f = Math.ceil(start * 24 - 1e-6); f / 24 < end - 1e-6; f++) tf.push(f / 24);
+      if (o.stepped !== false) stepped(it, tf, kind, (t, msg, worst, t1) => {
+        const x = Object.assign({}, it, { __seqId: it.__seqId + 's' + t.toFixed(2) + msg.slice(0, 12) });
+        add(x, 'stepped', t, msg, worst); if (t1 != null) add(x, 'stepped', t1, msg, worst);
+      });
+
       // ---- the cursor (rule 10) and causes (rule 1) on the desktop pages
       if (kind === 'screen' && it.src.startsWith('live/') && it.state) {
         let pc = undefined, ps = null;
@@ -207,9 +216,146 @@ function lint(a = 0, b = G.DURATION || CUES.duration, o = {}) {
       }
     }
   }
+  // ---- v5: the keystrokes (lib/keys.js, cues.json typing): each letter on screen on its key, each key heard
+  if (G.KEYS && o.keys !== false) {
+    const inR = t => (o.at ? o.at.some(x => Math.abs(x - t) < 30) : t >= a && t < b);
+    const fk = (s, n) => ({ __seqId: 'K' + s.id + n, __idx: s.field, __scene: s.scene != null ? s.scene : sceneOf(s.t0 || 0), src: `typing ${s.id}`, at: s.t0 || 0 });
+    for (const p of G.keyProblems()) { const s = G.KEYS[p.split(':')[0]]; if (s && inR(s.t0 || 0)) add(fk(s, 'p' + p.length), 'keys', s.t0 || 0, p); }
+    const fx = CUES.sfx || [], per = fx.filter(e => /^(key|keystroke|keypress|key_down)$/i.test(e.type) && !(e.dur > .3));
+    for (const s of Object.values(G.KEYS)) {
+      if (s.t0 == null || !inR(s.t0)) continue;
+      // the capture that shows the field types it on the same keys: s.set's track, else every track over the keys
+      // whose frames carry state.typed[field]
+      if (s.field && !s.shortcuts) {
+        let trs = [];
+        try { trs = s.set ? [(G.APP_TRACKS || {})[s.set] || ((G.APP_TRACK_SETS || []).includes(s.set) ? G.appTrack(s.set) : null)]
+          : (G.APP_TRACK_SETS || []).map(x => G.appTrack(x)).filter(tr => tr.ok && tr.t0 <= s.t1 + .1 && tr.t1 >= s.t0 - .1); } catch (e) { }
+        for (const tr of trs.filter(x => x && x.ok)) for (let f = Math.floor(s.t0 * 24) - 2; f <= Math.ceil(s.t1 * 24) + 2; f++) {
+          const t = f / 24; if (!tr.covers(t)) continue;
+          const fr = tr.at(t), ty = fr && fr.state && fr.state.typed; if (!ty || !(s.field in ty)) continue;
+          const want = G.typedAt(s.id, t), got = String(ty[s.field] == null ? '' : ty[s.field]);
+          if (want !== got) add(fk(s, 'cap' + tr.set), 'keys', t, `track '${tr.set}' shows ${s.field} ${JSON.stringify(got.slice(-12))} at ${f2(t)}, the keys have typed ${JSON.stringify(want.slice(-12))} by then (capture it on the schedule)`);
+        }
+      }
+      // the sound: a cue built from this schedule (layout.py's typing cue {keys: id}, or {schedule: id}), else a per-key
+      // cue within 30 ms of every key
+      const ref = e => [e.keys, e.schedule].some(v => v === s.id || (Array.isArray(v) && v.includes(s.id)));
+      const built = fx.some(ref);
+      if (!built) {
+        const miss = s.keys.filter(k => k.kind !== 'mod' && !per.some(e => Math.abs(e.t - k.t) < .03));
+        if (miss.length) add(fk(s, 'fx'), 'keys', miss[0].t, `${miss.length} of ${s.keys.length} keys of ${s.id} have no sound on them (a typing cue with keys: '${s.id}', as layout.py writes them, or one key cue within 30 ms of each)`);
+      }
+    }
+  }
   const res = [...out.values()].sort((x, y) => x.t0 - y.t0 || String(x.kind).localeCompare(y.kind));
   for (const n of G.__lintNotes || []) res.push({ kind: 'engine', scene: '', i: '', src: '', t0: -1, t1: -1, n: 1, msg: n });
   return res;
+}
+/** v5: runs of stepped change in a per-film-frame sequence of values (compared with ===): the rule of lib/steps.js
+ * (the rendered-frame scan) on the engine's own numbers. A hold is a frame with no change between two changes at
+ * most 4 frames apart; a run is a stretch of changes with no gap over 8 frames, at least 3 changes and 2 holds, and
+ * a quarter of its frames held.
+ * -> [{j0, j1 (indices of its first and last change), changes, holds, period (the median gap in frames)}] */
+function steppedRuns(ids) {
+  const cs = [];
+  for (let j = 1; j < ids.length; j++) if (ids[j] !== ids[j - 1]) cs.push(j);
+  return runsOfChanges(cs, () => true);
+}
+/** The changes (frame indices, ascending) -> stepped runs. A gap over 8 frames ends a run, and so does smooth motion
+ * (4 changes on consecutive frames): a stepped stretch next to a smooth one is judged on its own. holdOk(a, b): the
+ * frames strictly between changes a and b show no change (always, for exact values). lib/steps.js has the same rule
+ * (keep the two alike). */
+function runsOfChanges(cs, holdOk) {
+  const runs = [];
+  let cur = [];
+  const flush = () => {
+    if (cur.length >= 3) {
+      let holds = 0; const gaps = [];
+      for (let i = 1; i < cur.length; i++) { const g = cur[i] - cur[i - 1]; gaps.push(g); if (g > 1 && g <= 5 && holdOk(cur[i - 1], cur[i])) holds += g - 1; }
+      const span = cur[cur.length - 1] - cur[0] + 1;
+      if (holds >= 2 && holds / span >= .25) { gaps.sort((a, b) => a - b); runs.push({ j0: cur[0], j1: cur[cur.length - 1], changes: cur.length, holds, period: gaps[gaps.length >> 1] }); }
+    }
+    cur = [];
+  };
+  for (const c of cs) {
+    if (cur.length && c - cur[cur.length - 1] > 8) flush();
+    cur.push(c);
+    const L = cur.length;
+    if (L >= 4 && cur[L - 1] - cur[L - 4] === 3) { const tail = cur.slice(L - 3); cur = cur.slice(0, L - 3); flush(); cur = tail; }
+  }
+  flush();
+  return runs;
+}
+/** A state's numbers by path ({a: {b: 1}, c: [2]} -> {'a.b': 1, 'c.0': 2}); strings and booleans are left out. */
+function flatNums(s, pre = '', out = {}) {
+  if (s == null || typeof s !== 'object') return out;
+  for (const k in s) {
+    const v = s[k], p = pre ? pre + '.' + k : k;
+    if (typeof v === 'number') out[p] = v;
+    else if (v && typeof v === 'object' && pre.split('.').length < 4) flatNums(v, p, out);
+  }
+  return out;
+}
+const STEP_SKIP = ['cursor', 'secs', 'marquee', 'ram', 'cpu', 'phase', 'elapsed', 'seed'];
+/** The stepped-motion checks of one item over its film frames ts (see lint kind 'stepped'). report(t0, msg, worst, t1). */
+function stepped(it, ts, kind, report) {
+  const every = r => `every ${r.period} film frames (about ${Math.round(24 * r.changes / (r.j1 - r.j0 + r.period))} fps)`;
+  // a Blender sequence: its frame number on every film frame (a blended frame counts as moving)
+  if (it.bl && it.blF && G.blendAt) {
+    const ids = ts.map(t => { const b = G.blendAt(it, t); return b.u > 0 ? 'f' + it.blF(t).toFixed(4) : b.n; });
+    for (const r of steppedRuns(ids)) {
+      const t0 = ts[r.j0], t1 = ts[r.j1], n0 = it.blFrame(t0) - 1, n1 = it.blFrame(t1), rate = G.blRate(it, (t0 + t1) / 2), locked = G.blLocked(it.bl)(n0);
+      const why = it.blBlend === false ? 'blBlend: false' : locked ? 'not blended' : 'its camera moves, so no blend';
+      report(t0, `Blender ${it.bl.id} frames ${n0}-${n1} at ${rate.toFixed(2)}x: each frame held ${every(r)} (${why}): ${locked ? 'let it blend' : 're-time it to 1x, have it rendered at this length, or blBlend: true (a soft cross-fade)'}`, r.period, t1);
+    }
+  }
+  // the app in his window (a desk's track, on a 2D screen or on a room's glass): its frames, and inside the capture
+  // its scroll and glides (frame state); a change of the typed text is a keystroke (discrete by nature), not motion
+  const D = it.desk || (it.scrSrc && it.scrSrc.desk);
+  if (D && D.appAt && (kind === 'screen' || (kind === 'room' && it.scr))) {
+    const fr = ts.map(t => { try { return D.appAt(t); } catch (e) { return null; } });
+    const keys = fr.map(a => (a ? a.key : null));
+    const typed = j => { const f = fr[j] && fr[j].frame; return f && f.state ? JSON.stringify(f.state.typed == null ? null : f.state.typed) : null; };
+    for (const r of steppedRuns(keys)) {
+      let typing = 0, tot = 0;
+      for (let j = r.j0; j <= r.j1; j++) if (keys[j] !== keys[j - 1]) { tot++; if (typed(j) !== typed(j - 1)) typing++; }
+      if (typing * 2 >= tot) continue;
+      const tr = fr[r.j1] && fr[r.j1].track;
+      report(ts[r.j0], `the app${kind === 'room' ? ' on the glass' : ''}: track '${tr ? tr.set : (keys[r.j1] || '').split('/').slice(-2).join('/')}' changes ${every(r)}: re-capture it on every film frame`, r.period, ts[r.j1]);
+    }
+    for (const k of ['scroll', 'arrive']) {
+      const ids = fr.map(a => (a && a.frame && a.frame.state && typeof a.frame.state[k] === 'number' ? a.frame.state[k] : null));
+      for (const r of steppedRuns(ids)) report(ts[r.j0], `the app's ${k} (track '${fr[r.j1] && fr[r.j1].track ? fr[r.j1].track.set : '?'}', ${ids[r.j0 - 1]} -> ${ids[r.j1]}) moves ${every(r)} inside the capture`, r.period, ts[r.j1]);
+    }
+  }
+  // a live page or comp driven by state(t): a number of its state that moves in steps (a counter, every change +-1 on
+  // an integer, is discrete by nature: a letter, a line, a tick)
+  if (it.state && it.s && it.s.live) {
+    const V = ts.map(t => { try { return flatNums(it.state(t, t - it.at)); } catch (e) { return {}; } });
+    const paths = new Set(); for (const v of V) for (const p in v) paths.add(p);
+    for (const p of paths) {
+      if (STEP_SKIP.some(k => p === k || p.startsWith(k + '.') || p.endsWith('.' + k))) continue;
+      const ids = V.map(v => (p in v ? v[p] : null));
+      for (const r of steppedRuns(ids)) {
+        let counter = true;
+        for (let j = r.j0; j <= r.j1; j++) if (ids[j] !== ids[j - 1]) { const a = ids[j - 1], b = ids[j]; if (!(Number.isInteger(a) && Number.isInteger(b) && Math.abs(b - a) === 1)) counter = false; }
+        if (!counter) report(ts[r.j0], `${it.src} state.${p} moves ${every(r)} (${ids[r.j0 - 1]} -> ${ids[r.j1]})`, r.period, ts[r.j1]);
+      }
+    }
+  }
+}
+/** The items on screen at t (for render.js steps): [{scene, i, src, kind, bl, track, at, end}]. */
+function visibleAt(t) {
+  const out = [];
+  (G.SEQS || []).forEach(sq => sq.list.forEach((it, i) => {
+    const start = it.showAt != null ? it.showAt : it.at;
+    if (!(t >= start - 1e-6 && t < it.end)) return;
+    const D = it.desk || (it.scrSrc && it.scrSrc.desk); let track = null;
+    try { const a = D && D.appAt ? D.appAt(t) : null; track = a && a.track ? a.track.set : a ? a.key : null; } catch (e) { }
+    out.push({ scene: sq.scene != null ? sq.scene : sceneOf(t), i, src: it.src, kind: kindOf(it.src), bl: it.bl ? it.bl.id : null,
+      blend: it.bl && G.blendAt ? G.blendAt(it, t).u > 0 : undefined, track, at: +it.at.toFixed(2), end: +it.end.toFixed(2) });
+  }));
+  return out;
 }
 /** A desktop page's state as the page sees it: merged over its preset and defaults (look/shop-pc: pc.preset), so a key
  * left out and the same key at its default agree; 'frame' is the v3 name of 'slot'. */
@@ -249,5 +395,5 @@ function lintText(res) {
   return res.map(r => r.kind === 'engine' ? `  engine     ${r.msg}` :
     `  ${r.kind.padEnd(10)} s${r.scene} #${r.i} ${String(r.src).padEnd(34).slice(0, 34)} ${fmt(r.t0)}${r.t1 > r.t0 + .05 ? '-' + fmt(r.t1) : ''}  ${r.msg}`);
 }
-Object.assign(G, { lint, lintText });
+Object.assign(G, { lint, lintText, steppedRuns, runsOfChanges, visibleAt });
 })(window);

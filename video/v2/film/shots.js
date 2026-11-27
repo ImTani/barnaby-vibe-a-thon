@@ -113,7 +113,62 @@
  * THE LINT  render.js test / at / sheet / verify print it for the shots on screen at those times; `render.js lint
  *   [t0 t1]` for the film or a range; --scenes=a.js,b.js renders scratch scenes instead of the film's. Kinds: cap,
  *   upscale, detail, establish, still, bare, speed, pan, short, moves, drift, hold, ladder, pin, open, world-hold,
- *   glass, continuity, cause, cut-cause, cursor, hand, foley, press, engine. window.lint(a, b, {at}) in the page.
+ *   glass, continuity, cause, cut-cause, cursor, hand, foley, press, engine, stepped, keys (v5). window.lint(a, b,
+ *   {at}) in the page; render.js lint --kinds=stepped,keys for some.
+ *
+ * ===================================================== v5 (.demo/review/v4_fix/V5_PLAN.md) =========================
+ * FRAME BLENDING (time-stretched Blender light: "the screen dimming down is also rendered at a low frame rate")
+ *   Where an item's Blender clock runs slower than 0.95x (blClock, bl: {rate < 1}, events spread apart), each Blender
+ *   frame used to be held for 2+ film frames. Now the two neighbouring frames are cross-faded by the fractional
+ *   position, so the light moves on every film frame. On by default where the shot's camera is locked: the manifest's
+ *   own word (camera: 'locked' | 'static' | 'held' | 'moving', or camera_moves: [[f0, f1], ...]), else its notes
+ *   ("Held", "Static camera" and no approach / push / pan / dolly / zoom). Per item: blBlend: false (off), true (on
+ *   even with a moving camera: a soft cross-fade instead of a step).
+ *     { src: 'world/x_close_night.png', bl: { id: 's9_shop_night' }, blClock: SHOP, at: S }           // blends
+ *     { bl: { id: 's8_lisbon_day' }, at: A, blClock: t => 28 + (t - A) * 12, blBlend: true }         // forced on
+ *   blendAt(it, t) -> {n, u} (frame n, n + 1 over it at opacity u)   blRate(it, t)   blLocked(shot)(frame)
+ *   window.BL_BLEND = false turns it off everywhere (render.js --no-blend: v4's look, to compare).
+ *
+ * THE GLASS GRADE (Lisbon: the window composited on Theo's monitor "doesn't have the same lighting from the window
+ *   as the real monitor ... a little color matching with the monitor just to its right")
+ *   glassGrade: {...} on a room item with a glass (or on its screen, or seq's o.glassGrade for every glass in the seq;
+ *   false: none). The composited screen takes the room's levels, its window sheen, its softness:
+ *     match    [x, y, w, h] | [[x, y] x 4]   a reference screen in the item's own still (1920x1080 frame px, as the
+ *              screen quads): its black and white points (the darkest 5 %, the brightest 1 %) become the glass's
+ *              levels, and its sheen (its black level over its u, v: a fitted plane) the light (below)
+ *              | {src: 'world/<still>.png', rect | quad}   measured on another still (for a moving Blender shot)
+ *              | {black: [r, g, b], white: [r, g, b], field?, lift?}   given as numbers (0-255): no measuring
+ *     content  {black, white}   the live page's own levels (default a dark UI: [26, 26, 26] and [238, 236, 230])
+ *     light    'match' (the default with a match: the reference's own sheen, in the glass's u, v)
+ *              | {from: 'left' | 'top-left' | ... | [x, y] (the window, in still px) | degrees, glare: 0..1 (the lift
+ *                at the near edge, default .12), color: [r, g, b], falloff: 0..1 (darker at the far edge)} | null
+ *     glare    a number: the sheen's strength whatever its source (.5 halves the measured one)
+ *     strength 0..1 (default 1)   sat (default .92)   soft (blur in FRAME px, default .6)   glow (the share of the
+ *              emissive halo that stays, default .5: a daylit room swallows it)
+ *   It fades out over a push through the glass (pin), so the full-screen item after it is the plain page. The
+ *   reference is measured once before __ready (main.js waits on window.__waits).
+ *     { src: 'world/lisbon_02_medium_day.png', at: V(50), cam: hold(970, 560, 1.12),
+ *       glassGrade: { match: [[1296, 412], [1694, 494], [1676, 794], [1281, 672]] } }    // the monitor on its right
+ *     { src: 'world/04_medium_monday.png', ..., glassGrade: { match: { black: [30, 28, 26], white: [214, 210, 200] },
+ *       light: { from: [300, 160], glare: .1 } } }                                      // the shop PC: numbers
+ *   (Without it the glass is as v4: its blur(.7px) runs before the corner pin, ~.1 px on a 330 px glass.)
+ *
+ * KEYSTROKES  lib/keys.js reads cues.json -> keys (audio/layout.py with audio/typist.py: every typed field, each key
+ *   with its time) for the page (typingOf, typedAt, typedFrac, typedFields, keyFocus, keysIn, KEYS) and for node
+ *   (require('./lib/keys.js').load(cues): capture_app.js, the foley). typedFields(t, {kb: 'lisbon'}) is a capture's
+ *   state.typed ({name, repo, base_url}); typedFrac(id, t) a page key such as the Lisbon shell's `type`. The lint
+ *   (keys) checks each capture shows its field as the keys type it, and that every key has its sound (a cue with
+ *   keys: <id>, as layout.py writes them, or one key cue within 30 ms); render.js keys [t0 t1] lists every key,
+ *   render.js clicks --keys prints {pointers, keys} for one foley pass.
+ *
+ * STEPPED MOTION  lint kind 'stepped': a Blender sequence held 2+ film frames a frame (no blend), an app track (or the
+ *   capture's own scroll and glides) changing only every N >= 2 film frames, a number in a live page's or a comp's
+ *   state moving in steps (a counter, +-1 at a time, is discrete by nature and not reported; typing neither).
+ *   render.js steps [t0 t1] scans RENDERED frames (out/frames, --frames=, --video=, or --render at 1/4 size) for
+ *   anything holding its picture between changes while it moves, and names what was on screen (lib/steps.js).
+ *   App tracks play on their exact frames now: a frame's `frame` / 24, not its 4-decimal t (a third of every v4
+ *   track's frames came up one film frame late: a 16 fps judder in every scroll and glide); window.TRACK_TIMING =
+ *   'v4' (render.js --track-timing=v4) brings the old timing back to compare.
  */
 (function (G) {
 'use strict';
@@ -199,7 +254,27 @@ function seqClock(s, fps = FILM_FPS) {
     for (let i = 1; i < pts.length; i++) if (f <= pts[i][1]) { const [ta, fa] = pts[i - 1], [tb, fb] = pts[i]; return fb > fa ? ta + (tb - ta) * (f - fa) / (fb - fa) : tb; }
     return l[0];
   };
-  return (s.__clock = { frame: t => clamp(Math.floor(frameAt(t) + 1e-6), 1, s.frames), t0: tOf(1), t1: tOf(s.frames) + 1 / fps, anchored: pts.length > 0 });
+  return (s.__clock = { frame: t => clamp(Math.floor(frameAt(t) + 1e-6), 1, s.frames), frameF: t => clamp(frameAt(t), 1, s.frames),
+    t0: tOf(1), t1: tOf(s.frames) + 1 / fps, anchored: pts.length > 0 });
+}
+/** v5: is a Blender shot's camera locked off (only the light or small things move)? The manifest's own word first
+ * (camera: 'locked' | 'static' | 'held' | 'moving', or camera_moves: [[f0, f1], ...] for the frames where it moves),
+ * else its notes ("Held", "Static camera", "locked off" and no approach / push / dolly / pan / orbit / crane / zoom).
+ * Returns f -> boolean (locked at Blender frame f). */
+function blLocked(s) {
+  if (!s) return () => false;
+  if (s.__locked) return s.__locked;
+  let f;
+  const cam = typeof s.camera === 'string' ? s.camera.toLowerCase() : null;
+  if (Array.isArray(s.camera_moves)) f = n => !s.camera_moves.some(r => n >= r[0] - 1 && n <= r[1] + 1);
+  else if (cam) { const v = /lock|static|held|still/.test(cam); f = () => v; }
+  else {
+    const n = String(s.notes || '');
+    const moving = /\b(approach|push(es|ing)?|dolly|pans?|panning|orbit|crane|zoom(s|ing)?|tracking shot|camera moves?)\b/i.test(n);
+    const held = /\b(held|static camera|locked(-| )off|locked camera|camera locked)\b/i.test(n);
+    f = () => held && !moving;
+  }
+  return (s.__locked = f);
 }
 
 const UNUSED = ['x_key_rack'];                   // the key has its moment already (the drop, the mug, the lamp)
@@ -364,7 +439,10 @@ function seq(root, items, end, o = {}) {
     if (it.blWant) { blNamed(it); return; }                // bl: another scene's (or this scene's) shot, on its own clock
     it.bl = blenderFor(it.src, it.at, it.until != null ? it.until : nx ? nx.at + (nx.fi || 0) : end, o.scene);
     // an item may re-time its sequence where nothing but the light moves (blClock: t -> fractional frame)
-    if (it.bl) it.blFrame = it.blClock ? (t => clamp(Math.floor(it.blClock(t) + 1e-6), 1, it.bl.frames)) : seqClock(it.bl).frame; });
+    if (it.bl) {
+      it.blFrame = it.blClock ? (t => clamp(Math.floor(it.blClock(t) + 1e-6), 1, it.bl.frames)) : seqClock(it.bl).frame;
+      it.blF = it.blClock ? (t => clamp(it.blClock(t), 1, it.bl.frames)) : seqClock(it.bl).frameF;
+    } });
   // v2.3: the monitor's glass in every room shot that has one (per Blender frame, or the still's screen_quad) shows the
   // LIVE screen at that film time (item.screen {src, state, k (brightness), grade (the shot's colour grade)}, or the
   // pin item that follows). A pin (the push into
@@ -391,6 +469,9 @@ function seq(root, items, end, o = {}) {
       css(it.glow, { position: 'absolute', left: '0', top: '0', width: it.scr.w + 'px', height: it.scr.h + 'px', transformOrigin: '0 0', pointerEvents: 'none',
         mixBlendMode: 'screen', boxShadow: '0 0 140px 36px rgba(214,226,255,.16)',
         background: 'radial-gradient(ellipse 80% 70% at 38% 30%, rgba(255,255,255,.10), rgba(255,255,255,.03) 55%, rgba(255,255,255,0) 80%)' });
+      // v5: the glass grade (the item's, its screen's, or the seq's default for every glass; false: none)
+      const ggs = it.glassGrade !== undefined ? it.glassGrade : it.screen && it.screen.glassGrade !== undefined ? it.screen.glassGrade : o.glassGrade;
+      if (ggs) it.gg = glassGrade(it, ggs === true ? {} : ggs);
     }
     if (it.close) {                                    // his mark, where the world closes back into his window
       it.closeMark = el('div', { html: markSVG('#D3A14A') }, it.s.box);
@@ -423,8 +504,29 @@ function seq(root, items, end, o = {}) {
         it.s.box.style.opacity = op.toFixed(4);
         it.s.box.style.zIndex = it.z || 0;
         let g = typeof it.grade === 'function' ? it.grade(t) : (it.grade || ''), r = null;
+        let bx = null;
         if (it.bl) {                                     // the Blender sequence: its own camera and light
-          const n = it.blFrame(t);
+          bx = blendAt(it, t);
+          const n = bx.n;
+          if (bx.u > 0) {                                // v5: frame n + 1 cross-faded over frame n (blendAt)
+            if (!it.s.img2) {
+              it.s.img2 = el('img', { attrs: { width: it.s.w, height: it.s.h, decoding: 'sync' } });
+              css(it.s.img2, { width: it.s.w + 'px', height: it.s.h + 'px' });
+              it.s.box.insertBefore(it.s.img2, it.s.img.nextSibling);
+              it.blN2 = -1;
+            }
+            const n2 = n + 1, im2 = it.s.img2;
+            if (n2 !== it.blN2) {
+              it.blN2 = n2; im2.src = it.blDir + String(n2).padStart(4, '0') + '.jpg';
+              const want2 = im2.src;
+              G.__pending.push(im2.decode().catch(() => {           // missing: no blend on this frame (the step stays)
+                (G.__fallbacks = G.__fallbacks || []).push(`${it.bl.id} frame ${n2}: missing, no blend`);
+                if (im2.src === want2) { im2.style.display = 'none'; it.blN2 = -1; }
+              }));
+            }
+            im2.style.display = 'block';
+            im2.style.opacity = bx.u.toFixed(4);
+          } else if (it.s.img2 && it.s.img2.style.display !== 'none') it.s.img2.style.display = 'none';
           if (n !== it.blN) {
             it.blN = n; it.s.img.src = it.blDir + String(n).padStart(4, '0') + '.jpg';
             const img = it.s.img, want = img.src;
@@ -443,6 +545,7 @@ function seq(root, items, end, o = {}) {
           it.s.img.style.transform = m + it.s.img.style.transform;
           it.s.layer.style.transform = m + it.s.layer.style.transform;
         }
+        if (bx && bx.u > 0) it.s.img2.style.transform = it.s.img.style.transform;
         if (it.gq) {                                     // the glass in frame px (camera, then the operator's hand)
           const qs = it.gq(t);
           let Gq = null, e = 0, boxT = '';
@@ -473,8 +576,14 @@ function seq(root, items, end, o = {}) {
               const k = it.scrSrc.k == null ? 1 : typeof it.scrSrc.k === 'function' ? it.scrSrc.k(t) : it.scrSrc.k;
               // emissive: a touch soft and lifted on the glass, crisp and plain by the time it fills the frame
               const soft = (1 - e), bl = .7 * soft, br = k * (1 + .04 * soft);
-              it.scr.img.style.filter = `${bl > .02 ? `blur(${bl.toFixed(2)}px) ` : ''}brightness(${br.toFixed(3)}) saturate(${(1 - .06 * soft).toFixed(3)})${it.scrSrc.grade ? ' ' + it.scrSrc.grade : ''}`;
-              it.glow.style.opacity = (k * soft).toFixed(3);
+              if (it.gg) {                               // v5: matched to the room (glassGrade): levels, sheen, softness
+                const r = it.gg.apply(C, e, qs);
+                it.scr.img.style.filter = `${r.filter} brightness(${k.toFixed(3)})${it.scrSrc.grade ? ' ' + it.scrSrc.grade : ''}`.trim();
+                it.glow.style.opacity = (k * soft * r.glow).toFixed(3);
+              } else {
+                it.scr.img.style.filter = `${bl > .02 ? `blur(${bl.toFixed(2)}px) ` : ''}brightness(${br.toFixed(3)}) saturate(${(1 - .06 * soft).toFixed(3)})${it.scrSrc.grade ? ' ' + it.scrSrc.grade : ''}`;
+                it.glow.style.opacity = (k * soft).toFixed(3);
+              }
               if (it.scrSrc.state) it.scr.apply(it.scrSrc.state(t, t - it.at));
             }
           }
@@ -520,6 +629,7 @@ function seq(root, items, end, o = {}) {
         const b = typeof it.blur === 'function' ? it.blur(t) : (it.blur || 0);
         const f = (g + (b > .05 ? ` blur(${b.toFixed(2)}px)` : '')).trim();
         it.s.img.style.filter = f || 'none';
+        if (bx && bx.u > 0) it.s.img2.style.filter = f || 'none';
         if (it.state && it.s.live) it.s.apply(it.state(t, t - it.at));
         if (it.over) it.over(t, it.s.layer, t - it.at, it.s);
       }
@@ -559,6 +669,25 @@ function blNamed(it) {
   const from = w.from || 1, rate = w.rate || 1, to = Math.min(w.to || sh.frames, sh.frames);
   it.blFrame = it.blClock ? (t => clamp(Math.floor(it.blClock(t) + 1e-6), 1, sh.frames))
     : (t => clamp(Math.floor(from + (t - it.at) * FILM_FPS * rate + 1e-6), Math.min(from, to), to));
+  it.blF = it.blClock ? (t => clamp(it.blClock(t), 1, sh.frames))
+    : (t => clamp(from + (t - it.at) * FILM_FPS * rate, Math.min(from, to), to));
+}
+/** v5, frame blending: where an item's Blender clock runs slower than 1:1 (each Blender frame would be held for 2+
+ * film frames: blClock, bl.rate < 1, events spread apart), the two neighbouring Blender frames are cross-faded by the
+ * fractional position, so a light change moves on every film frame. On by default where the clock is slower than
+ * 0.95x and the shot's camera is locked (blLocked); item.blBlend false turns it off, true forces it on (a slow camera
+ * move, where a soft cross-fade beats a step). Returns {n, u} (show frame n, and n + 1 over it at opacity u) or
+ * {n, u: 0}. Pure: a function of t. */
+const BLEND_RATE = .95;
+function blRate(it, t) { const h = 1 / 48; return (it.blF(t + h) - it.blF(t - h)) / (2 * h * FILM_FPS); }
+function blendAt(it, t) {
+  const n = it.blFrame(t);
+  if (!it.blF || it.blBlend === false || G.BL_BLEND === false) return { n, u: 0 };     // (window.BL_BLEND = false: none, as v4)
+  const f = it.blF(t), u = f - Math.floor(f + 1e-6);
+  if (u < 1 / 512 || n >= it.bl.frames || Math.floor(f + 1e-6) !== n) return { n, u: 0 };
+  if (blRate(it, t) >= BLEND_RATE) return { n, u: 0 };
+  if (it.blBlend !== true && !blLocked(it.bl)(n)) return { n, u: 0 };
+  return { n, u: Math.min(u, 1) };
 }
 /** The opening (or closing) circle's centre and first radius in frame px: an element of `under` at t. */
 function circleAt(under, spec, t, it) {
@@ -898,6 +1027,142 @@ function pinMatrix(q, w, h) {
   return `matrix3d(${m.map(v => +v.toFixed(8)).join(',')})`;
 }
 
+/* ---- v5: the glass grade: a composited screen that belongs to the room (the director on Lisbon: "a little color
+ * matching with the monitor just to its right ... with the effects of the window coming in") ---------------------- */
+G.__waits = G.__waits || [];                       // main.js waits on these before __ready (the reference measurements)
+const GG_CONTENT = { black: [26, 26, 26], white: [238, 236, 230] };    // a dark UI's ground and text (the live pages')
+const UVDIR = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1], 'top-left': [-1, -1], 'top-right': [1, -1], 'bottom-left': [-1, 1], 'bottom-right': [1, 1] };
+const regionQuad = r => (Array.isArray(r[0]) ? r.map(p => [+p[0], +p[1]]) : [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]]);
+/** The projective map of the unit square onto quad q [TL, TR, BR, BL] (as pinMatrix) and its inverse: {to(u, v) ->
+ * [x, y], uv(x, y) -> [u, v]}. */
+function homog(q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1 || 1e-9, g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+  // the inverse of [[a, b, c], [d, e, f], [g, h, 1]]
+  const A = e - f * h, B = c * h - b, Cc = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, Gg = d * h - e * g, Hh = b * g - a * h, I = a * e - b * d;
+  return { to: (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + c) / w, (d * u + e * v + f) / w]; },
+    uv: (x, y) => { const w = Gg * x + Hh * y + I; return [(A * x + B * y + Cc) / w, (D * x + E * y + F) / w]; } };
+}
+/** The levels and the light of a reference screen in a still (measured once, on a canvas): {black, mid, white: [r, g,
+ * b] (0-255: the darkest 5 %, the middle 10 %, the brightest 1 %), field: {b0, bu, bv, lo, hi} (its black level over
+ * its own u, v, a plane fitted to the 10th percentile of a 4 x 3 grid: the window's sheen), lift: [r, g, b] (the
+ * sheen's colour, 0-1)}. region: [x, y, w, h] or a quad, in the still's 1920x1080 frame px (as the screen quads). */
+function measureRef(src, region) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => { try { res(refStats(im, region)); } catch (e) { lintNote(`glassGrade: can't read ${src}'s pixels (${e.message}): no match, the light only`); res(null); } };
+    im.onerror = () => { lintNote(`glassGrade: ${src} doesn't load: no match, the light only`); res(null); };
+    im.src = path(src);
+  });
+}
+function refStats(im, region) {
+  const iw = im.naturalWidth, ih = im.naturalHeight, Q = regionQuad(region).map(p => [p[0] * iw / W, p[1] * ih / H]);
+  const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]);
+  const x0 = clamp(Math.floor(Math.min(...xs)), 0, iw - 1), y0 = clamp(Math.floor(Math.min(...ys)), 0, ih - 1);
+  const x1 = clamp(Math.ceil(Math.max(...xs)), x0 + 1, iw), y1 = clamp(Math.ceil(Math.max(...ys)), y0 + 1, ih);
+  const k = Math.min(1, 480 / (x1 - x0)), cw = Math.max(1, Math.round((x1 - x0) * k)), ch = Math.max(1, Math.round((y1 - y0) * k));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, cw, ch);
+  const d = cx.getImageData(0, 0, cw, ch).data, M = homog(Q), px = [];
+  for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+    const uv = M.uv(x0 + (i + .5) / k, y0 + (j + .5) / k);
+    if (!(uv[0] > .02 && uv[0] < .98 && uv[1] > .02 && uv[1] < .98)) continue;          // inside the glass
+    const o = (j * cw + i) * 4; px.push([d[o], d[o + 1], d[o + 2], .2126 * d[o] + .7152 * d[o + 1] + .0722 * d[o + 2], uv[0], uv[1]]);
+  }
+  if (px.length < 50) throw new Error('the region is almost empty');
+  const byL = (p, q) => p[3] - q[3], avg = a => [0, 1, 2].map(c => a.reduce((s, p) => s + p[c], 0) / a.length);
+  px.sort(byL);
+  const black = avg(px.slice(0, Math.max(4, px.length * .05 | 0))), white = avg(px.slice(-Math.max(4, px.length * .01 | 0)));
+  const mid = avg(px.slice(px.length * .45 | 0, Math.max((px.length * .45 | 0) + 1, px.length * .55 | 0)));
+  // the sheen: each cell's dark end (10th percentile), a plane l = b0 + bu u + bv v through the cells' centres
+  const cells = [];
+  for (let gj = 0; gj < 3; gj++) for (let gi = 0; gi < 4; gi++) {
+    const c = px.filter(p => p[4] >= gi / 4 && p[4] < (gi + 1) / 4 && p[5] >= gj / 3 && p[5] < (gj + 1) / 3);   // (px is sorted by luminance)
+    if (c.length < 8) continue;
+    const lo = c.slice(0, Math.max(2, c.length * .1 | 0));
+    cells.push({ u: (gi + .5) / 4, v: (gj + .5) / 3, l: lo[lo.length >> 1][3], rgb: avg(lo) });
+  }
+  let field = null, lift = [1, 1, 1];
+  if (cells.length >= 4) {
+    const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], R = [0, 0, 0];
+    for (const c of cells) { const r = [1, c.u, c.v]; for (let a = 0; a < 3; a++) { R[a] += r[a] * c.l; for (let b = 0; b < 3; b++) S[a][b] += r[a] * r[b]; } }
+    const sol = solve3(S, R);
+    if (sol) {
+      const at = (u, v) => sol[0] + sol[1] * u + sol[2] * v, cs = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+      field = { b0: sol[0], bu: sol[1], bv: sol[2], lo: Math.min(...cs), hi: Math.max(...cs) };
+      const sc = cells.slice().sort((p, q) => p.l - q.l), top = sc[sc.length - 1].rgb, bot = sc[0].rgb, dd = top.map((v, i) => Math.max(0, v - bot[i])), mx = Math.max(...dd);
+      if (mx > 4) lift = dd.map(v => v / mx);
+    }
+  }
+  return { black, mid, white, field, lift, n: px.length };
+}
+function solve3(A, b) {                             // Cramer's rule (3 x 3)
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(A); if (Math.abs(D) < 1e-9) return null;
+  return [0, 1, 2].map(i => det(A.map((row, r) => row.map((v, c) => (c === i ? b[r] : v)))) / D);
+}
+/** glassGrade on a room item (or its screen, or seq's o.glassGrade for every glass): see the API at the top. Builds
+ * the two blend layers over the glass (multiply: the levels' slope; screen: the lifted black and the window's sheen,
+ * a gradient), measures the reference (main.js waits for it), and returns {apply(C, e, gq) -> {filter, glow}}. */
+function glassGrade(it, spec) {
+  const g = { spec, ref: null }, w = it.scr.w, h = it.scr.h, box = it.scr.box;
+  const layer = mode => { const d = el('div', {}); css(d, { position: 'absolute', left: '0', top: '0', width: w + 'px', height: h + 'px', transformOrigin: '0 0', pointerEvents: 'none', mixBlendMode: mode, display: 'none' }); box.insertBefore(d, it.glow); return d; };
+  g.mul = layer('multiply'); g.add = layer('screen');
+  const m = spec.match;
+  if (m && m.black && m.white) g.ref = { black: m.black, white: m.white, field: m.field || null, lift: m.lift || [1, 1, 1] };
+  else if (m) {
+    const src = Array.isArray(m) ? it.src : m.src || it.src, region = Array.isArray(m) ? m : m.rect || m.quad;
+    if (!region) lintNote(`glassGrade on ${it.src} @${it.at.toFixed(2)}: match needs a rect or a quad`);
+    else G.__waits.push(measureRef(src, region).then(r => { g.ref = r; g.refRegion = regionQuad(region); }));
+  }
+  const content = spec.content || GG_CONTENT, light = spec.light === undefined ? 'match' : spec.light;
+  let lastM = null, lastA = null;
+  const rgb = c => `rgb(${c.map(v => Math.round(clamp(v, 0, 1) * 255)).join(',')})`;
+  /** The grade on this frame: C the glass in frame px, e the push into the screen (0..1), gq the glass in source px. */
+  g.apply = (C, e, gq) => {
+    const K = clamp((spec.strength == null ? 1 : spec.strength) * (1 - e));
+    if (K <= .002) { g.mul.style.display = g.add.style.display = 'none'; return { filter: '', glow: 1, k: 0 }; }
+    const ref = g.ref;
+    // the levels: content black -> the reference's black, content white -> its white (per channel)
+    const sl = [0, 1, 2].map(c => (ref ? clamp((ref.white[c] - ref.black[c]) / Math.max(8, content.white[c] - content.black[c]), .2, 1.6) : 1));
+    const ic = [0, 1, 2].map(c => (ref ? (ref.black[c] - sl[c] * content.black[c]) / 255 : 0));
+    const b = ic.map(v => Math.max(0, v)), mm = sl.map((s, c) => clamp(s / (1 - b[c])));
+    // the window's light over the glass: a direction in the glass's u, v (towards the light) and the sheen's lift
+    let dir = null, amt = 0, col = (spec.light && spec.light.color) ? spec.light.color.map(v => v / 255) : ref && ref.lift ? ref.lift : [1, .97, .92];
+    if (light === 'match' && ref && ref.field) { dir = [ref.field.bu, ref.field.bv]; amt = (ref.field.hi - ref.field.lo) / Math.max(1, 255 - ref.field.lo); }
+    else if (light && typeof light === 'object') {
+      const f = light.from;
+      if (typeof f === 'string' && UVDIR[f]) dir = UVDIR[f].slice();
+      else if (Array.isArray(f) && gq) { const sx = it.s.w / W, sy = it.s.h / H, uv = homog(gq).uv(f[0] * sx, f[1] * sy); dir = [uv[0] - .5, uv[1] - .5]; }
+      else if (typeof f === 'number') dir = [Math.sin(f * Math.PI / 180), -Math.cos(f * Math.PI / 180)];
+      amt = light.glare == null ? .12 : light.glare;
+    }
+    if (light && typeof light === 'object' && light.glare != null && light !== 'match') amt = light.glare;
+    if (spec.glare != null) amt = spec.glare;                 // a number on its own scales the sheen
+    const fall = (light && light.falloff) || spec.falloff || 0;
+    // CSS gradients run from the light's side (0 %) to the far corner (100 %): the angle of the far direction in the
+    // layer's own px
+    let ang = 0;
+    if (dir && (dir[0] || dir[1])) { const gx = -dir[0] / w, gy = -dir[1] / h; ang = Math.atan2(gx, -gy) * 180 / Math.PI; }
+    const mK = mm.map(v => 1 - K * (1 - v)), bK = b.map(v => K * v), aK = K * amt;
+    const near = bK.map((v, c) => 1 - (1 - v) * (1 - aK * col[c]));
+    const mulBg = fall > 0 && dir ? `linear-gradient(${ang.toFixed(1)}deg, ${rgb(mK)}, ${rgb(mK.map(v => v * (1 - K * fall)))})` : rgb(mK);
+    const addBg = dir && aK > .002 ? `linear-gradient(${ang.toFixed(1)}deg, ${rgb(near)}, ${rgb(bK)})` : rgb(bK);
+    if (mulBg !== lastM) { g.mul.style.background = mulBg; lastM = mulBg; }
+    if (addBg !== lastA) { g.add.style.background = addBg; lastA = addBg; }
+    const mt = pinMatrix(C, w, h);
+    g.mul.style.transform = g.add.style.transform = mt;
+    g.mul.style.display = g.add.style.display = 'block';
+    // soft in FRAME px (a blur on the page runs before the corner pin: .7 px there is ~.1 px on a small glass)
+    const qw = (Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]) + Math.hypot(C[2][0] - C[3][0], C[2][1] - C[3][1])) / 2;
+    const soft = (spec.soft == null ? .6 : spec.soft) * K * w / Math.max(1, qw), sat = 1 - K * (1 - (spec.sat == null ? .92 : spec.sat));
+    return { filter: `${soft > .05 ? `blur(${soft.toFixed(2)}px) ` : ''}saturate(${sat.toFixed(3)})`, glow: 1 - K * (1 - (spec.glow == null ? .5 : spec.glow)), k: K };
+  };
+  return g;
+}
+
 /* ---- an operator's handheld (room shots): smooth, low-frequency, seeded per shot -------------------------------- */
 function handheld(seedKey) {
   let h = 2166136261; for (const ch of seedKey) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -984,5 +1249,7 @@ function typed(s, t, a, b) {
 Object.assign(G, { SRC, SIZE, V, VE, M, camAt, still, seq, synLayer, appManifest, appFrame, appBox, appSwap, appKey, noteCard, pcApp, frameImg, label, fadeEl, markSVG, markAnim, sizeOf, imgPath: path, reveal, sweep,
   cursor, path2, clickK, typed, LIVE_FRAMES: frames, FILM_FPS, hold, move, pan, sfxT, sfxAll, hand, pressAt, pick, quadOf, seqClock, shotDone,
   // v4 (the engine's own helpers; lib/screen.js and lib/lint.js build on them)
-  LIVE, placeOf, camOf, placeAt, pointIn, appURL, lintNote, blShot, blenderManifest, glassOf, isRoom, isLive });
+  LIVE, placeOf, camOf, placeAt, pointIn, appURL, lintNote, blShot, blenderManifest, glassOf, isRoom, isLive,
+  // v5
+  blLocked, blRate, blendAt, BLEND_RATE });
 })(window);

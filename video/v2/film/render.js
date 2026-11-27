@@ -15,8 +15,20 @@
  *   node video/v2/film/render.js lint [t0 t1]     the screen-grammar lint (lib/lint.js) over the film or [t0, t1):
  *                                                 upscaled captures, framing caps, cuts into a detail, stills where a
  *                                                 track exists, the push and the circles, the glass, the cursor
- *   node video/v2/film/render.js clicks           every pointer click (the foley's times) as JSON
+ *   node video/v2/film/render.js clicks           every pointer click (the foley's times) as JSON (--keys: {pointers,
+ *                                                 keys}, the keystrokes of cues.json -> keys too)
+ *   node video/v2/film/render.js keys [t0 t1]     v5: every keystroke of cues.json -> keys as JSON (lib/keys.js; no
+ *                                                 browser), with the schedules' own problems on stderr
+ *   node video/v2/film/render.js steps [t0 t1]    v5: the stepped-motion scan of RENDERED frames (lib/steps.js): every
+ *                                                 stretch where something holds its picture for frames between changes
+ *                                                 while it moves, with what was on screen and the lint's 'stepped'
+ *                                                 entries; reads out/frames, --frames=<%05d.jpg pattern>, --video=<mp4>,
+ *                                                 or --render (renders [t0, t1) at --scale=.25 to out/steps_frames);
+ *                                                 --json=<file>, --no-page
  *   flags: --fps=24 --workers=2 --scale=1 --quality=92 --no-encode --resume (skip frames already on disk)
+ *          --kinds=stepped,keys (lint: only those kinds)
+ *          --cues=<cues.json> (another clock, e.g. v4's from git) --no-blend (no Blender frame blending)
+ *          --track-timing=v4 (the app tracks a frame late, as v4 played them): to reproduce v4 and compare
  *          --name=barnaby_v2_review (output base name, for encode and mux too)
  *          --scenes=../../../.demo/x/t.js,s3.js   scratch scenes instead of the film's (relative to scenes/)
  *          --no-lint (test, at, sheet, verify print the lint for the shots on screen at those times unless this)
@@ -27,7 +39,9 @@ const puppeteer = require(path.resolve(HERE, '../../node_modules/puppeteer-core'
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sceneFlag = (process.argv.find(a => a.startsWith('--scenes=')) || '').slice(9);
 const URL = 'file:///' + path.resolve(HERE, 'index.html').replace(/\\/g, '/') + (sceneFlag ? '?scenes=' + encodeURIComponent(sceneFlag) : '');
-const CUES = JSON.parse(fs.readFileSync(path.resolve(HERE, '../cues.json'), 'utf8'));
+// --cues=<cues.json>: render on another clock (e.g. v4's, from git) without touching video/v2/cues.json
+const CUES_FILE = (process.argv.find(a => a.startsWith('--cues=')) || '').slice(7);
+const CUES = JSON.parse(fs.readFileSync(CUES_FILE ? path.resolve(CUES_FILE) : path.resolve(HERE, '../cues.json'), 'utf8'));
 const DUR = CUES.duration;
 
 const argv = process.argv.slice(2);
@@ -72,8 +86,14 @@ async function worker(tag, scale = SCALE) {
   p.on('console', m => { if (m.type() === 'error') console.log(`  [page ${tag}]`, m.text()); });
   p.on('pageerror', e => console.log(`  [pageerror ${tag}]`, e.message));
   await p.setViewport({ width: 1920, height: 1080, deviceScaleFactor: scale });
-  await p.evaluateOnNewDocument((m, wf, ts, v4) => { window.BLENDER = m; window.WORLD_FILES = wf; window.APP_TRACK_SETS = ts; window.APP_V4_MANIFEST = v4; },
-    readBlender(), worldFiles(), trackSets(), fs.existsSync(path.resolve(HERE, 'assets/realapp_v4/manifest.json')));
+  await p.evaluateOnNewDocument((m, wf, ts, v4, tt, nb, cues) => {
+    window.BLENDER = m; window.WORLD_FILES = wf; window.APP_TRACK_SETS = ts; window.APP_V4_MANIFEST = v4;
+    if (tt) window.TRACK_TIMING = tt;                 // --track-timing=v4: the app tracks as v4 played them
+    if (nb) window.BL_BLEND = false;                  // --no-blend: no frame blending (as v4)
+    // --cues=<file>: another clock (animatic/cues.js's own assignment is then ignored)
+    if (cues) Object.defineProperty(window, 'CUES', { value: cues, writable: false, configurable: false });
+  }, readBlender(), worldFiles(), trackSets(), fs.existsSync(path.resolve(HERE, 'assets/realapp_v4/manifest.json')), flags['track-timing'] || null,
+  !!flags['no-blend'], CUES_FILE ? CUES : null);
   await p.goto(URL, { waitUntil: 'load' });
   await p.waitForFunction('window.__ready === true', { timeout: 180000 });
   await p.evaluate(async () => { await document.fonts.ready; for (let t = 0; t < window.DURATION; t += 2) { window.render(t); await window.settle(); } });
@@ -135,11 +155,11 @@ function encode(f0, f1, name) {
   if (!name) mux(silent, path.join(OUT, BASE + '.mp4'));
 }
 
-async function renderFrames(f0, f1) {
-  const out = dir('frames'); const t0 = Date.now(); let done = 0; const W = Math.min(WORKERS, f1 - f0); let errs = 0, fb = []; const ms = [];
+async function renderFrames(f0, f1, outDir, scale = SCALE) {
+  const out = outDir || dir('frames'); const t0 = Date.now(); let done = 0; const W = Math.min(WORKERS, f1 - f0); let errs = 0, fb = []; const ms = [];
   const bl = readBlender(); console.log('blender manifest:', bl ? `${(bl.shots || []).filter(s => s.status === 'done').length} done of ${(bl.shots || []).length}, complete=${!!bl.complete}` : 'none');
   await Promise.all([...Array(W)].map(async (_, w) => {
-    let k = await worker(w);
+    let k = await worker(w, scale);
     for (let f = f0 + w; f < f1; f += W) {
       const file = path.join(out, String(f).padStart(5, '0') + '.jpg');
       if (flags.resume && fs.existsSync(file) && fs.statSync(file).size > 0) { done++; continue; }
@@ -147,7 +167,7 @@ async function renderFrames(f0, f1) {
       for (let attempt = 0; ; attempt++) {
         let timer; const to = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 30000); });
         try { await Promise.race([k.shot(f / FPS, file), to]); clearTimeout(timer); ms.push(Date.now() - tf); break; }
-        catch (e) { clearTimeout(timer); console.log(`  worker ${w} frame ${f}: ${e.message}, relaunching`); try { k.b.process() && k.b.process().kill(); } catch (_) { } if (attempt >= 2) throw e; k = await worker(w); }
+        catch (e) { clearTimeout(timer); console.log(`  worker ${w} frame ${f}: ${e.message}, relaunching`); try { k.b.process() && k.b.process().kill(); } catch (_) { } if (attempt >= 2) throw e; k = await worker(w, scale); }
       }
       if (++done % 150 === 0) console.log(`${done}/${f1 - f0} frames  ${((Date.now() - t0) / 1000).toFixed(0)}s  ${(done / ((Date.now() - t0) / 1000)).toFixed(1)} fps`);
     }
@@ -185,6 +205,46 @@ async function sheet(times, outName, stamp, cols = 4) {
 }
 
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const fmt2 = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+
+/** v5: the stepped-motion scan (lib/steps.js) of rendered frames over [a, b): out/frames (what the last render wrote),
+ * --frames=<pattern %05d.jpg>, --video=<mp4>, or --render (renders [a, b) at --scale=.25 into out/steps_frames first).
+ * Each run is printed with what is on screen then (the page's items, on the CURRENT clock: scan a render made on it)
+ * and the static lint's 'stepped' entries over it; --json=<file> writes them; --no-page skips the page. */
+async function steps(a, b) {
+  const { scan } = require('./lib/steps.js');
+  const f0 = Math.round(a * FPS), f1 = Math.round(b * FPS);
+  let src;
+  if (flags.video) src = { video: path.resolve(String(flags.video)), t0: a, t1: b };
+  else if (flags.render) {
+    const d = path.join(OUT, 'steps_frames'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+    await renderFrames(f0, f1, d, +(flags.scale || .25));
+    src = { frames: path.join(d, '%05d.jpg'), f0, f1 };
+  } else {
+    const pat = flags.frames ? path.resolve(String(flags.frames)) : path.join(OUT, 'frames', '%05d.jpg'), at = f => pat.replace('%05d', String(f).padStart(5, '0'));
+    if (!fs.existsSync(at(f0)) || !fs.existsSync(at(f1 - 1))) throw new Error(`no frames ${f0}-${f1 - 1} at ${pat} (render them, or --render / --video=)`);
+    src = { frames: pat, f0, f1 };
+  }
+  const t = Date.now(), runs = await scan(Object.assign({ fps: FPS }, src));
+  console.log(`steps ${fmt2(a)}-${fmt2(b)}: ${runs.length} stepped runs (${((Date.now() - t) / 1000).toFixed(0)} s; ${src.video ? src.video : src.frames}; clock ${String(CUES.version).slice(0, 24)})`);
+  let k = null;
+  if (!flags['no-page']) {
+    k = await worker(0, .25);
+    const lint = await k.p.evaluate((a, b) => window.lint(a, b).filter(r => r.kind === 'stepped'), a, b);
+    for (const r of runs) {
+      r.scene = (CUES.scenes.find(s => r.t0 >= s.start && r.t0 < s.end) || {}).id;
+      r.onScreen = await k.p.evaluate(t => window.visibleAt(t), (r.t0 + r.t1) / 2);
+      r.lint = lint.filter(x => x.t0 <= r.t1 + .1 && x.t1 >= r.t0 - .1).map(x => `#${x.i} ${x.msg}`);
+    }
+    await k.b.close();
+  }
+  for (const r of runs) {
+    const on = (r.onScreen || []).map(x => x.src + (x.bl ? ` (Blender ${x.bl}${x.blend ? ', blended' : ''})` : '') + (x.track ? ` (track ${x.track})` : '')).join(' + ');
+    console.log(`  s${r.scene || '?'} ${fmt2(r.t0)}-${fmt2(r.t1)}  a change every ${r.period} frames (${r.fps} fps, ${r.holds} held of ${r.f1 - r.f0 + 1})  at ${r.box.join(',')} (x,y,w,h)${on ? '\n      on screen: ' + on : ''}` +
+      (r.lint && r.lint.length ? '\n      lint: ' + r.lint.join('\n      lint: ') : ''));
+  }
+  if (flags.json) { fs.writeFileSync(path.resolve(String(flags.json)), JSON.stringify(runs, null, 1)); console.log('wrote', path.resolve(String(flags.json))); }
+}
 
 (async () => {
   const mode = pos[0];
@@ -248,17 +308,26 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`
     console.log(bad ? `VERIFY FAILED: ${bad} mismatches` : `VERIFY OK: ${times.length} times x 3 passes identical`);
     await printLint(k, times);
     await k.b.close(); process.exitCode = bad ? 3 : 0;
+  } else if (mode === 'steps') {
+    await steps(pos[1] != null ? +pos[1] : 0, pos[2] != null ? +pos[2] : DUR);
   } else if (mode === 'lint') {
     const k = await worker(0, .25), a = pos[1] != null ? +pos[1] : 0, b = pos[2] != null ? +pos[2] : DUR;
-    const lines = await k.lint(a, b);
+    const kinds = flags.kinds ? String(flags.kinds).split(',') : null;
+    const lines = await k.p.evaluate((a, b, kinds) => window.lintText(window.lint(a, b).filter(r => !kinds || kinds.includes(r.kind))), a, b, kinds);
     console.log(`lint ${fmt(a)}-${fmt(b)}${sceneFlag ? ' (scenes ' + sceneFlag + ')' : ''}:\n` + lines.join('\n'));
     const errs = await k.errors(); if (errs.length) { console.log('PAGE ERRORS:\n  ' + [...new Set(errs)].join('\n  ')); process.exitCode = 2; }
     await k.b.close();
+  } else if (mode === 'keys') {                    // v5: every keystroke of cues.json's typing schedules (no browser)
+    const K = require('./lib/keys.js').load(CUES), a = pos[1] != null ? +pos[1] : -Infinity, b = pos[2] != null ? +pos[2] : Infinity;
+    for (const p of K.problems()) console.error('  keys: ' + p);
+    console.log(JSON.stringify(K.keysIn(a, b).map(k => Object.assign(k, { t: +k.t.toFixed(4) })), null, 1));
   } else if (mode === 'clicks') {
     const k = await worker(0, .25);
     const c = await k.p.evaluate(() => (window.POINTERS || []).map(P => ({ machine: P.machine, scene: P.scene ? P.scene.id : null,
       clicks: P.plan().clicks.map(c => ({ t: +c.t.toFixed(3), presses: c.presses.map(x => +x.toFixed(3)), releases: c.releases.map(x => +x.toFixed(3)), target: c.target, name: c.name, double: c.double, hold: c.hold, x: +c.x.toFixed(1), y: +c.y.toFixed(1) })) })));
-    console.log(JSON.stringify(c, null, 1));
+    // --keys: {pointers, keys} (the keystrokes of cues.json's typing schedules too, for one foley pass)
+    if (flags.keys) console.log(JSON.stringify({ pointers: c, keys: require('./lib/keys.js').load(CUES).keysIn().map(k => Object.assign(k, { t: +k.t.toFixed(4) })) }, null, 1));
+    else console.log(JSON.stringify(c, null, 1));
     await k.b.close();
   } else if (mode === 'encode') {
     encode(0, Math.round(DUR * FPS));

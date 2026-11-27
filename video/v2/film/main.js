@@ -59,7 +59,8 @@ const frameReady = f => new Promise(res => {
   })();
 });
 const imgs = [...document.images];
-Promise.all([document.fonts.ready, ...imgs.map(imgReady), ...LIVE_FRAMES.map(frameReady)])
+// (window.__waits: the engine's own build-time measurements, e.g. glassGrade's reference screens; v5)
+Promise.all([document.fonts.ready, ...imgs.map(imgReady), ...LIVE_FRAMES.map(frameReady), ...(window.__waits || [])])
   .then(() => {
     const bad = imgs.filter(im => !im.naturalWidth).map(im => im.getAttribute('src'));
     if (bad.length) logErr('images', 'missing: ' + [...new Set(bad)].join(', '));

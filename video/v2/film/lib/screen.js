@@ -20,9 +20,17 @@ let V4;                                                     // assets/realapp_v4
 const v4Manifest = () => (V4 !== undefined ? V4 : (V4 = G.APP_V4_MANIFEST === false ? null : xhrJSON(SRC.rapp4 + 'manifest.json')));
 const TRACKS = {};
 const DEF_SIZE = { compact: { css: [460, 578], scale: 3 }, max: { css: [1280, 657], scale: 2 }, full: { css: [1280, 720], scale: 2 } };
-/** A frame's film time: t (seconds), or mark (+ dt), or at: 'mark+0.5', or by index from the track's t0 / mark. */
+/** A frame's film time: t (seconds), or mark (+ dt), or at: 'mark+0.5', or by index from the track's t0 / mark.
+ * v5: a frame that also names its film frame (`frame`, an integer, within half a frame of t) plays at exactly
+ * frame / fps. capture_app.js writes t rounded to 4 decimals (186.9167 for 186.91666...), and a third of every track's
+ * frames used to come up one film frame late (a held frame, then a skipped one: a 16 fps judder in every scroll and
+ * glide of v4). window.TRACK_TIMING = 'v4' brings the old timing back (to compare). */
 function frameTime(f, i, m) {
-  if (typeof f.t === 'number') return f.t;
+  if (typeof f.t === 'number') {
+    const fps = m.fps || FILM_FPS;
+    if (G.TRACK_TIMING !== 'v4' && Number.isInteger(f.frame) && Math.abs(f.frame / fps - f.t) < .5 / fps) return f.frame / fps;
+    return f.t;
+  }
   const mk = k => { const v = CUES.marks[k]; if (v == null) throw new Error(`track ${m.set}: no mark ${k}`); return v; };
   if (f.mark) return mk(f.mark) + (+f.dt || 0);
   if (typeof f.at === 'string') { const r = /^([A-Za-z0-9_]+)\s*([+-]\s*[0-9.]+)?$/.exec(f.at); if (r) return mk(r[1]) + (r[2] ? +r[2].replace(/\s/g, '') : 0); }
@@ -71,7 +79,8 @@ function appTrack(set, o = {}) {
     const F = tr.frames; if (!F.length) return null;
     let lo = 0, hi = F.length - 1;
     if (t < F[0].t) return F[0];
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (F[mid].t <= t + 1e-6) lo = mid; else hi = mid - 1; }
+    const eps = G.TRACK_TIMING === 'v4' ? 1e-6 : 2e-4;       // v5: a frame time rounded to 4 decimals still lands on its frame
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (F[mid].t <= t + eps) lo = mid; else hi = mid - 1; }
     return F[lo];
   };
   tr.key = t => { const f = tr.at(t); return f ? f.key : (o.fallback || null); };

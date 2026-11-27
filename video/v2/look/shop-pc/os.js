@@ -6,7 +6,81 @@
  * `state` is merged over PC.DEFAULT, so every animatable property is written on every call and frames can be rendered
  * in any order (the film framework's rule). Named presets live in PC.STATES; see index.html for the URL params.
  * All artwork is original: no real logos, product names or system sounds. Depends on icons.js, wallpaper.js,
- * site.js (Theo's back office) and tabs.js (the other eight tabs). */
+ * site.js (Theo's back office) and tabs.js (the other eight tabs).
+ *
+ * ================================================ STATE CONTRACT (film v4) ===========================================
+ * What the film engine (video/v2/film/shots.js) sets on every frame. FIX_PLAN.md D1, D2, D6 and grammar rules 1-4, 9-10.
+ * Units: LOGICAL px of a 1280x720 desktop (index.html scales it 1.5x to 1920x1080). Every key below is optional; a
+ * missing key takes PC.DEFAULT, never the previous frame's value. Durations are the engine's: the page takes progress
+ * values 0..1 that are LINEAR in time and applies Windows 7's easing itself.
+ *
+ * TIME (one source: the taskbar clock, the clock gadget and the calendar gadget all read these three)
+ *   date   'YYYY-MM-DD'          time 'HH:MM'          secs 0..59 (the gadget's second hand)
+ *   PC.tick('08:51:58', dt) -> {time, secs}             a running clock: base + dt film seconds, minutes roll over
+ *   Canon (D6, CONTINUITY.md): Thu 19 Nov 21:47 (scene 2; may roll to 21:48 after "Noted."); Mon 23 Nov 08:52 open,
+ *   08:55 key, 08:56 the order lands (PO #3 created 08:56); 14:20 scene 5; 16:14 the workload question and the click
+ *   on "Reports (coming soon!!)"; 16:16 the click on "Yes, add it" and the Reports page; 16:21 the reassign; Tue 24 Nov
+ *   08:34.
+ *
+ * BARNABY'S WINDOW (one window; it stays where it is until someone moves or closes it on screen)
+ *   barnaby     'off' | 'max' | 'slot'        'off' = not running. ('frame' is read as 'slot', for the v3 scenes.)
+ *               max:  window 0,0 1280x680, no borders, 23 px title bar; CLIENT 0,23 1280x657 (Thursday, D1).
+ *               slot: window 790,30 476x616, 8 px borders, 30 px title bar; CLIENT 798,60 460x578 (from Monday, D2).
+ *               The slot is the same size at lh=800 (only max grows: client 1280x737 there).
+ *   barnabyK    0..1 the open (1 = open; default 1). Windows 7's open: scale .92 -> 1 about the window's own centre
+ *               and fade in, over 0.25 s (k = (t - t0) / .25). Run it 1 -> 0 for the close. While barnaby != 'off'
+ *               the taskbar button is "running" even at k = 0 (the click lands, the button takes its running frame,
+ *               the busy-ring cursor, then the window grows).
+ *   barnabyMax  0..1 the restore-down morph (D1's handover): 1 = the max rect, 0 = the slot rect. Default: 1 for 'max',
+ *               0 for 'slot'. To restore: barnaby 'slot', barnabyMax 1 -> 0 over 0.25 s (k linear; eased here). The
+ *               title bar, borders, corners and the restore/maximise glyph morph with it; the client image stretches.
+ *   theme       'dark' | 'light'  the client's blank ground before the app paints (the app's --ground: #1F1E1C /
+ *               #F6F4EE). Theo dark on Thursday until the handover; Martin and Priya light.
+ *   appSrc      URL (absolute, or relative to look/shop-pc/index.html) of the app frame drawn in the client, stretched
+ *               to the client rect (capture at the client's size: 460x578 CSS for the slot at DSF 3, 1280x657 for max).
+ *               null = the blank client (the ~0.3 s before the app paints, rule 3). pc.pending() resolves when it is
+ *               decoded: await it before taking the frame. (The v3 film's `app` filename + pcApp() still work; they
+ *               draw over this.)
+ *   bellPinned  the bell pinned to the taskbar: shown when Barnaby isn't running. false on Thursday until he opens it;
+ *               true from then on (pinned or not looks the same while it runs).
+ *   barnabyTray the tray mark: null = shown while Barnaby runs; true/false forces it.
+ *   barnabyIcon the "Barnaby" desktop shortcut (column 2, beside Shop System): default true (installed before scene 1).
+ *
+ * POINTER, HOVER, PRESS, FOCUS (rule 10: one cursor, this machine's own, drawn here so it scales with the camera)
+ *   cursor  {x, y, busy?, kind?}   the arrow's hot spot. busy: the ring's angle in degrees (the "working in
+ *           background" arrow; PC.busyAngle(t) spins it at Windows' rate). kind: 'arrow' | 'hand'; default 'hand' while
+ *           hover is a link (nav:*), else 'arrow'. cursor: null hides it: only when it is off the frame.
+ *   hover   a target id, or null.   press   a target id, or null (button down, 0.12 s; hover stays set under it).
+ *           Targets: 'tb:bell' (taskbar button: pinned, hover, pressed, running, active), 'icon:barnaby', 'icon:shop'...
+ *           (desktop icons), 'nav:jobs' 'nav:customers' 'nav:parts' 'nav:po' 'nav:mechanics' 'nav:invoices'
+ *           'nav:reports' (Theo's nav links; 'nav:reports' is the "Reports (coming soon!!)" tab), 'caps:min' 'caps:max'
+ *           (maximise, or restore down when max) 'caps:close' (Barnaby's window).
+ *   sel     the selected desktop icon id ('barnaby' after the double-click's first click).
+ *   focus   'barnaby' | 'browser' | 'desktop' | null. null = the top open window (Barnaby, else the browser, else
+ *           the desktop). The focused window has the active frame and taskbar button; a selected desktop icon goes
+ *           grey when the desktop loses focus.
+ *
+ * THEO'S PAGE (the Back Office tab; unchanged keys)
+ *   browser true, tabs ['shop'], page 'jobs' | 'po' | 'reports' | 'parts' | 'mechanics', reports 'soon' | 'built',
+ *   po 0..1 + poHl 0..1 (PO #3 sliding in), handedBack 0..4 (scene 5), reassign 0..1 (4471/4472 Dev -> Priya), scroll,
+ *   loading 0..1 (status bar after a nav click), marquee. The day's Jobs page follows `date` (Thu, Mon, Tue).
+ *   Theo's pages per moment: Jobs (08:52), Purchase Orders (08:56), Reports coming soon (16:14), Reports Workload
+ *   (16:16), Jobs after the reassign (16:21), Tuesday's Jobs (08:34): see the v4 presets below.
+ *
+ * BOXES (to aim the cursor and open worlds from)   pc.boxes() -> { id: {x, y, w, h, cx, cy} } in logical px,
+ *   measured from the last render(). Multiply by your root scale (1.5 at 1920x1080). Ids: 'tb:bell', 'tb:web',
+ *   'tray:bell', 'clock', 'icon:<id>' (incl. 'icon:barnaby'), 'nav:<page>', 'win:barnaby' (frame), 'win:barnaby:title',
+ *   'win:barnaby:client', 'win:barnaby:icon' (the 16 px bell), 'caps:min', 'caps:max', 'caps:close', 'win:browser',
+ *   'win:browser:page' (the page viewport), 'row:po3' (the new order's row), 'row:<job #>' (Monday's Jobs rows).
+ *   Barnaby's window boxes are its resting rect (not scaled by an open in progress). PC.geom.max / PC.geom.slot give
+ *   the same rects without a render.
+ *
+ * PRESETS (v4, one per desktop moment the film uses; pc.preset(name, overrides))
+ *   thu-desktop, thu-open, thu-empty, thu-connected, thu-flip, thu-restore, thu-slot, thu-close, thu-closed,
+ *   mon-desktop, mon-bell-hover, mon-open, mon-side, mon-po-press, mon-po, mon-afternoon, mon-afternoon-empty,
+ *   dusk-jobs, dusk-soon-press, dusk-soon, dusk-workload, dusk-jobs-after, tue-morning. The v3 names still work
+ *   (shop-po and shop-reports-soon moved to 08:56 and 16:14; barnaby and barnaby-frame are the slot window).
+ * ===================================================================================================================== */
 (function (G) {
   'use strict';
   const I = G.ICONS, ICO = I.ICO, FAV = I.FAV;

@@ -22,14 +22,14 @@
   const ct = () => M('close_tabs');
   // the i-th close (0..8), on the cue sheet's own tab_close sounds
   const CLOSES = () => { const c = sfxAll('tab_close', ct() - .5, ct() + 20); return c.length === 9 ? c : [...Array(9)].map((_, i) => ct() + .25 + i * .2); };
-  // the handover's three clicks (layout.py's slot_click, theme_flip, app_close, in A3's order: sun, restore, close)
-  const SUN = () => M('slot_click'), RESTORE = () => M('theme_flip'), SHUT = () => M('app_close');
+  // the handover's three clicks, in A3's order: the app's sun (max window), the restore into the slot, the close
+  const SUN = () => M('sun_click'), RESTORE = () => M('restore_click'), SHUT = () => M('app_close');
   const SECOND = .16;                    // the double-click's second press (pointer.dblclick)
 
   // the real app in his window: A2's track r0 (Theo's first run, max, dark: 2560x1314, 1280x657 CSS at 2x); after the
-  // restore-down, the slot's client: r0slot_top (the connected thread, compact, light, with the app's top bar, as every
+  // restore-down, the slot's client: r0slot (the connected thread, compact, light, with the app's top bar, as every
   // window has it from Monday)
-  const APP = appTrack('r0'), SLOT_APP = appTrack('r0slot_top');
+  const APP = appTrack('r0'), SLOT_APP = appTrack('r0slot');
   // r0's boxes: 'connect' = "Connect a system" on the empty page, 'connect_submit' = the form's Connect, 'plan_mark' =
   // the column card's working mark (the world opens out of it and closes back into it), 'theme' = the app's sun
   const NM = { first: 'connect', connect: 'connect_submit', mark: 'plan_mark', theme: 'theme' };

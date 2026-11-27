@@ -1,6 +1,6 @@
 {
  "version": "ad 1.0 (the product ad's clock, 27 Nov 2026: video/ad/AD_PLAN.md; timed from the ad's voices by video/ad/audio/layout_ad.py)",
- "duration": 160.62,
+ "duration": 163.12,
  "fps": 15,
  "voices": {
   "Barnaby": "bm_george+bm_fable (75/25)",
@@ -84,7 +84,7 @@
    "title": "End",
    "where": "Shop, Mon 23 Nov dusk; the end card",
    "start": 146.216,
-   "end": 160.616,
+   "end": 163.116,
    "plan_s": 9
   }
  ],
@@ -1021,7 +1021,7 @@
    "type": "workshop",
    "level": 0.45,
    "label": "the shop at dusk, quieter (bed; leads the cut)",
-   "until": 160.616
+   "until": 163.116
   }
  ],
  "music": [
@@ -1224,10 +1224,10 @@
   "end_any2": 149.816,
   "end_any3": 150.716,
   "end_tagline": 151.616,
-  "end_verbs": 153.816,
-  "end_credits": 156.216,
-  "fade_out": 159.616,
-  "end": 160.616
+  "end_verbs": 155.216,
+  "end_credits": 156.416,
+  "fade_out": 162.116,
+  "end": 163.116
  },
  "talk": [
   {

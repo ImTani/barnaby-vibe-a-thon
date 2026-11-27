@@ -171,7 +171,11 @@ def compose(sc: "S.Score") -> None:
         sc.g(n, 72 - 3 * i, ec + i * .11, 6.0, ms=2)
     sc.b(38, 66, ec, 6.0)
     rs = ec + 2.4
-    sc.figure(rs, MARK["fade_out"] + .5, S.END_FIGURE if MARK["fade_out"] - rs > 9.5 else S.END_FIGURE_9)
+    fig = S.END_FIGURE if MARK["fade_out"] - rs > 9.5 else S.END_FIGURE_9
+    # its picking slows into the fade and its last note (the 9th, the bell's E) lands 87 % of the way from the re-strike
+    # to marks.fade_out, as the film's card does: on a longer card the figure is played that much slower
+    k = max(1.0, .87 * (MARK["fade_out"] - rs) / fig[-1][1])
+    sc.figure(rs, MARK["fade_out"] + .5, [(n, round(dt * k, 3), v) for n, dt, v in fig])
     sc.b(38, 48, rs, MARK["fade_out"] + .5 - rs)
 
 

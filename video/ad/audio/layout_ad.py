@@ -432,10 +432,11 @@ def end_beat(T: AdTimeline, s11: float, cafe: float, s8: float, s9: float) -> fl
         for k in range(3):                                 # "Looks after a bike shop", "a crew's notes", "a render box"
             m(f"end_any{k + 1}", ec + .2 + .9 * k)
         ec = m("end_tagline", ec + 2.9)                    # then the tagline, and the card goes on as below
-    m("end_verbs", ec + 2.2)                               # Barnaby, the four verbs with their Synapse steps and times
-    m("end_credits", ec + 4.6)                             # Built on Synapse CLI, the repo, "Barnaby's voice: ElevenLabs",
-    #                                                        the voices
-    m("fade_out", ec + 8.0)
+    # beat 2 once the tagline is written (the comp: "Every system deserves a butler." 2.0 s, "Even the old ones." 1.1 s)
+    # and read: Barnaby, the four verbs with their Synapse steps and times
+    m("end_verbs", ec + 3.6)
+    m("end_credits", mk["end_verbs"] + 1.2)                # Built on Synapse CLI, the repo, the credits, the small print
+    m("fade_out", mk["end_credits"] + 5.7)                 # beat 2 whole on screen at least 5 s before the fade
     end = m("end", mk["fade_out"] + 1.0)
     T.scenes[-1]["end"] = round(end, 3)
 

@@ -32,6 +32,10 @@ v5 (.demo/review/v4_fix/V5_PLAN.md; the director's v4 review: "pacing first"; le
 Every line's words and take are as in v4; the protected silences (.demo/review/film_v3/PLAN.md section 1) hold or
 grow; the two sync points score_v2.py asserts (the click on "fussy", the lift on the tab change) hold.
 
+The holograms' ticks and the pen's strokes are measured on the comps themselves (node video/v2/audio/holo_ticks.js,
+node video/v2/audio/pen_strokes.js; each writes a json this file reads): re-run them when a span or a comp changes,
+then this file again (neither moves a mark).
+
 Edit the beat sheet in build() and re-run; then re-run voices.py (cached) to refresh the manifest's t values:
   runtime/voice/.venv/Scripts/python video/audio/voices.py --cues video/v2/cues.json --out video/v2/audio/voice \
       --takes video/v2/audio/takes --only none
@@ -126,6 +130,7 @@ def record_notes() -> dict[int, list[str]]:
     return out
 
 
+PEN_STROKES = HERE / "pen_strokes.json"   # where the comp's pen touches the paper (pen_strokes.js; phase B sync)
 HOLO_TICKS = HERE / "holo_ticks.json"
 QUORUM_SECS, BOX_SECS, BOX_AT = 5.0, 3.0, .3   # C3 and the lead, 27 Nov: Quorum's build ~5 s (Thursday's pace per
 #                                                route), the render box 3.0 s from renderbox + 0.3 (its pace was right)
@@ -145,6 +150,16 @@ def holo_timeline(key: str, secs: float, n: int) -> dict:
           f"and layout.py again")
     lands = [round(secs * (.25 + .61 * k / max(1, n - 1)), 3) for k in range(n)]
     return {"files": [round(secs * .06, 3)], "lands": lands, "extracted": lands[-1], "exact": False}
+
+
+def pen_strokes() -> dict:
+    """The comp's own pen strokes per landing (pen_strokes.js: Martin's sheet rendered part by part, the pen down where
+    it is drawn without its in-the-air shadow), as fractions of the cloud and note parts, with the natural durations
+    they were measured at. {} when the file is missing (rev() then estimates the strokes from noteParts)."""
+    if not PEN_STROKES.exists():
+        print("note: no pen_strokes.json: the pen's strokes are estimated; run node video/v2/audio/pen_strokes.js")
+        return {}
+    return json.loads(PEN_STROKES.read_text(encoding="utf-8"))
 
 
 def natural() -> dict[int, dict]:
@@ -176,6 +191,7 @@ class Timeline:
         self.writing: list[dict] = []                   # v5: every note Synapse writes, line by line
         self.notes = record_notes()
         self.natural = natural()
+        self.strokes = pen_strokes()
 
     # -- voice --
     def on(self, n: int) -> float:
@@ -334,6 +350,22 @@ class Timeline:
         written = note + nat["note"]
         stamp = note + nat["stampAt"] * nat["note"]
         assert abs(t + P["stamp"] - written) < .02, f"rev {x}: the note's parts don't add up to its natural time"
+        # phase B: the comp's own strokes (pen_strokes.json) replace the estimate when they were measured at these
+        # natural durations: the cloud's runs (two clouds: a hop between), the leader, the mark, every word (a lift at
+        # each word space), the signature; nothing once the time is stamped (the pen settles beside the note)
+        ms = self.strokes.get("rows", {}).get(str(row))
+        mn = self.strokes.get("natural", {}).get(str(row), {})
+        if ms and abs(mn.get("cloud", -1) - nat["cloud"]) < .02 and abs(mn.get("note", -1) - nat["note"]) < .02:
+            cl = [[cloud + a * nat["cloud"], cloud + b * nat["cloud"], "the cloud round '" + self.notes[row][0] + "'",
+                   "draws"] for a, b in ms["cloud"] if (b - a) * nat["cloud"] >= .015]
+            cut_at = 1 - P["stamp"] / nat["note"] + 1e-3
+            nr = [(a, b) for a, b in ms["note"] if (b - a) * nat["note"] >= .015 and a < cut_at]
+            words = []
+            for j, (a, b) in enumerate(nr):
+                what, verb = (("the leader", "draws") if j == 0 else ("the mark", "draws") if j == 1 else
+                              ("the signature", "writes") if j == len(nr) - 1 else (f"the note, stroke {j - 1}", "writes"))
+                words.append([note + a * nat["note"], note + b * nat["note"], what, verb])
+            down = cl + words
         for a_, b_, what, verb in down:
             self.fx("pen", a_, dur=round(b_ - a_, 3), gain=.3, label=f"Synapse's pen {verb} {what}")
         self.fx("stamp", self.mark(f"rev_{x}", stamp), gain=.45,

@@ -641,6 +641,7 @@ def pencil(dur, seed):
     texture, darker), in strokes of 0.15-0.5 s with small lifts between."""
     r = rng("pencil", seed, dur)
     body = st(M("scratch"), -5)[int(.01 * SR): int(.12 * SR)]
+    rms_ = lambda v: float(np.sqrt((v.astype(np.float64) ** 2).mean())) + 1e-9
     pp = M("paper")
     w = np.hanning(int(.04 * SR)).astype(np.float32)
     n = int(dur * SR)
@@ -658,12 +659,15 @@ def pencil(dur, seed):
         s0 = int(r.uniform(0, max(.01, len(pp) / SR - L - .01)) * SR)
         tooth = filt(pp[s0:s0 + m], "lowpass", 2500)
         tooth = np.pad(tooth, (0, max(0, m - len(tooth))))
-        rms_ = lambda v: float(np.sqrt((v.astype(np.float64) ** 2).mean())) + 1e-9
         tt = np.arange(m) / SR
-        env = np.minimum(1, tt / .025) * np.clip((L - tt) / .05, 0, 1) * (.8 + .2 * np.sin(np.pi * tt / L))
+        env = np.minimum(1, tt / (.008 if t == 0 else .025)) * np.clip((L - tt) / .05, 0, 1) * (.8 + .2 * np.sin(np.pi * tt / L))
         i0 = int(t * SR)
-        out[i0:i0 + m] += ((stroke / rms_(stroke) + .4 * tooth / rms_(tooth)) * env * r.uniform(.6, 1.0)).astype(np.float32)
+        g0 = 1.0 if t == 0 else r.uniform(.6, 1.0)     # v5: the first stroke lands firmly on the cue
+        out[i0:i0 + m] += ((stroke / rms_(stroke) + .4 * tooth / rms_(tooth)) * env * g0).astype(np.float32)
         t += L + r.uniform(.05, .18)
+    # v5: the graphite touching down, so the stroke is heard from its first ms (the cue is where the pencil lands)
+    tch = cq.fade(body[: int(.012 * SR)].copy() / (rms_(body[: int(.012 * SR)]) + 1e-9), .0005, .006)
+    out[: len(tch)] += (tch * .45 * np.abs(out).max()).astype(np.float32)
     y = filt(filt(out[:n], "highpass", 450), "lowpass", 3200)
     return peak1(y), 0.0
 
@@ -718,6 +722,8 @@ def pen(dur, seed, mode="write"):
         stroke(dur * .55, dur * .45, w=.8)
     elif mode in ("sig", "passage"):
         stroke(0, dur, flut=(.8, .2) if mode == "sig" else (.85, .15), f=(5, 8) if mode == "sig" else (3, 6))
+    elif dur < .1:                                      # one short stroke of a word (a run of the comp's pen)
+        stroke(0, dur, flut=(.85, .15))
     else:                                               # letters
         while t < dur - .04:
             L = min(r.uniform(.06, .2), dur - t)

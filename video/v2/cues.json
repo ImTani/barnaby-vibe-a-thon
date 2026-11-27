@@ -1197,42 +1197,91 @@
    "label": "Synapse's pen draws the cloud round 'Ordering parts'"
   },
   {
-   "t": 148.716,
+   "t": 148.576,
    "type": "pen",
    "dur": 0.23,
    "gain": 0.3,
    "label": "Synapse's pen draws the leader"
   },
   {
-   "t": 149.086,
+   "t": 149.128,
    "type": "pen",
-   "dur": 0.28,
+   "dur": 0.347,
    "gain": 0.3,
    "label": "Synapse's pen draws the mark"
   },
   {
-   "t": 149.421,
+   "t": 149.533,
    "type": "pen",
-   "dur": 0.666,
+   "dur": 0.339,
    "gain": 0.3,
-   "label": "Synapse's pen writes Ordering parts"
+   "label": "Synapse's pen writes the note, stroke 1"
   },
   {
-   "t": 150.307,
+   "t": 149.93,
    "type": "pen",
-   "dur": 1.333,
+   "dur": 0.218,
    "gain": 0.3,
-   "label": "Synapse's pen writes Redrawn by Synapse in 0.33 s"
+   "label": "Synapse's pen writes the note, stroke 2"
   },
   {
-   "t": 151.86,
+   "t": 150.331,
    "type": "pen",
-   "dur": 0.381,
+   "dur": 0.362,
    "gain": 0.3,
-   "label": "Synapse's pen writes Yes from"
+   "label": "Synapse's pen writes the note, stroke 3"
   },
   {
-   "t": 152.296,
+   "t": 150.751,
+   "type": "pen",
+   "dur": 0.082,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 4"
+  },
+  {
+   "t": 150.891,
+   "type": "pen",
+   "dur": 0.276,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 5"
+  },
+  {
+   "t": 151.226,
+   "type": "pen",
+   "dur": 0.058,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 6"
+  },
+  {
+   "t": 151.343,
+   "type": "pen",
+   "dur": 0.16,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 7"
+  },
+  {
+   "t": 151.557,
+   "type": "pen",
+   "dur": 0.035,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 8"
+  },
+  {
+   "t": 151.775,
+   "type": "pen",
+   "dur": 0.202,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 9"
+  },
+  {
+   "t": 152.032,
+   "type": "pen",
+   "dur": 0.206,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 10"
+  },
+  {
+   "t": 152.297,
    "type": "pen",
    "dur": 0.65,
    "gain": 0.3,
@@ -1301,49 +1350,112 @@
   {
    "t": 178.356,
    "type": "pen",
-   "dur": 3.38,
+   "dur": 1.496,
    "gain": 0.3,
    "label": "Synapse's pen draws the cloud round 'Texting, marking ready'"
   },
   {
-   "t": 181.876,
+   "t": 180.3,
    "type": "pen",
-   "dur": 0.18,
+   "dur": 1.436,
+   "gain": 0.3,
+   "label": "Synapse's pen draws the cloud round 'Texting, marking ready'"
+  },
+  {
+   "t": 181.736,
+   "type": "pen",
+   "dur": 0.181,
    "gain": 0.3,
    "label": "Synapse's pen draws the leader"
   },
   {
-   "t": 182.196,
+   "t": 182.241,
    "type": "pen",
-   "dur": 0.28,
+   "dur": 0.345,
    "gain": 0.3,
    "label": "Synapse's pen draws the mark"
   },
   {
-   "t": 182.531,
+   "t": 182.644,
    "type": "pen",
-   "dur": 1.017,
+   "dur": 0.296,
    "gain": 0.3,
-   "label": "Synapse's pen writes Texting, marking ready"
+   "label": "Synapse's pen writes the note, stroke 1"
   },
   {
-   "t": 183.768,
+   "t": 182.997,
    "type": "pen",
-   "dur": 1.294,
+   "dur": 0.313,
    "gain": 0.3,
-   "label": "Synapse's pen writes Redrawn by Synapse in 0.33 s"
+   "label": "Synapse's pen writes the note, stroke 2"
   },
   {
-   "t": 185.281,
+   "t": 183.367,
    "type": "pen",
-   "dur": 0.37,
+   "dur": 0.234,
    "gain": 0.3,
-   "label": "Synapse's pen writes Yes from"
+   "label": "Synapse's pen writes the note, stroke 3"
   },
   {
-   "t": 185.706,
+   "t": 183.782,
    "type": "pen",
-   "dur": 0.65,
+   "dur": 0.337,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 4"
+  },
+  {
+   "t": 184.176,
+   "type": "pen",
+   "dur": 0.078,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 5"
+  },
+  {
+   "t": 184.312,
+   "type": "pen",
+   "dur": 0.28,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 6"
+  },
+  {
+   "t": 184.649,
+   "type": "pen",
+   "dur": 0.062,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 7"
+  },
+  {
+   "t": 184.768,
+   "type": "pen",
+   "dur": 0.16,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 8"
+  },
+  {
+   "t": 184.986,
+   "type": "pen",
+   "dur": 0.029,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 9"
+  },
+  {
+   "t": 185.199,
+   "type": "pen",
+   "dur": 0.201,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 10"
+  },
+  {
+   "t": 185.458,
+   "type": "pen",
+   "dur": 0.201,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 11"
+  },
+  {
+   "t": 185.717,
+   "type": "pen",
+   "dur": 0.649,
    "gain": 0.3,
    "label": "Synapse's pen writes the signature"
   },
@@ -1472,44 +1584,121 @@
    "label": "Synapse's pen draws the cloud round 'A shortcut: hand back a bike'"
   },
   {
-   "t": 215.773,
+   "t": 215.777,
    "type": "pen",
-   "dur": 0.14,
+   "dur": 0.226,
    "gain": 0.3,
    "label": "Synapse's pen draws the leader"
   },
   {
-   "t": 216.318,
+   "t": 216.355,
    "type": "pen",
-   "dur": 0.28,
+   "dur": 0.352,
    "gain": 0.3,
    "label": "Synapse's pen draws the mark"
   },
   {
-   "t": 216.653,
+   "t": 216.768,
    "type": "pen",
-   "dur": 1.376,
+   "dur": 0.047,
    "gain": 0.3,
-   "label": "Synapse's pen writes A shortcut: hand back a bike"
+   "label": "Synapse's pen writes the note, stroke 1"
   },
   {
-   "t": 218.249,
+   "t": 216.872,
    "type": "pen",
-   "dur": 1.131,
+   "dur": 0.367,
    "gain": 0.3,
-   "label": "Synapse's pen writes Made by Synapse in 45 s"
+   "label": "Synapse's pen writes the note, stroke 2"
   },
   {
-   "t": 219.6,
+   "t": 217.295,
    "type": "pen",
-   "dur": 0.393,
+   "dur": 0.212,
    "gain": 0.3,
-   "label": "Synapse's pen writes Yes from"
+   "label": "Synapse's pen writes the note, stroke 3"
   },
   {
-   "t": 220.048,
+   "t": 217.563,
    "type": "pen",
-   "dur": 0.65,
+   "dur": 0.188,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 4"
+  },
+  {
+   "t": 217.812,
+   "type": "pen",
+   "dur": 0.047,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 5"
+  },
+  {
+   "t": 217.92,
+   "type": "pen",
+   "dur": 0.165,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 6"
+  },
+  {
+   "t": 218.268,
+   "type": "pen",
+   "dur": 0.226,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 7"
+  },
+  {
+   "t": 218.55,
+   "type": "pen",
+   "dur": 0.08,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 8"
+  },
+  {
+   "t": 218.686,
+   "type": "pen",
+   "dur": 0.296,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 9"
+  },
+  {
+   "t": 219.039,
+   "type": "pen",
+   "dur": 0.061,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 10"
+  },
+  {
+   "t": 219.161,
+   "type": "pen",
+   "dur": 0.103,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 11"
+  },
+  {
+   "t": 219.321,
+   "type": "pen",
+   "dur": 0.038,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 12"
+  },
+  {
+   "t": 219.542,
+   "type": "pen",
+   "dur": 0.188,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 13"
+  },
+  {
+   "t": 219.786,
+   "type": "pen",
+   "dur": 0.217,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 14"
+  },
+  {
+   "t": 220.059,
+   "type": "pen",
+   "dur": 0.649,
    "gain": 0.3,
    "label": "Synapse's pen writes the signature"
   },
@@ -1688,44 +1877,107 @@
    "label": "Synapse's pen draws the cloud round 'Workload, a new room'"
   },
   {
-   "t": 293.725,
+   "t": 293.773,
    "type": "pen",
-   "dur": 0.11,
+   "dur": 0.168,
    "gain": 0.3,
    "label": "Synapse's pen draws the leader"
   },
   {
-   "t": 294.09,
+   "t": 294.152,
    "type": "pen",
-   "dur": 0.28,
+   "dur": 0.324,
    "gain": 0.3,
    "label": "Synapse's pen draws the mark"
   },
   {
-   "t": 294.425,
+   "t": 294.535,
    "type": "pen",
-   "dur": 0.985,
+   "dur": 0.379,
    "gain": 0.3,
-   "label": "Synapse's pen writes Workload, a new room"
+   "label": "Synapse's pen writes the note, stroke 1"
   },
   {
-   "t": 295.63,
+   "t": 294.972,
    "type": "pen",
-   "dur": 1.281,
+   "dur": 0.046,
    "gain": 0.3,
-   "label": "Synapse's pen writes Found by Synapse in 0.44 s"
+   "label": "Synapse's pen writes the note, stroke 2"
   },
   {
-   "t": 297.131,
+   "t": 295.077,
    "type": "pen",
-   "dur": 0.394,
+   "dur": 0.143,
    "gain": 0.3,
-   "label": "Synapse's pen writes Yes from"
+   "label": "Synapse's pen writes the note, stroke 3"
   },
   {
-   "t": 297.58,
+   "t": 295.279,
    "type": "pen",
-   "dur": 0.65,
+   "dur": 0.198,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 4"
+  },
+  {
+   "t": 295.663,
+   "type": "pen",
+   "dur": 0.278,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 5"
+  },
+  {
+   "t": 295.999,
+   "type": "pen",
+   "dur": 0.08,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 6"
+  },
+  {
+   "t": 296.138,
+   "type": "pen",
+   "dur": 0.29,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 7"
+  },
+  {
+   "t": 296.487,
+   "type": "pen",
+   "dur": 0.063,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 8"
+  },
+  {
+   "t": 296.61,
+   "type": "pen",
+   "dur": 0.168,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 9"
+  },
+  {
+   "t": 296.837,
+   "type": "pen",
+   "dur": 0.029,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 10"
+  },
+  {
+   "t": 297.051,
+   "type": "pen",
+   "dur": 0.197,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 11"
+  },
+  {
+   "t": 297.304,
+   "type": "pen",
+   "dur": 0.21,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 12"
+  },
+  {
+   "t": 297.573,
+   "type": "pen",
+   "dur": 0.644,
    "gain": 0.3,
    "label": "Synapse's pen writes the signature"
   },
@@ -1761,44 +2013,93 @@
    "label": "Synapse's pen draws the cloud round 'Reassigning jobs'"
   },
   {
-   "t": 312.659,
+   "t": 312.519,
    "type": "pen",
-   "dur": 0.18,
+   "dur": 0.183,
    "gain": 0.3,
    "label": "Synapse's pen draws the leader"
   },
   {
-   "t": 312.979,
+   "t": 313.022,
    "type": "pen",
-   "dur": 0.28,
+   "dur": 0.347,
    "gain": 0.3,
    "label": "Synapse's pen draws the mark"
   },
   {
-   "t": 313.314,
+   "t": 313.428,
    "type": "pen",
-   "dur": 0.751,
+   "dur": 0.464,
    "gain": 0.3,
-   "label": "Synapse's pen writes Reassigning jobs"
+   "label": "Synapse's pen writes the note, stroke 1"
   },
   {
-   "t": 314.285,
+   "t": 313.95,
    "type": "pen",
-   "dur": 1.314,
+   "dur": 0.156,
    "gain": 0.3,
-   "label": "Synapse's pen writes Redrawn by Synapse in 0.36 s"
+   "label": "Synapse's pen writes the note, stroke 2"
   },
   {
-   "t": 315.819,
+   "t": 314.289,
    "type": "pen",
-   "dur": 0.375,
+   "dur": 0.336,
    "gain": 0.3,
-   "label": "Synapse's pen writes Yes from"
+   "label": "Synapse's pen writes the note, stroke 3"
   },
   {
-   "t": 316.249,
+   "t": 314.684,
    "type": "pen",
-   "dur": 0.65,
+   "dur": 0.09,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 4"
+  },
+  {
+   "t": 314.828,
+   "type": "pen",
+   "dur": 0.273,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 5"
+  },
+  {
+   "t": 315.159,
+   "type": "pen",
+   "dur": 0.066,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 6"
+  },
+  {
+   "t": 315.28,
+   "type": "pen",
+   "dur": 0.152,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 7"
+  },
+  {
+   "t": 315.491,
+   "type": "pen",
+   "dur": 0.035,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 8"
+  },
+  {
+   "t": 315.709,
+   "type": "pen",
+   "dur": 0.211,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 9"
+  },
+  {
+   "t": 315.974,
+   "type": "pen",
+   "dur": 0.219,
+   "gain": 0.3,
+   "label": "Synapse's pen writes the note, stroke 10"
+  },
+  {
+   "t": 316.251,
+   "type": "pen",
+   "dur": 0.647,
    "gain": 0.3,
    "label": "Synapse's pen writes the signature"
   },
@@ -3447,32 +3748,67 @@
      "the cloud round 'Ordering parts'"
     ],
     [
-     148.716,
-     148.946,
+     148.576,
+     148.806,
      "the leader"
     ],
     [
-     149.086,
-     149.366,
+     149.128,
+     149.475,
      "the mark"
     ],
     [
-     149.421,
-     150.087,
-     "Ordering parts"
+     149.533,
+     149.872,
+     "the note, stroke 1"
     ],
     [
-     150.307,
-     151.64,
-     "Redrawn by Synapse in 0.33 s"
+     149.93,
+     150.148,
+     "the note, stroke 2"
     ],
     [
-     151.86,
-     152.241,
-     "Yes from"
+     150.331,
+     150.693,
+     "the note, stroke 3"
     ],
     [
-     152.296,
+     150.751,
+     150.833,
+     "the note, stroke 4"
+    ],
+    [
+     150.891,
+     151.168,
+     "the note, stroke 5"
+    ],
+    [
+     151.226,
+     151.285,
+     "the note, stroke 6"
+    ],
+    [
+     151.343,
+     151.503,
+     "the note, stroke 7"
+    ],
+    [
+     151.557,
+     151.592,
+     "the note, stroke 8"
+    ],
+    [
+     151.775,
+     151.977,
+     "the note, stroke 9"
+    ],
+    [
+     152.032,
+     152.238,
+     "the note, stroke 10"
+    ],
+    [
+     152.297,
      152.946,
      "the signature"
     ]
@@ -3527,37 +3863,82 @@
    "pen_down": [
     [
      178.356,
+     179.852,
+     "the cloud round 'Texting, marking ready'"
+    ],
+    [
+     180.3,
      181.736,
      "the cloud round 'Texting, marking ready'"
     ],
     [
-     181.876,
-     182.056,
+     181.736,
+     181.917,
      "the leader"
     ],
     [
-     182.196,
-     182.476,
+     182.241,
+     182.586,
      "the mark"
     ],
     [
-     182.531,
-     183.548,
-     "Texting, marking ready"
+     182.644,
+     182.94,
+     "the note, stroke 1"
     ],
     [
-     183.768,
-     185.061,
-     "Redrawn by Synapse in 0.33 s"
+     182.997,
+     183.31,
+     "the note, stroke 2"
     ],
     [
-     185.281,
-     185.651,
-     "Yes from"
+     183.367,
+     183.601,
+     "the note, stroke 3"
     ],
     [
-     185.706,
-     186.356,
+     183.782,
+     184.119,
+     "the note, stroke 4"
+    ],
+    [
+     184.176,
+     184.254,
+     "the note, stroke 5"
+    ],
+    [
+     184.312,
+     184.591,
+     "the note, stroke 6"
+    ],
+    [
+     184.649,
+     184.71,
+     "the note, stroke 7"
+    ],
+    [
+     184.768,
+     184.928,
+     "the note, stroke 8"
+    ],
+    [
+     184.986,
+     185.014,
+     "the note, stroke 9"
+    ],
+    [
+     185.199,
+     185.4,
+     "the note, stroke 10"
+    ],
+    [
+     185.458,
+     185.659,
+     "the note, stroke 11"
+    ],
+    [
+     185.717,
+     186.366,
      "the signature"
     ]
    ],
@@ -3615,33 +3996,88 @@
      "the cloud round 'A shortcut: hand back a bike'"
     ],
     [
-     215.773,
-     215.913,
+     215.777,
+     216.003,
      "the leader"
     ],
     [
-     216.318,
-     216.598,
+     216.355,
+     216.708,
      "the mark"
     ],
     [
-     216.653,
-     218.029,
-     "A shortcut: hand back a bike"
+     216.768,
+     216.816,
+     "the note, stroke 1"
     ],
     [
-     218.249,
-     219.38,
-     "Made by Synapse in 45 s"
+     216.872,
+     217.239,
+     "the note, stroke 2"
     ],
     [
-     219.6,
-     219.993,
-     "Yes from"
+     217.295,
+     217.507,
+     "the note, stroke 3"
     ],
     [
-     220.048,
-     220.698,
+     217.563,
+     217.751,
+     "the note, stroke 4"
+    ],
+    [
+     217.812,
+     217.859,
+     "the note, stroke 5"
+    ],
+    [
+     217.92,
+     218.085,
+     "the note, stroke 6"
+    ],
+    [
+     218.268,
+     218.494,
+     "the note, stroke 7"
+    ],
+    [
+     218.55,
+     218.63,
+     "the note, stroke 8"
+    ],
+    [
+     218.686,
+     218.982,
+     "the note, stroke 9"
+    ],
+    [
+     219.039,
+     219.1,
+     "the note, stroke 10"
+    ],
+    [
+     219.161,
+     219.264,
+     "the note, stroke 11"
+    ],
+    [
+     219.321,
+     219.358,
+     "the note, stroke 12"
+    ],
+    [
+     219.542,
+     219.729,
+     "the note, stroke 13"
+    ],
+    [
+     219.786,
+     220.002,
+     "the note, stroke 14"
+    ],
+    [
+     220.059,
+     220.707,
      "the signature"
     ]
    ],
@@ -3699,33 +4135,78 @@
      "the cloud round 'Workload, a new room'"
     ],
     [
-     293.725,
-     293.835,
+     293.773,
+     293.941,
      "the leader"
     ],
     [
-     294.09,
-     294.37,
+     294.152,
+     294.476,
      "the mark"
     ],
     [
-     294.425,
-     295.41,
-     "Workload, a new room"
+     294.535,
+     294.913,
+     "the note, stroke 1"
     ],
     [
-     295.63,
-     296.911,
-     "Found by Synapse in 0.44 s"
+     294.972,
+     295.019,
+     "the note, stroke 2"
     ],
     [
-     297.131,
-     297.525,
-     "Yes from"
+     295.077,
+     295.221,
+     "the note, stroke 3"
     ],
     [
-     297.58,
-     298.23,
+     295.279,
+     295.477,
+     "the note, stroke 4"
+    ],
+    [
+     295.663,
+     295.94,
+     "the note, stroke 5"
+    ],
+    [
+     295.999,
+     296.079,
+     "the note, stroke 6"
+    ],
+    [
+     296.138,
+     296.428,
+     "the note, stroke 7"
+    ],
+    [
+     296.487,
+     296.55,
+     "the note, stroke 8"
+    ],
+    [
+     296.61,
+     296.778,
+     "the note, stroke 9"
+    ],
+    [
+     296.837,
+     296.866,
+     "the note, stroke 10"
+    ],
+    [
+     297.051,
+     297.249,
+     "the note, stroke 11"
+    ],
+    [
+     297.304,
+     297.514,
+     "the note, stroke 12"
+    ],
+    [
+     297.573,
+     298.217,
      "the signature"
     ]
    ],
@@ -3783,32 +4264,67 @@
      "the cloud round 'Reassigning jobs'"
     ],
     [
-     312.659,
-     312.839,
+     312.519,
+     312.702,
      "the leader"
     ],
     [
-     312.979,
-     313.259,
+     313.022,
+     313.369,
      "the mark"
     ],
     [
-     313.314,
-     314.065,
-     "Reassigning jobs"
+     313.428,
+     313.892,
+     "the note, stroke 1"
     ],
     [
-     314.285,
-     315.599,
-     "Redrawn by Synapse in 0.36 s"
+     313.95,
+     314.106,
+     "the note, stroke 2"
     ],
     [
-     315.819,
-     316.194,
-     "Yes from"
+     314.289,
+     314.625,
+     "the note, stroke 3"
     ],
     [
-     316.249,
+     314.684,
+     314.773,
+     "the note, stroke 4"
+    ],
+    [
+     314.828,
+     315.101,
+     "the note, stroke 5"
+    ],
+    [
+     315.159,
+     315.225,
+     "the note, stroke 6"
+    ],
+    [
+     315.28,
+     315.432,
+     "the note, stroke 7"
+    ],
+    [
+     315.491,
+     315.526,
+     "the note, stroke 8"
+    ],
+    [
+     315.709,
+     315.92,
+     "the note, stroke 9"
+    ],
+    [
+     315.974,
+     316.193,
+     "the note, stroke 10"
+    ],
+    [
+     316.251,
      316.899,
      "the signature"
     ]

@@ -1,0 +1,48 @@
+{
+ "_about": "Barnaby's post-credits line for concept D (video/ad/d/audio/eleven_d.py, through video/ad/audio/eleven_ad.py): ElevenLabs eleven_v4, voice George (JBFqnCBsd6RMkjVDRZzb), stability 0.5, similarity 0.75; two seeds each; picked by the film's score (choose_eleven.py) and paced as adopt_v4.py. Word times are seconds into the adopted take.",
+ "fourhundred": {
+  "text": "Four hundred, Martin?",
+  "takes": [
+   {
+    "seed": 4404,
+    "file": "fourhundred_s4404.wav",
+    "transcript": "400 martin",
+    "wer": 0.6,
+    "tags_spoken": 0,
+    "speech_s": 1.79,
+    "wpm": 100.6,
+    "score": 6.456
+   },
+   {
+    "seed": 5505,
+    "file": "fourhundred_s5505.wav",
+    "transcript": "400 martin",
+    "wer": 0.6,
+    "tags_spoken": 0,
+    "speech_s": 1.7,
+    "wpm": 105.9,
+    "score": 6.428
+   }
+  ],
+  "pick": 5505,
+  "tempo": 1.0,
+  "file": "video/ad/d/audio/voice/fourhundred_Barnaby.wav",
+  "words": [
+   [
+    "four",
+    0.0,
+    0.32
+   ],
+   [
+    "hundred",
+    0.4,
+    1.12
+   ],
+   [
+    "martin",
+    1.2,
+    2.0
+   ]
+  ]
+ }
+}

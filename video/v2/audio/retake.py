@@ -8,14 +8,14 @@ mic and room as his other takes; any sample rate, mono or stereo), then:
   2. video/v2/audio/layout.py             the clock: line 55 stays pinned by its speech onset (2.6 s) and nothing is
                                           placed from it, so nothing else moves (its speech end follows the take)
   3. video/audio/voices.py --only none   the manifest's times from the new cue sheet
-  4. video/v2/audio/subtitles.py          the captions (video/v2/film/barnaby_v3.en.srt)
+  4. video/v2/audio/subtitles.py          the captions (video/v2/film/barnaby_v4.en.srt)
   5. video/v2/audio/score_v2.py           the mix. A take gets its speaker's whole chain with no edit (score_v2.is_take):
                                           for Martin, Supertone Clear at Ambience -60 dB and Martin's match EQ (the take
                                           joins the spectrum it is fitted on), then the de-esser, the compressor, the same
                                           loudness as every line and, in scene 1, off-screen from the workshop
   6. video/v2/audio/check.py --sound-md --levels   measure; rewrite SOUND.md's tables
 
-Then mux the new soundtrack onto the picture: node video/v2/film/render.js mux --name=barnaby_v3
+Then mux the new soundtrack onto the picture: node video/v2/film/render.js mux --name=barnaby_v4
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def main() -> int:
             return r.returncode
     after = sources()
     print("\n" + ", ".join(f"{f}: {before[f]} -> {after.get(f)}" for f in new) if new else "\nno new takes")
-    print("then: node video/v2/film/render.js mux --name=barnaby_v3")
+    print("then: node video/v2/film/render.js mux --name=barnaby_v4")
     return 0
 
 

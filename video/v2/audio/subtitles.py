@@ -1,7 +1,7 @@
 """English captions for the film, from the cue sheet: every voice line, timed to its speech, named by speaker
 (nobody is ever on screen, so the name says who's talking).
 
-  runtime/voice/.venv/Scripts/python video/v2/audio/subtitles.py   -> video/v2/film/barnaby_v3.en.srt
+  runtime/voice/.venv/Scripts/python video/v2/audio/subtitles.py [--name barnaby_v4]  -> video/v2/film/<name>.en.srt
 
 A caption shows from the speech onset to 0.35 s after the speech ends (at least 1.0 s on screen), never overlapping
 the next one; lines wrap at about 42 characters, two lines at most.
@@ -9,16 +9,19 @@ the next one; lines wrap at about 42 characters, two lines at most.
 v3: the captions are sorted by speech onset before each one is clamped to the next, so a line appended to the cue
 sheet out of film order (line 55 plays first, at 0:02.6) is clamped against the caption that really follows it, and
 the captions are numbered in film order.
+
+v4: the captions go to the film's own name (barnaby_v4.en.srt by default); barnaby_v3.en.srt stays as the v3 record.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 V2 = HERE.parent
-OUT = V2 / "film" / "barnaby_v3.en.srt"
+FILM = "barnaby_v4"
 
 
 def ts(t: float) -> str:
@@ -30,6 +33,9 @@ def ts(t: float) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--name", default=FILM, help="the film's name: writes video/v2/film/<name>.en.srt")
+    out = V2 / "film" / f"{ap.parse_args().name}.en.srt"
     voice = json.loads((V2 / "cues.json").read_text(encoding="utf-8"))["voice"]
     voice = sorted(voice, key=lambda v: v["speech"][0])          # film order first, then clamp to the next caption
     rows = []
@@ -43,8 +49,8 @@ def main() -> None:
         if len(lines) > 2:
             lines = textwrap.wrap(text, (len(text) + 1) // 2 + 4)
         rows.append(f"{i + 1}\n{ts(a)} --> {ts(end)}\n" + "\n".join(lines) + "\n")
-    OUT.write_text("\n".join(rows), encoding="utf-8")
-    print(f"wrote {OUT} ({len(rows)} captions)")
+    out.write_text("\n".join(rows), encoding="utf-8")
+    print(f"wrote {out} ({len(rows)} captions)")
 
 
 if __name__ == "__main__":

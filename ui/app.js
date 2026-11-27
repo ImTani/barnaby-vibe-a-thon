@@ -52,14 +52,17 @@
   const reduceMotion = FILM || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (APP3) {
     if (PRESENT) document.body.classList.add('present', 'present-' + PRESENT);
-    if (PRESENT && !params.has('panel')) document.body.classList.add('insp-closed');
+    if (PRESENT && FILM && params.get('top') === '1') document.body.classList.add('present-top');   // film: keep the top bar
+    // the side panel opens once there is a system to show (first run: the welcome is the only way in, not a second one)
+    document.body.classList.add('insp-closed');
     if (FILM) document.body.classList.add('film');
     if (TOUCH) document.body.classList.add('touch');
   }
 
   const S = { systems: [], calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), busy: false,
     now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null,
-    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today', walk: [] };
+    frozen: false, offset: 0, timerText: '', clockText: '', todayWord: 'today', walk: [],
+    panelWanted: !PRESENT || params.has('panel'), panelChosen: false, changes: [], yeses: [], changeTimes: {}, arrival: null };
   const messages = $('#messages'), trace = $('#trace'), cards = $('#cards');
   const convo = messages.parentElement;
   const scroller = APP3 ? $('main') : convo;          // APP3: one scrolling column holds the words, the work and the cards
@@ -579,6 +582,9 @@
     try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: c }).formatToParts(0).find(p => p.type === 'currency').value; } catch (_) { return ''; }
   }
   const money = v => { v = String(v || '').trim(); return /^[\d.,]+$/.test(v) && currency() ? currency() + v : v; };
+  // only a fact about money takes the currency: "Cost 65.00" is £65.00, but "Job 4481" stays a job number
+  const COSTLY = /^(cost|costs|price|total|amount|each|paid|charge|fee|deposit|balance|subtotal|refund)\b/i;
+  const factValue = (k, v) => (COSTLY.test(String(k || '').trim()) ? money(v) : v);
   function costOf(a) {                               // "£65.00 (£6.50 each)" or "6.50 each, 65.00 in all" -> {total, each}
     const c = factOf(a, 'Cost'); if (!c) return null;
     let m = /^\s*(\S+)\s*\((.+?)\)\s*$/.exec(c);
@@ -739,7 +745,7 @@
       const ch = checksOf(f.checks, a); if (ch) body.append(tally(ch, true));
       body.append(factRows([['What it reads', f.reads], ['What it changes', f.changes], ['If you change your mind', f.undo]].concat(ch ? [] : [['Checks', f.checks, 'checks']])));
     } else {
-      const rows = (a.facts || []).filter(r => r && r[1]).map(r => [r[0], money(r[1])]);
+      const rows = (a.facts || []).filter(r => r && r[1]).map(r => [r[0], factValue(r[0], r[1])]);
       if (rows.length) body.append(factRows(rows));
       if (Array.isArray(a.chain) && a.chain.length > 1) body.append(chainNodes(a.chain));
     }
@@ -812,7 +818,7 @@
     const cost = costOf(a), item = itemOf(a), from = supplierOf(a);
     const r = receiptShell('order', 'Placing the order', `${upperFirst(viaText(via))}`, a);
     if (cost) { const t = el('b', 'big', cost.total); r.querySelector('.r-right').prepend(t); }
-    r.append(factRows([['Item', item], ['From', from, 'from'], ['Each', cost && cost.each ? cost.each.replace(/\s*each$/, '') : '']]));
+    r.append(factRows([['Item', item, 'item'], ['From', from, 'from'], ['Each', cost && cost.each ? cost.each.replace(/\s*each$/, '') : '']]));
     S.cards[a.id].receipt = r;
     const call = S.cardCall[a.id], row = call && S.calls.get(call);
     if (row && row._data) fillOrder(a.id, row._data);
@@ -824,6 +830,9 @@
     if (!d || d.ok === false) { r.querySelector('.title').textContent = 'The order didn’t go through'; r.classList.add('failed'); return; }
     const no = d.purchase_order_id ?? d.order_id ?? d.po_id ?? d.id;
     r.querySelector('.title').textContent = no != null ? `Order no. ${no} placed` : 'Order placed';
+    // the item by the order's own name for it ("10 × Brake pads (Shimano resin, pair)", not the card's "10 × part 1")
+    const part = typeof d.part === 'string' ? d.part : d.part_name || d.item_name, item = r.querySelector('.fact.item dd');
+    if (part && item) item.textContent = `${num(d.quantity) != null ? num(d.quantity) + ' × ' : ''}${part}`;
     const from = r.querySelector('.fact.from dd'); if (d.supplier && from && !from.textContent) from.textContent = d.supplier;
     if (d.supplier && !r.querySelector('.fact.from')) r.querySelector('.facts').append(factRows([['From', d.supplier, 'from']]).firstChild);
   }
@@ -1064,15 +1073,24 @@
   let stateAsked = 0;
   async function refreshState() {
     const n = ++stateAsked;
-    const r = await fetch('/api/state'); const st = await r.json();
-    if (n !== stateAsked) return;
+    const r = await fetch('/api/state');
+    if (!r.ok) return;                                 // a failed answer leaves what is shown as it is
+    const st = await r.json();
+    if (n !== stateAsked || !st || !Array.isArray(st.systems)) return;
     S.systems = st.systems; S.busy = st.busy;
     renderChips(); renderMap(); if (APP3) renderInspector();
-    st.approvals.forEach(showCard);
+    (st.approvals || []).forEach(showCard);
+  }
+  // APP3: the side panel stays closed while there is no system (the welcome already offers "Connect a system"), and
+  // opens with the first one, unless someone has opened or closed it themselves (or presentation mode keeps it shut)
+  function fitPanel() {
+    if (!APP3 || S.panelChosen) return;
+    document.body.classList.toggle('insp-closed', !(S.panelWanted && S.systems.length));
   }
   function renderChips() {
     const box = $('#systems-chips'); box.textContent = '';
     if (APP) document.body.classList.toggle('no-system', !S.systems.length);
+    fitPanel();
     const chipEl = cls => {                         // APP3: the chip is a button that opens "What he can do"
       if (!APP3) return el('div', cls);
       const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog');
@@ -1410,7 +1428,7 @@
       const sec = el('section', 'sys');
       sec.append(el('h3', '', upperFirst(s.title || s.name)), el('p', 'sub', `He can use ${s.exposed.length} of the ${s.endpoints.length} things it can do.`));
       sec.append(floorPlan(s));
-      if (i === 0) sec.append(techToggle());
+      if (i === 0) sec.append(changesList(), techToggle());   // Changes shows here only when the side panel doesn't
       for (const a of areasOf(s).areas) {
         if (!a.eps.length) continue;
         const open = a.eps.filter(e => e.exposed && !e.denied).length;
@@ -1586,6 +1604,7 @@
         const yes = ev.type === 'approval.auto' || !!d.approved;
         const said = ev.type === 'approval.auto' ? 'Allowed by your settings' : yes ? 'You said yes' : 'You said not now';
         const title = S.titles[d.id] || d.title || '';
+        if (APP3 && yes) keepYes(d, ev.type === 'approval.auto');     // for Changes, once the change is done
         const info = APP3 ? S.cards[d.id] : null;
         if (info && settleCard(d.id, yes, d.via)) {          // APP3: the card becomes its receipt or its kept line
           const cat = info.cat;
@@ -1620,6 +1639,7 @@
         const row = S.grow['row:' + d.endpoint], ability = S.grow[d.endpoint] || d.tool;
         if (row) { setStep(row, 'done', `Key given: ${ability}`, '', 'key'); addTech(row, `unlocked ${d.endpoint} as ${d.tool} (${d.seconds}s)`); }
         else stepRow('done', `Key given: ${ability}`, '', `unlocked ${d.endpoint}`, 'key');
+        if (APP3) { const y = takeYes('key', d.endpoint); addChange('key', (y && y.opens) || ability, y); }
         refreshState(); break;
       }
       case 'growth.compose.proposed':
@@ -1633,6 +1653,7 @@
         const row = S.grow.composeRow;
         if (row) { setStep(row, 'done', `Made it one step: ${S.skillNames[d.tool]}`, '', 'passage'); addTech(row, `composed ${d.tool} (${d.seconds}s)`); }
         if (APP3 && S.waitRow) { setStep(S.waitRow, 'done', 'Joined the steps into one', d.seconds ? `in ${fmtDur(d.seconds)}` : ''); S.waitRow = null; }
+        if (APP3) addChange('shortcut', S.skillNames[d.tool], takeYes('shortcut'));
         refreshState(); break;
       }
       case 'growth.build.started':
@@ -1731,6 +1752,7 @@
             finishPlan(p, d.ok === false ? 'Added, but not found again' : 'Done, and added to yours after your yes', S.built ? `Made ${S.built}` : 'Made the missing piece');
           }
           const r = S.build && S.build.receipt; if (r) r.querySelector('.title').textContent = `Added to ${S.build.title}`;
+          if (d.ok !== false) addChange('build', S.built || 'the new piece', takeYes('build'));
           setStatus('thinking', 'Thinking');
           refreshState(); break;
         }
@@ -1782,8 +1804,10 @@
           planStep(plan, 'open', 'done', `${d.exposed.length} of ${d.discovered}, to start`); finishPlan(plan, said, `Connected ${d.title}`);
           if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
         } else addMsg('note', 'Connected', `${upperFirst(d.title)}: ${lowerFirst(said)}`);
-        if (APP3) connectProgress('done', d);
-        else if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
+        if (APP3) {
+          connectProgress('done', d);
+          if (!S.changes.some(c => c.key === 'connect:' + d.system)) addChange('connect', d.title, null, 'connect:' + d.system);
+        } else if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
         else stepRow('done', `Read ${d.title}`, `${d.discovered} things it can do`, null, 'plan');
         refreshState(); break;
       }
@@ -1821,8 +1845,73 @@
     } else p.append(icon('warn'), el('span', '', `Couldn’t connect ${name}. ${String((d && d.text) || '').slice(0, 160)}`));
   }
 
-  // APP3: the inspector, Claude-style: what he is connected to, how much he can use, what stays shut, the keys you gave
-  // him and what he made. Quiet rows with right-aligned values; where state lives, not where the story is told.
+  // APP3: Changes, one history of what changed in what he can do: the first connection, each key given, each shortcut
+  // made, each piece built, oldest first, each with when and whose yes. Built from the events the display has seen (the
+  // server replays its recent history on connecting; the replay has the whole run). A yes (approval.resolved, with its
+  // `via`) is kept until the change it allowed is done (growth.*.done), so a change that didn't happen never shows.
+  const CHANGE_ICON = { connect: 'plug', key: 'key', shortcut: 'passage', build: 'room' };
+  const YES_KIND = { unlock: 'key', compose: 'shortcut', build: 'build' };
+  function keepYes(d, auto) {
+    const a = (S.cards[d.id] && S.cards[d.id].a) || (auto ? d : null) || {};
+    const kind = YES_KIND[a.kind] || (a.tier === 'build' ? 'build' : '');
+    if (!kind) return;
+    const f = kind === 'key' ? endpointOfCard(a) : null;
+    S.yeses.push({ id: d.id, kind, via: auto ? 'auto' : d.via || 'click', ts: S.now, turn: S.turn, endpoint: f ? f.ep.key : '', opens: a.opens || '' });
+  }
+  function takeYes(kind, endpoint) {
+    let k = S.yeses.findIndex(y => y.kind === kind && (!endpoint || !y.endpoint || y.endpoint === endpoint));
+    if (k < 0) return null;
+    return S.yeses.splice(k, 1)[0];
+  }
+  function addChange(kind, what, yes, key) {
+    const c = { key: key || (yes && yes.id) || `${kind}:${what}`, kind, what: [what], via: yes ? yes.via : kind === 'connect' ? 'connect' : 'click',
+      ts: yes ? yes.ts : S.now, turn: S.turn };
+    const last = S.changes[S.changes.length - 1];
+    // keys given together (one request, a minute apart at most) are one change: "Keys given: texting customers and ..."
+    if (kind === 'key' && last && last.kind === 'key' && last.turn === c.turn && c.ts - last.ts < 60000 && last.via === c.via) {
+      if (!last.what.includes(what)) last.what.push(what);
+      return last;
+    }
+    S.changes.push(c);
+    return c;
+  }
+  const opensShort = t => String(t || '').replace(/,\s*such as .*$/i, '').trim();
+  function changeWhat(c) {
+    if (c.kind === 'connect') return `Connected ${c.what[0]}`;
+    if (c.kind === 'key') return `${c.what.length > 1 ? 'Keys' : 'Key'} given: ${listText(c.what.map(opensShort))}`;
+    if (c.kind === 'shortcut') return `A shortcut: ${lowerFirst(c.what[0])}`;
+    return `A new piece: ${c.what[0]}`;
+  }
+  function changeWho(c) {
+    if (c.via === 'connect') return 'You connected it';
+    if (c.via === 'auto') return 'Allowed by your settings';
+    return c.via === 'voice' ? 'Your spoken yes' : c.what.length > 1 ? 'Your clicks' : 'Your click';
+  }
+  function changeWhen(c) {                            // "14:20" today, "Mon 14:20" this week, else "23 Nov"
+    if (S.changeTimes[c.key]) return S.changeTimes[c.key];
+    const d = new Date(c.ts), now = new Date(nowMs()), hm = `${two(d.getHours())}:${two(d.getMinutes())}`;
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const days = Math.round((day(now) - day(d)) / 864e5);
+    return days <= 0 ? hm : days < 7 ? `${DAYS[d.getDay()]} ${hm}` : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  }
+  // a row: what changed, then when and whose yes on one line ("Mon 08:55, your click")
+  const changeSub = c => `${changeWhen(c)}, ${lowerFirst(changeWho(c))}`;
+  function changeRows() { return S.changes.map(c => [CHANGE_ICON[c.kind], changeWhat(c), null, 'change', changeSub(c)]); }
+  function changesList() {                           // the same history in "What he can do", where there is no side panel
+    const box = el('div', 'changes');
+    const h = el('h4', 'area'); h.append(el('span', 'an', 'Changes'), el('span', 'aa', 'What changed, when, and whose yes'));
+    const ul = el('ul', 'abilities');
+    if (!S.changes.length) { const li = el('li', 'ab change empty'); li.append(el('span', 'what', 'Nothing yet')); ul.append(li); }
+    for (const [ico, what, , , sub] of changeRows()) {
+      const li = el('li', 'ab change'); li.append(icon(ico), el('span', 'what', what), el('span', 'who', sub));
+      ul.append(li);
+    }
+    box.append(h, ul);
+    return box;
+  }
+
+  // APP3: the inspector, Claude-style: what he is connected to, how much he can use, what stays shut, and the changes
+  // (each with when and whose yes). Quiet rows with right-aligned values; where state lives, not where the story is told.
   function openConnect() { toggleMap(true); const f = $('#connect-form input'); if (f && !FILM) f.focus(); }
   function renderInspector() {
     const box = $('#inspector'); if (!box) return;
@@ -1853,11 +1942,7 @@
       const shut = sys.endpoints.filter(e => e.denied);
       section('System', [['plug', upperFirst(sys.title || sys.name), null], ['can', 'He can use', meter]]
         .concat(shut.length ? [['shut', 'Kept shut', String(shut.length), 'shut', lowerFirst(listText(shut.map(e => clause(e.description) || e.tool.replace(/_/g, ' '))))]] : []));
-      section('Keys you gave him', [...S.keyed].map(k => ['key', upperFirst(S.grow[k] || k), S.todayWord]), 'None yet');
-      const made = [];
-      for (const k of S.fresh) if (!S.keyed.has(k) && !k.startsWith('skill:')) made.push(['room', upperFirst(S.built || 'A new piece'), S.todayWord]);
-      for (const t of Object.keys(S.skillNames)) made.push(['passage', S.skillNames[t], S.todayWord]);
-      section('Made with your say-so', made, 'Nothing yet');
+      section('Changes', changeRows(), 'Nothing yet');
       const more = el('button', 'imore', 'What he can do'); more.type = 'button'; more.append(icon('chev'));
       more.onclick = () => toggleMap(true); box.append(more);
     }
@@ -1894,6 +1979,7 @@
   $('#close-map').onclick = () => toggleMap(false);
 
   // the household view's words and marks on the fixed parts of the page
+  let themeSet = null;                                 // APP3: the light/dark switch (film mode's theme() uses it)
   if (HUMAN) {
     const brandUse = $('.brand use'); if (brandUse) brandUse.setAttribute('href', '#i-bell');
     $('#toggle-map').textContent = 'What he can do';
@@ -1908,9 +1994,10 @@
       const themeBtn = el('button', 'icon-btn theme'); themeBtn.type = 'button';
       const setTheme = t => { document.documentElement.dataset.theme = t; themeBtn.setAttribute('aria-label', t === 'dark' ? 'Light mode' : 'Dark mode'); themeBtn.title = themeBtn.getAttribute('aria-label'); themeBtn.textContent = ''; themeBtn.append(icon(t === 'dark' ? 'sun' : 'moon')); };
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+      themeSet = setTheme;
       themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('barnaby-theme', t); } catch (_) {} };
       const panelBtn = el('button', 'icon-btn panel'); panelBtn.type = 'button'; panelBtn.setAttribute('aria-label', 'Show or hide the side panel'); panelBtn.title = 'Side panel';
-      panelBtn.append(icon('panel')); panelBtn.onclick = () => document.body.classList.toggle('insp-closed');
+      panelBtn.append(icon('panel')); panelBtn.onclick = () => { S.panelChosen = true; document.body.classList.toggle('insp-closed'); };
       tools.append(themeBtn, panelBtn);
       $('.top').append(tools);
       $('#systems-chips').addEventListener('click', () => toggleMap(map.hidden));
@@ -1971,7 +2058,8 @@
     Object.assign(S, { calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), titles: {}, rows: {}, grow: {},
       skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null, cards: {}, cardCall: {}, callCard: {}, build: null,
       plan: null, waitRow: null, keyPending: null, turnLive: false, askLi: null, composeChain: null, lastChain: null, turnTools: [],
-      doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null, walk: [] });
+      doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null, walk: [],
+      changes: [], yeses: [], arrival: null });
     document.body.classList.remove('working', 'planning', 'pinned');
     const f = $('#connect-form'); if (f) { f.classList.remove('busy', 'has-prog'); const p = f.querySelector('.cprog'); if (p) p.remove(); }
     setStatus(null); makeHello(); if (APP3) renderInspector();
@@ -2004,13 +2092,60 @@
     today(word) { S.todayWord = word || 'today'; renderInspector(); renderMap(); },
     elapsed(sec) { const t0 = liveStart(); S.offset = (t0 != null ? t0 : S.now) + sec * 1000 - S.now; tick(); },
     timer(text) { S.timerText = text || ''; tick(); },
-    panel(on) { document.body.classList.toggle('insp-closed', !on); },
+    panel(on) {                                // true or false; 'auto' as the app decides (open once there is a system)
+      if (on === 'auto') { S.panelChosen = false; fitPanel(); } else { S.panelChosen = true; document.body.classList.toggle('insp-closed', !on); }
+      return !document.body.classList.contains('insp-closed');
+    },
     sheet(on) { toggleMap(!!on); if (on) map.scrollTop = 0; },
     listen(on) {
       const t = $('#talk'); t.classList.toggle('on', !!on); setStatus(on ? 'listening' : null);
       const l = t.querySelector('.label'); if (l) l.textContent = on ? 'Listening…' : 'Hold to talk';
     },
+    theme(t) { if (themeSet && (t === 'dark' || t === 'light')) themeSet(t); return document.documentElement.dataset.theme || 'light'; },
+    // Changes: the list as shown ([{key, kind, what, who, when}]); `times` ({key: 'Mon 08:55'}) prints the film's canon
+    // time on a change (the run was recorded in one sitting; the film spreads it over three days)
+    changes(times) {
+      if (times && typeof times === 'object') { S.changeTimes = { ...times }; renderInspector(); renderMap(); }
+      return S.changes.map(c => ({ key: c.key, kind: c.kind, what: changeWhat(c), who: changeWho(c), when: changeWhen(c) }));
+    },
+    // an arrival, frame by frame: seek() notes the column's scroll just before its target event (arriveFrom) and after
+    // it (arriveTo), and what the event added; arrive(sec) then draws that moment `sec` seconds on: each new bubble,
+    // card, receipt, plan or sticker part-way through its rise (0.22 s), the column part-way through its glide (0.35 s)
+    arriveFrom() { film.settleView(); S.arrival = { from: scroller.scrollTop, had: new Set(columnItems()) }; },
+    arriveTo() {
+      const a = S.arrival; if (!a || !a.had) return null;
+      a.to = scroller.scrollTop; a.nodes = columnItems().filter(n => !a.had.has(n)); a.had = null;
+      return { from: a.from, to: a.to, nodes: a.nodes.filter(n => n.matches(RISES)).length };
+    },
+    arrive(sec, opts = {}) {
+      const a = S.arrival || {}, t = Math.max(0, +sec || 0);
+      const nodes = (opts.nodes ? [...document.querySelectorAll(opts.nodes)] : a.nodes || []).filter(n => n.isConnected && n.matches(RISES));
+      document.querySelectorAll('.film-arrive').forEach(n => { if (!nodes.includes(n)) { n.classList.remove('film-arrive'); n.style.removeProperty('--film-arrive'); } });
+      nodes.forEach(n => { n.classList.add('film-arrive'); n.style.setProperty('--film-arrive', t.toFixed(4)); });
+      const from = opts.from != null ? opts.from : a.from, to = opts.to != null ? opts.to : a.to;
+      const G = opts.glide != null ? opts.glide : GLIDE, D = opts.delay || 0;
+      let p = 1;
+      if (from != null && to != null) { p = G > 0 ? Math.min(1, Math.max(0, (t - D) / G)) : 1; scroller.scrollTop = from + (to - from) * easeApp(p); updatePin(); }
+      return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: scroller.scrollTop, rise: Math.min(1, t / RISE), glide: p };
+    },
   };
+  // what rises when it arrives (the CSS `rise`, 0.22 s), and the column's glide to it; the app's ease, cubic-bezier(.22, .9, .3, 1)
+  const RISES = '.msg.user, .msg.barnaby:not(.intro):not(.pending), .msg.decision, .msg.note, .card, .receipt, .plan, .sticker';
+  const RISE = 0.22, GLIDE = 0.35;
+  const columnItems = () => [...messages.children, ...trace.children, ...cards.children].filter(n => n.getClientRects().length);
+  const easeApp = (() => {
+    const x1 = .22, y1 = .9, x2 = .3, y2 = 1;
+    const f = (t, a, b) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+    const df = (t, a, b) => 3 * (1 - 3 * b + 3 * a) * t * t + 2 * (3 * b - 6 * a) * t + 3 * a;
+    return x => {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) { const s = df(t, x1, x2); if (Math.abs(s) < 1e-6) break; t = Math.min(1, Math.max(0, t - (f(t, x1, x2) - x) / s)); }
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 30 && Math.abs(f(t, x1, x2) - x) > 1e-6; i++) { t = (lo + hi) / 2; if (f(t, x1, x2) < x) lo = t; else hi = t; }
+      return f(t, y1, y2);
+    };
+  })();
 
   // syncState: mock replay hands over its state synchronously so plain words can name each ability (skins only)
   const syncState = st => { if (HUMAN && st && st.systems) S.systems = st.systems; };

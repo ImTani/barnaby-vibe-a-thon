@@ -65,7 +65,7 @@ const FAKE_VOICE = () => {
   for (let i = 0; i < 40 && !/^Looking at /.test(seen); i++) { await wait(150); seen = await p.$eval('#status-text', n => n.textContent); }
   ok('status: "Looking at …" while he looks', /^Looking at /.test(seen), seen);
   const live = await p.evaluate(() => { const a = document.querySelector('.act.live'); return a && { text: a.querySelector('.act-text').textContent, time: a.querySelector('.act-time').textContent, work: !!a.querySelector('.bmark.work'), anim: getComputedStyle(a.querySelector('.bmark .knob')).animationName }; });
-  ok('the live line says the same, with a timer', live && /^Looking at /.test(live.text) && /^\d+s$/.test(live.time), live && `${live.text} · ${live.time}`);
+  ok('the live line says the same, with a timer', live && /^Looking at /.test(live.text) && /^\d+:\d\d$/.test(live.time), live && `${live.text}, ${live.time}`);
   ok('his mark is at work on the live line', live && live.work && live.anim === 'tap', live && live.anim);
   ok('only one live line (the pending line hides)', await p.evaluate(() => { const pend = document.querySelector('.msg.pending'); return !pend || getComputedStyle(pend).display === 'none'; }));
   ok('no separate trace column', await p.evaluate(() => getComputedStyle(document.querySelector('section.trace')).display === 'contents'));
@@ -78,7 +78,7 @@ const FAKE_VOICE = () => {
   const line = await p.evaluate(() => {
     const q = [...document.querySelectorAll('.msg.user')].find(x => /due tomorrow/.test(x.textContent));
     const a = [...document.querySelectorAll('.act:not(.ask-only)')].find(x => /due on/.test(x.textContent));
-    const ans = [...document.querySelectorAll('.msg.barnaby')].find(x => /Five repairs/.test(x.textContent));
+    const ans = [...document.querySelectorAll('.msg.barnaby')].find(x => /five repairs/i.test(x.textContent));
     return a && { text: a.querySelector('.act-text').textContent, between: +q.style.order < +a.style.order && +a.style.order < +ans.style.order,
       folded: [...document.querySelectorAll(`.tr.step[data-b="${a.dataset.b}"]`)].every(s => s.classList.contains('folded')) };
   });
@@ -91,20 +91,20 @@ const FAKE_VOICE = () => {
 
   // 5. the Build card: lead line, facts, the change by its counts, the decision stays in reach with the change open
   p = await page();
-  await p.goto(`${BASE}/?${SK}&mock=1&turn=4&speed=20`, { waitUntil: 'networkidle0' });
-  await p.waitForSelector('#card-a3', { timeout: 30000 });
+  await p.goto(`${BASE}/?${SK}&mock=1&turn=8&speed=20`, { waitUntil: 'networkidle0' });
+  await p.waitForSelector('#card-a13', { timeout: 30000 });
   await wait(400);
-  ok('card leads with what it does', /^It shows how many hours/.test(await p.$eval('#card-a3 .lede', n => n.textContent)));
-  ok('the card says what kind of ask it is', await p.$eval('#card-a3 .kind-line', n => n.textContent) === 'A new piece for the system');
-  ok('checks carry a tick and the count', await p.$eval('#card-a3 .fact.checks dd', n => !!n.querySelector('.ico') && /19 checks/.test(n.textContent)));
-  ok('"See the change" shows its counts, closed', /^See the change3 files\+\d+−0$/.test(await p.$eval('#card-a3 details.change summary', n => n.textContent)));
-  ok('yes is the last button (right), no before it', await p.$$eval('#card-a3 .actions button', n => n.map(x => x.className).join(',')) === 'secondary,primary');
-  await p.click('#card-a3 details.change > summary'); await wait(500);
+  ok('card leads with what it does', /^It shows how many hours/.test(await p.$eval('#card-a13 .lede', n => n.textContent)));
+  ok('the card says what kind of ask it is', await p.$eval('#card-a13 .kind-line', n => n.textContent) === 'A new piece for the system');
+  ok('checks carry a tick and the count', await p.$eval('#card-a13 .tally', n => !!n.querySelector('.ico') && /23 of 23 checks pass/.test(n.textContent) && /19 and 4 new/.test(n.textContent)));
+  ok('"See the change" shows its counts, closed', /^See the change3 files\+\d+−0$/.test(await p.$eval('#card-a13 details.change summary', n => n.textContent)));
+  ok('yes is the last button (right), no before it', await p.$$eval('#card-a13 .actions button', n => n.map(x => x.className).join(',')) === 'secondary,primary');
+  await p.click('#card-a13 details.change > summary'); await wait(500);
   ok('with the change open, yes and no stay in view', await p.evaluate(() => {
-    const c = document.querySelector('main').getBoundingClientRect(), a = document.querySelector('#card-a3 .actions').getBoundingClientRect();
+    const c = document.querySelector('main').getBoundingClientRect(), a = document.querySelector('#card-a13 .actions').getBoundingClientRect();
     return a.top >= c.top && a.bottom <= c.bottom + 1;
   }));
-  ok('the summary flips to "Hide the change"', /^Hide the change/.test(await p.$eval('#card-a3 details.change summary', n => n.textContent)));
+  ok('the summary flips to "Hide the change"', /^Hide the change/.test(await p.$eval('#card-a13 details.change summary', n => n.textContent)));
   await p.close();
 
   // 6. hold to talk with a connected voice bot (a stand-in): the button says it is listening, and stops
@@ -176,40 +176,41 @@ const FAKE_VOICE = () => {
   p = await page();
   await p.goto(`${BASE}/?${SK}&mock=1&turn=9&speed=20`, { waitUntil: 'networkidle0' });
   await wait(600); await p.click('#toggle-map'); await wait(200);
-  const states = await p.$$eval('#map .ab', n => n.map(x => (x.querySelector('.state, .today') || {}).textContent));
+  const states = await p.$$eval('#map .ab:not(.change)', n => n.map(x => (x.querySelector('.state, .today') || {}).textContent));
   ok('every ability has its state in words', states.length > 20 && states.every(Boolean), `${states.length} abilities`);
-  ok('the new report and the one-step are "Added today"; keys given today say so', states.filter(s => s === 'Added today').length >= 2 && states.filter(s => s === 'Key given today').length === 2);
+  ok('the new report and the one-step are "Added today"; keys given today say so', states.filter(s => s === 'Added today').length >= 2 && states.filter(s => s === 'Key given today').length >= 3, `${states.filter(s => s === 'Key given today').length} keys`);
   ok('kept shut is shown', states.includes('Kept shut'));
   const techShown = () => p.$$eval('#map .ab .tech', n => n.filter(x => x.offsetParent).length);
   ok('technical names are folded by default', await techShown() === 0);
   await p.click('.tech-toggle'); await wait(100);
   ok('…and shown on request', await techShown() > 20);
-  ok('the inspector lists the keys and what he made', await p.evaluate(() => { const t = document.getElementById('inspector').innerText; return /Order parts from your suppliers/.test(t) && /weekly workload report/i.test(t) && /Hand back a bike in one step/.test(t); }));
+  ok('Changes in the side panel list the keys and what he made', await p.evaluate(() => { const t = document.getElementById('inspector').innerText; return /Changes/.test(t) && /Key given: ordering parts from your suppliers/.test(t) && /A new piece: a weekly workload report/.test(t) && /A shortcut: hand back a bike in one step/.test(t); }));
   await p.close();
 
-  // 11. the replay's own words and order: plain decisions, the yes before the act
+  // 11. the replay's own words and order: the order's receipt, the yes before the act
   p = await page();
   await p.goto(`${BASE}/?${SK}&mock=1&turn=4&paused=1`, { waitUntil: 'networkidle0' });
   await wait(600);
-  const dec = await p.$$eval('.msg.decision .text', n => n.map(x => x.textContent));
-  ok('kept decisions name the thing, not its arguments', dec.some(t => /Ten pairs of the Shimano resin pads from Madison/.test(t)) && !dec.some(t => /part 1/.test(t)), dec.join(' | '));
+  // an order becomes its receipt (round 4): named by the order's own record, not the card's arguments ("part 1")
+  const rc = await p.$eval('.receipt.cat-order', n => ({ title: n.querySelector('.title').textContent, item: (n.querySelector('.fact.item dd') || {}).textContent || '' }));
+  ok('the order\'s receipt names the thing, not its arguments', /^Order no\. \d+ placed$/.test(rc.title) && /Brake pads \(Shimano resin, pair\)/.test(rc.item) && !/part 1/.test(rc.item), JSON.stringify(rc));
   const order = await p.evaluate(() => {
-    const yes = [...document.querySelectorAll('.msg.decision')].find(x => /Ten pairs/.test(x.textContent));
-    const act = [...document.querySelectorAll('.act')].find(x => /Ordered more of a part/.test(x.textContent));
-    return yes && act ? [+yes.style.order, +act.style.order] : null;
+    const yes = [...document.querySelectorAll('.msg.decision')].find(x => /ordering parts/.test(x.textContent));
+    const rec = document.querySelector('.receipt.cat-order');
+    return yes && rec ? [+yes.style.order, +rec.style.order] : null;
   });
-  ok('the yes comes before the order it allowed', order && order[0] < order[1], JSON.stringify(order));
+  ok('the key\'s yes comes before the order it allowed', order && order[0] < order[1], JSON.stringify(order));
   await p.close();
 
   // 12. sizes: nothing spills sideways; Hold to talk and "Yes, add it" in view; no script errors
-  for (const [w, h, qs] of [[1920, 1080, 'mock=1&turn=4&speed=20'], [1440, 900, 'mock=1&turn=4&speed=20'], [560, 860, 'mock=1&overlay=1&turn=4&speed=20'], [1440, 900, 'mock=1&turn=4&speed=20&theme=dark']]) {
+  for (const [w, h, qs] of [[1920, 1080, 'mock=1&turn=8&speed=20'], [1440, 900, 'mock=1&turn=8&speed=20'], [560, 860, 'mock=1&overlay=1&turn=8&speed=20'], [1440, 900, 'mock=1&turn=8&speed=20&theme=dark']]) {
     const s = await page(w, h);
     await s.goto(`${BASE}/?${SK}&${qs}`, { waitUntil: 'networkidle0' });
-    await s.waitForSelector('#card-a3', { timeout: 30000 }); await wait(500);
+    await s.waitForSelector('#card-a13', { timeout: 30000 }); await wait(500);
     const r = await s.evaluate(() => ({
       over: document.documentElement.scrollWidth > innerWidth + 1,
       talk: (() => { const t = document.getElementById('talk').getBoundingClientRect(); return t.bottom <= innerHeight && t.top >= 0; })(),
-      yes: (() => { const y = document.querySelector('#card-a3 .primary').getBoundingClientRect(); return y.bottom <= innerHeight && y.top >= 0; })(),
+      yes: (() => { const y = document.querySelector('#card-a13 .primary').getBoundingClientRect(); return y.bottom <= innerHeight && y.top >= 0; })(),
     }));
     ok(`${w}x${h}${/dark/.test(qs) ? ' dark' : ''}: no sideways overflow, talk and "Yes, add it" in view`, !r.over && r.talk && r.yes, JSON.stringify(r));
     ok(`${w}x${h}${/dark/.test(qs) ? ' dark' : ''}: no script errors`, s.errors.length === 0, s.errors.join(' / '));

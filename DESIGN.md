@@ -342,7 +342,9 @@ label or your own words in the serif, and never set his reply in the sans.
 - **The column:** 720px, centred in the space left of the inspector, anchored to the foot. One scroller holds the
   words, the work lines and the cards, ordered as they happened.
 - **The inspector:** sections with small grey headings: System (the system; "He can use 6 of 23" with a small brass
-  bar), Keys you gave him, Made with your say-so, Talking to him, then "What he can do ›".
+  bar), Changes, then "What he can do ›" and how to talk to him. **First run:** with no system the side panel stays
+  closed and its switch is hidden (the welcome's "Connect a system" is the one way in); it opens with the first system,
+  unless you have opened or closed it yourself.
 - **What he can do:** a sheet over the side panel (`clamp(380px, 28vw, 460px)`); the conversation narrows, nothing is
   covered.
 - **The composer:** the column's width plus 40px, 18px above the window's foot.
@@ -369,7 +371,8 @@ app icon's corner is 116 on 512. Icons are one inline SVG set, 2px stroke, round
 ## Components
 
 ### The thread
-- **Your words:** a soft surface-2 bubble on the right, 16px sans, at most 80% of the column.
+- **Your words:** a soft surface-2 bubble on the right, 16px sans, at most 80% of the column. A new line in the thread
+  (yours, his, a kept decision, a note) rises into place over 0.22s, as a card does.
 - **His words:** plain serif prose, full contrast, no bubble. His mark (24px, brass) hangs in the left margin at the
   start of each reply after your message.
 - **Kept decisions:** one quiet line, a green tick (or grey cross) and "**You said yes**: ten pairs of the Shimano
@@ -401,7 +404,8 @@ and reads in about two seconds:
     with the unit price at the right ("£6.50 each").
   - **Text:** a phone-message panel: "To **Sofia Ferreira**", then the **whole message** as a bubble, never cut.
   - **Change to the records:** the facts as sent (Job, Status "booked → ready", Mechanic "Dev → Priya"); using a
-    shortcut also shows its steps.
+    shortcut also shows its steps. Only a fact about money (Cost, Price, Total, Amount, Each…) takes the currency: a
+    bare "Job 4481" stays a job number, never "£4481".
   - **Shortcut:** what it does, then **its steps as nodes** joined by arrows (Look up the repair job → Text the
     customer → Change the job's status; stacked on a phone), and Each time.
   - **New piece:** what it does, then the **tally** ("✓ 24 of 24 checks pass", with "Theo's 19 and 5 new, run on a
@@ -469,14 +473,33 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
   screen "Ask Barnaby anything".
 - Bottom row: "+" (connect a system) on the left, a Space key hint (not on touch), and the primary control on the
   right: the brass **Hold to talk** pill (44px). When you type, it becomes a round brass **Send**.
-- **Held:** level bars replace the mic, the label reads "Listening…", the composer border and status turn brass, and
-  there is a soft halo.
+- **Held** (the mouse or a finger down on it, or Space): the button is pressed in (1px down, a touch smaller and
+  darker) for as long as it is held, level bars replace the mic, the label reads "Listening…", the composer border and
+  status turn brass, and there is a soft halo. Letting go sends what was said; it lands as your bubble.
 
 ### Inspector
 - Quiet sections and rows (15px): an icon, a label, a right-aligned value or a small bar ("He can use 6 of 23"), and
-  **Kept shut** with what stays shut for good. The keys you gave him and what he made with your say-so are listed
-  with "today". A one-sentence foot says how to talk to him. Where state lives, not where the story is told.
-- With no system, it is one section: "No system yet", what connecting does, and the brass **Connect a system**.
+  **Kept shut** with what stays shut for good. A one-sentence foot says how to talk to him. Where state lives, not
+  where the story is told.
+- **Changes** (it replaces the two lists "Keys you gave him" and "Made with your say-so": they were one history cut in
+  two): every change to what he can do, oldest first, one row each, the brass icon of its kind, what changed in the
+  owner's words, and under it when and whose yes:
+  - "**Connected the shop's back office**", Thu 21:47, you connected it
+  - "**Key given: ordering parts from your suppliers**", Mon 08:55, your click
+  - "**Keys given: texting or emailing customers and changing a job's status**", Mon 14:20, your clicks (keys given
+    for one request, within a minute, are one change)
+  - "**A shortcut: hand back a bike in one step**", Mon 14:20, your click
+  - "**A new piece: a weekly workload report**", Mon 16:16, your click
+  - "**Key given: giving jobs to a different mechanic**", Mon 16:21, your click
+  - The time reads "14:20" today, "Mon 14:20" within the week, "23 Nov" before. Whose yes: "your click", "your
+    spoken yes", "allowed by your settings"; the app has no accounts, so it says "you". A "not now", and a change
+    that didn't happen, add nothing. Orders, texts and changes to records are uses, not changes, and stay in the
+    thread.
+  - Built from the events: `system.connected` (the first connection); each yes (`approval.resolved`, with its `via`)
+    is kept until the change it allowed is done (`growth.unlock.done`, `growth.compose.done`, `growth.build.done`). The live app has what the server replays on
+    connecting (its recent history); the replay has the whole run.
+- With no system the panel is closed (see Layout). If it is opened anyway, it is one section: "No system yet", what
+  connecting does, and the brass **Connect a system**.
 
 ### What he can do
 - **The floor plan first**, under each system's name and "He can use 11 of the 24 things it can do". It answers four
@@ -510,6 +533,8 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
   Each ability has a state icon and a word: Can use (green check), Asks first (key), Kept shut (no-entry, struck
   through), Key given today, Added today. The words in every row explain the icons, so the app3 sheet has no legend
   box; the other looks keep theirs.
+- **Changes**, the side panel's history, sits under the plan's foot only where there is no side panel (a narrow
+  window, a phone, presentation mode): "**Changes** What changed, when, and whose yes", the same rows.
 - Technical names are behind "Show technical names". The connect form ("Connect a system") is at the foot: **Its
   name**, **Its code (folder)**, **Where it runs (web address)**, with examples as placeholders ("e.g. Quorum") so
   nothing looks filled in. After Connect the form shows its progress: "Reading quorum…", "Reading quorum… found 13
@@ -527,15 +552,23 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 ### Presentation and film modes
 - **`?present`** (or `=full`): the full frame for captures: no top bar, the side panel closed (`&panel=1` keeps it),
   sized for 1280×720 CSS at 1.5× (1080p) or 2×; "What he can do" opens from the top of the frame. **`?present=compact`**: the small window on the 2009 desktop
-  (`video/v2/look/shop-pc`, `#barnaby-client`, about 460×578 CSS at 1.5×), without the technical folds.
+  (`video/v2/look/shop-pc`, `#barnaby-client`, about 460×578 CSS at 1.5×), without the technical folds. In film mode
+  `&top=1` keeps the top bar (someone clicks "What he can do" in it; at that width it is the plan icon, and the
+  system's name beside it opens the same sheet).
 - **`?film`**: a deterministic replay of a fixture (`&fixture=<url>`, default `/ui/fixtures/demo-run.json`). Nothing
   plays or ticks by itself; the cursor is hidden; animations stop unless the capture sets their phase. A capture
   script drives `window.barnabyFilm`:
   - `await ready`; `events()` lists `{index, id, type, ts, turn, data, summary}`.
   - `await seek(target, {open: ['a3']})` replays to the target and freezes. A target is an event id (its first
     event: a recorded answer shares its question's id), `'a3'` (that card asked), `'a3+'` (that card answered) or
-    `{index: n}`. `open` keeps those cards open whatever the fixture says (two keys at once); their later
-    consequences still apply.
+    `{index: n}` (`{index: -1}`: before the first event). `open` keeps those cards open whatever the fixture says
+    (two keys at once); their later consequences still apply. A system the run connects (it has a
+    `system.connecting`) is not in the replay's state until its `system.connected`, so a run starts on the first-run
+    page, as the live app does.
+  - `arrive(sec, {glide, delay, from, to, nodes})` draws an arrival frame by frame: seek notes the column's scroll
+    just before its target event and after it, and what the event added; `arrive(sec)` puts each new bubble, kept
+    line, card, receipt, plan or sticker `sec` seconds into its 0.22s rise and the column `sec` into its 0.35s glide
+    (the app's ease). `arrive(1)` is the settled frame.
   - `await play(target)` plays in compressed time to the target, then freezes; `answer('a3', true, 'voice')` answers
     an open card by click (default) or voice.
   - `hover(name, {card})`, `press(name, {card})`, `release()` put the hover or pressed state on a named button
@@ -543,7 +576,10 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
     `#connect-form button[type="submit"]`, because the name "Connect" matches the composer's "Connect a system" first.
     Each returns the element's box
     `{x, y, left, top, width, height}` for the drawn cursor; `box(name)` only measures.
-  - `scroll(px | 'top' | 'bottom' | selector)`, `panel(true)`, `sheet(true)` ("What he can do", at its top),
+  - `scroll(px | 'top' | 'bottom' | selector)`, `panel(true | false | 'auto')`, `sheet(true)` ("What he can do", at its
+    top), `theme('light' | 'dark')` (as the switch sets it), `changes({key: 'Mon 08:55'})` (Changes, returned as
+    `[{key, kind, what, who, when}]`; the film prints its canon time on each, by key: `connect:<system>` or the
+    approval's id),
     `listen(true)` (Hold to talk held), `type(selector | label, text)` (the connect form, a keystroke at a time).
   - The floor plan's "Just now" shows only the current day's walk (any `today()` other than "today" clears it) and,
     live, only within 15 minutes of his last call while nothing is running.

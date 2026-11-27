@@ -41,8 +41,14 @@
   };
 
   let builtName = '';
+  let unconnected = [];                          // systems the run connects: not there until their system.connected
   function apply(ev) {
     const d = ev.data;
+    // a system the run connects joins the state when it is connected (a first run starts with none, as the live app does)
+    if (ev.type === 'system.connected' && !state.systems.some(s => s.name === d.system)) {
+      const k = unconnected.findIndex(s => s.name === d.system);
+      if (k >= 0) state.systems.push(unconnected.splice(k, 1)[0]);
+    }
     // keep the fake state in step with growth so chips and the capability map update
     const sys = state.systems.find(s => s.name === d.system);
     if (ev.type === 'system.connected' && sys) { sys.exposed = d.exposed.slice(); sys.endpoints.forEach(e => (e.exposed = sys.exposed.includes(e.key))); }
@@ -100,9 +106,15 @@
     clearTimeout(timer);
     if (B.reset) B.reset();
     else { ['messages', 'trace', 'cards'].forEach(id => (document.getElementById(id).textContent = '')); }
-    state.systems = JSON.parse(JSON.stringify(run.state_before.systems));
+    startState();
     i = 0; waitingFor = null; stopAt = null; open.clear(); clicked.clear();
     builtName = '';
+  }
+  function startState() {                        // the state before the run, less the systems the run itself connects
+    const connects = new Set(run.events.filter(e => e.type === 'system.connecting').map(e => e.data.system));
+    const all = JSON.parse(JSON.stringify(run.state_before.systems || []));
+    state.systems = all.filter(s => !connects.has(s.name));
+    unconnected = all.filter(s => connects.has(s.name));
   }
   // replay instantly, in order, up to (and including) the event where stop(ev, index) is true; answers come from the fixture
   function fastForward(stop) {
@@ -175,13 +187,19 @@
       return E.findIndex(e => e.id === target);
     },
     /* replay from the start up to and including the target (see indexOf), then freeze. opts.open: approval ids (e.g.
-       ['a3']) whose recorded answer is skipped, so their cards stay open (answer them with answer()). */
+       ['a3']) whose recorded answer is skipped, so their cards stay open (answer them with answer()). {index: -1} is the
+       moment before the first event. The view just before the target and what the target added are noted for arrive(). */
     seek(target, opts = {}) {
       if (!run) return Promise.resolve(false);
       restart(); held = new Set(opts.open || []); pause();
-      let k = film.indexOf(target); if (k < 0) k = run.events.length - 1;
-      fastForward((ev, n, when) => when === 'after' && n === k);
-      return Promise.resolve(B.refreshState()).then(() => { if (B.film) B.film.settleView(); return film.done(); });
+      let k = target && typeof target === 'object' && (target.index | 0) < 0 ? -1 : film.indexOf(target);
+      if (k < 0 && !(target && typeof target === 'object')) k = run.events.length - 1;
+      if (k >= 0) {
+        fastForward((ev, n, when) => when === 'before' && n === k);
+        if (B.film && B.film.arriveFrom) B.film.arriveFrom();
+        fastForward((ev, n, when) => (when === 'after' && n === k) || (when === 'before' && n > k));
+      } else if (B.film && B.film.arriveFrom) B.film.arriveFrom();
+      return Promise.resolve(B.refreshState()).then(() => { if (B.film) { B.film.settleView(); if (B.film.arriveTo) B.film.arriveTo(); } return film.done(); });
     },
     /* play in (compressed) time until the target, then freeze; resolves with the event */
     play(target) {
@@ -209,9 +227,18 @@
     timer: text => B.film && B.film.timer(text),
     /* the phase (seconds) of his working mark and the listening bars, for frame-exact animation */
     phase: sec => document.documentElement.style.setProperty('--film-t', String(sec || 0)),
-    panel: on => B.film && B.film.panel(on),          // the side panel (inspector), open or closed
+    panel: on => B.film && B.film.panel(on),          // the side panel (inspector): true, false, or 'auto' (the app's choice)
     sheet: on => B.film && B.film.sheet(on),          // "What he can do", open or closed
     listen: on => B.film && B.film.listen(on),        // the composer held: "Listening…" with its level bars
+    theme: t => B.film && B.film.theme(t),            // 'light' or 'dark', as the switch in the top bar sets it
+    /* Changes (the side panel's history): [{key, kind, what, who, when}]; changes({a1: 'Mon 08:55', 'connect:shop':
+       'Thu 21:47'}) prints the film's canon time on each */
+    changes: times => B.film && B.film.changes(times),
+    /* the arrival of what the last seek's target added: arrive(sec) draws it `sec` seconds on (each new bubble, card,
+       receipt, plan or sticker part-way through its 0.22 s rise; the column part-way through its 0.35 s glide from where
+       it was to where it settles). opts: {from, to} (scroll px), glide (s), delay (s, the glide's start), nodes
+       (a selector, instead of what the target added). Returns {nodes, from, to, scroll, rise, glide}. */
+    arrive: (sec, opts) => B.film && B.film.arrive(sec, opts),
     /* type into a field (the connect form): target is a selector, a placeholder or a label's text */
     type(target, text) {
       let n = find(target);
@@ -226,7 +253,7 @@
 
   ready = realFetch(FIXTURE).then(r => r.json()).then(data => {
     run = data;
-    state.systems = JSON.parse(JSON.stringify(run.state_before.systems));
+    startState();
     B.refreshState();
     if (FILM) { if (B.freeze) B.freeze(true); return true; }
     if (params.has('turn')) { jumpToTurn(parseInt(params.get('turn'), 10)); return true; }

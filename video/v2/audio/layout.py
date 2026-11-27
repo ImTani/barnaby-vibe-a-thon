@@ -126,6 +126,27 @@ def record_notes() -> dict[int, list[str]]:
     return out
 
 
+HOLO_TICKS = HERE / "holo_ticks.json"
+QUORUM_SECS, BOX_SECS, BOX_AT = 5.0, 3.0, .3   # C3 and the lead, 27 Nov: Quorum's build ~5 s (Thursday's pace per
+#                                                route), the render box 3.0 s from renderbox + 0.3 (its pace was right)
+
+
+def holo_timeline(key: str, secs: float, n: int) -> dict:
+    """A hologram's build as its comp lays it out at `secs` (C3's COMP.timeline: when each file is read and each route
+    lands, and when "Extracted" shows), from holo_ticks.json (node video/v2/audio/holo_ticks.js asks the comps at the
+    clock's spans). If the file is missing or was made for another span, a stand-in (n landings spread over the middle
+    of the build, scaled) and a note to re-run holo_ticks.js."""
+    if HOLO_TICKS.exists():
+        d = json.loads(HOLO_TICKS.read_text(encoding="utf-8")).get(key)
+        if d and abs(d["secs"] - secs) < 2e-3:
+            return {"files": [f["at"] for f in d["files"]], "lands": [r["land"] for r in d["routes"]],
+                    "extracted": d.get("extracted", d["routes"][-1]["land"]), "exact": True}
+    print(f"note: holo_ticks.json has no {key} build at {secs:.3f} s: a stand-in; run node video/v2/audio/holo_ticks.js "
+          f"and layout.py again")
+    lands = [round(secs * (.25 + .61 * k / max(1, n - 1)), 3) for k in range(n)]
+    return {"files": [round(secs * .06, 3)], "lands": lands, "extracted": lands[-1], "exact": False}
+
+
 def natural() -> dict[int, dict]:
     """The comp's natural landing durations per row: natural.json (C4's measure of the sheet) when present, else the
     NATURAL table above (its values of 27 Nov). Prints a note when the two differ."""
@@ -440,12 +461,12 @@ def build(T: Timeline) -> float:
     held(5, "space", at=hb + .4)                           # "Right. Barnaby - this is the shop's system..." (Space held)
     built = off(5) + .3                                    # no dead time: the build ends as his line does
     span = built - hb
-    m("holo_code", hb)                                     # lines of his code stream in
-    m("holo_rooms", hb + .4 * span)                        # Barnaby arranges them into the rooms
-    m("holo_bricks", hb + .68 * span)                      # and the 23 bricks
-    m("holo_built", built)                                 # "Extracted 23 endpoints in 9.1 s"
-    fx("shimmer", hb, dur=round(span, 3), gain=.35, bricks=round(mk["holo_bricks"] - hb, 3),
-       label="the hologram builds out of his code: the code's patter, the arranging shimmer, 23 soft ticks (the bricks)")
+    m("holo_built", built)
+    tl = holo_timeline("thursday", span, 23)               # C3's COMP.timeline: files read, routes landing, interleaved
+    m("holo_extracted", hb + tl["extracted"])              # "Extracted 23 endpoints in 9.1 s"
+    fx("shimmer", hb, dur=round(span, 3), gain=.35, files_at=tl["files"], ticks_at=tl["lands"],
+       extracted=tl["extracted"], label="the hologram builds out of his code: each file read, 23 soft ticks as the "
+       "routes land (C3's timeline)")
     L(6, gap=REPLY, after=5)                               # protected (>= 1.0 s after "for me"), and his beat
     m("holo_sweep", on(6))                                 # all 23 outlines brighten in one sweep
     lit0 = W(6, "i've", on(6) + 1.86) + .14                # "I've taken the six that only read": the six turn white
@@ -720,11 +741,13 @@ def build(T: Timeline) -> float:
     m("pullback", mk["connect"] + .29)                     # ease back out to the whole desktop
     m("lis_connecting", mk["connect"] + .45)               # the connecting card, held as on Thursday
     m("theo_world", mk["connect"] + 2.5)                   # his hologram opens out of the card's working bell
-    lb = m("lis_build", mk["theo_world"] + .6)             # v5: the slower build, out of his code, like Thursday's
-    m("lis_built", lb + 3.6)
-    fx("shimmer", lb, dur=3.6, gain=.35, bricks=round(.68 * 3.6, 3), ticks=13,
-       label="the Quorum hologram builds out of his code: 13 soft ticks (the bricks)")
-    L(45, at=mk["lis_built"] - .5)                         # "Thirteen endpoints, sir - and two deadlines in dispute..."
+    lb = m("lis_build", mk["theo_world"] + .6)             # v5: the slower build, out of his code, at Thursday's pace
+    m("lis_built", lb + QUORUM_SECS)
+    tq = holo_timeline("quorum", QUORUM_SECS, 13)
+    m("lis_extracted", lb + tq["extracted"])               # "Extracted 13 endpoints"
+    fx("shimmer", lb, dur=QUORUM_SECS, gain=.35, files_at=tq["files"], ticks_at=tq["lands"], extracted=tq["extracted"],
+       label="the Quorum hologram builds out of his code: 13 soft ticks as its routes land (C3's timeline)")
+    L(45, at=max(mk["lis_built"] - .5, mk["lis_extracted"] + .3))   # "Thirteen endpoints, sir - and two deadlines..."
     m("push_deadlines", W(45, "two", on(45) + 2.0))        # one 2.0 s reframe: the date pairs split
     held(46, "space", at=off(45) + .3 + TALK_BEAT, kb="lisbon")   # "Still Theo."
     m("still_theo", on(46) - .1)
@@ -733,7 +756,13 @@ def build(T: Timeline) -> float:
     m("sir_theo", on(47))                                  # "Theo" writes into its place
     held(48, "space", at=off(47) + .5 + TALK_BEAT, kb="lisbon")   # "And the render box?"
     m("renderbox", on(48))                                 # 1.5 s reframe out; the render box assembles beside Quorum
+    rb = m("renderbox_build", mk["renderbox"] + BOX_AT)    # its build (C3: 3.0 s, v4's pace, which was right)
+    m("renderbox_built", rb + BOX_SECS)
+    tb = holo_timeline("renderbox", BOX_SECS, 28)
+    fx("shimmer", rb, dur=BOX_SECS, gain=.3, files_at=tb["files"], ticks_at=tb["lands"], extracted=tb["extracted"],
+       label="the render box builds out of its code: 28 soft ticks as its routes land (C3's timeline)")
     L(49, gap=REPLY)                                       # "Twenty-eight endpoints. It's on the big card..."
+    assert on(49) >= rb + tb["extracted"], "Barnaby counts the render box's endpoints before they've landed"
     m("gpu", W(49, "big", on(49) + 2.0))                   # the GPU slab "gpu0, 48 GB" lights
     m("queued", W(49, "three", on(49) + 3.1))              # three cubes stack: "3 queued"
     m("lis_close", off(49) + .2)                           # the hologram closes back into the bell (0.6 s)

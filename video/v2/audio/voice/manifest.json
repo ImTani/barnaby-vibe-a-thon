@@ -704,14 +704,14 @@
   "sps": 4.6
  },
  {
-  "t": 383.733,
+  "t": 385.133,
   "scene": 8,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Thirteen endpoints, sir \u2014 and two deadlines in dispute. Shall I flag them?",
   "speech": [
-   383.753,
-   388.293
+   385.153,
+   389.693
   ],
   "file": "voice/45_Barnaby.wav",
   "dur": 4.89,
@@ -720,14 +720,14 @@
   "sps": 3.74
  },
  {
-  "t": 388.843,
+  "t": 390.243,
   "scene": 8,
   "who": "Theo",
   "pace": "dry",
   "text": "Still Theo.",
   "speech": [
-   389.313,
-   390.253
+   390.713,
+   391.653
   ],
   "file": "voice/46_Theo.wav",
   "dur": 1.92,
@@ -736,14 +736,14 @@
   "sps": 2.13
  },
  {
-  "t": 391.133,
+  "t": 392.533,
   "scene": 8,
   "who": "Barnaby",
   "pace": "dry",
   "text": "Theo.",
   "speech": [
-   391.303,
-   391.843
+   392.703,
+   393.243
   ],
   "file": "voice/47_Barnaby.wav",
   "dur": 0.94,
@@ -752,14 +752,14 @@
   "sps": 1.85
  },
  {
-  "t": 393.063,
+  "t": 394.463,
   "scene": 8,
   "who": "Theo",
   "pace": "neutral",
   "text": "And the render box?",
   "speech": [
-   393.063,
-   395.333
+   394.463,
+   396.733
   ],
   "file": "voice/48_Theo.wav",
   "dur": 2.35,
@@ -768,14 +768,14 @@
   "sps": 2.2
  },
  {
-  "t": 396.163,
+  "t": 397.563,
   "scene": 8,
   "who": "Barnaby",
   "pace": "neutral",
   "text": "Twenty-eight endpoints. It's on the big card, and three jobs are queued.",
   "speech": [
-   396.383,
-   400.733
+   397.783,
+   402.133
   ],
   "file": "voice/49_Barnaby.wav",
   "dur": 4.74,
@@ -784,14 +784,14 @@
   "sps": 3.45
  },
  {
-  "t": 401.223,
+  "t": 402.623,
   "scene": 8,
   "who": "Theo",
   "pace": "dry",
   "text": "Show-off.",
   "speech": [
-   401.633,
-   402.463
+   403.033,
+   403.863
   ],
   "file": "voice/50_Theo.wav",
   "dur": 1.74,
@@ -800,14 +800,14 @@
   "sps": 2.41
  },
  {
-  "t": 408.793,
+  "t": 410.193,
   "scene": 9,
   "who": "Martin",
   "pace": "closing",
   "text": "Night, Barnaby.",
   "speech": [
-   408.863,
-   410.523
+   410.263,
+   411.923
   ],
   "file": "voice/51_Martin.wav",
   "dur": 2.4,
@@ -816,14 +816,14 @@
   "sps": 2.41
  },
  {
-  "t": 410.903,
+  "t": 412.303,
   "scene": 9,
   "who": "Barnaby",
   "pace": "closing",
   "text": "Goodnight, Martin.",
   "speech": [
-   411.123,
-   412.183
+   412.523,
+   413.583
   ],
   "file": "voice/52_Barnaby.wav",
   "dur": 1.54,
@@ -832,14 +832,14 @@
   "sps": 3.77
  },
  {
-  "t": 415.853,
+  "t": 417.253,
   "scene": 9,
   "who": "Theo",
   "pace": "closing",
   "text": "Night, Barnaby.",
   "speech": [
-   416.283,
-   417.373
+   417.683,
+   418.773
   ],
   "file": "voice/53_Theo.wav",
   "dur": 2.15,
@@ -848,14 +848,14 @@
   "sps": 3.67
  },
  {
-  "t": 417.793,
+  "t": 419.193,
   "scene": 9,
   "who": "Barnaby",
   "pace": "closing",
   "text": "Goodnight, Theo.",
   "speech": [
-   417.973,
-   418.943
+   419.373,
+   420.343
   ],
   "file": "voice/54_Barnaby.wav",
   "dur": 1.42,

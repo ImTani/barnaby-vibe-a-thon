@@ -202,43 +202,43 @@ THEO: Barnaby — new job. This is the
 crew's memory.
 
 46
-00:06:23,753 --> 00:06:28,643
+00:06:25,153 --> 00:06:30,043
 BARNABY: Thirteen endpoints, sir — and two
 deadlines in dispute. Shall I flag them?
 
 47
-00:06:29,313 --> 00:06:30,603
+00:06:30,713 --> 00:06:32,003
 THEO: Still Theo.
 
 48
-00:06:31,303 --> 00:06:32,303
+00:06:32,703 --> 00:06:33,703
 BARNABY: Theo.
 
 49
-00:06:33,063 --> 00:06:35,683
+00:06:34,463 --> 00:06:37,083
 THEO: And the render box?
 
 50
-00:06:36,383 --> 00:06:41,083
+00:06:37,783 --> 00:06:42,483
 BARNABY: Twenty-eight endpoints. It's on
 the big card, and three jobs are queued.
 
 51
-00:06:41,633 --> 00:06:42,813
+00:06:43,033 --> 00:06:44,213
 THEO: Show-off.
 
 52
-00:06:48,863 --> 00:06:50,873
+00:06:50,263 --> 00:06:52,273
 MARTIN: Night, Barnaby.
 
 53
-00:06:51,123 --> 00:06:52,533
+00:06:52,523 --> 00:06:53,933
 BARNABY: Goodnight, Martin.
 
 54
-00:06:56,283 --> 00:06:57,723
+00:06:57,683 --> 00:06:59,123
 THEO: Night, Barnaby.
 
 55
-00:06:57,973 --> 00:06:59,293
+00:06:59,373 --> 00:07:00,693
 BARNABY: Goodnight, Theo.

@@ -1,6 +1,6 @@
 {
  "version": "5.0 (the v5 clock, 27 Nov 2026: .demo/review/v4_fix/V5_PLAN.md, pacing first; timed from the rendered voices by video/v2/audio/layout.py)",
- "duration": 441.19,
+ "duration": 442.59,
  "fps": 15,
  "voices": {
   "Barnaby": "bm_george+bm_fable (75/25)",
@@ -97,7 +97,7 @@
    "title": "Any house",
    "where": "Lisbon, Tue 24 Nov 09:39",
    "start": 358.579,
-   "end": 406.463,
+   "end": 407.863,
    "script": [
     144,
     165
@@ -107,8 +107,8 @@
    "id": 9,
    "title": "Goodnight",
    "where": "Shop 18:40 / Lisbon 20:07, Tue 24 Nov",
-   "start": 406.463,
-   "end": 441.193,
+   "start": 407.863,
+   "end": 442.593,
    "script": [
     165,
     180
@@ -601,113 +601,113 @@
    ]
   },
   {
-   "t": 383.733,
+   "t": 385.133,
    "scene": 8,
    "who": "Barnaby",
    "pace": "neutral",
    "text": "Thirteen endpoints, sir — and two deadlines in dispute. Shall I flag them?",
    "speech": [
-    383.753,
-    388.293
+    385.153,
+    389.693
    ]
   },
   {
-   "t": 388.843,
+   "t": 390.243,
    "scene": 8,
    "who": "Theo",
    "pace": "dry",
    "text": "Still Theo.",
    "speech": [
-    389.313,
-    390.253
+    390.713,
+    391.653
    ]
   },
   {
-   "t": 391.133,
+   "t": 392.533,
    "scene": 8,
    "who": "Barnaby",
    "pace": "dry",
    "text": "Theo.",
    "speech": [
-    391.303,
-    391.843
+    392.703,
+    393.243
    ]
   },
   {
-   "t": 393.063,
+   "t": 394.463,
    "scene": 8,
    "who": "Theo",
    "pace": "neutral",
    "text": "And the render box?",
    "speech": [
-    393.063,
-    395.333
+    394.463,
+    396.733
    ]
   },
   {
-   "t": 396.163,
+   "t": 397.563,
    "scene": 8,
    "who": "Barnaby",
    "pace": "neutral",
    "text": "Twenty-eight endpoints. It's on the big card, and three jobs are queued.",
    "speech": [
-    396.383,
-    400.733
+    397.783,
+    402.133
    ]
   },
   {
-   "t": 401.223,
+   "t": 402.623,
    "scene": 8,
    "who": "Theo",
    "pace": "dry",
    "text": "Show-off.",
    "speech": [
-    401.633,
-    402.463
+    403.033,
+    403.863
    ]
   },
   {
-   "t": 408.793,
+   "t": 410.193,
    "scene": 9,
    "who": "Martin",
    "pace": "closing",
    "text": "Night, Barnaby.",
    "speech": [
-    408.863,
-    410.523
+    410.263,
+    411.923
    ]
   },
   {
-   "t": 410.903,
+   "t": 412.303,
    "scene": 9,
    "who": "Barnaby",
    "pace": "closing",
    "text": "Goodnight, Martin.",
    "speech": [
-    411.123,
-    412.183
+    412.523,
+    413.583
    ]
   },
   {
-   "t": 415.853,
+   "t": 417.253,
    "scene": 9,
    "who": "Theo",
    "pace": "closing",
    "text": "Night, Barnaby.",
    "speech": [
-    416.283,
-    417.373
+    417.683,
+    418.773
    ]
   },
   {
-   "t": 417.793,
+   "t": 419.193,
    "scene": 9,
    "who": "Barnaby",
    "pace": "closing",
    "text": "Goodnight, Theo.",
    "speech": [
-    417.973,
-    418.943
+    419.373,
+    420.343
    ]
   },
   {
@@ -974,8 +974,43 @@
    "type": "shimmer",
    "dur": 8.76,
    "gain": 0.35,
-   "bricks": 5.957,
-   "label": "the hologram builds out of his code: the code's patter, the arranging shimmer, 23 soft ticks (the bricks)"
+   "files_at": [
+    0.529,
+    0.756,
+    1.033,
+    2.216,
+    3.871,
+    4.204,
+    4.749,
+    6.145
+   ],
+   "ticks_at": [
+    2.218,
+    2.431,
+    2.643,
+    2.856,
+    3.069,
+    3.448,
+    3.66,
+    3.873,
+    4.085,
+    4.298,
+    4.511,
+    4.723,
+    5.056,
+    5.389,
+    5.601,
+    5.934,
+    6.147,
+    6.359,
+    6.572,
+    6.785,
+    6.997,
+    7.33,
+    7.543
+   ],
+   "extracted": 7.543,
+   "label": "the hologram builds out of his code: each file read, 23 soft ticks as the routes land (C3's timeline)"
   },
   {
    "t": 81.796,
@@ -1827,7 +1862,7 @@
    "type": "street",
    "level": 1.0,
    "label": "Lisbon: street below the window (bed; leads the cut)",
-   "until": 407.063
+   "until": 408.463
   },
   {
    "t": 361.979,
@@ -1877,102 +1912,161 @@
   {
    "t": 380.653,
    "type": "shimmer",
-   "dur": 3.6,
+   "dur": 5.0,
    "gain": 0.35,
-   "bricks": 2.448,
-   "ticks": 13,
-   "label": "the Quorum hologram builds out of his code: 13 soft ticks (the bricks)"
+   "files_at": [
+    0.347,
+    2.62
+   ],
+   "ticks_at": [
+    1.751,
+    1.885,
+    2.093,
+    2.227,
+    2.435,
+    2.569,
+    2.704,
+    2.912,
+    3.046,
+    3.254,
+    3.388,
+    3.522,
+    3.657
+   ],
+   "extracted": 3.657,
+   "label": "the Quorum hologram builds out of his code: 13 soft ticks as its routes land (C3's timeline)"
   },
   {
-   "t": 388.593,
+   "t": 389.993,
    "type": "space_press",
    "gain": 0.4,
    "kb": "lisbon",
    "label": "Theo holds Space for line 46"
   },
   {
-   "t": 390.373,
+   "t": 391.773,
    "type": "space_release",
    "gain": 0.4,
    "kb": "lisbon",
    "label": "Theo lets go of Space after line 46"
   },
   {
-   "t": 392.343,
+   "t": 393.743,
    "type": "space_press",
    "gain": 0.4,
    "kb": "lisbon",
    "label": "Theo holds Space for line 48"
   },
   {
-   "t": 395.453,
+   "t": 394.763,
+   "type": "shimmer",
+   "dur": 3.0,
+   "gain": 0.3,
+   "files_at": [
+    0.5
+   ],
+   "ticks_at": [
+    1.294,
+    1.347,
+    1.4,
+    1.453,
+    1.506,
+    1.558,
+    1.611,
+    1.664,
+    1.717,
+    1.77,
+    1.823,
+    1.875,
+    1.928,
+    1.981,
+    2.034,
+    2.087,
+    2.14,
+    2.193,
+    2.245,
+    2.298,
+    2.351,
+    2.404,
+    2.457,
+    2.51,
+    2.562,
+    2.615,
+    2.668,
+    2.721
+   ],
+   "extracted": 2.721,
+   "label": "the render box builds out of its code: 28 soft ticks as its routes land (C3's timeline)"
+  },
+  {
+   "t": 396.853,
    "type": "space_release",
    "gain": 0.4,
    "kb": "lisbon",
    "label": "Theo lets go of Space after line 48"
   },
   {
-   "t": 405.463,
+   "t": 406.863,
    "type": "rain",
    "fade_in": 1.6,
    "level": 0.8,
    "label": "rain returns over the shop (bed; leads the cut)",
-   "until": 441.193
+   "until": 442.593
   },
   {
-   "t": 407.463,
+   "t": 408.863,
    "type": "coat",
    "gain": 0.3,
    "label": "Martin's coat on"
   },
   {
-   "t": 408.263,
+   "t": 409.663,
    "type": "keys_jingle",
    "gain": 0.3,
    "label": "Martin's keys"
   },
   {
-   "t": 412.683,
+   "t": 414.083,
    "type": "door_shop",
    "gain": 0.35,
    "label": "the back-office door, then the shop door (o.s.)"
   },
   {
-   "t": 413.883,
+   "t": 415.283,
    "type": "street_night",
    "level": 1.0,
    "label": "a quieter street outside in Lisbon (bed)",
-   "until": 441.193
+   "until": 442.593
   },
   {
-   "t": 419.293,
+   "t": 420.693,
    "type": "panel_off",
    "gain": 0.25,
    "k": 0,
    "label": "the left monitor snaps off: a faint tick"
   },
   {
-   "t": 419.593,
+   "t": 420.993,
    "type": "panel_off",
    "gain": 0.25,
    "k": 1,
    "label": "the right monitor snaps off: a faint tick"
   },
   {
-   "t": 420.593,
+   "t": 421.993,
    "type": "panel_off",
    "gain": 0.25,
    "k": 2,
    "label": "the laptop snaps off: a faint tick"
   },
   {
-   "t": 421.093,
+   "t": 422.493,
    "type": "door_lisbon",
    "gain": 0.3,
    "label": "the studio door (o.s.)"
   },
   {
-   "t": 423.493,
+   "t": 424.893,
    "type": "bell",
    "gain": 0.42,
    "label": "the real bell, once"
@@ -2020,7 +2114,7 @@
    "mood": "brighter, fuller: the new desk"
   },
   {
-   "t": 406.463,
+   "t": 407.863,
    "section": "close",
    "mood": "resolve: a held chord, the bell, a last roll"
   }
@@ -2091,10 +2185,8 @@
   "talk5": 72.896,
   "talk5_up": 81.796,
   "bubble5": 81.896,
-  "holo_code": 73.216,
-  "holo_rooms": 76.72,
-  "holo_bricks": 79.173,
   "holo_built": 81.976,
+  "holo_extracted": 80.759,
   "holo_sweep": 82.726,
   "lit1": 84.728,
   "lit2": 85.008,
@@ -2334,45 +2426,48 @@
   "lis_connecting": 378.003,
   "theo_world": 380.053,
   "lis_build": 380.653,
-  "lis_built": 384.253,
-  "push_deadlines": 385.769,
-  "talk46": 388.593,
-  "talk46_up": 390.373,
-  "bubble46": 390.473,
-  "still_theo": 389.213,
-  "sir_strike": 389.313,
-  "sir_theo": 391.303,
-  "talk48": 392.343,
-  "talk48_up": 395.453,
-  "bubble48": 395.553,
-  "renderbox": 393.063,
-  "gpu": 398.417,
-  "queued": 399.505,
-  "lis_close": 400.933,
-  "lis_screen": 401.533,
-  "lis_room": 404.663,
-  "shop_night": 406.463,
-  "shop_dim": 411.623,
-  "shop_sleep": 412.423,
-  "shop_bell": 413.423,
-  "lisbon_night": 413.883,
-  "lis_off1": 419.293,
-  "dim": 419.293,
-  "lis_off2": 419.593,
-  "lis_off_laptop": 420.593,
-  "lisbon_dark": 420.693,
-  "lisbon_bell": 421.593,
-  "two_desks": 422.293,
-  "bell_final": 423.493,
-  "title": 424.293,
-  "new_desk_fades": 427.493,
-  "old_ones": 428.393,
-  "end_card": 431.193,
-  "end_beat2": 435.193,
-  "credit": 435.193,
-  "small_print": 435.493,
-  "fade_out": 440.193,
-  "end": 441.193
+  "lis_built": 385.653,
+  "lis_extracted": 384.31,
+  "push_deadlines": 387.169,
+  "talk46": 389.993,
+  "talk46_up": 391.773,
+  "bubble46": 391.873,
+  "still_theo": 390.613,
+  "sir_strike": 390.713,
+  "sir_theo": 392.703,
+  "talk48": 393.743,
+  "talk48_up": 396.853,
+  "bubble48": 396.953,
+  "renderbox": 394.463,
+  "renderbox_build": 394.763,
+  "renderbox_built": 397.763,
+  "gpu": 399.817,
+  "queued": 400.905,
+  "lis_close": 402.333,
+  "lis_screen": 402.933,
+  "lis_room": 406.063,
+  "shop_night": 407.863,
+  "shop_dim": 413.023,
+  "shop_sleep": 413.823,
+  "shop_bell": 414.823,
+  "lisbon_night": 415.283,
+  "lis_off1": 420.693,
+  "dim": 420.693,
+  "lis_off2": 420.993,
+  "lis_off_laptop": 421.993,
+  "lisbon_dark": 422.093,
+  "lisbon_bell": 422.993,
+  "two_desks": 423.693,
+  "bell_final": 424.893,
+  "title": 425.693,
+  "new_desk_fades": 428.893,
+  "old_ones": 429.793,
+  "end_card": 432.593,
+  "end_beat2": 436.593,
+  "credit": 436.593,
+  "small_print": 436.893,
+  "fade_out": 441.593,
+  "end": 442.593
  },
  "talk": [
   {
@@ -2535,24 +2630,24 @@
    "line": 46,
    "who": "Theo",
    "how": "space",
-   "press": 388.593,
-   "listening": 388.643,
-   "heard": 389.313,
-   "speech": 389.313,
-   "release": 390.373,
-   "bubble": 390.473,
+   "press": 389.993,
+   "listening": 390.043,
+   "heard": 390.713,
+   "speech": 390.713,
+   "release": 391.773,
+   "bubble": 391.873,
    "heard_from": null
   },
   {
    "line": 48,
    "who": "Theo",
    "how": "space",
-   "press": 392.343,
-   "listening": 392.393,
-   "heard": 393.063,
-   "speech": 393.063,
-   "release": 395.453,
-   "bubble": 395.553,
+   "press": 393.743,
+   "listening": 393.793,
+   "heard": 394.463,
+   "speech": 394.463,
+   "release": 396.853,
+   "bubble": 396.953,
    "heard_from": null
   }
  ],

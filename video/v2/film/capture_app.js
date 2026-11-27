@@ -3,6 +3,12 @@
  * stretches and states are in trackPlan() below (r0, r0slot, s3, s4, s5, r9, r10, r11, r12, r13; every compact one
  * with the app's top bar); every time comes from the clock, so a re-lay needs only a re-run. No backend: a static server in this
  * process. The v3 notes follow; `--stills` keeps that mode, writing to assets/realapp_v4/stills (never realapp_v3).
+ * The ad (video/ad/AD_PLAN.md): `--track[=hook,...] --cues=video/ad/cues.json` captures the ad's sets (adPlan: hook,
+ * greet, ask, unlock, compose, build, build2) on the ad's clock, from the ad's fixture (video/ad/assets/ad-run.json,
+ * video/ad/ad_fixture.js; --fixture=<file> another) into video/ad/assets/realapp/track/<set>/ (--out=<dir> another);
+ * the engine plays them with appTrack(set, {root: '../../ad/assets/realapp/track'}). `--track --dry[=<file>]` computes
+ * every frame's state without a browser and hashes each set (with a file: writes it, or compares with it), the proof
+ * that a change here leaves the captures as they were.
  *
  * The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
  * image sequences, from the app's film mode (DESIGN.md, "Presentation and film modes"): `?mock=1&film` replays a run
@@ -701,12 +707,14 @@ async function stills() {
 // before's own scroll (arrive's `last`) and never gives a box.
 // Writes assets/realapp_v4/track/<set>/{f<frame>.png, manifest.json, _sheet.jpg}. One static server (127.0.0.1, this
 // process, stopped after), one headless Chrome; no backend (the replay is the app's own mock mode).
-const TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');
+let TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');   // the plan's own (the ad's: video/ad/assets/realapp/track), or --out=
 const FPS = 24;
+const SETTLED = 10;                                 // seconds: an arrival this old is long done (set.settle)
 const TSIZE = { compact: { width: 460, height: 578, deviceScaleFactor: 3 }, max: { width: 1280, height: 657, deviceScaleFactor: 2 } };
 // every compact set has the app's top bar (the lead, 27 Nov: the window doesn't change overnight)
 const COMPACT_Q = theme => `present=compact&top=1&theme=${theme}`;
 const LISBON = '/capture/lisbon-run.json';          // Lisbon: Theo's new Barnaby and his Quorum (composed: see lisbonRun)
+const AD_FIXTURE = '/capture/ad-run.json';         // the ad: video/ad/assets/ad-run.json (video/ad/ad_fixture.js), or --fixture=
 // the boxes every frame names where they exist (the scenes aim the pointer at them): the last visible match, CSS px
 const TBOXES = {
   talk: '#talk', bell: '.act.live .act-line .bmark.work, .msg.pending .act-line .bmark.work, .plan.live .plan-head > .bmark',
@@ -756,18 +764,18 @@ function lisbonRun(cues) {
   return { state_before: { systems: [sys] }, events, film: { composed: 'capture_app.js lisbonRun(): the real Quorum scan (look/lisbon-pc/endpoints.js), the terminal log beside it (content.js), the film\'s lines 45-49; the server start 1.81 s assumed' } };
 }
 
-function trackPlan() {
-  const cues = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'cues.json'), 'utf8'));   // video/v2/cues.json
-  if (!/^5\./.test(String(cues.version))) throw new Error('cues.json is not the v5 clock: ' + String(cues.version).slice(0, 40));
+// the helpers every set plan is made of (the film's and the ad's): the clock's marks and lines, each held line's talk
+// beat, the run's moments found by their words (finder(events)), hovers and presses at the clock's clicks.
+// o.adLines: a line number is the ad's (cues.voice[].ad_line), not its place in cues.voice.
+function planKit(cues, WORDS, o = {}) {
   const K = require(path.join(HERE, 'lib', 'keys.js')).load(cues);
-  const WORDS = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'audio', 'voice', 'words.json'), 'utf8'));
   const M = k => { const v = cues.marks[k]; if (v == null) throw new Error('no mark ' + k); return v; };
-  const VO = n => { const v = cues.voice[n - 1]; if (!v) throw new Error('no line ' + n); return v; };
+  const VO = n => { const v = o.adLines ? cues.voice.find(x => x.ad_line === n) : cues.voice[n - 1]; if (!v) throw new Error('no line ' + n); return v; };
   const on = n => VO(n).speech[0], off = n => VO(n).speech[1];
   const scene = n => cues.scenes.find(x => x.id === n);
   const norm = x => String(x || '').replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
-  // the film's run (film-run.json) and Lisbon's: each line's event found by its words (a re-numbered SRT changes nothing)
-  const RUNS = { [FIXTURE]: JSON.parse(fs.readFileSync(FILM_RUN, 'utf8')).events, [LISBON]: lisbonRun(cues).events };
+  // a run (the film's film-run.json, Lisbon's, the ad's ad-run.json): each line's event found by its words (a
+  // re-numbered SRT changes nothing)
   const finder = E => {
     const at = (type, n, from = 0) => {
       const want = norm(VO(n).text);
@@ -779,7 +787,6 @@ function trackPlan() {
     const asked = id => { const i = E.findIndex(e => e.type === 'approval.requested' && e.data.id === id); if (i < 0) throw new Error(id); return i; };
     return { E, ts: n => at('turn.start', n), say: n => at('say', n), after, first, asked, runT: (i, i0) => E[i].ts - E[i0].ts };
   };
-  const F1 = finder(RUNS[FIXTURE]);
   // the last event of a stretch the run had reached `run0 + (t - filmT0)` seconds in (its own clock, at 1x)
   const byRun = (R, i0, i1, filmT0, run0 = 0) => t => { let k = i0; for (let i = i0; i <= i1; i++) if (R.runT(i, i0) <= run0 + (t - filmT0) + 1e-6) k = i; return { index: k }; };
   // a held line (cues.talk): its text as its bubble (the fixture's turn.start, else the line), its word times
@@ -824,6 +831,21 @@ function trackPlan() {
     return null;
   };
   const form = (t, kb, open, submit) => (t >= open && t < submit ? { type: K.typedFields(t, { kb }), focus: focusAt(t, kb) } : {});
+  return { K, M, VO, on, off, scene, norm, finder, byRun, talkOf, talkAt, FAR, NEAR, click, first, momentAt, resolve, form };
+}
+
+// --cues=<file>: the clock to capture on (default the film's, video/v2/cues.json); an ad clock (its version "ad ...")
+// takes the ad's sets (adPlan)
+function trackPlan() {
+  const cuesFile = arg('cues') ? path.resolve(String(arg('cues'))) : path.join(HERE, '..', 'cues.json');   // video/v2/cues.json
+  const cues = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
+  if (/^ad\b/.test(String(cues.version))) return adPlan(cues, cuesFile);
+  if (!/^5\./.test(String(cues.version))) throw new Error('cues.json is not the v5 clock: ' + String(cues.version).slice(0, 40));
+  const WORDS = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'audio', 'voice', 'words.json'), 'utf8'));
+  // the film's run (film-run.json) and Lisbon's
+  const RUNS = { [FIXTURE]: JSON.parse(fs.readFileSync(FILM_RUN, 'utf8')).events, [LISBON]: lisbonRun(cues).events };
+  const { K, M, on, off, scene, finder, byRun, talkOf, talkAt, FAR, NEAR, click, first, momentAt, resolve, form } = planKit(cues, WORDS);
+  const F1 = finder(RUNS[FIXTURE]);
   const T = {};
   const S3 = scene(3).start, S4 = scene(4).start, S5 = scene(5).start, S7 = scene(7).start;
 
@@ -954,7 +976,168 @@ function trackPlan() {
         sheetScroll: t >= cp + .12 ? { to: '#connect-form .cprog', t: t - (cp + .12), dur: .35 } : null,
         ...first(click(t, cc, 'connect'), t >= M('connect_hover') && t < cp ? { hover: { box: 'connect_submit', sel: PRESS_SEL.connect_submit } } : null, click(t, cp, 'connect_submit')) }) };
   }
-  return { T, K, cues, lisbon: lisbonRun(cues) };
+  return { T, K, cues, serve: { [FIXTURE]: () => fs.readFileSync(FILM_RUN), [LISBON]: () => JSON.stringify(lisbonRun(cues)) },
+    out: path.join(HERE, 'assets', 'realapp_v4', 'track'), check: path.join(HERE, 'film_fixture.js') };
+}
+
+// ════════════════════════════════════ the ad: its sets on its own clock (video/ad/cues.json) ════════════════════════
+// node video/v2/film/capture_app.js --track[=hook,greet,...] --cues=video/ad/cues.json [--fixture=<file>] [--out=<dir>] [--dry]
+// The same machinery as the film's sets, on the ad's marks (AD_PLAN's beat sheet, the director's cut set), from the ad's
+// fixture (video/ad/assets/ad-run.json, video/ad/ad_fixture.js: the real run with the ad's words) and the ad's word
+// times (video/ad/audio/voice/words.json, by the ad's line number). Writes video/ad/assets/realapp/track/<set>/.
+// Every set has `settle`: its ranges start on cuts across which time passed, so what is on screen there has already
+// arrived (no rise, no glide on the first frame). Hovers and presses: [click - 0.3, click) hovered, [click, click +
+// 0.12) pressed, as the film's; where the clock has the hand hesitate on a button, hovered for the whole hesitation.
+function adPlan(cues, cuesFile) {
+  const AD = path.dirname(cuesFile), pad = n => String(n).padStart(2, '0');
+  const fxArg = arg('fixture'), fxFile = fxArg ? path.resolve(String(fxArg)) : path.join(AD, 'assets', 'ad-run.json');
+  // the held lines' word times: the ad's words file, else the film's for a take it reuses whole
+  const wAd = path.join(AD, 'audio', 'voice', 'words.json'), wFilm = path.join(HERE, '..', 'audio', 'voice', 'words.json');
+  const adW = fs.existsSync(wAd) ? JSON.parse(fs.readFileSync(wAd, 'utf8')) : {}, filmW = JSON.parse(fs.readFileSync(wFilm, 'utf8')), WORDS = {};
+  for (const x of cues.talk) {
+    const v = cues.voice.find(y => y.ad_line === x.line);
+    WORDS[pad(x.line)] = adW[pad(x.line)] || (v && v.film_line && !v.segments ? filmW[pad(v.film_line)] : null);
+    if (!WORDS[pad(x.line)]) throw new Error(`no word times for the ad's held line ${x.line}`);
+  }
+  const RUN = JSON.parse(fs.readFileSync(fxFile, 'utf8'));
+  const { K, M, on, off, finder, byRun, talkOf, talkAt, NEAR, click, first, momentAt, resolve } = planKit(cues, WORDS, { adLines: true });
+  const R = finder(RUN.events), E = R.E, T = {};
+  const base = { fixture: AD_FIXTURE, settle: true }, compact = theme => ({ size: 'compact', theme, query: COMPACT_Q(theme) });
+  // Theo's form as he filled it (the film's keystroke schedule's words; in the ad he fills it off screen, across the cut)
+  const filmCues = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'cues.json'), 'utf8'));
+  const FILLED = Object.fromEntries((Array.isArray(filmCues.keys) ? filmCues.keys : Object.values(filmCues.keys || {})).filter(k => k.kb === 'shop' && k.field).map(k => [k.field, k.text]));
+  if (!FILLED.name || !FILLED.repo || !FILLED.base_url) throw new Error('the film\'s clock has no shop form (keys, kb shop)');
+
+  // ── hook, Thursday 21:47, Theo's first run: maximized, dark: the empty page, Connect a system hovered and pressed, the
+  //    form opening; CUT (time passes: he filled it and pressed Connect off screen) to the connecting card at work on the
+  //    run's clock; Space held for his line (Listening, then his words); his world opens out of the card's mark ──
+  {
+    const cc = M('hook_connect_click'), cut = M('hook_connecting');
+    const conn = R.first('system.connecting'), started = R.first('system.started'), connd = R.first('system.connected');
+    // the run's clock after the cut: set so that "Reading its code" (the server up, Synapse reading) comes up on
+    // hook_reading; Connect was pressed this long before it, off screen
+    const cp = M('hook_reading') - R.runT(started, conn) - .12;
+    const moments = [{ at: -Infinity, seek: { index: -1 } },
+      { at: cut, seek: byRun(R, conn, connd - 1, cp + .12), elapsed: t => t - (cp + .12) }];
+    T.hook = { ...base, size: 'max', theme: 'dark', query: 'theme=dark', clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+      about: 'Thursday 21:47, Theo\'s first run, maximized, dark: the empty page, Connect a system hovered and pressed, the form opening (its first field focused); the cut (hook_connecting: time passes, the form filled and Connect pressed off screen): the form filled, the connecting card at work on the run\'s clock ("Reading its code" at hook_reading), Space held for "I wrote it when I was fourteen..." (Listening, then the words) as his world opens',
+      ranges: [[M('hook_open') - .05, cut - .5 / FPS], [cut, M('hook_holo_open') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), panel: 'auto', sheet: t >= cc + .12, sheetT: t - (cc + .12),
+        ...(t >= cut ? { type: FILLED } : t >= cc + .12 ? { focus: '#connect-form [name="name"]' } : {}),
+        ...talkAt(t, [talkOf(R, 1)]), ...first(click(t, cc, 'connect')) }) };
+  }
+  const thuEnd = R.after(R.ts(1), 'turn.end'), greetEnd = R.after(R.say(4), 'turn.end');
+  // ── greet, Monday 08:52: Thursday's thread (his bubble); Hold to talk hovered and held for "Barnaby, is it?" (Listening,
+  //    the words from "Barnaby"), his bubble, Barnaby's beat, "Good morning, Martin. Leave the computer to me." whole at
+  //    greet_reply, until his world opens out of it (title_world) ──
+  {
+    const moments = [{ at: -Infinity, seek: { index: thuEnd } },
+      { at: M('bubble3'), seek: { index: R.ts(3) }, elapsed: t => t - M('bubble3') },
+      { at: M('greet_reply'), seek: { index: R.say(4) } }, { at: off(4), seek: { index: greetEnd } }];
+    T.greet = { ...base, ...compact('light'), clock: ['08:52', STAMPS],
+      about: 'Monday 08:52, the window in its slot: Thursday\'s thread, Hold to talk hovered (the hand rests on it from talk3 - 0.3) and held for "Barnaby, is it?" (Listening, the words growing), his bubble at bubble3, Thinking, "Good morning, Martin. Leave the computer to me." at greet_reply, until his world opens out of it',
+      ranges: [[M('greet_paint') - .05, M('title_world') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 3)], [[M('talk3') - .3, Infinity]]) }) };
+  }
+  // ── ask, 08:52: back from the title; his question held, his bubble, Barnaby's beat, the live line counting until his
+  //    world opens out of its working bell (ask_walk); the answer lands in his world ──
+  {
+    const due = R.ts(5), call = R.after(due, 'tool.call'), dueEnd = R.after(due, 'turn.end');
+    const moments = [{ at: -Infinity, seek: { index: greetEnd } },
+      { at: M('bubble5'), seek: { index: due }, elapsed: t => t - M('bubble5') },
+      { at: M('ask_live'), seek: byRun(R, call, dueEnd - 1, M('ask_live')), elapsed: t => t - M('ask_live') }];
+    T.ask = { ...base, ...compact('light'), clock: ['08:52', STAMPS],
+      about: 'Monday, back in the window after the title: the greeting\'s thread, Hold to talk hovered (the hand rests on it) and held for "Can you tell me what\'s due tomorrow..." (Listening, the words), his bubble at bubble5, Thinking, the live line on the run\'s clock from ask_live, until his world opens out of its bell (ask_walk)',
+      ranges: [[M('ask_window') - .05, M('ask_walk') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 5)], [[-Infinity, Infinity]]) }) };
+  }
+  // ── unlock, 08:55-08:56: the answer; his order held, his bubble, the offer (line 8) whole at its onset; the key card
+  //    rises on "need the key" (unlock_card); "Give him the key" hovered through the hesitation and pressed on "Go right
+  //    ahead." (unlock_click); Fitting the new key until his world opens. CUT back (unlock_close): the order card arrived
+  //    while he was in his world (the run's clock at 1x from the key's click) and waits, whole; "Order them" hovered
+  //    and pressed (unlock_order_click), the receipt, order no. 3; the run's clock on until the cut to the afternoon ──
+  {
+    const ord = R.ts(7), a1 = R.asked('a1'), a1r = R.after(a1, 'approval.resolved'), a2 = R.asked('a2'), a2r = R.after(a2, 'approval.resolved');
+    const ordEnd = R.after(ord, 'turn.end'), ck = M('unlock_click'), oc = M('unlock_order_click');
+    const el = t => R.runT(a1r, ord) + (t - (ck + .12));   // the turn's timer at 1x from the key's click (the wait for his click
+    //                                                        on the order is his own time, so the run resumes from it)
+    const moments = [{ at: -Infinity, seek: { index: R.after(R.ts(5), 'turn.end') } },
+      { at: M('bubble7'), seek: { index: ord }, elapsed: t => t - M('bubble7') },
+      { at: on(8), seek: { index: R.say(8) } }, { at: M('unlock_card'), seek: 'a1', open: ['a1'] },
+      { at: ck + .12, seek: byRun(R, a1r, a2, ck + .12), elapsed: el },
+      // back from his world: the order card where the app shows a new card (its head whole under the pinned request,
+      // its buttons docked); the card is taller than the window's column (423 of 414 px, 368 under the pin), so on
+      // unlock_order his wheel takes it down to its foot (0.7 s, eased): the slip whole (Item, From, Cost) and the buttons
+      { at: M('unlock_close') - .1, seek: byRun(R, a1r, a2, ck + .12), elapsed: el, arriveTo: { anchor: '#card-a2', keep: '#card-a2 .head' },
+        scrollTo: { foot: '#card-a2', keep: ['#card-a2 .slip', '#card-a2 .actions'], at: M('unlock_order'), dur: .7 } },
+      // his click: the receipt and the call's result (0.02 s apart in the run) arrive together, so the receipt rises whole
+      { at: oc + .12, seek: byRun(R, R.after(a2r, 'tool.result'), ordEnd, oc + .12), elapsed: el }];
+    const k1 = '#card-a1 .actions .primary', k2 = '#card-a2 .actions .primary', hes = M('unlock_hover') + NEAR;
+    T.unlock = { ...base, ...compact('light'), clock: ['08:56', STAMPS],
+      about: 'Monday 08:55: the answer; Hold to talk hovered (the hand rests on it until unlock_hover) and held for "Alright, order ten from Madison, then.", his bubble, the offer at its onset, the key card (only the key) rising at unlock_card, "Give him the key" hovered from unlock_hover + 0.7 (the hesitation) and pressed at unlock_click, Fitting the new key until his world opens; then, from unlock_close, the order card (its own approval: Order 10 x Brake pads, From Madison, 65.00, 6.50 each) waiting, its head under the pinned request; at unlock_order his wheel takes it down to its foot (0.7 s): Item, From, Cost and the buttons whole; "Order them" hovered at unlock_order_hover and pressed at unlock_order_click, the receipt (order no. 3, with your click), the run on until the cut',
+      ranges: [[M('unlock_window') - .05, M('unlock_world') + .8], [M('unlock_close') - .05, M('compose_plan') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 7)], [[M('unlock_window') - 1, M('unlock_hover')]]),
+        ...first(t >= hes && t < ck ? { hover: { box: 'primary', sel: k1 } } : null, click(t, ck, 'primary', k1), click(t, oc, 'primary', k2)) }) };
+  }
+  // ── compose, 14:20 (if the scene shows his window for the first hand-back): the morning's thread, "Barnaby - Sofia's
+  //    bike's done." held, his bubble, Thinking on the run's clock (the hand-backs themselves are on his plan) ──
+  {
+    const so = R.ts(12), a3 = R.asked('a3');
+    const moments = [{ at: -Infinity, seek: { index: R.after(R.ts(7), 'turn.end') } },
+      { at: M('bubble12'), seek: byRun(R, so, a3 - 1, M('bubble12')), elapsed: t => t - M('bubble12') }];
+    T.compose = { ...base, ...compact('light'), clock: ['14:20', STAMPS],
+      about: 'Monday 14:20: the morning\'s thread (the order\'s receipt), Hold to talk hovered and held for "Barnaby - Sofia\'s bike\'s done." (Listening, the words), his bubble at bubble12, Thinking on the run\'s clock (the hand-backs are on his plan)',
+      ranges: [[M('compose_plan') - .05, M('compose_walk1') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 12)], [[M('talk12') - .3, Infinity]]) }) };
+  }
+  // ── build, 16:14: the 14:20 thread; his question held, his bubble; "I could write it, if you like." and "With your
+  //    say-so..." at their onsets; the plan on a copy rising at build_offer (on "copy"), its timer, spinner and steps on
+  //    the run's clock (19 of 19 three seconds on) until his world opens (build_world) ──
+  const B0 = R.first('growth.build.started'), Tested = R.first('growth.build.tested');
+  {
+    const t9 = M('build_offer');
+    const moments = [{ at: -Infinity, seek: { index: R.ts(20) - 1 } },
+      { at: M('bubble20'), seek: { index: R.ts(20) }, elapsed: t => t - M('bubble20') },
+      { at: on(22), seek: { index: R.say(22) } }, { at: on(23), seek: { index: R.say(23) } },
+      { at: t9, seek: byRun(R, B0, Tested - 1, t9), elapsed: t => t - t9 }];
+    T.build = { ...base, ...compact('light'), clock: ['16:14', STAMPS],
+      about: 'Monday 16:14: the 14:20 thread, Hold to talk hovered (the hand rests on it from build_screen) and held for "Okay, who\'s got too much on this week?", his bubble, "I could write it, if you like.", "With your say-so...", the plan on a copy rising at build_offer, its timer, spinner and steps on the run\'s clock (19 of 19 at build_offer + 3.03 s) until his world opens',
+      ranges: [[M('build_screen') - .05, M('build_world') + .8]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 20)], [[M('build_screen') - 1, M('talk20')]]) }) };
+  }
+  // ── build2, 16:15-16:16: back from his world: Running every check, 23 of 23 on build_23; the card and "Done..." at
+  //    build_card, the eased scroll to its buttons (build_shall, 0.9 s), "Mm-hmm. Add it." held, the reminder, "Yes, add
+  //    it" hovered with the arrow and pressed on "fussy"; then Adding it: the run from his yes to "Added to the shop's
+  //    back office" (4.2 s) runs fast, eased, into the 1.4 s to Theo's new tab (tab_change), the timer with it; then
+  //    the run at 1x through the dusk (to end_card), the receipt's head in view ──
+  {
+    const a13 = R.asked('a13'), a13r = R.after(a13, 'approval.resolved'), done = R.first('growth.build.done');
+    const ck = M('click_build'), card = '#card-a13 .actions .primary', c0 = ck + .12, tab = M('tab_change');
+    const E6 = t => R.runT(Tested, B0) + (t - M('build_23'));
+    const D = R.runT(done, a13r), TL = tab - c0, kL = (D - TL) * Math.PI / (2 * TL);
+    // run seconds since his yes at film time t: 1x at both ends, fast in between, D at the tab change; then 1x
+    const lapse = t => (t <= c0 ? 0 : t >= tab ? D + (t - tab) : (t - c0) + kL * TL / Math.PI * (1 - Math.cos(Math.PI * (t - c0) / TL)));
+    const RECEIPT = { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' };
+    const moments = [{ at: -Infinity, seek: t => ({ index: Math.min(Tested, byRun(R, B0, Tested, M('build_23'), R.runT(Tested, B0))(t).index) }), elapsed: E6 },
+      { at: M('build_card'), seek: 'a13', open: ['a13'], elapsed: E6, scrollTo: { to: 'foot:#card-a13', at: M('build_shall'), dur: .9 } },
+      { at: M('bubble25'), seek: { index: R.ts(25) }, open: ['a13'], elapsed: E6, arriveTo: 'bottom' },
+      { at: on(26), seek: { index: R.say(26) }, open: ['a13'], elapsed: E6, arriveTo: 'bottom' },
+      { at: c0, seek: t => byRun(R, a13r, E.length - 1, 0)(lapse(t)), elapsed: t => E6(t) + lapse(t) - (t - c0), arriveTo: RECEIPT }];
+    T.build2 = { ...base, ...compact('light'), clock: ['16:16', STAMPS],
+      about: 'Monday 16:15-16:16: back from his world into the plan (Running every check), 23 of 23 at build_23, the card and "Done. It only reads..." at build_card, the eased scroll to its buttons (build_shall, 0.9 s), Hold to talk hovered (the hand rests on it until it sets off for the card) and held for "Mm-hmm. Add it.", the reminder at its onset, "Yes, add it" hovered from build_cursor + 0.9 and pressed at click_build ("fussy"), Adding it (the run\'s 4.2 s to "Added" eased into the 1.4 s to tab_change, its timer running fast), the receipt\'s head in view, the run at 1x through the dusk to end_card',
+      ranges: [[M('build_close') - .05, M('end_card') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 25)], [[-Infinity, M('build_cursor') + 1.0 - NEAR]]),
+        ...first(t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
+  }
+  return { T, K, cues, serve: { [AD_FIXTURE]: () => fs.readFileSync(fxFile) }, out: path.join(AD, 'assets', 'realapp', 'track'),
+    check: fxArg ? null : path.join(AD, 'ad_fixture.js') };
+}
+
+// ── in the page: an element's top in the column's own coordinates (whatever the scroll; the app's sub-pixel rest in) ──
+function anchorTop(sel) {
+  const sc = document.querySelector('main.grid'), a = [...document.querySelectorAll(sel)].pop();
+  if (!a) return null;
+  return a.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (parseFloat(sc.style.getPropertyValue('--film-sub')) || 0);
 }
 
 // ── in the page: apply a frame's state (everything but the seek); what it shows, for the manifest and the dedupe ──
@@ -997,18 +1180,45 @@ function applyFrame(o) {
       document.querySelector('#connect-form .cprog') && document.querySelector('#connect-form .cprog').textContent, document.getElementById('map').scrollTop]) }));
 }
 
+// --dry: every frame's state (each set's state function on its ranges, at 24 fps) and the set's own settings, hashed
+// per set; no server, no browser, nothing written. --dry=<file>: write the hashes there, or, if it exists, compare
+// with them (exit 1 on any difference): the proof that a change to this script leaves the captures as they were.
+function dryRun(T, want) {
+  const out = {};
+  for (const name of want) {
+    const set = T[name], h = crypto.createHash('sha1');
+    h.update(JSON.stringify(set, (k, v) => (typeof v === 'function' ? undefined : v)));
+    let n = 0, was = null;
+    const show = (process.env.DRY_SHOW || '').split(',').includes(name);   // DRY_SHOW=set,...: print each change of moment
+    for (const [a, b] of set.ranges) for (let f = Math.ceil(a * FPS - 1e-6); f <= Math.floor(b * FPS + 1e-6); f++) {
+      const st = set.state(f / FPS); h.update(f + ':' + JSON.stringify(st) + '\n'); n++;
+      const k = JSON.stringify([st.seek, st.open, st.listen, st.hover && st.hover.box, st.press && st.press.box, !!st.interim, st.sheet]);
+      if (show && k !== was) console.log(`  ${(f / FPS).toFixed(3)} ${k}${st.elapsed != null ? ' el ' + st.elapsed.toFixed(2) : ''}`);
+      was = k;
+    }
+    out[name] = { frames: n, sha1: h.digest('hex').slice(0, 16) };
+    console.log(`${name.padEnd(8)} ${String(n).padStart(5)} film frames  ${out[name].sha1}`);
+  }
+  const file = typeof arg('dry') === 'string' ? path.resolve(String(arg('dry'))) : null;
+  if (!file) return;
+  if (!fs.existsSync(file)) { fs.writeFileSync(file, JSON.stringify(out, null, 1)); console.log('wrote', file); return; }
+  const was = JSON.parse(fs.readFileSync(file, 'utf8')), diff = Object.keys({ ...was, ...out }).filter(k => JSON.stringify(was[k]) !== JSON.stringify(out[k]));
+  if (diff.length) { console.log('CHANGED:', diff.join(', ')); process.exitCode = 1; } else console.log(`every set as in ${file}`);
+}
+
 async function tracks() {
-  const { T, K, cues, lisbon } = trackPlan();
+  const plan = trackPlan(), { T, K, cues } = plan;
+  TRACK_OUT = arg('out') ? path.resolve(String(arg('out'))) : plan.out;
   const want = typeof arg('track') === 'string' ? String(arg('track')).split(',').map(x => x.trim().toLowerCase()) : Object.keys(T);
   for (const k of want) if (!T[k]) throw new Error(`no set ${k} (sets: ${Object.keys(T).join(', ')})`);
-  execFileSync(process.execPath, [path.join(HERE, 'film_fixture.js'), '--check'], { stdio: 'inherit' });   // film-run.json is current
+  if (arg('dry')) return dryRun(T, want);
+  if (plan.check) execFileSync(process.execPath, [plan.check, '--check'], { stdio: 'inherit' });   // the fixture is current
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
   const srv = http.createServer((rq, rs) => {
     let u = decodeURIComponent(new URL(rq.url, 'http://x').pathname);
     const send = (body, type) => { rs.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); rs.end(body); };
     if (u === '/') u = '/ui/index.html';
-    if (u === FIXTURE) return send(fs.readFileSync(FILM_RUN), 'application/json');
-    if (u === LISBON) return send(JSON.stringify(lisbon), 'application/json');
+    if (plan.serve[u]) return send(plan.serve[u](), 'application/json');   // the fixtures (film-run.json, Lisbon's, the ad's)
     if (u.startsWith('/capture/sheet/')) { const f = path.join(TRACK_OUT, u.slice('/capture/sheet/'.length)); if (fs.existsSync(f)) return send(fs.readFileSync(f), MIME[path.extname(f)]); rs.writeHead(404); return rs.end(); }
     if (u.startsWith('/api/')) { rs.writeHead(503); return rs.end(); }
     const f = path.join(ROOT, u);
@@ -1043,15 +1253,23 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
   await F('clock', set.clock[0], set.clock[1]); await F('today', set.today || 'today'); if (set.changes) await F('changes', set.changes);
   const frames = [], flags = new Set(), events = await F('events');
   let seekKey = null, seekAt = 0, from0 = null, to0 = null, last0 = null, prevScroll = null, lastSig = null, n = 0, moving = 0;
-  let glide = null, delay0 = 0;                          // the column's glide under way: {at, from, to, p} (film s, scroll px)
+  let glide = null, delay0 = 0, scrollNum = null;                          // the column's glide under way: {at, from, to, p} (film s, scroll px)
   for (const [a, b] of set.ranges) {
     prevScroll = null; glide = null;                     // a range starts on a cut: no glide into it
+    let opening = true;                                  // the range's first frame (set.settle: re-seek, already arrived)
     for (let f = Math.ceil(a * FPS - 1e-6); f <= Math.floor(b * FPS + 1e-6); f++) {
       const t = f / FPS, st = set.state(t), key = JSON.stringify([st.seek, st.open || [], st.split || []]);
-      if (key !== seekKey) {                             // a new moment of the run: seek, then where the column goes
+      const settle = set.settle && opening; opening = false;
+      if (key !== seekKey || settle) {                   // a new moment of the run: seek, then where the column goes
+        // an anchored arrival (arriveTo.anchor) that is no cut: where its anchor sits in the column before and after the
+        // seek, so the column starts from where it was relative to it (a change above it, like a receipt growing, then
+        // moves nothing on screen; the glide takes it on from there). The film's one anchored moment is a cut.
+        const anchorSel = set.settle && !st.cut && prevScroll != null && st.arriveTo && typeof st.arriveTo === 'object' && st.arriveTo.anchor ? st.arriveTo.anchor : null;
+        const yb = anchorSel ? await page.evaluate(anchorTop, anchorSel) : null;
         await F('seek', st.seek, { ...(st.open ? { open: st.open } : {}), ...(st.split ? { split: st.split } : {}) });
         await F('clock', set.clock[0], set.clock[1]);
-        seekKey = key; seekAt = t;
+        seekKey = key; seekAt = settle ? t - SETTLED : t;   // set.settle: a cut across which time passed, so what the app
+        //                                                     shows there has already risen and glided into place
         const bottom = await page.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
         // where the app settles (the bottom, or a new card's head), nudged to the nearest scroll that cuts no line
         if (st.arriveTo && typeof st.arriveTo === 'object' && !st.arriveTo.anchor) {   // the nearest clean scroll to the app's own that shows it whole
@@ -1060,7 +1278,8 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
           const y = await page.evaluate(() => { const p = document.body.classList.contains('pinned') && document.querySelector('.pin-in'); return p ? Math.round(p.getBoundingClientRect().height) + 10 : 12; });
           to0 = (await page.evaluate(cleanScroll, { keep: [st.arriveTo.keep || st.arriveTo.anchor], anchor: { sel: st.arriveTo.anchor, y }, span: 200 })).s;
         } else to0 = st.arriveTo === 'bottom' ? bottom : (await page.evaluate(cleanScroll, { keepAlt: [[]], span: 160 })).s;
-        from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll, bottom);   // a cut: no glide
+        const ya = yb != null ? await page.evaluate(anchorTop, anchorSel) : null;
+        from0 = st.cut || prevScroll == null ? to0 : Math.min(prevScroll + (ya != null ? ya - yb : 0), bottom);   // a cut: no glide
         last0 = st.cut ? null : prevScroll;               // the frame before's own scroll: what the arrival replaced was there
         // a new moment while the column is still gliding to the same place (the run's events a frame or two apart: a
         // tool call, its result): the glide carries on where it was rather than starting again (a held frame, then a
@@ -1068,9 +1287,18 @@ async function captureTrack(browser, BASE, name, set, cues, K) {
         delay0 = 0;
         if (!st.cut && glide && glide.p < 1 && Math.abs(to0 - glide.to) < .75) { from0 = glide.from; to0 = glide.to; delay0 = -(t - glide.at); }
         else glide = { at: t, from: from0, to: to0, p: from0 === to0 ? 1 : 0 };
+        // an eased scroll to a clean foot (scrollTo {foot, keep}): the element's foot 16 px above the column's, nudged to
+        // the nearest scroll that keeps `keep` whole and cuts no line (the app's 'foot:' takes no account of the pinned
+        // request over a card's head)
+        scrollNum = null;
+        if (st.scrollTo && st.scrollTo.foot) {
+          const y = await page.evaluate(sel => { const sc = document.querySelector('main.grid'), n = [...document.querySelectorAll(sel)].pop(); return n ? sc.clientHeight - 16 - n.getBoundingClientRect().height : null; }, st.scrollTo.foot);
+          if (y != null) scrollNum = (await page.evaluate(cleanScroll, { keep: st.scrollTo.keep || [st.scrollTo.foot], anchor: { sel: st.scrollTo.foot, y }, span: 60 })).s;
+        }
       }
       const typed = set.kb ? K.typedFields(t, { kb: set.kb }) : null;
       const o = { ...st, phase: +t.toFixed(4), arriveSec: t - seekAt, from: from0, to: to0, last: last0, delay: delay0, scrollT: st.scrollTo ? t - st.scrollTo.at : null };
+      if (st.scrollTo && st.scrollTo.foot) o.scrollTo = scrollNum != null ? { ...st.scrollTo, to: scrollNum } : null;
       const res = await page.evaluate(applyFrame, o);
       prevScroll = res.scroll; if (glide && res.arrive) glide.p = res.arrive.glide;
       const press = st.press ? st.press.box : null, hover = st.hover ? st.hover.box : null, mv = !!(res.moving && res.moving.any);
@@ -1137,4 +1365,6 @@ async function trackSheet(browser, BASE, name) {
 if (arg('track')) tracks().catch(e => { console.error(e); process.exitCode = 1; });
 else if (arg('stills') || arg('sheet')) stills().catch(e => { console.error(e); process.exitCode = 1; });
 else console.log(['node video/v2/film/capture_app.js --track[=r0,s3,...] [--sheet-only]   (v4: the 24 fps tracks)',
-  '                                  --stills [--only=R3] [--size=compact|full]          (v3-style stills, to realapp_v4/stills)'].join('\n'));
+  '                                  --stills [--only=R3] [--size=compact|full]          (v3-style stills, to realapp_v4/stills)',
+  '  --track[=hook,...] --cues=video/ad/cues.json [--fixture=<file>] [--out=<dir>]   (the ad\'s sets, to video/ad/assets/realapp/track)',
+  '  --track --dry[=<file>]                                                          (every frame\'s state hashed per set; no browser)'].join('\n'));

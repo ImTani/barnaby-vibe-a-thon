@@ -26,7 +26,8 @@
  *   node video/v2/film/film_fixture.js            write video/v2/film/assets/film-run.json, print what changed
  *   node video/v2/film/film_fixture.js --check    fail if film-run.json is not what this script writes
  *   --srt=<file>   the captions (default: the newest of barnaby_v5, v4, v3 .en.srt)
- * Lines are found in the SRT by their words (so a renumbered SRT still lines up) and must match video/v2/cues.json. */
+ * Lines are found in the SRT by their words (so a renumbered SRT still lines up) and must match video/v2/cues.json.
+ * editor() (the run, its turns and the edits) and writeOut() are exported for the ad's fixture (video/ad/ad_fixture.js). */
 const fs = require('fs'), path = require('path');
 const HERE = __dirname, ROOT = path.resolve(HERE, '../..', '..');
 const SRC = path.join(ROOT, 'ui/fixtures/demo-run.json');
@@ -51,15 +52,11 @@ function filmLines() {
   return lines;
 }
 
-function build() {
-  const LINES = filmLines();
-  const norm = s => s.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
-  // a line by who says it and its first words
-  const line = (who, start) => {
-    const hits = LINES.filter(l => l.who === who && norm(l.text).startsWith(norm(start)));
-    if (hits.length !== 1) fail(`${hits.length} ${who} lines start "${start}" in ${path.basename(SRT)}`);
-    return hits[0];
-  };
+// ── the editor: the canonical run, its turns found by what happens in them, and the edits. Shared with the ad's
+// fixture (video/ad/ad_fixture.js). line(who, start) -> {n, who, text} is where the words come from (here the film's
+// SRT); key is the field an edited event carries its line number in (film_line here). ──
+function editor(line, key = 'film_line', name = 'film_fixture') {
+  const fail = m => { console.error(name + ': ' + m); process.exit(1); };
   const run = JSON.parse(fs.readFileSync(SRC, 'utf8'));
   const E = run.events.map(e => JSON.parse(JSON.stringify(e)));
   const at = (pred, from = 0) => { for (let i = from; i < E.length; i++) if (pred(E[i])) return E[i]; fail('the run has changed shape: ' + pred); };
@@ -84,9 +81,9 @@ function build() {
   const span = t => { const out = []; for (let i = E.indexOf(t) + (isStart(t) ? 1 : 0); i < E.length && !isStart(E[i]); i++) out.push(E[i]); return out; };
   const saysOf = t => [...new Set(span(t).filter(e => e.type === 'say').map(e => e.data.text))];
   const changes = [];
-  const mark = (ev, l) => { ev.data.film_line = l.n; };
-  // a turn's distinct lines, in order: each becomes a film line (by its first words), stays ('keep' or a function of
-  // the text) or is dropped (null: Barnaby never says it aloud)
+  const mark = (ev, l) => { ev.data[key] = l.n; };
+  // a turn's distinct lines, in order: each becomes a line (by its first words), stays ('keep' or a function of the
+  // text) or is dropped (null: Barnaby never says it aloud)
   const lines = (t, plan) => {
     const texts = saysOf(t);
     if (texts.length !== plan.length) fail(`turn "${(t.data.text || 'intro').slice(0, 40)}" has ${texts.length} lines, the plan ${plan.length}`);
@@ -101,12 +98,57 @@ function build() {
       changes.push([l.n, 'Barnaby', from, l.text]);
     });
   };
-  const ask = (t, who, start, edit) => { const l = line(who, start), text = edit ? edit(l.text) : l.text; changes.push([l.n, who, t.data.text, text]); Object.assign(t.data, { text, via: 'voice', film_line: l.n }); };
+  const ask = (t, who, start, edit) => { const l = line(who, start), text = edit ? edit(l.text) : l.text; changes.push([l.n, who, t.data.text, text]); Object.assign(t.data, { text, via: 'voice', [key]: l.n }); };
   const ev = (type, ts, data, extra) => ({ type, data, ts, added: true, ...extra });
-  const insertAt = (k, evs, what) => { E.splice(k, 0, ...evs); changes.push(...evs.filter(e => e.data.film_line).map(e => [e.data.film_line, e.data.who || (e.type === 'say' ? 'Barnaby' : '?'), `(added: ${what})`, e.data.text])); };
-  const turnStart = (ts, who, l, edit, extra) => ev('turn.start', ts, { turn: 0, text: edit ? edit(l.text) : l.text, via: 'voice', who, film_line: l.n }, extra);
-  const sayEv = (ts, l) => ev('say', ts, { turn: 0, text: l.text, final: true, film_line: l.n });
+  const insertAt = (k, evs, what) => { E.splice(k, 0, ...evs); changes.push(...evs.filter(e => e.data[key]).map(e => [e.data[key], e.data.who || (e.type === 'say' ? 'Barnaby' : '?'), `(added: ${what})`, e.data.text])); };
+  const turnStart = (ts, who, l, edit, extra) => ev('turn.start', ts, { turn: 0, text: edit ? edit(l.text) : l.text, via: 'voice', who, [key]: l.n }, extra);
+  const sayEv = (ts, l) => ev('say', ts, { turn: 0, text: l.text, final: true, [key]: l.n });
   const endEv = ts => ev('turn.end', ts, { turn: 0 });
+  // the order card names what it orders, as Martin's plan does (run.js: the purchase order the run made and the seed's
+  // price), where the run's card said "10 × part 1" (the toolkit now names a part read as a line on a job)
+  const nameOrder = (film_card = 'video/v2/look/synapse/data/run.js') => {
+    const src = fs.readFileSync(RUNJS, 'utf8'), R = JSON.parse(src.slice(src.indexOf('{', src.indexOf('SYNAPSE_RUN')), src.lastIndexOf('}') + 1));
+    const o = R.order, c = R.cards && R.cards.order;
+    if (!o || !c || c.id !== order.data.id) fail('run.js has no order card for ' + order.data.id);
+    const item = `${o.qty} × ${o.part}`, was = order.data.ask;
+    Object.assign(order.data, { ask: c.ask, thing: `${item} from ${o.supplier}`, title: order.data.title.replace(/: .*$/, ': ' + item),
+      facts: [['Item', item], ['From', o.supplier], ['Cost', `${o.total} (${o.each} each)`]], film_card });
+    changes.push(['~', 'card', `${order.data.id}: ${was}`, `${c.ask} From ${o.supplier}, ${o.total} (${o.each} each)`]);
+  };
+  // turns and ids renumbered in order: a run's turn moves up by the turns added before it; an added turn.start opens
+  // the next number, except one that only gives a turn without a start its opening words (adopt). Then the JSON, as the
+  // source is written (ASCII, \u escapes), with `about` under `meta` (film, ad)
+  const finish = (meta, about) => {
+    let shift = 0, cur = 0;
+    E.forEach((e, i) => {
+      if (e.added) {
+        if (isStart(e) && e.adopt) { const nx = E.slice(i + 1).find(x => !x.added && x.data && x.data.turn != null); cur = nx ? nx.data.turn + shift : cur + 1; }
+        else if (isStart(e)) { shift++; cur++; }
+        if ('turn' in e.data) e.data.turn = cur;
+        delete e.added; delete e.adopt;
+      } else if (e.data && e.data.turn != null) { e.data.turn += shift; cur = e.data.turn; }
+      e.id = i + 1;
+    });
+    const outRun = { ...run, [meta]: about, events: E };
+    const ascii = JSON.stringify(outRun, null, 1).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));   // as the source is written
+    return { json: ascii + '\n', changes, events: E.length, added: E.length - run.events.length };
+  };
+  return { run, E, fail, at, after, before, isStart, connected, t1say, t1end, tDue, tOrder, tSofia, tKwame, tJana, tTom, b0, tBuild, tMove,
+    buildCard, order, tomCard, span, saysOf, changes, mark, lines, ask, ev, insertAt, turnStart, sayEv, endEv, nameOrder, finish, line };
+}
+
+function build() {
+  const LINES = filmLines();
+  const norm = s => s.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').trim().toLowerCase();
+  // a line by who says it and its first words
+  const line = (who, start) => {
+    const hits = LINES.filter(l => l.who === who && norm(l.text).startsWith(norm(start)));
+    if (hits.length !== 1) fail(`${hits.length} ${who} lines start "${start}" in ${path.basename(SRT)}`);
+    return hits[0];
+  };
+  const X = editor(line);
+  const { E, after, before, connected, tDue, tOrder, tSofia, tKwame, tJana, tTom, tBuild, tMove, buildCard, order, tomCard, changes,
+    lines, ask, insertAt, turnStart, sayEv, endEv } = X;
 
   // Thursday, after the connection: Theo's line is his bubble, Barnaby's first words are line 7; then "It's Theo." and
   // "Noted." (both said while Theo holds Space)
@@ -131,15 +173,7 @@ function build() {
   ask(tOrder, 'Martin', 'Alright, order ten from Madison'); lines(tOrder, ["I can't order parts myself yet", null, 'Ten pairs from Madison', null]);
   const orderYes = after(order, e => e.type === 'approval.resolved' && e.data.id === order.data.id);
   orderYes.data.via = 'voice'; orderYes.data.film_via = 'voice'; changes.push(['~', 'Martin', `${order.data.id} answered by ${'click'}`, 'by voice ("Yes.")']);
-  {                                                                     // the card names what it orders, as the plan does
-    const src = fs.readFileSync(RUNJS, 'utf8'), R = JSON.parse(src.slice(src.indexOf('{', src.indexOf('SYNAPSE_RUN')), src.lastIndexOf('}') + 1));
-    const o = R.order, c = R.cards && R.cards.order;
-    if (!o || !c || c.id !== order.data.id) fail('run.js has no order card for ' + order.data.id);
-    const item = `${o.qty} × ${o.part}`, was = order.data.ask;
-    Object.assign(order.data, { ask: c.ask, thing: `${item} from ${o.supplier}`, title: order.data.title.replace(/: .*$/, ': ' + item),
-      facts: [['Item', item], ['From', o.supplier], ['Cost', `${o.total} (${o.each} each)`]], film_card: 'video/v2/look/synapse/data/run.js' });
-    changes.push(['~', 'card', `${order.data.id}: ${was}`, `${c.ask} From ${o.supplier}, ${o.total} (${o.each} each)`]);
-  }
+  X.nameOrder();                                                        // the card names what it orders, as the plan does
   // 14:20: the hand-backs
   ask(tSofia, 'Martin', "Barnaby — Sofia's bike's done."); lines(tSofia, ["I'll need to text her and mark it ready", null, null, null]);
   ask(tKwame, 'Martin', "Kwame's."); lines(tKwame, [null, null]);
@@ -172,31 +206,23 @@ function build() {
     turnStart(tue + 12.6, 'Priya', line('Priya', 'Fair. What else')), sayEv(tue + 13.3, line('Barnaby', 'Your jobs, the parts they need')), endEv(tue + 21.3));
   for (const e of E.slice(-6)) if (e.data.film_line) changes.push([e.data.film_line, e.data.who || 'Barnaby', '(added: Tuesday)', e.data.text]);
 
-  // turns and ids renumbered in order: a run's turn moves up by the turns added before it; an added turn.start opens
-  // the next number, except one that only gives a turn without a start its opening words (adopt)
-  let shift = 0, cur = 0;
-  E.forEach((e, i) => {
-    if (e.added) {
-      if (isStart(e) && e.adopt) { const nx = E.slice(i + 1).find(x => !x.added && x.data && x.data.turn != null); cur = nx ? nx.data.turn + shift : cur + 1; }
-      else if (isStart(e)) { shift++; cur++; }
-      if ('turn' in e.data) e.data.turn = cur;
-      delete e.added; delete e.adopt;
-    } else if (e.data && e.data.turn != null) { e.data.turn += shift; cur = e.data.turn; }
-    e.id = i + 1;
-  });
-  const outRun = { ...run, film: { source: 'ui/fixtures/demo-run.json', words: path.relative(ROOT, SRT).replace(/\\/g, '/'), script: 'video/v2/film/film_fixture.js',
-    note: 'The real run with the film\'s words in the thread (FIX_PLAN section 4 item 5); every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s, except the order\'s answer (by voice, as the film has it). data.film_line is the caption number.' }, events: E };
-  const ascii = JSON.stringify(outRun, null, 1).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));   // as the source is written
-  return { json: ascii + '\n', changes, events: E.length, added: E.length - run.events.length };
+  return X.finish('film', { source: 'ui/fixtures/demo-run.json', words: path.relative(ROOT, SRT).replace(/\\/g, '/'), script: 'video/v2/film/film_fixture.js',
+    note: 'The real run with the film\'s words in the thread (FIX_PLAN section 4 item 5); every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s, except the order\'s answer (by voice, as the film has it). data.film_line is the caption number.' });
 }
 
-const { json, changes, events, added } = build();
-if (process.argv.includes('--check')) {
-  if (!fs.existsSync(OUT) || fs.readFileSync(OUT, 'utf8') !== json) fail('assets/film-run.json is stale: run node video/v2/film/film_fixture.js');
-  console.log(`film-run.json is current (${path.basename(SRT)})`);
-} else {
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, json);
-  for (const [n, who, from, to] of changes) console.log(`${String(n).padStart(2)} ${who.padEnd(7)} ${String(from).slice(0, 56).padEnd(56)} -> ${String(to).slice(0, 72)}`);
-  console.log(`wrote ${path.relative(ROOT, OUT)} from ${path.basename(SRT)}: ${events} events (${added >= 0 ? added + ' more' : -added + ' fewer'} than the run), ${changes.length} changes`);
+// write a fixture (or, with --check, fail if the one on disk is not what would be written) and print what changed
+function writeOut(out, { json, changes, events, added }, words, name, script) {
+  const rel = path.relative(ROOT, out).replace(/\\/g, '/');
+  if (process.argv.includes('--check')) {
+    if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== json) { console.error(`${name}: ${rel} is stale: run node ${script}`); process.exit(1); }
+    console.log(`${path.basename(out)} is current (${words})`);
+  } else {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, json);
+    for (const [n, who, from, to] of changes) console.log(`${String(n).padStart(2)} ${who.padEnd(7)} ${String(from).slice(0, 56).padEnd(56)} -> ${String(to).slice(0, 72)}`);
+    console.log(`wrote ${rel} from ${words}: ${events} events (${added >= 0 ? added + ' more' : -added + ' fewer'} than the run), ${changes.length} changes`);
+  }
 }
+
+module.exports = { editor, writeOut, SRC, ROOT };
+if (require.main === module) writeOut(OUT, build(), path.basename(SRT), 'film_fixture', 'video/v2/film/film_fixture.js');

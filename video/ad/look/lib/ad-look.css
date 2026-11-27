@@ -1,0 +1,44 @@
+/* THE AD'S LOOK: one type scale and one palette for every comp in video/ad/look (captions, the title, Any system, the
+   end card). The film's identity (DESIGN.md, ui/skins/app3.css, video/v2/film/TITLES.md): his serif (Sitka), the plain
+   sans (Segoe UI), Cascadia Mono for Synapse, Theo's hand (Segoe Print) for the line he wrote; warm ivory on warm
+   charcoal; brass for the mark and nothing else (the One Brass Rule).
+
+   ONE TYPE SCALE (the director: few sizes, hierarchy from layout, never a jumble). Four sizes for the whole ad, each
+   about 1.5x the last, all at 1920x1080 frame px (a third of that at 640 wide, a phone):
+     --hero  88   one statement alone in the frame: "Barnaby." on the title, the Any system line, the end card's line
+     --read  60   what is read as it is said or as a headline: every caption, the title's line, the end card's name
+     --body  40   the end card's facts: the four verbs, their Synapse steps and times, Built on Synapse CLI, the repo
+     --small 28   credits and the small print
+   Weights: 400 and 600. Hierarchy from size, weight, colour and the grid, not from more sizes. */
+:root {
+  --hero: 88px; --read: 60px; --body: 40px; --small: 28px;
+  /* dark (the captions' plate, the end card) */
+  --charcoal: #1F1E1C; --ivory: #EEEAE1; --ivory-2: #C2BBAE; --ivory-3: #9A9488; --hair-dark: #3B3934; --brass: #D3A14A;
+  /* light (the title over Martin's paper plan) */
+  --ground: #F6F4EE; --ink: #24211C; --ink-2: #534F47; --ink-3: #6A655B; --brass-light: #A8772A;
+  --serif-head: "Sitka Subheading", "Sitka Text", Constantia, Georgia, serif;
+  --serif: "Sitka Text", Constantia, Georgia, serif;
+  --sans: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --hand: "TheoHand", "Segoe Print", cursive;
+}
+@font-face { font-family: "TheoHand"; src: local("Segoe Print"), url("file:///C:/Windows/Fonts/segoepr.ttf") format("truetype"); font-weight: 400; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+body { position: relative; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; font-kerning: normal; }
+.ov { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.mark { display: block; }
+.mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* THE CHANGING LINE ("Looks after a bike shop", Any system; ad-look.js AD.changing): his bell, the fixed words in
+   ivory 2, the ending in ivory 600 in a slot whose words turn. Size by --chg (a scale size) on the host. */
+.chg { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; white-space: nowrap; --chg: var(--hero); }
+.chg .mark { width: calc(var(--chg) * .84); height: calc(var(--chg) * .84); align-self: flex-end; margin: 0 calc(var(--chg) * .3) calc(var(--chg) * .07) 0; }
+.chg .t { font: 400 var(--chg)/1.1 var(--serif-head); letter-spacing: -.01em; }
+.chg .lead { color: var(--ivory-2); }
+.chg .slot { position: relative; display: inline-block; margin-left: .26em; vertical-align: baseline; }
+.chg .slot .ghost { visibility: hidden; font-weight: 600; }
+.chg .slot .v { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--ivory); font-weight: 600; }
+.chg .slot .v .w { display: inline-block; }
+.chg .slot .v .sp { display: inline-block; width: .26em; }
+.chg .bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }

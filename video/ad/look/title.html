@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>The ad's title: Barnaby. A butler for the software you already run.</title>
+<!--
+THE TITLE (video/ad/AD_PLAN.md beat 4; SCRIPT.md: "Barnaby. A butler for the software you already run."). A transparent
+1920x1080 overlay laid over Martin's plan at its first sight (comp/martin-sheet: row 1, 6 of 23): a translucent veil,
+not a black card, so the plan stays alive under it. Driven every frame through window.COMP.render(state). Output =
+f(state): no clock of its own, no timers.
+
+THE LOOK. The plan is paper, so the veil is the app's own warm ivory (#F6F4EE): the plan quiets to a ghost of itself,
+strongest under the type and lighter towards the edges so its frame and title band still read. On it, centred, the
+lockup the film ends on (TITLES.md): the mark in brass and "Barnaby." in his serif heading (Sitka Subheading 600, 88 px:
+the ad's hero size), and under it the line in his reading serif (Sitka Text 400, 60 px: the read size). Ink #24211C,
+the line in ink 2. Brass only in the mark. tone 'dark' is the same over a warm charcoal veil (for a dark picture).
+Motion: the veil comes up (0.5 s); the lockup rises 10 px into place (0.8 s) and the mark rings once; the line follows
+0.45 s later the same way; the type leaves over 0.5 s, then the veil (the last 0.5 s). Nothing bounces.
+
+THE STATE (every key optional; none = the approved still, fully up):
+  t      seconds since the title began (0 = nothing yet: the plan alone)
+  dur    the title's whole length in seconds (default 3.2); it is gone at dur
+  tone   'light' (default, over the paper plan) | 'dark'
+  veil   the veil's strength under the type, 0..1 (default .95; the frame's edges get 78 % of it)
+  ring   seconds after t = 0 the mark rings (default .4; null: it stays still)
+COMP.render(state)   COMP.timing -> {veilIn, lockIn, lineIn, rise, out}   COMP.rect() -> the type's box (frame px).
+Review: ?state=<json>.
+-->
+<link rel="stylesheet" href="lib/ad-look.css">
+<style>
+  #veil { opacity: 0; }
+  #type { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .lock { display: flex; align-items: flex-end; gap: 26px; margin-left: -10px; }
+  .lock .mark { width: 80px; height: 80px; margin-bottom: 12px; }
+  .lock .w { font: 600 var(--hero)/1 var(--serif-head); letter-spacing: -.012em; color: var(--ink); }
+  .line { margin-top: 34px; font: 400 var(--read)/1.2 var(--serif); color: var(--ink-2); letter-spacing: -.004em; white-space: nowrap; }
+  body.dark .lock .w { color: var(--ivory); }
+  body.dark .line { color: var(--ivory-2); }
+  #lock, #line { opacity: 0; }
+</style></head>
+<body>
+<div class="ov" id="veil"></div>
+<div class="ov" id="type">
+  <div class="lock" id="lock"><span class="mark" id="mark"></span><span class="w">Barnaby.</span></div>
+  <div class="line" id="line">A butler for the software you already run.</div>
+</div>
+<script src="lib/ad-look.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { P, easeOutCubic, easeInOutSine, f2, f4 } = AD;
+  const veil = document.getElementById('veil'), lock = document.getElementById('lock'), line = document.getElementById('line');
+  const mark = document.getElementById('mark');
+  const TIMING = { veilIn: [0, .5], lockIn: [.2, .8], lineIn: [.65, .8], rise: 10, out: .6 };
+  const DEFAULT = { t: 2 };
+  let tone = null, lastRect = null;
+  function setTone(tn) {
+    if (tn === tone) return;
+    tone = tn;
+    document.body.classList.toggle('dark', tn === 'dark');
+    mark.innerHTML = AD.markSVG(tn === 'dark' ? '#D3A14A' : '#A8772A');
+  }
+  function render(st) {
+    st = st || DEFAULT;
+    const t = +st.t || 0, dur = st.dur != null ? +st.dur : 3.2, v = st.veil != null ? +st.veil : .95;
+    setTone(st.tone === 'dark' ? 'dark' : 'light');
+    // out: the type first, then the veil (the plan never comes back under words still on screen)
+    const T = TIMING, out = 1 - easeInOutSine(P(t, dur - T.out - .2, T.out * .8));
+    const outVeil = 1 - easeInOutSine(P(t, dur - T.out * .8, T.out * .8));
+    // the veil: strongest under the type, lighter to the edges (the plan's frame and its title band still read)
+    const kv = easeInOutSine(P(t, T.veilIn[0], T.veilIn[1])) * outVeil;
+    const c = tone === 'dark' ? '31,30,28' : '246,244,238';
+    veil.style.background = `radial-gradient(ellipse 1320px 700px at 960px 540px, rgba(${c},${f4(v)}) 0%, rgba(${c},${f4(v * .97)}) 50%, rgba(${c},${f4(v * .78)}) 100%)`;
+    veil.style.opacity = f4(kv);
+    veil.style.display = kv > .001 ? 'block' : 'none';
+    const up = (e, a, d) => { const k = easeOutCubic(P(t, a, d)); e.style.opacity = f4(k * out); e.style.transform = `translateY(${f2((1 - k) * T.rise)}px)`; };
+    up(lock, T.lockIn[0], T.lockIn[1]);
+    up(line, T.lineIn[0], T.lineIn[1]);
+    AD.ring(mark, st.ring === null ? -1 : (t - (st.ring != null ? +st.ring : .4)) / 1.4, .9);
+    const a = lock.getBoundingClientRect(), b = line.getBoundingClientRect();
+    lastRect = { x: Math.min(a.left, b.left), y: a.top, w: Math.max(a.right, b.right) - Math.min(a.left, b.left), h: b.bottom - a.top };
+  }
+  window.COMP = { render, timing: TIMING, rect: () => lastRect && Object.assign({}, lastRect) };
+  AD.ready(() => render(AD.queryState() || DEFAULT));
+})();
+</script>
+</body></html>

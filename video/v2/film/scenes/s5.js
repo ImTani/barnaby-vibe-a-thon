@@ -1,31 +1,37 @@
-/* 5. The same four steps. Mon 23 Nov, 14:20 (v4: FIX_PLAN section 3 and rules 6-22; proposal 5, direction A).
+/* 5. The same four steps. Mon 23 Nov, 14:20 (v5: V5_PLAN, the director's v4 review; FIX_PLAN section 3 and rules 6-22;
+ * proposal 5, direction A).
  * The afternoon desk (s5_afternoon, the light sliding across it; its glass shows the desk below, his window still open
  * in its slot) -> on the clunk of Sofia's bike, the push through the glass: the shop PC whole at s=1; Martin's hand
- * holds "Hold to talk" for "Barnaby, Sofia's bike's done." (rule 11); his bubble, the live line -> on "I'll" his world
- * opens out of the live line's bell: Martin's drawing sheet (comp/martin-sheet), whole.
+ * presses "Hold to talk" on the clock's talk beat (talk18: "Listening...", the 0.7 s beat, then "Barnaby, Sofia's bike's
+ * done." in live words), lets go on talk18_up; his bubble, the live line -> on "I'll" his world opens out of the live
+ * line's bell: Martin's drawing sheet (comp/martin-sheet), whole.
  * The keys he needs hang at their doors as he names them (texting at the front door, marking ready at the arch); on
  * "mark" one eased push to the workshop wing (COMP.cams.wing, 1.36x); on "May I?" the two key cards pin in the counter's
- * floor (rule 20, the run's words and buttons); his pointer, parked on the shop's empty floor, sets off on "May", clicks
- * "Give him the key" on "Go" (the card folds to its kept line, the second glides up) and again on "on"; each key turns
- * brass at its door; Synapse's pen leaves the band, clouds both keys, writes ONE note in the cards' place (rule 19) and,
- * as Sofia's hand-back runs, the note files up into its row while the camera returns to the wide and the counts tick.
- * Three hand-backs on the score's grid (quarters, eighths, triplets): from Ravi's stand, his ticket, the card file, the
- * phone, the READY end; each leaves its text at the phone and its ticket at READY, the trail wearing into a path; a
- * ring at the stand on each clunk; back into the wing on Jana's. "three": the READY tickets glow; "four", "steps",
- * "each", "time": the four stations light, one per word. "Shall I make it one?": the shortcut card pins in the counter's
- * floor; the pointer sets off on "Can", clicks "Yes, make it" at the end of "you?" and stays in frame. "Give me a
- * moment.": the kept line and its live line, the pen out of the band; the time-lapse (rule 13): the timer runs fast and
- * eases to land 0:43, 0:44, 0:45 at real speed while the loop is pulled taut into the passage, the stations slide on as
- * beads, "Hand back a bike" lettered on; made: the cloud round the passage, "Made by Synapse in 45 s" written where the
- * card was, held 2 s, filed into its row as the camera returns to the wide. Tom's clunk at Dev's stand, Barnaby crosses
- * to it, "Tom's Brompton.", the one step along the passage with the dashes rippling; on "texted" his text at the phone
- * and the push back into the wing; on "marked" his ticket lands fourth at READY; held 0.8 s after the line; cut.
- * Every time is a mark (cues.json, layout.py) or the sheet's own geometry; every figure from the run (FILM_RUN,
- * SYNAPSE_RUN). Workarounds for the sheet (reported to the lead): stale notes are cleared from its floor; the pen is
- * held at the passage's end during the pull when the sheet's own run along it would start somewhere else. */
+ * floor (rule 20, the run's words and buttons); his pointer, parked on the shop's empty floor, clicks "Give him the key"
+ * on "Go" (the card folds to its kept line, the second glides up) and again on "on"; each key turns brass at its door.
+ * Rule 19 at a hand's pace (v5: every part on the clock's own marks, rev_c_pen .. rev_c_filed, each a LINEAR progress:
+ * the sheet plays a hand's moves inside it): Synapse's pen flies out of the band, settles, clouds both keys scallop by
+ * scallop, writes ONE note in the cards' place, stamps it, holds 2 s; as Kwame's hand-back runs the note files up into
+ * its row while the camera returns to the wide and the counts tick.
+ * Three hand-backs on the score's grid: from Ravi's stand, his ticket, the card file, the phone, the READY end; each
+ * leaves its text at the phone and its ticket at READY, the trail wearing into a path; a ring at the stand on each clunk;
+ * back into the wing on Jana's. "three": the READY tickets glow; "four", "steps", "each", "time": the four stations
+ * light, one per word (continuously: each lights from its word to the next). "Shall I make it one?": the shortcut card
+ * pins in the counter's floor; the pointer sets off on "Can", clicks "Yes, make it" at the end of "you?" and stays in
+ * frame. "Give me a moment.": the kept line and its live line; the honest time-lapse (rule 13): the timer runs fast and
+ * eases to land 0:43, 0:44, 0:45 at real speed; the pen flies out to the passage's counter end (rev_d_pen ->
+ * compose_taut), runs it to the stand end as the loop is pulled taut (beats.passage_run), the stations slide on as
+ * beads, "Hand back a bike" lettered on (compose_letter, beats.lettering); made: the cloud round the passage
+ * (rev_d_cloud -> rev_d_note), "Made by Synapse in 45 s" written where the card was (-> rev_d_written), held 2 s, filed
+ * into its row (rev_d_file -> rev_d_filed) as the camera returns to the wide. Tom's clunk at Dev's stand, Barnaby
+ * crosses to it, "Tom's Brompton.", the one step along the passage with the dashes rippling; on "texted" his text at
+ * the phone and the push back into the wing; on "marked" his ticket lands fourth at READY; held to the cut.
+ * Every continuous key of the sheet's state is driven on every film frame (C5's scan: pins.0.press, pending.yes,
+ * stations, lap no longer step). Every time is a mark (cues.json) or the sheet's own geometry; every figure from the
+ * run (FILM_RUN, SYNAPSE_RUN). */
 (function () {
   const C = CUES.scenes[4], S = C.start, E = C.end;
-  const mark = (k, dflt) => (CUES.marks[k] != null ? CUES.marks[k] : dflt);      // a mark asked of the clock, or its stand-in
+  const BEAT = CUES.beats || {};
   // the framings: the whole sheet; the workshop wing (COMP.cams.wing moved 30 px left so the front door's key and its
   // cloud stay whole in frame; COMP.checkCam in ready())
   const WIDE = [960, 540, 1], WING = [800, 700, 1.36];
@@ -33,31 +39,52 @@
   const RUN = window.SYNAPSE_RUN, HB = RUN.handbacks, TOMJ = RUN.composed.job, SECS = Math.floor(window.FILM_RUN.compose.seconds);
   const GEO = {                             // filled from the live sheet in ready() (the stand-ins are its v4 values)
     loop0: [1008, 846], stops: [.0410, .4710, .5263, .7406], ravi: [1008, 856], dev: [816, 856], ready: [738, 752],
-    yes1: [492, 448], yes2: [492, 570], glide: 77, yesS: [492, 524], penRuns: false,
+    yes1: [492, 448], yes2: [492, 570], glide: 77, yesS: [492, 524],
   };
 
   // ---- the clock ----
   const W0 = M('compose_world'), CARDS = M('compose_cards');
-  const K1 = mark('compose_key1', W0 + .47), K2 = mark('compose_key2', W0 + 1.43);   // "text her", "mark it ready"
+  const K1 = M('compose_key1'), K2 = M('compose_key2');                              // "text her", "mark it ready"
   const c1 = sfxT('mouse_click', M('click_text')), c2 = sfxT('mouse_click', M('click_ready'));
-  const LC = { pen: M('rev_c_cloud') - .5, penD: .5, cloud: M('rev_c_cloud'), note: M('rev_c_note'), stamp: M('rev_c'), file: M('rev_c_file') };
+  // a landing on the clock (rule 19, v5): each part from its own mark to the next; `pen` ends where the cloud starts
+  const landingMarks = (x, penEnd) => ({ pen: M(`rev_${x}_pen`), penEnd: penEnd != null ? penEnd : M(`rev_${x}_cloud`), cloud: M(`rev_${x}_cloud`),
+    note: M(`rev_${x}_note`), written: M(`rev_${x}_written`), stamp: M(`rev_${x}`), file: M(`rev_${x}_file`), filed: M(`rev_${x}_filed`) });
+  const LC = landingMarks('c');
   const SC = M('shortcut_card'), cs = sfxT('mouse_click', M('click_shortcut'));
   const LIVE0 = M('compose_live'), LAPSE = M('compose_lapse'), MADE = M('compose_made');
-  const LD = { pen: V(25), penD: .9, cloud: M('rev_d_cloud'), note: M('rev_d_note'), stamp: M('rev_d'), file: M('rev_d_file') };
-  const FILE = 1.3, BACK = 1.2;             // the note's flight into its row; the camera's return to the wide beside it
-  const TAUT0 = LAPSE + .2, TAUT = 2.2, BEADS0 = TAUT0 + 1.95, LETTER0 = MADE - .65;
+  // the shortcut (row 3): the pen flies out to the passage's counter end (rev_d_pen -> compose_taut), runs it as the
+  // loop is pulled taut (beats.passage_run), waits at the stand end where its cloud begins (rev_d_cloud)
+  const TAUT0 = M('compose_taut'), TAUT = BEAT.passage_run || 3.2;
+  const LD = landingMarks('d', TAUT0);
+  const LETTER0 = M('compose_letter'), LETTER = BEAT.lettering || .9;
+  const BEADS0 = TAUT0 + TAUT - .3, BEADS = 1.0;      // the stations slide on as beads as the passage settles
+  const BACK = 1.2;                         // the camera's return to the wide beside a filing note
   const STEP = M('walk4'), TEXTED = M('tom_texted'), READY4 = M('tom_ready');
   const LAPS = [1, 2, 3].map(n => {
     const stops = [1, 2, 3, 4].map(k => M(`lap${n}_${k}`)), dt = stops[1] - stops[0];
     return { n, job: HB[n - 1].job, w: M(`walk${n}`), stops, dt, back: stops[3] + dt };
   });
+  // a lap that would end a breath before the next sets off runs on into it (no 3-frame stop at the stand)
+  LAPS.forEach((L, i) => { const nx = LAPS[i + 1]; if (nx && nx.w - L.back < .3) L.back = nx.w; });
   const CLUNKS = [[M('clunk2'), 'ravi'], [M('clunk3'), 'ravi'], [M('clunk4'), 'dev']];
   const STATIONS = [1, 2, 3, 4].map(k => M('station' + k));
 
   // ---- helpers ----
   const r4 = x => +(+x).toFixed(4);
+  const lin = (t, a, b) => clamp((t - a) / (b - a));
   const easeInv = y => (y <= 0 ? 0 : y >= 1 ? 1 : y < .5 ? Math.cbrt(y / 4) : 1 - Math.cbrt(2 * (1 - y)) / 2);   // the sheet's ease, inverted
   const watch = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+  /* a button pressed and let go (a pin's press, 0..1): down in 0.08 s, held (easing back a touch), up in 0.14 s; a new
+   * value on every film frame, so it never reads as steps (C5's scan: pins.0.press) */
+  function press(t, at) {
+    const u = t - at;
+    if (u <= -.06 || u >= .26) return 0;
+    if (u < .02) return easeInOutSine((u + .06) / .08);
+    if (u < .12) return 1 - .06 * (u - .02) / .1;
+    return .94 * (1 - easeInOutSine((u - .12) / .14));
+  }
+  // in the state only while it moves (a press that ends in a held 0 just before its card goes reads as a step)
+  const pr = (t, at) => { const p = press(t, at); return p > 0 ? r4(p) : undefined; };
   // the live timer (rule 13): film seconds from the live line to the lapse; then fast, eased, so that 0:43, 0:44, 0:45
   // land a second apart at real speed, 0:45 on `made`
   function timer(t) {
@@ -78,24 +105,28 @@
     for (const L of LAPS) { if (t < L.w) break; if (t >= L.back) { v = L.n; continue; } return [L.n - 1 + easeInv(lapU(L, t)), true]; }
     return [v, false];
   }
-  const landing = (row, L, t, pen) => ({ row, pen: r4(pen != null ? pen : clamp((t - L.pen) / L.penD)), cloud: r4(clamp((t - L.cloud) / .5)),
-    note: r4(clamp((t - L.note) / (L.stamp - L.note))), file: r4(clamp((t - L.file) / FILE)) });
+  // a landing's state: every part LINEAR in time between its marks (the sheet plays the hand's moves inside each)
+  const landing = (row, L, t) => ({ row, pen: r4(lin(t, L.pen, L.penEnd)), cloud: r4(lin(t, L.cloud, L.note)),
+    note: r4(lin(t, L.note, L.written)), file: r4(lin(t, L.file, L.filed)) });
+  // the stations, one per word: station k lights from its word to the next word (the last over the same span)
+  function stationsLit(t) {
+    const P = STATIONS.concat([STATIONS[3] + (STATIONS[3] - STATIONS[2])]);
+    if (t <= P[0]) return 0;
+    for (let i = 1; i < P.length; i++) if (t < P[i]) return i - 1 + (t - P[i - 1]) / (P[i] - P[i - 1]);
+    return 4;
+  }
 
   /* ---- Martin's sheet at t (martin-sheet.html's state) ---- */
   function plan(t) {
     const s = { clock: '14:20', focus: 'workshop', rail: 1, counter: 1, upto: 1 };
     // the record: row 3 (the two keys) asked, drawn, filed; row 4 (the shortcut) asked, made, filed
-    const fileC = LC.file + FILE, fileD = LD.file + FILE, k1 = clamp((t - (CARDS - .12)) / .32), kS = clamp((t - (SC - .1)) / .32);
-    if (t >= fileC) s.upto = 2;
-    if (t >= fileD) s.upto = 3;
-    if (t >= LC.pen && t < fileC) s.landing = landing(2, LC, t);
+    const k1 = clamp((t - (CARDS - .12)) / .32), kS = clamp((t - (SC - .1)) / .32);
+    if (t >= LC.filed) s.upto = 2;
+    if (t >= LD.filed) s.upto = 3;
+    if (t >= LC.pen && t < LC.filed) s.landing = landing(2, LC, t);
     else if (t >= CARDS - .12 && t < LC.pen) s.pending = { row: 2, k: r4(k1), yes: r4(clamp((t - c2) / .3)) };
-    if (t >= LD.pen && t < fileD) {
-      const go = clamp((t - LD.pen) / LD.penD);
-      // the sheet runs its pen along the passage from the counter end while the loop is pulled taut; if its pen goes
-      // out to the stand end instead (GEO.penRuns false), it waits there, at the end it pulls from, until the cloud
-      s.landing = landing(3, LD, t, GEO.penRuns || t >= LD.cloud ? go : Math.min(go, .999));
-    } else if (t >= SC - .1 && t < LD.pen) s.pending = { row: 3, k: r4(kS), yes: r4(clamp((t - cs) / .3)) };
+    if (t >= LD.pen && t < LD.filed) s.landing = landing(3, LD, t);
+    else if (t >= SC - .1 && t < LD.pen) s.pending = { row: 3, k: r4(kS), yes: r4(clamp((t - cs) / .3)) };
     // the plan's dots: texting given, then marking ready; the passage once it's made
     if (t >= c1 + .1 && t < c2 + .1) s.moment = 'synKeys1';
     else if (t >= c2 + .1 && s.upto < 2) s.moment = 'synKeys';
@@ -109,13 +140,13 @@
     const pins = [];
     const outK = clamp((t - c2 - .16) / .28);
     if (t >= CARDS - .12 && outK < 1) {
-      pins.push({ card: 'texting', at: 'counter', compact: true, k: r4(k1), press: r4(pressAt(t, c1)), done: r4(clamp((t - c1 - .14) / .18)), stamp: '14:20', out: r4(outK) });
-      pins.push({ card: 'marking', at: 'counter2', compact: true, k: r4(clamp((t - (CARDS + .04)) / .32)), press: r4(pressAt(t, c2)), out: r4(outK) });
+      pins.push({ card: 'texting', at: 'counter', compact: true, k: r4(k1), press: pr(t, c1), done: r4(clamp((t - c1 - .14) / .18)), stamp: '14:20', out: r4(outK) });
+      pins.push({ card: 'marking', at: 'counter2', compact: true, k: r4(clamp((t - (CARDS + .04)) / .32)), press: pr(t, c2), out: r4(outK) });
     }
     const outS = clamp((t - MADE - .05) / .35);
     if (t >= SC - .1 && outS < 1) {
       const live = t < LIVE0 ? null : t < MADE ? ['Joining the steps into one', watch(timer(t))] : ['Joined the steps into one', `in ${SECS}s`];
-      pins.push({ card: 'shortcut', at: 'counter', compact: true, k: r4(kS), press: r4(pressAt(t, cs)), done: r4(clamp((t - cs - .14) / .16)), stamp: '14:20', live, out: r4(outS) });
+      pins.push({ card: 'shortcut', at: 'counter', compact: true, k: r4(kS), press: pr(t, cs), done: r4(clamp((t - cs - .14) / .16)), stamp: '14:20', live, out: r4(outS) });
     }
     if (pins.length) s.pins = pins;
     // the hand-backs: each leaves its text at the phone and its ticket at READY; Tom's by the one step
@@ -125,11 +156,11 @@
     bubbles[TOMJ] = r4(clamp((t - TEXTED) / .3)); ready[TOMJ] = r4(clamp((t - READY4) / .5));
     s.ready = ready; s.bubbles = bubbles;
     // "...the same four steps each time": the stations light one per word; they slide onto the passage as its beads
-    const beads = clamp((t - BEADS0) / 1.0), lit = STATIONS.reduce((a, x) => a + clamp((t - x) / .2), 0);
-    s.stations = r4(Math.max(0, lit - 4 * clamp(beads / .7)));
+    const beads = lin(t, BEADS0, BEADS0 + BEADS);
+    s.stations = r4(Math.max(0, stationsLit(t) - 4 * clamp(beads / .7)));
     // the time-lapse: the loop pulled taut into the passage, the beads, "Hand back a bike"; Tom's one step
-    s.taut = r4(clamp((t - TAUT0) / TAUT)); s.beads = r4(beads); s.lettering = r4(clamp((t - LETTER0) / .6));
-    s.step = r4(clamp((t - STEP) / 1.0));
+    s.taut = r4(lin(t, TAUT0, TAUT0 + TAUT)); s.beads = r4(beads); s.lettering = r4(lin(t, LETTER0, LETTER0 + LETTER));
+    s.step = r4(lin(t, STEP, STEP + 1.0));
     // Barnaby: at Ravi's stand; round the loop; on Tom's clunk across to Dev's stand; the one step
     const cross = clamp((t - CLUNKS[2][0] - .1) / .6);
     if (t >= STEP) s.bell = 'step';
@@ -143,7 +174,7 @@
   Scene({
     id: '5', start: S, end: E, fadeIn: 0,
     build(root) {
-      // his hands. The shop PC: from where it rested to "Hold to talk" for line 18 (rule 11); it stays there
+      // his hands. The shop PC: from where it rested to "Hold to talk" for line 18 (rule 11; the clock's talk beat)
       const PS = pointer('shop', { rest: [S, 1228, 618] });
       PS.talk(18);
       // his plan: the same arrow, parked on the shop's floor when his world opens (rule 10)
@@ -158,7 +189,7 @@
       // a world item: the same sheet, one camera move each (rule 8)
       const world = (at, o) => Object.assign({ src: 'comp/martin-sheet', at, state: plan,
         build: (l, s) => { s.__fx = sheetFx(l); },
-        over: (t, l, lt, s) => { s.__fx(t); tidy(t, s); } }, o);
+        over: (t, l, lt, s) => { s.__fx(t); glide(t, s); } }, o);
       const mv = (a, from, to, d) => camMove(a, from, to, { on: 'plan', d });
       run = seq(root, [
         // the afternoon desk: s5_afternoon (locked off on the Monday still's camera), its glass the live desk
@@ -193,17 +224,12 @@
       const yesOf = (st, card) => { w.COMP.render(st); const p = w.document.querySelector(`#floor > .pin[data-card="${card}"]`), b = p && p.querySelector('.btn.yes');
         if (!b) return null; const r = b.getBoundingClientRect(); return { yes: [Math.round(r.left + r.width * .45), Math.round(r.top + r.height * .55)], top: p.getBoundingClientRect().top }; };
       const base = { clock: '14:20', upto: 1, focus: 'workshop', rail: 1, counter: 1 };
-      const a1 = yesOf(Object.assign({}, base, { pins: [{ card: 'texting', at: 'counter', compact: true }, { card: 'marking', at: 'counter2', compact: true }] }), 'texting');
       const a2 = yesOf(Object.assign({}, base, { pins: [{ card: 'texting', at: 'counter', compact: true }, { card: 'marking', at: 'counter2', compact: true }] }), 'marking');
+      const a1 = yesOf(Object.assign({}, base, { pins: [{ card: 'texting', at: 'counter', compact: true }, { card: 'marking', at: 'counter2', compact: true }] }), 'texting');
       const b2 = yesOf(Object.assign({}, base, { pins: [{ card: 'texting', at: 'counter', compact: true, done: 1, stamp: '14:20' }, { card: 'marking', at: 'counter2', compact: true }] }), 'marking');
       const sS = yesOf(Object.assign({}, base, { upto: 2, pins: [{ card: 'shortcut', at: 'counter', compact: true }] }), 'shortcut');
       if (a1 && a2 && b2 && sS) { GEO.yes1 = a1.yes; GEO.yes2 = b2.yes; GEO.glide = a2.top - b2.top; GEO.yesS = sS.yes; }
       else err('could not measure the cards\' buttons on the sheet');
-      // the pen for the shortcut: where it lands going out, and where its run along the passage starts
-      const penAt = st => { w.COMP.render(Object.assign({}, base, { upto: 2, lap: 3 }, st)); const e = w.document.querySelector('#pen g'), m = e && /translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute('transform')); return m ? [+m[1], +m[2]] : null; };
-      const pOut = penAt({ landing: { row: 3, pen: .999 } }), pRun = penAt({ taut: .002, landing: { row: 3, pen: 1 } });
-      GEO.penRuns = !!(pOut && pRun && Math.hypot(pOut[0] - pRun[0], pOut[1] - pRun[1]) < 40);
-      w.document.querySelectorAll('#floor > .note').forEach(n => n.remove());
     },
     render(t) { run.render(t); },
   });
@@ -228,13 +254,10 @@
       draw(t);
     };
   }
-  /* ---- after the sheet renders: its floor keeps only the note being written (martin-sheet.js leaves each frame's
-   * note behind); the marking card glides up as the texting card folds to its kept line (the app's column glide) ---- */
-  function tidy(t, s) {
-    const doc = s.win().document, L = plan(t).landing, keep = L && L.note > 0 && !(L.file > 0);
-    const notes = doc.querySelectorAll('#floor > .note');
-    notes.forEach((n, i) => { if (!keep || i < notes.length - 1) n.remove(); });
-    const m2 = doc.querySelector('#floor > .pin[data-card="marking"]');
+  /* ---- after the sheet renders: the marking card glides up as the texting card folds to its kept line (the app's
+   * column glide) ---- */
+  function glide(t, s) {
+    const m2 = s.win().document.querySelector('#floor > .pin[data-card="marking"]');
     if (m2 && t >= c1 + .32 && t < c2 + .16) m2.style.transform = `translateY(${(GEO.glide * (1 - easeInOutSine(clamp((t - c1 - .32) / .3)))).toFixed(1)}px)`;
   }
 })();

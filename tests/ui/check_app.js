@@ -6,7 +6,17 @@
  *   3. Changes in the side panel: one history (connection, keys, shortcut, new piece) with when and whose yes, the same
  *      in the replay and the live app; a "not now" adds nothing; on a narrow window it is in "What he can do"
  *   4. film mode: ?present=compact&top=1 keeps the top bar; arrive(sec) draws a card's rise and the column's glide
+ * and v5 (story film v5, V5_PLAN, C1):
+ *   5. nothing moves when the title changes (Barnaby, Listening, Looking into it, Answering, Barnaby) or when What he
+ *      can do opens or a room on its plan is clicked: the bar's buttons stay put, earlier replies don't reflow
+ *   6. live words in the composer: film mode (listen, interim on word times, the settle, the words leaving as the bubble
+ *      rises, a long line); the live path (Pipecat's RTVI messages into voice.js's own handler, the hold, a pause that
+ *      sends the first part, the bubble from turn.start); ?voicesim from a hold on the real button
+ *   7. New conversation: the thread to Earlier conversations, the welcome, Changes untouched; the film's split and
+ *      reopen; the side panel's list; waiting while a card is open; the live app splitting its replay after a reload
+ *   8. steppable animation: scroll(to, {t, dur}) eased to a fraction of a pixel, the plan's spinner on phase(), moving()
  *   and on every page: no script errors, no middle dots in visible text.
+ * (The live words end to end, with the real voice bot and WebRTC: tests/voice/e2e_live_words.js.)
  *
  *   node tests/ui/check_app.js            (puppeteer-core from video/node_modules, the installed Chrome)
  *   node tests/ui/check_app.js --serve    only serve the repo (for video/v2/look/app3/check.js: BARNABY_URL=...) */
@@ -180,6 +190,227 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('Hold to talk, held: pressed in, a halo, "Listening…" (hovered first: not pressed)', tHover.tr === 'none' && tHeld.tr !== 'none' && tHeld.sh !== 'none' && tHeld.label === 'Listening…' && tHeld.f !== tHover.f, JSON.stringify({ tHover, tHeld }));
   await F(ar, 'listen', false); await F(ar, 'release');
 
+
+  // ── v5 ──
+  // 5. nothing moves when the title changes (Barnaby, Looking into it, Barnaby) or when What he can do opens
+  const FILMRUN = '/video/v2/film/assets/film-run.json';
+  const fixture = fs.existsSync(path.join(ROOT, FILMRUN)) ? FILMRUN : RUN;
+  const lay = await page(460, 578);
+  await film(lay, `fixture=${fixture}&present=compact&top=1&theme=light`);
+  const E = await lay.evaluate(() => window.barnabyFilm.events());
+  const ownTurns = E.map((e, k) => (e.type === 'turn.start' && !/^\[Barnaby system\]/.test(e.data.text || '') ? k : -1)).filter(k => k > 0);
+  const iTurn = ownTurns[Math.min(4, ownTurns.length - 1)];       // a request with several replies above it
+  const iSay = E.findIndex((e, k) => k > iTurn && e.type === 'say'), iEnd = E.findIndex((e, k) => k > iSay && e.type === 'turn.end');
+  const barAt = () => lay.evaluate(() => Object.fromEntries(['#toggle-map', '.icon-btn.newconv', '.icon-btn.theme', '.brand'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [Math.round(r.left), Math.round(r.width)]]; })));
+  await F(lay, 'seek', { index: iTurn - 1 });
+  const bars = { idle: await barAt() };
+  const earlier = await lay.evaluate(() => [...document.querySelectorAll('.msg.barnaby:not(.intro) .text, .msg.user .text')].map(n => Math.round(n.getBoundingClientRect().height)));
+  await F(lay, 'listen', true); bars.listening = await barAt(); await F(lay, 'listen', false);
+  await F(lay, 'seek', { index: iTurn }); bars.thinking = await barAt();
+  const earlierAfter = await lay.evaluate(n => [...document.querySelectorAll('.msg.barnaby:not(.intro) .text, .msg.user .text')].slice(0, n).map(m => Math.round(m.getBoundingClientRect().height)), earlier.length);
+  await F(lay, 'seek', { index: iSay }); bars.answering = await barAt();
+  await F(lay, 'seek', { index: iEnd }); bars.idleAgain = await barAt();
+  const same = Object.values(bars).every(b => JSON.stringify(b) === JSON.stringify(bars.idle));
+  ok('compact top bar: What he can do, New conversation, the theme and the name stay put through Listening, Looking into it, Answering and back', same, JSON.stringify(bars.thinking));
+  ok('a new request leaves the earlier replies as they were (no reflow)', earlier.length > 2 && JSON.stringify(earlier) === JSON.stringify(earlierAfter), `${earlier.length} replies`);
+  await F(lay, 'seek', { index: iEnd });
+  const beforeSheet = await barAt(), scrollBefore = await lay.evaluate(() => document.querySelector('main.grid').scrollTop);
+  await F(lay, 'sheet', true);
+  const room = await lay.$('.fp-room');
+  ok('…and opening What he can do moves nothing in the bar', JSON.stringify(await barAt()) === JSON.stringify(beforeSheet));
+  if (room) {
+    await room.click(); await wait(400);
+    const after = await lay.evaluate(() => ({ doc: document.scrollingElement.scrollTop, body: document.body.scrollTop, main: document.querySelector('main.grid').scrollTop }));
+    ok('clicking a room on the floor plan scrolls only the sheet (the page and the column stay)', after.doc === 0 && after.body === 0 && after.main === scrollBefore && JSON.stringify(await barAt()) === JSON.stringify(beforeSheet), JSON.stringify(after));
+  }
+  await F(lay, 'sheet', false);
+  const wideLay = await page(1280, 720);
+  await film(wideLay, `fixture=${fixture}&theme=light`);
+  const wideAt = () => wideLay.evaluate(() => ['#toggle-map', '.icon-btn.newconv', '.icon-btn.theme'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().left)).join(','));
+  await F(wideLay, 'seek', { index: iTurn - 1 }); const w0 = await wideAt();
+  await F(wideLay, 'seek', { index: iTurn }); const w1 = await wideAt();
+  ok('full width: the bar\'s buttons stay put while the status changes', w0 === w1, `${w0} / ${w1}`);
+
+  // 6. live words in the composer: film mode
+  const lw = await page(460, 578);
+  await film(lw, `fixture=${fixture}&present=compact&top=1&theme=light`);
+  const userTurns = E.map((e, k) => [e, k]).filter(([e]) => e.type === 'turn.start' && !/^\[Barnaby system\]/.test(e.data.text || ''));
+  const [uTurn, iU] = userTurns[Math.min(3, userTurns.length - 1)];
+  const lineText = uTurn.data.text;
+  const wordTimes = lineText.split(/\s+/).map((w, k) => [w.toLowerCase().replace(/[^a-z']/g, ''), 0.3 * k, 0.3 * k + 0.25]);
+  await F(lw, 'seek', { index: iU - 1 });
+  const comp = () => lw.evaluate(() => { const h = document.querySelector('.heard'), i = document.getElementById('ask-input');
+    return { words: document.querySelector('.heard-in').textContent, n: document.querySelectorAll('.heard .w').length, hearing: document.querySelector('.input').classList.contains('hearing'),
+      settled: h.classList.contains('settled'), ph: getComputedStyle(i, '::placeholder').color, status: document.getElementById('status-text').textContent,
+      label: document.querySelector('#talk .label').textContent, op: [...document.querySelectorAll('.heard .w')].map(w => w.style.opacity), color: getComputedStyle(h).color, ghost: h.style.opacity }; });
+  await F(lw, 'listen', true);
+  const c0 = await comp();
+  ok('film listen(true): "Listening…", the bar says Listening, the composer empty (no placeholder), no words yet', c0.label === 'Listening…' && c0.status === 'Listening' && c0.hearing && !c0.words && /, 0\)$|transparent/.test(c0.ph), JSON.stringify(c0));
+  const r1 = await F(lw, 'interim', { text: lineText, words: wordTimes, t: 0.3 * 2 + 0.06 + 0.06 });
+  const c1 = await comp();
+  ok('interim({text, words, t}): the words heard so far, the newest still fading in, in grey', r1.shown === 3 && c1.n === 3 && +c1.op[2] > 0 && +c1.op[2] < 1 && c1.op[0] === '1' && !c1.settled && c1.color === 'rgb(106, 101, 91)', JSON.stringify({ r1, op: c1.op, color: c1.color }));
+  const rAll = await F(lw, 'interim', { text: lineText, words: wordTimes, t: 99 });
+  ok('…and the whole line once it is said', rAll.shown === rAll.of && (await comp()).words === lineText, (await comp()).words);
+  await F(lw, 'listen', false);
+  const cRel = await comp();
+  ok('let go: the words stay, the button says Hold to talk, the bar still Listening (until the bubble lands)', cRel.words === lineText && cRel.label === 'Hold to talk' && cRel.status === 'Listening', JSON.stringify({ label: cRel.label, status: cRel.status }));
+  await F(lw, 'interim', { text: lineText, final: true });
+  const cFin = await comp();
+  ok('…final: true settles them (ink)', cFin.settled && cFin.color === 'rgb(36, 33, 28)', cFin.color);
+  await F(lw, 'seek', { index: iU });
+  const g0 = await F(lw, 'arrive', 0); const cg0 = await comp();
+  const g1 = await F(lw, 'arrive', 0.09); const cg1 = await comp();
+  const g2 = await F(lw, 'arrive', 1); const cg2 = await comp();
+  const bub = await lw.evaluate(() => [...document.querySelectorAll('.msg.user .text')].pop().textContent);
+  ok('the bubble lands with the same words; they leave the composer as it rises (0.18 s)', bub === lineText && cg0.words === lineText && +cg0.ghost === 1 && +cg1.ghost > 0 && +cg1.ghost < 1 && !cg2.words && !cg2.hearing,
+    JSON.stringify({ ghost: [cg0.ghost, cg1.ghost, cg2.ghost], words2: cg2.words }));
+  ok('…and the bar says Looking into it', (await comp()).status === 'Looking into it');
+  await F(lw, 'interim', 'Can you tell me what is due tomorrow, and are we short on anything at all, today or this week?');
+  const clip = await lw.evaluate(() => { const h = document.querySelector('.heard'), last = [...document.querySelectorAll('.heard .w')].pop().getBoundingClientRect(), box = h.getBoundingClientRect(); return { clipped: h.classList.contains('clipped'), lastIn: last.right <= box.right + 1 && last.left >= box.left }; });
+  ok('a long sentence keeps its newest words in view (the start fades off the left)', clip.clipped && clip.lastIn, JSON.stringify(clip));
+  await F(lw, 'interim', null);
+  ok('interim(null) clears the composer', !(await comp()).hearing);
+
+  // 6b. live words, the live path: Pipecat's RTVI messages (as sent over the voice connection's data channel) into the
+  // page's own handler, the hold from the button; then the core's turn.start lands the bubble
+  const lv = await page(460, 640);
+  await lv.goto(`${BASE}/?mock=1&present=compact&paused=1&fixture=${RUN}`, { waitUntil: 'domcontentloaded' });
+  await lv.waitForFunction(() => window.Barnaby && window.BarnabyVoice && window.Barnaby.hear);
+  const say = (text, final, ts) => lv.evaluate((text, final, ts) => {     // both forms Pipecat 1.17 sends for one transcription
+    const data = { text, user_id: 'martin', timestamp: ts, final };
+    window.BarnabyVoice.onMessage(JSON.stringify({ label: 'rtvi-ai', type: 'user-input', data: { ...data, input_type: 'transcription' } }));
+    window.BarnabyVoice.onMessage(JSON.stringify({ label: 'rtvi-ai', type: 'user-transcription', data }));
+    window.BarnabyVoice.onMessage(JSON.stringify({ label: 'rtvi-ai', type: 'bot-output', data: { text: 'not his words' } }));
+  }, text, final, ts);
+  const lvc = () => lv.evaluate(() => ({ words: document.querySelector('.heard-in').textContent, n: document.querySelectorAll('.heard .w').length, settled: document.querySelector('.heard').classList.contains('settled'), status: document.getElementById('status-text').textContent, hearing: document.querySelector('.input').classList.contains('hearing') }));
+  await lv.evaluate(() => window.Barnaby.hear.start());
+  const steps = ['Barnaby,', 'Barnaby, Sofia’s', 'Barnaby, Sofia’s bike’s', 'Barnaby, Sofia’s bike’s done.'];
+  const seenLv = [];
+  for (const [k, s] of steps.entries()) { await say(s, false, `2026-11-27T10:00:0${k}Z`); seenLv.push(await lvc()); }
+  ok('live: each partial (the segment so far) shows in the composer, once, word by word', seenLv.map(c => c.n).join() === '1,2,3,4' && seenLv.every(c => !c.settled && c.status === 'Listening'), seenLv.map(c => c.words).join(' | '));
+  await lv.evaluate(() => window.Barnaby.hear.stop());
+  await say('Barnaby, Sofia’s bike’s done.', true, '2026-11-27T10:00:05Z');
+  const fin = await lvc();
+  ok('live: let go, then the final settles them', fin.settled && fin.words === 'Barnaby, Sofia’s bike’s done.' && fin.status === 'Listening', JSON.stringify(fin));
+  await lv.evaluate(() => window.Barnaby.onEvent({ type: 'turn.start', ts: Date.now() / 1000, data: { turn: 99, text: 'Barnaby, Sofia’s bike’s done.' } }));
+  const landed = await lvc();
+  ok('live: turn.start lands the bubble and empties the composer; the bar says Looking into it', !landed.hearing && !landed.words && landed.status === 'Looking into it'
+    && await lv.evaluate(() => [...document.querySelectorAll('.msg.user .text')].pop().textContent === 'Barnaby, Sofia’s bike’s done.'), JSON.stringify(landed));
+  await lv.evaluate(() => window.Barnaby.hear.start());
+  await say('Barnaby, what’s', false, 't1'); await lv.evaluate(() => window.Barnaby.onEvent({ type: 'turn.start', ts: Date.now() / 1000, data: { turn: 100, text: 'Barnaby, what’s' } }));
+  const still = await lvc();
+  ok('live: a pause sends the first part while you still hold; the composer empties and keeps listening', still.hearing && !still.words && still.status === 'Listening', JSON.stringify(still));
+  await lv.evaluate(() => window.Barnaby.hear.stop());
+  ok('live: let go with nothing heard since: the composer closes, the bar shows what he is doing', !(await lvc()).hearing && (await lvc()).status === 'Looking into it', (await lvc()).status);
+  // the voicesim stand-in (?voicesim): the same messages, from a hold on the real button
+  const vs = await page(460, 640);
+  await vs.goto(`${BASE}/?present=compact&static=1&voicesim=Order%20ten%20from%20Madison,%20then.`, { waitUntil: 'domcontentloaded' });
+  await vs.waitForFunction(() => window.BarnabyVoice);
+  const tb = await (await vs.$('#talk')).boundingBox();
+  await vs.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await vs.mouse.down();
+  const early = await vs.evaluate(() => document.querySelector('.heard-in').textContent);
+  await wait(2600);
+  const mid = await vs.evaluate(() => ({ words: document.querySelector('.heard-in').textContent, label: document.querySelector('#talk .label').textContent }));
+  await vs.mouse.up(); await wait(700);
+  const end = await vs.evaluate(() => ({ words: document.querySelector('.heard-in').textContent, settled: document.querySelector('.heard').classList.contains('settled') }));
+  ok('?voicesim: holding the button, a beat of Listening… with no words, then the words come; let go, the final', early === '' && mid.label === 'Listening…' && mid.words === 'Order ten from Madison, then.' && end.settled, JSON.stringify({ early, mid, end }));
+
+  // 7. New conversation: the film's replay (seek's split, newConversation()), the side panel, reopening, the live app
+  const nc = await page(460, 578);
+  await film(nc, `fixture=${fixture}&present=compact&top=1&theme=light`);
+  const iLast = E.length - 1, iSplit = userTurns[userTurns.length - 1][1] - 1;
+  await F(nc, 'clock', '16:21', {}); await F(nc, 'today', 'yesterday');
+  await F(nc, 'seek', { index: iSplit });
+  const changes0 = JSON.stringify(await F(nc, 'changes'));
+  const btn = () => nc.evaluate(() => { const b = document.querySelector('.icon-btn.newconv'); return { label: b.getAttribute('aria-label'), disabled: b.disabled }; });
+  ok('the top bar has New conversation', (await btn()).label === 'New conversation' && !(await btn()).disabled);
+  const r = await F(nc, 'newConversation');
+  const welcome = await nc.evaluate(() => ({ items: [...document.querySelectorAll('#messages > *, #trace > *, #cards > *')].length, fresh: !!document.querySelector('.msg.intro.fresh'),
+    earlier: [...document.querySelectorAll('.msg.intro .conv')].map(b => b.querySelector('.ct').textContent + ' / ' + b.querySelector('.cw').textContent), scroll: document.querySelector('main.grid').scrollTop }));
+  ok('New conversation: the thread moves to Earlier conversations; the welcome alone, from the top', r.ok && welcome.items === 1 && welcome.fresh && welcome.earlier.length === 1 && welcome.scroll === 0, JSON.stringify(welcome));
+  ok('…labelled with when it was last used ("Yesterday, 16:21")', /Yesterday, 16:21$/.test(welcome.earlier[0]), welcome.earlier[0]);
+  ok('…what he knows about the system is as it was (Changes)', JSON.stringify(await F(nc, 'changes')) === changes0);
+  await F(nc, 'seek', { index: iLast }, { split: [{ at: { index: iSplit }, when: 'Yesterday, 16:21' }] });
+  const split = await nc.evaluate(() => ({ users: [...document.querySelectorAll('.msg.user .text')].map(n => n.textContent), convs: window.barnabyFilm.conversations().length }));
+  ok('film seek(…, {split}): the replay splits there; the new conversation holds only what came after', split.users.length >= 1 && split.users[0] === userTurns[userTurns.length - 1][0].data.text && split.convs === 1, split.users.join(' | '));
+  const conv = (await F(nc, 'conversations'))[0];
+  ok('reopen: the earlier conversation comes back; the new one takes its place among the earlier ones', await F(nc, 'reopen', conv.id) &&
+    await nc.evaluate(n => document.querySelectorAll('.msg.user').length > n, split.users.length) && (await F(nc, 'conversations')).length === 1);
+  const ncw = await page(1280, 720);
+  await film(ncw, `fixture=${fixture}&theme=light`);
+  await F(ncw, 'seek', { index: iSplit }); await F(ncw, 'panel', true); await F(ncw, 'newConversation');
+  ok('wide: the side panel lists Earlier conversations', await ncw.evaluate(() => /Earlier conversations/.test(document.getElementById('inspector').innerText) && document.querySelectorAll('#inspector .conv').length === 1));
+  const iCard = E.findIndex(e => e.type === 'approval.requested');
+  await F(ncw, 'seek', E[iCard].data.id, { open: [E[iCard].data.id] });
+  ok('while a card waits for an answer, New conversation waits too', await ncw.evaluate(() => document.querySelector('.icon-btn.newconv').disabled) && !(await F(ncw, 'newConversation')).ok);
+  // the live app: the run over /api/events; New conversation; a reload replays the run and splits it the same way
+  const lc = await page(1280, 720);
+  await lc.setRequestInterception(true);
+  lc.on('request', q => {
+    const u = q.url();
+    if (u.includes('/api/state')) return q.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(finalState) });
+    if (u.includes('/api/events')) return q.respond({ status: 200, contentType: 'text/event-stream', body: sse });
+    q.continue();
+  });
+  await lc.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  await lc.waitForFunction(() => document.querySelectorAll('.msg.user').length > 3, { timeout: 15000 }).catch(() => {});
+  await wait(600);
+  await lc.click('.icon-btn.newconv'); await wait(200);
+  const live1 = await lc.evaluate(() => ({ users: document.querySelectorAll('.msg.user').length, earlier: document.querySelectorAll('.msg.intro .conv').length }));
+  await lc.reload({ waitUntil: 'domcontentloaded' });
+  await lc.waitForFunction(() => document.querySelector('.msg.intro.fresh'), { timeout: 8000 }).catch(() => {});
+  const live2 = await lc.evaluate(() => ({ users: document.querySelectorAll('.msg.user').length, earlier: document.querySelectorAll('.msg.intro .conv').length, changes: document.querySelectorAll('#inspector .irow.change').length }));
+  ok('live: New conversation, then a reload: the replayed history splits where it was pressed', live1.users === 0 && live1.earlier === 1 && live2.users === 0 && live2.earlier === 1 && live2.changes === 6, JSON.stringify({ live1, live2 }));
+  await lc.evaluate(() => localStorage.removeItem('barnaby-conversations'));
+
+  // 8. animations a capture can step, one film frame at a time
+  const an = await page(460, 578);
+  await film(an, `fixture=${fixture}&present=compact&top=1&theme=light`);
+  await F(an, 'seek', { index: iEnd });
+  const top0 = await an.evaluate(() => document.querySelector('main.grid').scrollTop);
+  const ys = []; for (let f = 0; f <= 24; f++) ys.push((await F(an, 'scroll', 'top', { t: f / 24, dur: 0.9 })).scroll);
+  const dv = ys.slice(1).map((y, k) => y - ys[k]);
+  ok('scroll(to, {t, dur}): an eased scroll, every frame a step, soft at both ends, landing exactly', Math.abs(ys[0] - top0) < 1 && ys[24] === 0 && dv.every(d => d <= 0) && Math.abs(dv[0]) < Math.abs(dv[12]) && Math.abs(dv[23]) < Math.abs(dv[12]),
+    ys.slice(0, 6).map(y => y.toFixed(1)).join(' ') + ' … ' + ys.slice(-3).map(y => y.toFixed(1)).join(' '));
+  await F(an, 'seek', { index: iEnd });
+  await F(an, 'scroll', 'top', { t: 0, dur: 0.9 }); const wantY = (await F(an, 'scroll', 'top', { t: 0.31, dur: 0.9 })).scroll;
+  const frac = await an.evaluate(() => { const g = document.querySelector('main.grid'), it = g.querySelector('.messages > .msg'); return { top: g.scrollTop, sub: +g.style.getPropertyValue('--film-sub'), tr: getComputedStyle(it).translate }; });
+  ok('…to a fraction of a pixel (the browser scrolls whole pixels; the column’s items carry the rest)', wantY % 1 !== 0 && Math.abs(frac.top - frac.sub - wantY) < .01 && frac.sub < 0 && frac.sub > -1 && /px/.test(frac.tr), JSON.stringify({ want: wantY, ...frac }));
+  const iBuild = E.findIndex(e => e.type === 'growth.build.started');
+  if (iBuild > 0) {
+    await F(an, 'seek', { index: iBuild + 1 });
+    const spin = async ph => { await F(an, 'phase', ph); return an.evaluate(() => { const i = document.querySelector('.ps.doing .ps-mark .ico'); return i ? getComputedStyle(i).transform : null; }); };
+    const s0 = await spin(0), s1 = await spin(0.2), s2 = await spin(0.2);
+    ok('the plan\'s step under way spins, set by phase() (frame-exact)', s0 && s1 && s0 !== s1 && s1 === s2, `${s0} / ${s1}`);
+    const mv = await F(an, 'moving');
+    ok('moving(): the plan is live (his mark and the spinner), so every frame is written', mv.any && mv.loops.includes('spinner') && mv.loops.includes('his mark'), JSON.stringify(mv));
+  }
+  // the pinned request comes in with the scroll that takes the request out of view, a few pixels at a time
+  if (iBuild > 0) {
+    await F(an, 'seek', { index: iBuild + 2 });
+    const pinAt = async past => {
+      const y = await an.evaluate(past => { const g = document.querySelector('main.grid'), u = [...document.querySelectorAll('.msg.user')].pop();
+        return g.scrollTop + u.getBoundingClientRect().bottom - g.getBoundingClientRect().top - 12 + past; }, past);
+      await F(an, 'scroll', Math.round(y));
+      return an.evaluate(() => ({ pinned: document.body.classList.contains('pinned'), op: document.querySelector('.pin-in').style.opacity }));
+    };
+    const pa = await pinAt(-4), pb = await pinAt(8), pc = await pinAt(40);
+    ok('the pinned request fades in with the scroll (none, part-way, whole), not at once', !pa.pinned && pb.pinned && +pb.op > 0 && +pb.op < 1 && pc.op === '1', JSON.stringify([pa, pb, pc]));
+  }
+  const sc = an;                                       // the same compact window (a page behind another gets no frames)
+  await F(sc, 'seek', { index: iEnd });
+  const dim = async t => { await F(sc, 'sheet', true, t == null ? undefined : { t }); return sc.evaluate(() => +getComputedStyle(document.querySelector('.messages > .msg')).opacity); };
+  const d0 = await dim(0), d1 = await dim(0.1), d2 = await dim(0.2), d3 = await dim();
+  ok('narrow: the column steps back behind What he can do over 0.2 s, frame by frame (sheet(true, {t}))', Math.abs(d0 - 1) < .01 && d1 > .35 && d1 < .95 && Math.abs(d2 - .3) < .01 && Math.abs(d3 - .3) < .01, [d0, d1, d2, d3].map(x => x.toFixed(2)).join(' '));
+  await F(sc, 'sheet', false);
+  ok('…and comes back whole when it closes', Math.abs(await sc.evaluate(() => +getComputedStyle(document.querySelector('.messages > .msg')).opacity) - 1) < .01);
+  await F(an, 'seek', { index: iEnd });
+  ok('moving(): nothing moving on a settled frame', !(await F(an, 'moving')).any, JSON.stringify(await F(an, 'moving')));
+  for (const q of [lay, lw, nc]) { const d = await dots(q); ok(`no middle dots (${q.url().replace(BASE, '').slice(0, 50)})`, !d.length, d.join(' | ')); }
+  await F(lw, 'theme', 'dark'); await F(lw, 'listen', true); await F(lw, 'interim', { text: lineText, words: wordTimes, t: 0.9 });
+  const darkGrey = await lw.evaluate(() => getComputedStyle(document.querySelector('.heard')).color);
+  ok('dark: the words heard in its muted grey', darkGrey === 'rgb(154, 148, 136)', darkGrey);
+  await F(lw, 'listen', false); await F(lw, 'interim', null);
   for (const q of pages) if (q.errors.length) ok(`no script errors on ${q.url().replace(BASE, '')}`, false, q.errors.join(' / '));
   for (const q of [top, narrow]) { const d = await dots(q); ok(`no middle dots (${q.url().replace(BASE, '').slice(0, 60)})`, !d.length, d.join(' | ')); }
   await b.close(); srv.close();

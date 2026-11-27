@@ -24,6 +24,7 @@
   const open = new Set();                        // approvals asked and not yet answered
   const clicked = new Set();                     // approvals answered here: the recorded answer is then skipped
   let held = new Set();                          // film: approvals kept open whatever the fixture says
+  let splits = new Map();                        // film: New conversation pressed right after these events (index -> label)
   const state = { busy: false, systems: [], approvals: [] };
 
   // fake API so app.js works unchanged
@@ -77,6 +78,8 @@
     if (waitingFor === id) { waitingFor = null; if (playing) schedule(250); }
   }
 
+  // film: New conversation, pressed right after event n (seek's `split`): the thread so far moves to the earlier ones
+  function split(n) { if (splits.has(n) && B.newConversation) B.newConversation({ force: true, when: splits.get(n) || undefined }); }
   // skip a recorded answer that was given here (a click, Y/N, or the film's answer()), or that the film holds open
   const skipped = ev => ev.type === 'approval.resolved' && (clicked.has(ev.data.id) || held.has(ev.data.id));
 
@@ -84,7 +87,7 @@
     if (!run || i >= run.events.length) { playing = false; return; }
     const ev = run.events[i++];
     if (skipped(ev)) return schedule(MIN_GAP);
-    apply(ev);
+    apply(ev); split(i - 1);
     if (stopAt != null && ev === stopAt) { stopAt = null; pause(); if (stopped) { stopped(ev); stopped = null; } return; }
     if (ev.type === 'approval.requested') {
       const next = run.events[i];
@@ -123,7 +126,7 @@
       if (stop(ev, i, 'before')) break;
       i++;
       if (skipped(ev)) continue;
-      apply(ev);
+      apply(ev); split(i - 1);
       if (stop(ev, i - 1, 'after')) break;
     }
   }
@@ -187,11 +190,15 @@
       return E.findIndex(e => e.id === target);
     },
     /* replay from the start up to and including the target (see indexOf), then freeze. opts.open: approval ids (e.g.
-       ['a3']) whose recorded answer is skipped, so their cards stay open (answer them with answer()). {index: -1} is the
-       moment before the first event. The view just before the target and what the target added are noted for arrive(). */
+       ['a3']) whose recorded answer is skipped, so their cards stay open (answer them with answer()). opts.split: where
+       New conversation was pressed, each the event it came right after (a target as above, or {at: target, when:
+       'Yesterday, 16:21'} to label the earlier one); the replay moves the thread to Earlier conversations there.
+       {index: -1} is the moment before the first event. The view just before the target and what the target added are
+       noted for arrive(). */
     seek(target, opts = {}) {
       if (!run) return Promise.resolve(false);
       restart(); held = new Set(opts.open || []); pause();
+      splits = new Map((opts.split || []).map(x => (x && typeof x === 'object' && 'at' in x ? [film.indexOf(x.at), x.when] : [film.indexOf(x), null])).filter(([k]) => k >= 0));
       let k = target && typeof target === 'object' && (target.index | 0) < 0 ? -1 : film.indexOf(target);
       if (k < 0 && !(target && typeof target === 'object')) k = run.events.length - 1;
       if (k >= 0) {
@@ -216,8 +223,10 @@
     press: (target, opts) => { mark('film-hover', target, opts); return mark('film-press', target, opts); },
     release: () => { mark('film-press', null); return mark('film-hover', null); },
     box: (target, opts) => box(find(target, opts)),
-    /* the column's scroll: a number of px from the top, 'top', 'bottom', or a selector/name to bring into view */
-    scroll(to) { return B.film ? B.film.scroll(to, find) : 0; },
+    /* the column's scroll: a number of px from the top, 'top', 'bottom', 'foot:<selector>' (its foot in view, 16px up),
+       'head:<selector>' (its head at the top), or a selector/name (centred). With opts {t, dur, from, ease} it is an
+       eased scroll drawn `t` seconds in (call it every film frame; returns {scroll, from, to, p}); without, a jump. */
+    scroll(to, opts) { return B.film ? B.film.scroll(to, find, opts) : 0; },
     /* the time of day printed on receipts and kept decisions ("16:16"); and the word for today ("today", "yesterday") */
     clock: (text, byCard) => B.film && B.film.clock(text, byCard),   // byCard: {a1: '08:55'}, a card's own time
     today: word => B.film && B.film.today(word),
@@ -228,8 +237,18 @@
     /* the phase (seconds) of his working mark and the listening bars, for frame-exact animation */
     phase: sec => document.documentElement.style.setProperty('--film-t', String(sec || 0)),
     panel: on => B.film && B.film.panel(on),          // the side panel (inspector): true, false, or 'auto' (the app's choice)
-    sheet: on => B.film && B.film.sheet(on),          // "What he can do", open or closed
-    listen: on => B.film && B.film.listen(on),        // the composer held: "Listening…" with its level bars
+    sheet: (on, opts) => B.film && B.film.sheet(on, opts),   // "What he can do", open or closed; opts.t: the column's fade behind it
+    listen: on => B.film && B.film.listen(on),        // the composer held: "Listening…" with its level bars, no words yet
+    /* what he hears, live in the composer: interim('Right. Barnaby, is it?'), or interim({text, words, t, lag, fade,
+       final}) for the words of the line heard by t seconds in, on the voice's word times (words.json); interim(null) clears */
+    interim: (spec, opts) => B.film && B.film.interim(spec, opts),
+    /* New conversation pressed now (opts.when labels the earlier one); conversations({0: 'Yesterday, 16:21'}) lists and
+       labels the earlier ones; reopen(id) brings one back */
+    newConversation: opts => B.film && B.film.newConversation(opts),
+    conversations: labels => B.film && B.film.conversations(labels),
+    reopen: id => B.film && B.film.reopen(id),
+    /* is anything on screen moving at this frame ({any, loops, words, arriving, scrolling}): write every film frame while it is */
+    moving: () => (B.film ? B.film.moving() : { any: false }),
     theme: t => B.film && B.film.theme(t),            // 'light' or 'dark', as the switch in the top bar sets it
     /* Changes (the side panel's history): [{key, kind, what, who, when}]; changes({a1: 'Mon 08:55', 'connect:shop':
        'Thu 21:47'}) prints the film's canon time on each */

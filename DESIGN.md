@@ -310,8 +310,8 @@ diff, technical records and technical names.
 speaks; the sans keeps every control familiar.
 
 ### Hierarchy
-- **Words** (serif 19px / 1.62): his replies in the current exchange. **Earlier** (serif 17px, ink 2): replies in
-  earlier exchanges.
+- **Words** (serif 19px / 1.62): his replies in the current exchange. **Earlier** (the same size, ink 2): replies in
+  earlier exchanges. They step back in colour only: a size change would reflow the whole column the moment you ask.
 - **Welcome** (serif heading 32px): "Good day. What can I look into?" **Wordmark** (serif heading 19px, 600).
 - **Card lede** (serif 16.5px): what a card is for, in his words.
 - **Your words** (sans 16px) in a soft bubble; **card title** (sans 17px, 600).
@@ -337,8 +337,11 @@ label or your own words in the serif, and never set his reply in the sans.
 - **Shell:** a 48px top bar across the window. Below it sit the conversation (flexible) and the inspector (right,
   `clamp(280px, 20vw, 336px)`, full height, collapsible). The composer floats at the foot of the conversation.
 - **Top bar:** the mark (24px) and "Barnaby" in the serif; the connected system as a selector ("The shop's back
-  office ⌄", opens "What he can do"); then, on the right, the status sentence, "What he can do", light/dark, and the
-  side-panel switch.
+  office ⌄", opens "What he can do"); then, on the right, the status sentence, "What he can do", **New conversation**,
+  light/dark, and the side-panel switch. **Nothing in the bar moves** when the status changes (Listening, Looking into
+  it, Answering, back to idle): the right-hand buttons are pinned to the right, and where the window is too narrow for
+  the status beside the system (under 600px), the status takes the system's place, not the name's (the name gives way
+  only on a phone, under 420px).
 - **The column:** 720px, centred in the space left of the inspector, anchored to the foot. One scroller holds the
   words, the work lines and the cards, ordered as they happened.
 - **The inspector:** sections with small grey headings: System (the system; "He can use 6 of 23" with a small brass
@@ -353,7 +356,7 @@ label or your own words in the serif, and never set his reply in the sans.
 - **Below 960px** the inspector folds away and "What he can do" opens as a sheet; **below 600px** the cards stack their
   facts and their buttons.
 - **Rhythm:** 4, 8, 12, 16, 18, 28. Your message starts an exchange 30px down; his replies 14–16px apart; work lines
-  and kept decisions 12px.
+  and kept decisions 12px (the pending line too, so the live line that replaces it lands at the same height).
 
 ## Elevation & Depth
 
@@ -448,7 +451,10 @@ and reads in about two seconds:
   opened again. It folds for good when the next request starts.
 - A connection is the same object with three steps: Start it, Read its code (Found 23 things it can do), Open what
   only looks things up (6 of 23, to start); its last line says what he may use.
-- The plan replaces the live line while it runs (only one thing moves).
+- **It is alive the whole time it is on screen:** his mark at work in its head, the stopwatch, and a spinner on the
+  step under way (the arc turns, 0.9s a turn). There is always a step under way while it runs: once Theo's checks pass
+  on the copy, Read how it stores things starts at once.
+- The plan replaces the live line while it runs.
 
 ### Results as stickers
 Drawn from `tool.result.data` and left out when it is missing; one per batch of work, before his answer.
@@ -476,6 +482,20 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 - **Held** (the mouse or a finger down on it, or Space): the button is pressed in (1px down, a touch smaller and
   darker) for as long as it is held, level bars replace the mic, the label reads "Listening…", the composer border and
   status turn brass, and there is a soft halo. Letting go sends what was said; it lands as your bubble.
+- **What he hears, live** (round 6): while it is held, the words he hears appear in the field, in ink 3 (the muted
+  grey, #6A655B / #9A9488), word by word as the speech layer's partial transcripts come in; each new word fades in
+  (0.16s). The field shows no placeholder while you hold, so the beat before you speak is an empty, brass-bordered
+  field and "Listening…". Let go: the words stay; the final transcript settles them into ink; when your bubble lands
+  they leave the field (0.18s, fading and lifting 6px) as the bubble rises. The bar says Listening until then. A long
+  sentence keeps its newest words in view, its start fading off the left edge, as a field does while you type. If a
+  pause sends the first part while you still hold, its bubble lands and the field empties and keeps listening; if
+  nothing comes of the words (no wake word, he is busy), they go after a few quiet seconds.
+- **Where the words come from.** The voice bot's listening layer (`voice/sherpa_stt.py`, the streaming sherpa-onnx
+  server) turns each partial into a Pipecat `InterimTranscriptionFrame` (the segment so far) and each endpoint into a
+  `TranscriptionFrame`. Pipecat's RTVI observer (on by default in its `PipelineWorker`) sends both to the page as RTVI
+  `user-transcription` (and `user-input`) messages over the WebRTC data channel that `ui/voice.js` opens before its
+  offer; `Barnaby.hear` puts them in the composer. `?voicesim=1` (or `?voicesim=<a sentence>`) stands in for the bot
+  with the same messages when it isn't running. End to end, with the real bot: `tests/voice/e2e_live_words.js`.
 
 ### Inspector
 - Quiet sections and rows (15px): an icon, a label, a right-aligned value or a small bar ("He can use 6 of 23"), and
@@ -543,10 +563,25 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 ### Welcome
 - His mark at 64px, "Good day. What can I look into?" in the serif, one sentence on what he is for, the two controls
   (hold to talk, or type), and "Connect a system" when there is none. A connection replaces it with its plan.
+- **A new conversation's welcome** rises into the empty column: the same greeting, "Ask me anything about the shop's
+  back office…", and **Earlier conversations** (the last three: a speech-bubble icon, the first thing you asked, when
+  it was last used) instead of the controls you already know.
+
+### Conversations
+- **New conversation** (the top bar's pen on a page, beside light/dark) moves the thread into Earlier conversations
+  and starts an empty one with the welcome. What he knows about the system belongs to no conversation and stays as it
+  is: what he can use, the keys, the shortcuts, what he built, **Changes** and **What he can do**.
+- An earlier conversation reopens from the welcome or from the side panel (**Earlier conversations**, under Changes)
+  and carries on where it stopped; the one you were in takes its place among the earlier ones.
+- While he works on a request or a card waits for your answer, the button waits too (dimmed; its tooltip says why).
+- The live app remembers on this computer when each conversation was started or reopened, so after a reload the
+  server's replay of its history splits the same way. (Barnaby's own memory of the talk is the core's: until the core
+  starts a fresh session on New conversation, he still remembers what was said before.)
 
 ### Phone width
-- The top bar keeps the mark and name, the system (ellipsed, never a stray glyph), the plan button as an icon and the
-  theme; while he works, the status takes the system's place. No side-panel button (there is no side panel).
+- The top bar keeps the mark and name, the system (ellipsed, never a stray glyph), the plan button as an icon, New
+  conversation and the theme; while he works, the status takes the system's place (and, under 420px, the name's).
+  No side-panel button (there is no side panel).
 - Cards stack their facts and buttons; a shortcut's steps stack; the plan's results go under each step.
 
 ### Presentation and film modes
@@ -580,13 +615,29 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
     top), `theme('light' | 'dark')` (as the switch sets it), `changes({key: 'Mon 08:55'})` (Changes, returned as
     `[{key, kind, what, who, when}]`; the film prints its canon time on each, by key: `connect:<system>` or the
     approval's id),
-    `listen(true)` (Hold to talk held), `type(selector | label, text)` (the connect form, a keystroke at a time).
+    `listen(true)` (Hold to talk held: "Listening…", no words yet; `listen(false)` lets go, the words stay until the
+    bubble's seek), `type(selector | label, text)` (the connect form, a keystroke at a time).
+  - **Live words:** `interim('Right. Barnaby, is it?')` shows those words in the composer; `interim({text, words, t,
+    lag, fade, final})` shows the words of `text` (the line as written) heard by `t` seconds, on the voice's word times
+    (`words`, `[["right", 0, .48], …]` from `video/v2/audio/voice/words.json`, the same clock as `t`): each appears
+    `lag` (0.06s) after its spoken start and fades in over `fade` (0.12s); `final: true` settles them in ink;
+    `interim(null)` clears. When a seek lands the bubble with the same words, `arrive(sec)` draws them leaving.
+  - **Conversations:** `newConversation({when})` presses New conversation now (`when` labels the earlier one,
+    "Yesterday, 16:21"); `seek(target, {split: [{at: <the event it was pressed after>, when}]})` keeps that split in a
+    later replay; `conversations({0: 'Yesterday, 16:21'})` lists and labels the earlier ones; `reopen(id)`.
+  - **Smooth scrolls:** `scroll(to, {t, dur, from, ease})` draws an eased scroll `t` seconds in (ease-in-out by
+    default, or the app's), to a fraction of a pixel (the browser scrolls whole pixels; the column's items carry the
+    rest). `to` is px, `'top'`, `'bottom'`, `'foot:<selector>'` (its foot 16px above the column's), `'head:<selector>'`
+    or a selector (centred). Call it every film frame; without `t` it jumps, as before.
+  - `moving()` says whether anything on screen moves at this frame (his mark at work, the level bars, a spinner, a word
+    fading in, an arrival, an eased scroll): a capture writes every film frame while it does.
   - The floor plan's "Just now" shows only the current day's walk (any `today()` other than "today" clears it) and,
     live, only within 15 minutes of his last call while nothing is running.
   - `clock('16:16', {a1: '08:55'})` sets the time on receipts and kept lines (a card's own time by its id, over the
     default); `today('yesterday')` the word for when keys were
     given; `elapsed(41)` sets the moment so the live line reads 0:41 (the plan follows); `timer('1:28')` overrides
-    every live timer's text; `phase(seconds)` sets the frame of his working mark and the listening bars.
+    every live timer's text; `phase(seconds)` sets the frame of his working mark, the listening bars and the spinner
+    on the plan's step under way.
   - `await done()` resolves when the frame is settled (fonts, two frames): call it before each capture.
 - **The replay** (`?mock=1`): K or P pauses (Space is hold-to-talk), 1–9 jumps to a turn, Y/N answers, R restarts;
   `?auto=1` approves after 1.2 s divided by `?speed`.
@@ -621,11 +672,14 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 - **Do** show what he did as an object: a receipt, a plan, a result; the prose is his answer, not the record.
 - **Do** keep light the default for the shop, with dark one switch away (`?theme=dark` or the bar's switch, remembered).
 - **Do** honour reduced motion (everything still) and keep transitions at 150–220ms.
+- **Do** keep the frame still when the state changes: nothing in the bar moves with the status, nothing in the column
+  reflows when a new request starts.
 
 ### Don't:
 - **Don't** bring back a separate trace column, a monospace log, italic serif, dark navy, or bubbles on both sides.
 - **Don't** add a second brand colour, gradients, glows or glass; brass is the only accent.
-- **Don't** animate anything but his mark on the live line and the level bars while listening.
+- **Don't** animate anything but his mark at work, the spinner on a plan's step under way, the level bars while
+  listening and the words fading in as he hears them.
 - **Don't** redraw the mark: no outline version, no tie without the cut-out, no ring arcs when he is idle.
 - **Don't** put a kicker above a heading or a capsule around a state word.
 - **Don't** promise what the app can't do: there is no way to take a key back yet, so no card says there is.

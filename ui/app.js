@@ -31,7 +31,8 @@
      await barnabyFilm.play(id)                   play in compressed time until event id, then freeze
      barnabyFilm.answer('a3', true, 'voice')      answer an open card (click by default)
      barnabyFilm.hover('Give him the key', {card: 'a3'}), press(name), release()   → the button's box {x, y, …}
-     barnabyFilm.scroll(px | 'top' | 'bottom' | selector), panel(true), sheet(true), listen(true)
+     barnabyFilm.scroll(px | 'top' | 'bottom' | 'foot:sel' | selector, {t, dur}), panel(true), sheet(true), listen(true)
+     barnabyFilm.interim({text, words, t}), newConversation({when}), seek(t, {split}), conversations(), moving()
      barnabyFilm.clock('16:16'), today('yesterday'), elapsed(41), timer('1:28'), phase(seconds)
      barnabyFilm.type('#connect-form [name=name]', 'quo'), box(name), await barnabyFilm.done()
    (the same list, with what each is for, is in DESIGN.md under "Film mode"). */
@@ -72,19 +73,42 @@
   // the moment the display is at: the last event's time plus the wall time since, or, frozen (film), a set moment
   const nowMs = () => S.frozen ? S.now + S.offset : S.now + (Date.now() - S.wall);
   const stopwatch = sec => { sec = Math.max(0, Math.floor(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+  // the app's ease, cubic-bezier(.22, .9, .3, 1): the rise, the glide, the words leaving the composer
+  const easeApp = (() => {
+    const x1 = .22, y1 = .9, x2 = .3, y2 = 1;
+    const f = (t, a, b) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+    const df = (t, a, b) => 3 * (1 - 3 * b + 3 * a) * t * t + 2 * (3 * b - 6 * a) * t + 3 * a;
+    return x => {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) { const s = df(t, x1, x2); if (Math.abs(s) < 1e-6) break; t = Math.min(1, Math.max(0, t - (f(t, x1, x2) - x) / s)); }
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 30 && Math.abs(f(t, x1, x2) - x) > 1e-6; i++) { t = (lo + hi) / 2; if (f(t, x1, x2) < x) lo = t; else hi = t; }
+      return f(t, y1, y2);
+    };
+  })();
 
   // ── status ──
   const STATUS = HUMAN
     ? { thinking: 'Looking into it', speaking: 'Answering', listening: 'Listening', growing: 'Waiting for your say-so' }
     : { thinking: 'thinking', speaking: 'speaking', listening: 'listening', growing: 'growing a tool' };
   let thinkingRow = null;
+  // what you are saying, live in the composer (APP3; see hear below): while you talk, and until your words land as your
+  // bubble, the bar says "Listening" whatever else happens; what it would have said is kept for when you are done
+  const H = { held: false, done: '', part: '', settled: false, busy: false, before: [null, ''], quiet: null, last: '' };
+  let newBtn = null;                                   // APP3: New conversation, in the top bar
   function setStatus(mode, text) {
+    if (HUMAN && mode === 'thinking' && text) S.doing = text;
+    if (HUMAN && thinkingRow && mode === 'thinking') thinkingRow.querySelector('.thinking').textContent = S.doing || 'One moment';
+    if (H.busy && mode !== 'listening') { H.before = [mode, text]; return; }
+    paintStatus(mode, text);
+  }
+  function paintStatus(mode, text) {
     document.body.className = document.body.className.replace(/\bs-\w+/g, '').trim();
     if (mode) document.body.classList.add('s-' + mode);
     const t = text || STATUS[mode] || (HUMAN ? 'At your service' : 'at your service');
     $('#status-text').textContent = t;
-    if (HUMAN && mode === 'thinking' && text) S.doing = text;
-    if (HUMAN && thinkingRow && mode === 'thinking') thinkingRow.querySelector('.thinking').textContent = S.doing || 'One moment';
+    S.status = [mode || null, text || ''];
   }
 
   // ── conversation ──
@@ -1061,15 +1085,128 @@
   if (APP3) { scroller.prepend(pin); scroller.addEventListener('scroll', () => requestAnimationFrame(updatePin), { passive: true }); }
   function updatePin() {
     const u = S.turnLive && S.askLi && S.askLi.isConnected ? S.askLi : null;
-    let on = false;
-    if (u) { const c = scroller.getBoundingClientRect(), r = u.getBoundingClientRect(); on = r.bottom < c.top + 12; }
+    let on = false, past = 0;
+    if (u) { const c = scroller.getBoundingClientRect(), r = u.getBoundingClientRect(); on = r.bottom < c.top + 12; past = c.top + 12 - r.bottom; }
     document.body.classList.toggle('pinned', on);
+    // film: the pin comes in with the scroll that takes your request out of view (live, a 0.18 s fade does it), so a
+    // smooth scroll brings it in smoothly, frame by frame
+    if (FILM && APP3) {
+      const k = on ? Math.min(1, past / 18) : 0, e = easeApp(k);
+      pinIn.style.opacity = on ? String(+e.toFixed(4)) : '';
+      pinIn.style.transform = on && k < 1 ? `translateY(${(-8 * (1 - e)).toFixed(3)}px)` : '';
+    }
   }
 
   // ── a quiet voice for screen readers: a card that wants an answer, and his answers; not every step ──
   const announcer = el('div', 'sr-only'); announcer.setAttribute('aria-live', 'polite'); announcer.id = 'announce';
   if (APP3) document.body.append(announcer);
   function announce(text) { if (APP3) { announcer.textContent = ''; setTimeout(() => (announcer.textContent = text), 30); } }
+
+  // ── APP3: what he hears, live in the composer ──
+  // While you hold Hold to talk (or Space), what the speech layer hears appears in the composer in a muted grey, word by
+  // word: the voice bot's partial transcripts (sherpa-onnx streaming; Pipecat's InterimTranscriptionFrame), which reach
+  // the page over the voice connection's data channel as RTVI "user-transcription" messages (voice.js). A final
+  // transcript settles them (ink); when your bubble lands (turn.start), or a spoken yes or no answers a card, they leave
+  // the composer. If nothing comes of them (no wake word, he is busy) they go after a few quiet seconds.
+  // "Listening…" and the level bars stay on the button while it is held; the bar says Listening until the words land.
+  const composer = APP3 ? $('.input') : null;
+  const heard = el('div', 'heard'); heard.setAttribute('aria-hidden', 'true');
+  const heardIn = el('span', 'heard-in'); heard.append(heardIn);
+  if (composer) composer.append(heard);
+  const wordsOf = s => String(s || '').trim().split(/\s+/).filter(Boolean);
+  const plainWord = s => String(s).toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9']/g, '');
+  // opac: each word's opacity (film mode, from the word's time); live, the new words fade in one after another
+  function hearPaint(opac) {
+    if (!composer) return;
+    const list = wordsOf([H.done, H.part].filter(Boolean).join(' '));
+    composer.classList.toggle('hearing', H.held || list.length > 0);
+    heard.classList.toggle('settled', H.settled && !H.held);
+    const kids = [...heardIn.children];
+    let k = 0;
+    while (k < kids.length && k < list.length && kids[k].dataset.w === list[k] && !opac) k++;   // the same words stay put
+    kids.slice(k).forEach(n => n.remove());
+    list.slice(k).forEach((w, j) => {
+      const s = el('span', 'w', (k + j ? ' ' : '') + w); s.dataset.w = w;
+      if (opac) s.style.opacity = String(opac[k + j] == null ? 1 : opac[k + j]);
+      else s.style.animationDelay = `${Math.min(j, 6) * 70}ms`;
+      heardIn.append(s);
+    });
+    // a long sentence keeps its newest words in view, as a field does while you type; a word still fading in (film)
+    // counts for as much of its width as it shows, so the line slides rather than jumps
+    let right = 0;
+    for (const w of heardIn.children) right = Math.max(right, w.offsetLeft + w.offsetWidth * Math.min(1, +(w.style.opacity || 1)));
+    const over = right - heard.clientWidth + 2;
+    heardIn.style.transform = over > 0 ? `translateX(${(-over).toFixed(2)}px)` : '';
+    heard.classList.toggle('clipped', over > 0);
+  }
+  function hearClear() {
+    clearTimeout(H.quiet); H.quiet = null;
+    H.held = false; H.done = H.part = ''; H.settled = false;
+    if (H.busy) { H.busy = false; paintStatus(...H.before); }
+    hearPaint();
+  }
+  const hear = {
+    start() {                                       // pressed: Listening, and no words yet
+      if (!composer) { setStatus('listening'); return; }
+      clearTimeout(H.quiet); H.quiet = null; heard.classList.remove('leaving');
+      if (!H.busy) H.before = S.status || [null, ''];
+      H.busy = true; H.held = true; H.done = H.part = ''; H.settled = false;
+      paintStatus('listening'); hearPaint();
+    },
+    text(text, final) {                             // a partial (the segment so far) or a final transcript, as it comes
+      if (!composer) return;
+      text = String(text || '').trim();
+      if (!H.busy) { H.before = S.status || [null, '']; H.busy = true; paintStatus('listening'); }   // hands-free
+      heard.classList.remove('leaving');
+      if (final) { if (text) H.done = [H.done, text].filter(Boolean).join(' '); H.part = ''; H.settled = true; }
+      else { H.part = text; H.settled = false; }
+      hearPaint();
+      if (!H.held) quiet(final ? 3000 : 4000);
+    },
+    stop() {                                        // let go: the words wait to land; nothing heard, nothing waits
+      if (!composer) { setStatus(null); return; }
+      H.held = false;
+      if (!H.done && !H.part) { hearClear(); return; }
+      hearPaint(); quiet(4000);
+    },
+    land() {                                        // your bubble landed (or your spoken yes answered a card)
+      if (!composer || !H.busy) return;
+      const words = heardIn.textContent;
+      if (H.held) { H.done = H.part = ''; H.settled = false; hearPaint(); }   // a pause sent the first part; still talking
+      else hearClear();
+      if (words && !FILM) {                          // the words leave the composer as the bubble rises
+        const ghost = heard.cloneNode(true); ghost.classList.add('leaving'); ghost.classList.remove('clipped');
+        composer.append(ghost); setTimeout(() => ghost.remove(), 260);
+      }
+    },
+    get words() { return [H.done, H.part].filter(Boolean).join(' '); },
+  };
+  function quiet(ms) { if (FILM) return; clearTimeout(H.quiet); H.quiet = setTimeout(hearClear, ms); }
+  // film: the words of a line as the actor speaks them. tokens: the line as written ("Right. Barnaby, is it?"); timed:
+  // the voice's words with their times ([["right", 0, .48], …], video/v2/audio/voice/words.json). Each written word
+  // gets the start of the spoken word it matches, in order; one with no match (a word the aligner missed) is spaced
+  // evenly between its neighbours.
+  function wordStarts(tokens, timed) {
+    const W = (timed || []).filter(w => Array.isArray(w) && !/^_/.test(String(w[0]))).map(w => ({ n: plainWord(w[0]), s: +w[1] || 0, e: +w[2] || 0 })).filter(w => w.n);
+    const at = tokens.map(() => null);
+    let j = 0;
+    tokens.forEach((tok, i) => {
+      const t = plainWord(tok); if (!t) return;
+      for (let k = j; k < Math.min(W.length, j + 4); k++) {
+        if (W[k].n === t) { at[i] = W[k].s; j = k + 1; return; }
+        if (k + 1 < W.length && W[k].n + W[k + 1].n === t) { at[i] = W[k].s; j = k + 2; return; }   // "say-so", "say so"
+      }
+    });
+    const end = W.length ? W[W.length - 1].e : 0;
+    for (let i = 0; i < at.length; i++) {
+      if (at[i] != null) continue;
+      let a = i - 1; while (a >= 0 && at[a] == null) a--;
+      let b = i + 1; while (b < at.length && at[b] == null) b++;
+      const t0 = a >= 0 ? at[a] : 0, t1 = b < at.length ? at[b] : Math.max(end, t0 + 0.3);
+      at[i] = t0 + (t1 - t0) * (i - a) / (b - a);
+    }
+    return at;
+  }
 
   // ── systems ──
   let stateAsked = 0;
@@ -1450,6 +1587,7 @@
   // ── events ──
   function onEvent(ev) {
     const d = ev.data;
+    if (LIVE && ev.ts) { applyMarks(ev.ts * 1000); marksSoon(); }   // conversations started (or reopened) before this event
     if (ev.ts) S.now = ev.ts * 1000;
     S.wall = Date.now();
     if (HUMAN) return household(ev);
@@ -1538,6 +1676,7 @@
           cards.querySelectorAll('.receipt:not(.past)').forEach(n => n.classList.add('past'));
         }
         const own = !d.text.startsWith('[Barnaby system]');
+        if (APP3 && own) hear.land();                   // what you said leaves the composer as it lands as your bubble
         const li = own ? addMsg('user', 'You', d.text) : null;
         if (APP3) { S.turnLive = true; S.askLi = li; pin.querySelector('.pin-q').textContent = own ? d.text : ''; }
         const sep = el('li', 'turn-sep');
@@ -1604,6 +1743,7 @@
       }
       case 'approval.resolved': case 'approval.auto': {
         const yes = ev.type === 'approval.auto' || !!d.approved;
+        if (APP3 && d.via === 'voice') hear.land();     // your spoken yes or no answered it: the words have landed
         const said = ev.type === 'approval.auto' ? 'Allowed by your settings' : yes ? 'You said yes' : 'You said not now';
         const title = S.titles[d.id] || d.title || '';
         if (APP3 && yes) keepYes(d, ev.type === 'approval.auto');     // for Changes, once the change is done
@@ -1673,8 +1813,10 @@
         if (plan) {
           if (S.build) S.build.baseline = d;
           const n = d.total ? d.total - (d.failed || 0) : null;
-          planStep(plan, 'baseline', d.passed === false || d.failed ? 'err' : 'done', n != null ? `${n} of ${d.total} pass` : '');
+          const bad = d.passed === false || d.failed;
+          planStep(plan, 'baseline', bad ? 'err' : 'done', n != null ? `${n} of ${d.total} pass` : '');
           const r = plan.rows[1]; if (d.seconds) r.t0 = r.t1 - d.seconds * 1000;
+          if (!bad && plan.phase < 0) { plan.phase = 0; planStep(plan, 'read', 'doing'); }   // the builder starts reading: always a step under way
           renderPlan(plan);
         }
         break;
@@ -1829,6 +1971,7 @@
         break;
     }
     if (APP3 && /^growth\.|^approval\.|^system\.connected/.test(ev.type)) renderInspector();
+    if (APP3) convButton();
   }
 
   // APP3: the connect form says what is happening inside the sheet: "Reading quorum… found 13 things"
@@ -1948,6 +2091,12 @@
       const more = el('button', 'imore', 'What he can do'); more.type = 'button'; more.append(icon('chev'));
       more.onclick = () => toggleMap(true); box.append(more);
     }
+    if (S.convs && S.convs.length) {                   // earlier conversations, to reopen
+      const sec = el('section', 'isec convs-sec'); sec.append(el('h2', '', 'Earlier conversations'));
+      const ul = el('ul', 'irows convs');
+      S.convs.slice(0, 6).forEach(c => { const li = el('li'); li.append(convRow(c)); ul.append(li); });
+      sec.append(ul); box.append(sec);
+    }
     box.append(el('p', 'ifoot', `${TOUCH ? 'Hold the button to talk.' : 'Hold Space to talk.'} A spoken yes works for orders and changes; keys and new pieces need a click.`));
   }
 
@@ -2000,7 +2149,9 @@
       themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('barnaby-theme', t); } catch (_) {} };
       const panelBtn = el('button', 'icon-btn panel'); panelBtn.type = 'button'; panelBtn.setAttribute('aria-label', 'Show or hide the side panel'); panelBtn.title = 'Side panel';
       panelBtn.append(icon('panel')); panelBtn.onclick = () => { S.panelChosen = true; document.body.classList.toggle('insp-closed'); };
-      tools.append(themeBtn, panelBtn);
+      newBtn = el('button', 'icon-btn newconv'); newBtn.type = 'button'; newBtn.setAttribute('aria-label', 'New conversation'); newBtn.title = 'New conversation';
+      newBtn.append(icon('new')); newBtn.onclick = () => newConversation();
+      tools.append(newBtn, themeBtn, panelBtn);
       $('.top').append(tools);
       $('#systems-chips').addEventListener('click', () => toggleMap(map.hidden));
       const plus = el('button', 'plus'); plus.type = 'button'; plus.setAttribute('aria-label', 'Connect a system'); plus.title = 'Connect a system';
@@ -2026,10 +2177,11 @@
     setStatus(null);
   }
 
-  // empty state: Barnaby introduces himself (removed by the first real message, or when a connection starts)
+  // empty state: Barnaby introduces himself (removed by the first real message, or when a connection starts). A new
+  // conversation's welcome (fresh) speaks of the system he already has, and lists the earlier conversations to reopen.
   let hello = null, observer = null;
-  function makeHello() {
-    hello = addMsg('barnaby intro', 'Barnaby', 'Good day. Point me at a system and ask me anything about it; if it can’t do what you need yet, I’ll see what can be done.');
+  function makeHello(fresh) {
+    hello = addMsg('barnaby intro' + (fresh ? ' fresh' : ''), 'Barnaby', 'Good day. Point me at a system and ask me anything about it; if it can’t do what you need yet, I’ll see what can be done.');
     if (APP) {                       // a welcome that teaches the two controls, and the way in when there is no system yet
       const how = el('ul', 'how');
       const talkWay = TOUCH ? 'Hold the button below and ask out loud.' : 'Hold the button below, or the space bar, and ask out loud.';
@@ -2040,17 +2192,123 @@
       go.prepend(icon('plug'));
       go.onclick = () => { toggleMap(true); const f = $('#connect-form input'); if (f) f.focus(); };
       if (APP3) {
+        const sys = fresh && S.systems[0];
         hello.querySelector('.text').textContent = 'Good day. What can I look into?';
         hello.prepend(markSVG(false));
-        hello.append(el('p', 'sub', 'Point me at a system and ask me anything about it. If it can’t do what you need yet, I’ll see what can be done.'));
+        hello.append(el('p', 'sub', sys ? `Ask me anything about ${sys.title || sys.name}. If it can’t do what you need yet, I’ll see what can be done.`
+          : 'Point me at a system and ask me anything about it. If it can’t do what you need yet, I’ll see what can be done.'));
       }
-      hello.append(how, go);
+      if (fresh && APP3) hello.append(go);            // a new conversation: you know the controls; the earlier ones instead
+      else hello.append(how, go);
+      if (APP3 && S.convs.length) hello.append(earlierList());
     }
     if (observer) observer.disconnect();
     const mine = hello;
     observer = new MutationObserver(() => { if (messages.children.length > 1) { mine.remove(); observer.disconnect(); } });
     observer.observe(messages, { childList: true });
   }
+
+  // ── APP3: conversations ──
+  // "New conversation" (the top bar) moves the thread into Earlier conversations and starts an empty one, with the
+  // welcome. What he knows about the system (keys, shortcuts, what he built, Changes, What he can do) belongs to no
+  // conversation and stays as it is. An earlier conversation reopens from the welcome or the side panel and carries on
+  // where it stopped; the one you were in takes its place among the earlier ones. While he is working on a request or a
+  // card waits for your answer, the button waits too. The live app keeps when each was started or reopened on this
+  // computer, so the server's replay of its history splits the same way after a reload.
+  S.convs = []; S.convStart = 0;                       // the earlier ones, newest first: {id, title, when, parts}
+  let convN = 0;
+  const LIVE = APP3 && !FILM && !params.has('mock') && !params.has('static');
+  const MARKS = 'barnaby-conversations';
+  let marks = [], markAt = 0, markTimer = null;
+  if (LIVE) try { marks = (JSON.parse(localStorage.getItem(MARKS) || '[]') || []).filter(m => m && m.t && /^(new|open)$/.test(m.do)); } catch (_) { marks = []; }
+  function saveMark(m) {
+    if (!LIVE) return;
+    marks = marks.concat([m]).slice(-80); markAt = marks.length;
+    try { localStorage.setItem(MARKS, JSON.stringify(marks)); } catch (_) { /* a private window: this session only */ }
+  }
+  function applyMarks(upTo) {                          // the replay reached `upTo` (ms): what was pressed before it
+    while (markAt < marks.length && marks[markAt].t <= upTo) {
+      const m = marks[markAt++];
+      if (m.do === 'new') newConversation({ force: true, replay: true, start: m.t });
+      else reopenConversation(m.conv, { force: true, replay: true });
+    }
+  }
+  function marksSoon() {                               // the replay's burst is over: the last presses, after it
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => applyMarks(Date.now()), 400);
+  }
+  const convBlocked = () => !!(S.turnLive || cards.querySelector('.card.choice') || (S.plan && S.plan.live) || (S.batch && S.batch.live));
+  function convWhen() {                                // when it was last used: "08:52" today, "Mon 08:52" this week
+    if (FILM && S.clockText) return S.todayWord && S.todayWord !== 'today' ? `${upperFirst(S.todayWord)}, ${S.clockText}` : S.clockText;
+    const d = new Date(S.now), now = new Date(LIVE ? Date.now() : S.now), hm = `${two(d.getHours())}:${two(d.getMinutes())}`;
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const days = Math.round((day(now) - day(d)) / 864e5);
+    return days <= 0 ? hm : days === 1 ? `Yesterday, ${hm}` : days < 7 ? `${DAYS[d.getDay()]} ${hm}` : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  }
+  function stashThread(id, when) {                     // the thread as it is, out of the column and into the earlier ones
+    const parts = [[...messages.children].filter(n => n !== hello), [...trace.children], [...cards.children]];
+    if (!parts.some(p => p.length)) return null;
+    const u = parts[0].find(n => n.matches('.msg.user')), plan = parts[1].find(n => n.matches('.plan'));
+    const title = u ? u.querySelector('.text').textContent : plan ? plan.querySelector('.plan-name').textContent : 'A conversation';
+    parts.flat().forEach(n => n.remove());
+    const c = { id, title, when: when || convWhen(), parts };
+    S.convs.unshift(c);
+    return c;
+  }
+  function clearLive() {                               // nothing of the old thread is live in the new one
+    if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
+    closeBatch();
+    Object.assign(S, { batch: null, askLi: null, group: null, lastCall: null, lastSaid: '' });
+    if (S.plan && !S.plan.live) S.plan = null;
+    document.body.classList.remove('working', 'planning', 'pinned');
+  }
+  function newConversation(opts = {}) {
+    if (!APP3 || (!opts.force && convBlocked())) return false;
+    clearLive();
+    if (!stashThread(S.convStart, opts.when)) return false;
+    S.convStart = opts.start || (LIVE ? Date.now() : ++convN);
+    if (hello && hello.isConnected) hello.remove();
+    makeHello(true);
+    scroller.scrollTop = 0; filmSub(0); updatePin();
+    if (S.arrival) S.arrival.swapped = true;            // film: the column was swapped, not scrolled
+    if (!opts.replay) saveMark({ t: S.convStart, do: 'new' });
+    renderInspector(); convButton();
+    return true;
+  }
+  function reopenConversation(id, opts = {}) {
+    if (!APP3 || (!opts.force && convBlocked())) return false;
+    const k = S.convs.findIndex(c => c.id === id); if (k < 0) return false;
+    const c = S.convs.splice(k, 1)[0];
+    clearLive();
+    stashThread(S.convStart);                          // the one you were in, if anything was said in it
+    if (hello && hello.isConnected) hello.remove();
+    const [m, t, cd] = c.parts; messages.append(...m); trace.append(...t); cards.append(...cd);
+    S.convStart = c.id;
+    if (!opts.replay) saveMark({ t: LIVE ? Date.now() : 0, do: 'open', conv: c.id });
+    filmSub(0); settle(); renderInspector(); convButton();
+    return true;
+  }
+  function convRow(c) {
+    const b = el('button', 'conv'); b.type = 'button';
+    b.append(icon('msg'), el('span', 'ct', c.title), el('span', 'cw', c.when));
+    b.setAttribute('aria-label', `Reopen “${c.title}”, ${c.when}`); b.title = c.title;
+    b.onclick = () => reopenConversation(c.id);
+    return b;
+  }
+  function earlierList() {
+    const box = el('div', 'earlier'), ul = el('ul', 'convs');
+    box.append(el('h4', '', 'Earlier conversations'));
+    S.convs.slice(0, 3).forEach(c => { const li = el('li'); li.append(convRow(c)); ul.append(li); });
+    box.append(ul);
+    return box;
+  }
+  function convButton() {
+    if (!newBtn) return;
+    const blocked = convBlocked();
+    newBtn.disabled = blocked;
+    newBtn.title = blocked ? 'New conversation (once he has finished)' : 'New conversation';
+  }
+
   makeHello();
 
   // a clean display (the replay's restart and the film's seek)
@@ -2061,10 +2319,12 @@
       skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null, cards: {}, cardCall: {}, callCard: {}, build: null,
       plan: null, waitRow: null, keyPending: null, turnLive: false, askLi: null, composeChain: null, lastChain: null, turnTools: [],
       doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null, walk: [],
-      changes: [], yeses: [], arrival: null });
+      changes: [], yeses: [], arrival: null, convs: [], convStart: 0 });
+    convN = 0;
     document.body.classList.remove('working', 'planning', 'pinned');
     const f = $('#connect-form'); if (f) { f.classList.remove('busy', 'has-prog'); const p = f.querySelector('.cprog'); if (p) p.remove(); }
-    setStatus(null); makeHello(); if (APP3) renderInspector();
+    hearClear(); if (composer) composer.querySelectorAll('.heard.leaving').forEach(n => n.remove());
+    filmSub(0); setStatus(null); makeHello(); if (APP3) { renderInspector(); convButton(); }
   }
   // film mode: a frozen moment the capture sets (see the API at the top of this file)
   function liveStart() {
@@ -2073,19 +2333,71 @@
     return thinkingRow && thinkingRow.isConnected ? S.turnAt || S.now : null;
   }
   function freeze(on) { S.frozen = !!on; if (on) S.offset = 0; if (APP3) tick(); }
+  // film: the column's scroll to the exact position, a fraction of a pixel included. The browser scrolls by whole CSS
+  // pixels (three device pixels at the capture's 3x), so the rest is drawn by moving the column's items (the CSS
+  // `translate`, which composes with their rise); a slow ease then moves a third of a pixel at a time, never in steps.
+  let subY = 0;
+  function filmSub(frac) {
+    subY = FILM ? frac || 0 : 0;
+    if (FILM) scroller.style.setProperty('--film-sub', (-subY).toFixed(3));
+  }
+  const scrollY = () => scroller.scrollTop + subY;
+  const maxScroll = () => Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  function scrollToY(y) {
+    y = Math.min(maxScroll(), Math.max(0, y));
+    scroller.scrollTop = Math.floor(y);
+    filmSub(y - scroller.scrollTop);
+    updatePin();
+    return y;
+  }
+  // where a scroll goes: px, 'top', 'bottom', 'foot:<selector>' (its foot 16px above the column's), 'head:<selector>'
+  // (its head 12px below the column's top, or under the pinned request), or a selector or name (centred)
+  function scrollTarget(to, find) {
+    if (typeof to === 'number') return to;
+    if (to === 'top') return 0;
+    if (to === 'bottom' || to == null) return maxScroll();
+    const m = /^(foot|head):(.+)$/.exec(String(to)), n = find ? find(m ? m[2] : to) : document.querySelector(m ? m[2] : to);
+    if (!n) return scrollY();
+    const c = scroller.getBoundingClientRect(), r = n.getBoundingClientRect();
+    const top = r.top - c.top + scrollY(), bottom = r.bottom - c.top + scrollY();
+    if (m && m[1] === 'foot') return bottom - scroller.clientHeight + 16;
+    if (m) return top - 12 - (document.body.classList.contains('pinned') ? pin.firstChild.offsetHeight : 0);
+    return (top + bottom) / 2 - scroller.clientHeight / 2;
+  }
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  const easeInOut = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);   // a scroll that starts and lands softly
+  const GHOST = 0.18;                                   // your words leaving the composer as the bubble rises
   const film = {
     settleView() {
       const open = [...cards.querySelectorAll('.card.choice')].pop();
+      filmSub(0);
       scroller.scrollTop = scroller.scrollHeight;
+      if (hello && hello.isConnected && hello.classList.contains('fresh') && columnItems().length === 1) scroller.scrollTop = 0;   // a new conversation: its welcome from the top
       if (open) bringIntoView(open);
       updatePin(); tick();
     },
-    scroll(to, find) {
-      if (typeof to === 'number') scroller.scrollTop = to;
-      else if (to === 'top') scroller.scrollTop = 0;
-      else if (to === 'bottom' || to == null) scroller.scrollTop = scroller.scrollHeight;
-      else { const n = find(to); if (n) n.scrollIntoView({ block: 'center' }); }
-      updatePin(); return scroller.scrollTop;
+    // scroll(to): straight there, as before (returns the scroll). scroll(to, {t, dur, from, ease}): `t` seconds into an
+    // eased scroll of `dur` seconds (0.6) from `from` (default: where the column was when this scroll began, at t <= 0
+    // or a new `to`) to `to`; ease 'inout' (default) or 'app'. Returns {scroll, from, to, p}; call it every film frame.
+    scroll(to, find, opts) {
+      if (!opts || opts.t == null) {
+        filmSub(0); S.tween = null;
+        if (typeof to === 'number') scroller.scrollTop = to;
+        else if (to === 'top') scroller.scrollTop = 0;
+        else if (to === 'bottom' || to == null) scroller.scrollTop = scroller.scrollHeight;
+        else if (/^(foot|head):/.test(String(to))) scroller.scrollTop = Math.round(scrollTarget(to, find));
+        else { const n = find(to); if (n) n.scrollIntoView({ block: 'center' }); }
+        updatePin(); return scroller.scrollTop;
+      }
+      const key = String(to), dur = opts.dur != null ? +opts.dur : 0.6, old = S.tween;
+      // a new scroll: another target, t at or before its start, time gone back, or the last one finished and t is
+      // within this one (the same target, later in the film); a seek in between doesn't restart it
+      if (!old || old.key !== key || opts.t <= 0 || opts.t + 1e-6 < old.lastT || (old.p >= 1 && opts.t < dur)) S.tween = { key, from: scrollY(), to: scrollTarget(to, find) };
+      const tw = S.tween, from = opts.from != null ? +opts.from : tw.from, target = opts.to != null ? +opts.to : tw.to;
+      const p = dur > 0 ? clamp01(opts.t / dur) : 1;
+      tw.p = p; tw.lastT = opts.t;
+      const y = tw.y = scrollToY(from + (target - from) * (opts.ease === 'app' ? easeApp : easeInOut)(p));
+      return { scroll: +y.toFixed(3), from, to: target, p };
     },
     clock(text, byCard) {                      // byCard: {a1: '08:55', a2: '08:56'}, a card's own time over `text`
       S.clockText = text || ''; S.clockKeys = byCard && typeof byCard === 'object' ? { ...byCard } : {};
@@ -2098,10 +2410,65 @@
       if (on === 'auto') { S.panelChosen = false; fitPanel(); } else { S.panelChosen = true; document.body.classList.toggle('insp-closed', !on); }
       return !document.body.classList.contains('insp-closed');
     },
-    sheet(on) { toggleMap(!!on); if (on) map.scrollTop = 0; },
+    // "What he can do", open or closed. On a narrow window the column steps back behind it (a 0.2 s fade live);
+    // opts.t draws that fade `t` seconds after the click (call it every film frame); without, it is done at once
+    sheet(on, opts) {
+      if (!!on === map.hidden) { toggleMap(!!on); if (on) map.scrollTop = 0; }
+      const k = opts && opts.t != null ? clamp01(opts.t / 0.2) : 1;
+      document.body.style.setProperty('--film-scrim', String(+(on ? k : 0).toFixed(4)));
+      return { open: !map.hidden, scrim: on ? k : 0 };
+    },
+    // Hold to talk held (or Space): pressed in, the level bars, "Listening…", the bar says Listening, and no words yet
+    // (the beat before speech). Let go: the words heard stay in the composer until the bubble lands (its seek).
     listen(on) {
-      const t = $('#talk'); t.classList.toggle('on', !!on); setStatus(on ? 'listening' : null);
+      const t = $('#talk'); t.classList.toggle('on', !!on);
       const l = t.querySelector('.label'); if (l) l.textContent = on ? 'Listening…' : 'Hold to talk';
+      if (on && !H.held) hear.start();
+      else if (!on && H.held) hear.stop();
+      return { held: H.held, words: hear.words };
+    },
+    // what he hears, in the composer. interim('Right. Barnaby, is it?') shows those words; interim(null) clears them.
+    // interim({text, words, t, lag, fade, final}): the words of `text` (the line as written) heard by `t` seconds into
+    // the line, on the voice's word times `words` ([["right", 0, .48], …] from video/v2/audio/voice/words.json, the same
+    // clock as t): each appears `lag` (0.06 s) after its spoken start and fades in over `fade` (0.12 s). final: true
+    // settles them (ink), as the final transcript does once you let go. Returns {shown, of, text}.
+    interim(spec, opts = {}) {
+      if (spec == null || spec === '' || spec === false) {
+        H.last = ''; H.done = H.part = ''; H.settled = false;
+        if (H.held) hearPaint(); else hearClear();
+        return { shown: 0, of: 0, text: '' };
+      }
+      if (typeof spec === 'string') spec = { ...opts, text: spec };
+      const toks = wordsOf(spec.text);
+      let opac = null, shown = toks.length;
+      if (Array.isArray(spec.words) && spec.t != null) {
+        const at = wordStarts(toks, spec.words), lag = spec.lag != null ? +spec.lag : 0.06, fade = spec.fade != null ? +spec.fade : 0.12;
+        opac = at.map(s => +(fade > 0 ? clamp01((spec.t - s - lag) / fade) : spec.t >= s + lag ? 1 : 0).toFixed(4));
+        shown = opac.findIndex(o => o <= 0); if (shown < 0) shown = toks.length;
+      }
+      heard.style.opacity = ''; heard.style.transform = '';
+      if (!H.busy) { H.before = S.status || [null, '']; H.busy = true; paintStatus('listening'); }
+      H.done = ''; H.part = toks.slice(0, shown).join(' '); H.settled = !!spec.final; H.last = spec.text;
+      hearPaint(opac ? opac.slice(0, shown) : null);
+      return { shown, of: toks.length, text: H.part };
+    },
+    // New conversation, pressed now: the thread moves to Earlier conversations, the welcome takes its place.
+    // opts.when labels it in the earlier list ("Yesterday, 16:21"; default the film's clock and today()). A later
+    // seek keeps it only if told: barnabyFilm.seek(target, {split: [the event it was pressed after]}).
+    newConversation(opts = {}) {
+      const ok = newConversation({ force: !!opts.force, when: opts.when });
+      return { ok, earlier: film.conversations() };
+    },
+    reopen(id) { return reopenConversation(id); },
+    // the earlier conversations, newest first: [{id, title, when}]; labels ({0: 'Yesterday, 16:21'}, by place in the
+    // list) prints the film's canon time on them
+    conversations(labels) {
+      if (labels && typeof labels === 'object') {
+        S.convs.forEach((c, i) => { if (labels[i] != null) c.when = String(labels[i]); });
+        const e = hello && hello.querySelector('.earlier'); if (e && S.convs.length) e.replaceWith(earlierList());
+        renderInspector();
+      }
+      return S.convs.map(c => ({ id: c.id, title: c.title, when: c.when }));
     },
     theme(t) { if (themeSet && (t === 'dark' || t === 'light')) themeSet(t); return document.documentElement.dataset.theme || 'light'; },
     // Changes: the list as shown ([{key, kind, what, who, when}]); `times` ({key: 'Mon 08:55'}) prints the film's canon
@@ -2112,46 +2479,64 @@
     },
     // an arrival, frame by frame: seek() notes the column's scroll just before its target event (arriveFrom) and after
     // it (arriveTo), and what the event added; arrive(sec) then draws that moment `sec` seconds on: each new bubble,
-    // card, receipt, plan or sticker part-way through its rise (0.22 s), the column part-way through its glide (0.35 s)
-    arriveFrom() { film.settleView(); S.arrival = { from: scroller.scrollTop, had: new Set(columnItems()) }; },
+    // card, receipt, plan or sticker part-way through its rise (0.22 s), the column part-way through its glide (0.35 s),
+    // and the words you said leaving the composer (0.18 s) as your bubble rises
+    arriveFrom() {
+      film.settleView();
+      heard.style.opacity = ''; heard.style.transform = '';
+      S.arrival = { from: scrollY(), had: new Set(columnItems()) };
+    },
     arriveTo() {
       const a = S.arrival; if (!a || !a.had) return null;
-      a.to = scroller.scrollTop; a.nodes = columnItems().filter(n => !a.had.has(n)); a.had = null;
-      return { from: a.from, to: a.to, nodes: a.nodes.filter(n => n.matches(RISES)).length };
+      a.to = scrollY(); a.nodes = columnItems().filter(n => !a.had.has(n)); a.had = null;
+      if (a.swapped) a.from = a.to;                     // a new conversation: the column was swapped, not scrolled
+      const bubble = a.nodes.find(n => n.matches('.msg.user')), same = (x, y) => wordsOf(x).map(plainWord).join(' ') === wordsOf(y).map(plainWord).join(' ');
+      a.ghost = bubble && H.last && same(bubble.querySelector('.text').textContent, H.last) ? H.last : '';
+      return { from: a.from, to: a.to, nodes: a.nodes.filter(n => n.matches(RISES)).length, ghost: !!a.ghost };
     },
     arrive(sec, opts = {}) {
       const a = S.arrival || {}, t = Math.max(0, +sec || 0);
+      a.t = t;
       const nodes = (opts.nodes ? [...document.querySelectorAll(opts.nodes)] : a.nodes || []).filter(n => n.isConnected && n.matches(RISES));
       document.querySelectorAll('.film-arrive').forEach(n => { if (!nodes.includes(n)) { n.classList.remove('film-arrive'); n.style.removeProperty('--film-arrive'); } });
       nodes.forEach(n => { n.classList.add('film-arrive'); n.style.setProperty('--film-arrive', t.toFixed(4)); });
       const from = opts.from != null ? opts.from : a.from, to = opts.to != null ? opts.to : a.to;
       const G = opts.glide != null ? opts.glide : GLIDE, D = opts.delay || 0;
+      a.glideEnd = G + D;
       let p = 1;
-      if (from != null && to != null) { p = G > 0 ? Math.min(1, Math.max(0, (t - D) / G)) : 1; scroller.scrollTop = from + (to - from) * easeApp(p); updatePin(); }
-      return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: scroller.scrollTop, rise: Math.min(1, t / RISE), glide: p };
+      if (from != null && to != null) { p = G > 0 ? clamp01((t - D) / G) : 1; scrollToY(from + (to - from) * easeApp(p)); }
+      if (a.ghost && composer && !H.busy) {             // the words leave as the bubble rises
+        const q = clamp01(t / GHOST);
+        H.part = q < 1 ? a.ghost : ''; H.settled = true; hearPaint();
+        heard.style.opacity = q < 1 ? String(+(1 - easeApp(q)).toFixed(4)) : '';
+        heard.style.transform = q < 1 ? `translateY(${(-6 * easeApp(q)).toFixed(3)}px)` : '';
+        if (q >= 1) H.part = '';
+      }
+      return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: +scrollY().toFixed(3), rise: Math.min(1, t / RISE), glide: p };
+    },
+    // is anything on screen moving at this frame? his mark at work, the level bars, a step's spinner, a word fading
+    // in, an arrival (a rise, the glide, the words leaving) or an eased scroll still under way. The capture writes a
+    // film frame whenever it is (and whenever anything else changed).
+    moving() {
+      const inView = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && getComputedStyle(n).visibility !== 'hidden'; };
+      const loops = [...document.querySelectorAll('.live .bmark.work, .talk.on .wave, .ps.doing .ps-mark .ico, .tr.step.doing:not(.folded) .mark .ico')]
+        .filter(n => !n.closest('[hidden]') && n.getClientRects().length && inView(n)).map(n => n.closest('.talk') ? 'level bars' : n.closest('.ps, .tr') ? 'spinner' : 'his mark');
+      const words = [...heardIn.children].some(w => w.style.opacity !== '' && +w.style.opacity < 1) || (heard.style.opacity !== '' && +heard.style.opacity < 1);
+      const a = S.arrival, arriving = !!(a && a.t != null && ((a.nodes || []).some(n => n.isConnected && n.matches(RISES)) && a.t < RISE
+        || (a.from != null && a.to != null && Math.abs(a.from - a.to) > .01 && a.t < (a.glideEnd || GLIDE)) || (a.ghost && a.t < GHOST)));
+      const scrolling = !!(S.tween && S.tween.p < 1 && Math.abs(S.tween.y - scrollY()) < .01);   // still where the scroll put it
+      return { any: !!(loops.length || words || arriving || scrolling), loops: [...new Set(loops)], words, arriving, scrolling };
     },
   };
   // what rises when it arrives (the CSS `rise`, 0.22 s), and the column's glide to it; the app's ease, cubic-bezier(.22, .9, .3, 1)
-  const RISES = '.msg.user, .msg.barnaby:not(.intro):not(.pending), .msg.decision, .msg.note, .card, .receipt, .plan, .sticker';
+  const RISES = '.msg.user, .msg.barnaby:not(.intro):not(.pending), .msg.intro.fresh, .msg.decision, .msg.note, .card, .receipt, .plan, .sticker';
   const RISE = 0.22, GLIDE = 0.35;
   const columnItems = () => [...messages.children, ...trace.children, ...cards.children].filter(n => n.getClientRects().length);
-  const easeApp = (() => {
-    const x1 = .22, y1 = .9, x2 = .3, y2 = 1;
-    const f = (t, a, b) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
-    const df = (t, a, b) => 3 * (1 - 3 * b + 3 * a) * t * t + 2 * (3 * b - 6 * a) * t + 3 * a;
-    return x => {
-      if (x <= 0) return 0; if (x >= 1) return 1;
-      let t = x;
-      for (let i = 0; i < 8; i++) { const s = df(t, x1, x2); if (Math.abs(s) < 1e-6) break; t = Math.min(1, Math.max(0, t - (f(t, x1, x2) - x) / s)); }
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 30 && Math.abs(f(t, x1, x2) - x) > 1e-6; i++) { t = (lo + hi) / 2; if (f(t, x1, x2) < x) lo = t; else hi = t; }
-      return f(t, y1, y2);
-    };
-  })();
 
   // syncState: mock replay hands over its state synchronously so plain words can name each ability (skins only)
   const syncState = st => { if (HUMAN && st && st.systems) S.systems = st.systems; };
-  window.Barnaby = { onEvent, setStatus, addMsg, refreshState, showCard, syncState, reset, freeze, film };   // the voice layer, mock and film modes
+  window.Barnaby = { onEvent, setStatus, addMsg, refreshState, showCard, syncState, reset, freeze, film,   // the voice layer, mock and film modes
+    hear, newConversation: o => newConversation(o), reopenConversation: (id, o) => reopenConversation(id, o) };
   refreshState().catch(() => {});
   if (params.has('mock') || FILM) {
     const s = document.createElement('script'); s.src = '/ui/mock.js'; document.body.append(s);

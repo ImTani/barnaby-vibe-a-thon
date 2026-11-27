@@ -160,8 +160,8 @@ main.grid :is(.msg, .act, .tr, .card, .receipt, .plan, .sticker) { flex-shrink: 
   display: block; position: absolute; left: -40px; top: 3px; width: 24px; height: 24px; font-size: 0; overflow: hidden;
   background: var(--brass); -webkit-mask: var(--m-mark) center / contain no-repeat; mask: var(--m-mark) center / contain no-repeat;
 }
-.msg.user.past .text { font-size: 15.5px; }
-.msg.barnaby.past .text { font-size: 17px; color: var(--ink-2); }
+/* earlier replies step back in colour only: a size change would reflow the whole column the moment you ask */
+.msg.barnaby.past .text { color: var(--ink-2); }
 .msg.intro .who, .msg.pending .who { display: none !important; }
 
 /* events in the thread: a key given, a yes, a no, a system connected, an error */
@@ -199,7 +199,7 @@ button.act-line:hover { color: var(--ink); }
 .act-time { flex: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .act-chev { width: 14px; height: 14px; flex: none; transition: transform .15s var(--ease); }
 .act.open .act-chev { transform: rotate(90deg); }
-.msg.pending { margin-top: 14px; }
+.msg.pending { margin-top: 12px; }             /* as the live line that takes its place: nothing shifts */
 body.working:not(.overlay) .msg.pending { display: none; }
 /* the steps under an opened line */
 .tr.step {
@@ -298,6 +298,21 @@ body.working:not(.overlay) .msg.pending { display: none; }
 .msg.intro .how { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 4px; text-align: left; }
 .msg.intro .how li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 10px; font-size: 16px; color: var(--ink-2); }
 .msg.intro .how .ico { color: var(--brass-strong); }
+.msg.intro.fresh { animation: rise .22s var(--ease); }
+.msg.intro .earlier { width: min(440px, 100%); margin-top: 26px; text-align: left; }
+.msg.intro .earlier h4 { margin: 0 4px 6px; font: 600 14px/1.3 var(--ui); color: var(--ink-3); }
+.msg.intro .convs { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; }
+.msg.intro .convs li + li { border-top: 1px solid var(--hair); }
+.convs { list-style: none; margin: 0; padding: 0; }
+.conv {
+  width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px;
+  padding: 8px 12px; border: 0; border-radius: 0; background: none; text-align: left; font: 400 15px/1.35 var(--ui); color: var(--ink);
+}
+.conv:hover, .conv.film-hover { background: var(--surface-2); }
+.conv .ico { width: 17px; height: 17px; color: var(--ink-3); }
+.conv .ct { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv .cw { font-size: 14px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inspector .conv { padding: 7px 8px; border-radius: 8px; min-height: 36px; }
 .connect-first {
   display: none; align-items: center; gap: 8px; margin-top: 22px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px;
   background: var(--brass-strong); color: var(--on-brass); font: 600 16px/1 var(--ui);
@@ -342,6 +357,21 @@ body.touch .talk-hint { display: none; }
   background: var(--brass-strong); color: var(--on-brass); font-size: 0;
 }
 #ask-form button .ico { width: 19px; height: 19px; }
+/* what he hears, in the field while you hold Hold to talk: muted grey, word by word as the partial transcripts come;
+   ink once the final settles them; they leave as your bubble lands. A long sentence keeps its newest words in view. */
+.heard {
+  grid-area: field; align-self: center; position: relative; z-index: 1; display: none; min-width: 0; height: 32px; overflow: hidden;
+  pointer-events: none; white-space: pre; font: 400 17px/32px var(--ui); color: var(--ink-3);
+}
+.input.hearing .heard, .heard.leaving { display: block; }
+.input.hearing #ask-input, .input.hearing #ask-input::placeholder { color: transparent; }
+.heard-in { display: inline-block; transition: transform .16s var(--ease); }
+.heard .w { animation: heard-word .16s var(--ease) both; }
+.heard.settled { color: var(--ink); }
+.heard.clipped { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
+.heard.leaving { animation: heard-leave .18s var(--ease) forwards; }
+@keyframes heard-word { from { opacity: 0; } to { opacity: 1; } }
+@keyframes heard-leave { to { opacity: 0; transform: translateY(-6px); } }
 /* typing turns the primary control from Hold to talk into Send */
 .input:has(#ask-input:not(:placeholder-shown)) .talk, .input:has(#ask-input:not(:placeholder-shown)) .talk-hint { display: none; }
 .input:has(#ask-input:not(:placeholder-shown)) #ask-form button { display: grid; }
@@ -611,6 +641,7 @@ body.insp-closed .map .changes { display: block; }
 .ps-mark .ico { width: 18px; height: 18px; }
 .ps.done .ps-mark { color: var(--ok); }
 .ps.doing .ps-mark { color: var(--brass-strong); }
+.ps.doing .ps-mark .ico, .tr.step.doing .mark .ico { animation: spin .9s linear infinite; }
 .ps.doing .ps-label { font-weight: 600; color: var(--ink); }
 .ps.todo { color: var(--ink-3); }
 .ps.todo .ps-mark { color: var(--line); }
@@ -721,6 +752,10 @@ body.film .talk.on .wave i:nth-child(2) { animation-delay: calc(var(--film-t, 0)
 body.film .talk.on .wave i:nth-child(3) { animation-delay: calc(var(--film-t, 0) * -1s + .24s) !important; }
 body.film .talk.on .wave i:nth-child(4) { animation-delay: calc(var(--film-t, 0) * -1s + .36s) !important; }
 body.film .talk.on .wave i:nth-child(5) { animation-delay: calc(var(--film-t, 0) * -1s + .48s) !important; }
+body.film .ps.doing .ps-mark .ico, body.film .tr.step.doing .mark .ico { animation: spin .9s linear infinite paused !important; animation-delay: calc(var(--film-t, 0) * -1s) !important; }
+/* the column's scroll to a fraction of a pixel (barnabyFilm.scroll, arrive): the browser scrolls whole pixels, the rest
+   moves the column's items (translate composes with their rise) */
+body.film main.grid :is(.messages, .trace-list, .cards) > * { translate: 0 calc(var(--film-sub, 0) * 1px); }
 /* an arrival drawn frame by frame (barnabyFilm.arrive): the rise, paused at --film-arrive seconds */
 body.film .film-arrive { animation: rise .22s var(--ease) both paused !important; animation-delay: calc(var(--film-arrive, 1) * -1s) !important; }
 .film-hover.imore, .film-hover#toggle-map, .film-hover.sys-chip, .film-hover#close-map, .film-hover.icon-btn { background: var(--surface-2); color: var(--ink); }
@@ -749,9 +784,15 @@ body.overlay .input { margin-bottom: 10px; }
   .map { width: min(460px, 100%); }
   /* here the panel is a sheet over the column, so what's under it steps back (a scrim, not a half-hidden greeting) */
   body:has(.map:not([hidden])) :is(.messages > *, .cards > *, .trace-list > *, .input) { opacity: .3; filter: saturate(.5); transition: opacity .2s var(--ease); }
+  /* film: that fade, drawn frame by frame (barnabyFilm.sheet(true, {t})) */
+  body.film:has(.map:not([hidden])) :is(.messages > *, .cards > *, .trace-list > *, .input) { opacity: calc(1 - .7 * var(--film-scrim, 1)); filter: saturate(calc(1 - .5 * var(--film-scrim, 1))); }
   .msg .who { display: none !important; }
   body:not(.overlay) .status { display: none; }
+  #toggle-map { margin-left: auto; }          /* the right-hand buttons stay where they are, whatever the status says */
   .icon-btn.panel { display: none; }          /* there is no side panel to show here */
+}
+@media (max-width: 420px) {
+  body:is(.s-thinking, .s-growing, .s-listening) .brand span { display: none; }   /* a phone: room for what he is doing */
 }
 @media (max-width: 600px) {
   .card .lede, .facts { margin-left: 18px; }
@@ -761,7 +802,6 @@ body.overlay .input { margin-bottom: 10px; }
   /* the top bar: the mark and name, the system (never a stray glyph), the plan button as an icon, the theme */
   .top { gap: 2px; padding: 0 6px 0 12px; }
   .brand { padding-right: 4px; }
-  body:is(.s-thinking, .s-growing, .s-listening) .brand span { display: none; }   /* room for what he is doing */
   .systems-chips { flex: 0 1 auto; min-width: 72px; }
   .sys-chip { max-width: 100%; padding: 0 6px 0 8px; }
   #toggle-map .lab { display: none; }
@@ -795,6 +835,7 @@ body.overlay .input { margin-bottom: 10px; }
 
 @keyframes level { 0%, 100% { height: 5px; } 50% { height: 17px; } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

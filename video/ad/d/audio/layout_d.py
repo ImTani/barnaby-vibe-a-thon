@@ -102,7 +102,7 @@ AFTER_LINE = .20               # the band starts no sooner than this after a lin
 QC_BEATS = 3                   # QUEST CLEARED: 3 beats (1.07 s, the script's 1.0 s), the chime on beat 2, the next
 #                                episode's title slam on the bar line after it
 QC4_SECS = 1.6                 # ALL QUESTS CLEARED (the chime, bigger)
-EVO_LOOP_BARS = 1              # the evolution loop: 1 bar (the sketch's is 2), to keep the evolution near 6 s
+EVO_LOOP_BARS = 2              # the evolution loop as the game writes it: 2 bars, seven stabs and a held eighth
 # the reveal to the cut: whole beats, long enough for box 2's reading time from the fanfare (the fanfare is 2.74 s in
 # the sketch; past it, its last chord holds, or repeats on the chip, to the cut): build() -> T.evo_after
 TBC = {"harmonics": 2.707, "phrase": 4.620, "held": 6.519, "fade": 7.619, "silent": 9.519}   # the sketch's To Be
@@ -114,6 +114,7 @@ SQUEAL_RING = .72              # the squeal dies (the sketch: 8.87 to 9.59)
 FANFARE_LEARNED = 4 * BEAT     # the blip to the end of the move-learned fanfare's held note (the sketch: 11.37-12.80)
 HA_RING = .68                  # Fusion's HA! rings (the sketch: 16.01 to 16.69)
 CHIME_RING = 3 * BEAT          # a chime: E5, B5 a beat later, a beat of shimmer, its tail faded (0.25 s) before a line
+SUMMON_RING = BEAT + BAR       # the System chime before "Look after them for me.": its B5 rings a full bar (the score)
 SLAM_BAR_MAX = .40             # a title slam takes the bar line unless that costs more hold than this; else a beat
 TITLE_OVERLAP = 1.0            # an episode's first words may start under its title's last second
 TBC_TAIL = 1.0                 # To Be Continued: its phrase and about 1 s of the held note, then Next time
@@ -524,11 +525,12 @@ def build(T: DTimeline) -> float:
     m("summon_summoned", w + .25)                          # "You have been summoned into: Spokes & Sprockets..."
     for k in range(5):                                     # the figures count up: 23, 6, 16, 1, 9.1 s (on through his
         m(f"summon_stat{k + 1}", w + .9 + .3 * k)          # next press and "Look after them for me.")
-    T.section("summon", w, "the System chime, its tail faded before Theo's next line", end=w + CHIME_RING, cue="1b")
+    T.section("summon", w, "the System chime, its B5 ringing a full bar before Theo's next line", end=w + SUMMON_RING,
+              cue="1b")
 
     # ── 3. The quest log: the README and the quests come up over "Look after them for me." ─────────────────────────
     # Theo presses again as the figures count; his line (its breath first) once the chime has rung out
-    held("quest_look", "space", at=w + CHIME_RING, word="look")
+    held("quest_look", "space", at=w + SUMMON_RING, word="look")
     s3 = on("quest_look")
     T.row(3, s3)                                           # Theo's desktop: README.txt in Notepad comes up, the System
     heard = W("quest_look", "look", s3)                    # window still over it
@@ -939,7 +941,7 @@ def main() -> int:
                   "qc4": QC4_SECS, "evolution_loop_bars": EVO_LOOP_BARS, "evolution_after_beats": T.evo_after,
                   "tbc": TBC, "tbc_tail": TBC_TAIL, "next": read(TEXT["next"]), "end_card": END_SECS,
                   "slam_bar_max": SLAM_BAR_MAX, "title_overlap": TITLE_OVERLAP, "title_hold": read(TEXT["title"]), "scouter_bars": SCOUTER_BARS,
-                  "chime_ring": round(CHIME_RING, 4), "phone_read": PHONE_READ, "cut_in": CUT_IN,
+                  "chime_ring": round(CHIME_RING, 4), "summon_ring": round(SUMMON_RING, 4), "phone_read": PHONE_READ, "cut_in": CUT_IN,
                   "firm_edit": "SCRIPT.md, The firm edit: ad 4, 10, 11, 19, 23 cut; titles over the first press; "
                                "Kwame's and Jana's cut in at their words"},
         "captions": caps,

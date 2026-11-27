@@ -5,16 +5,21 @@
    counts, flags, the tools each row unlocked, the file count. Nothing numeric is typed here.
    WORDS are the story's: each tool's name in Martin's words, the step, and who said yes when. Approval times are the
    film's canon (video/v2/world/CONTINUITY.md), not the run's wall clock: Thu 19 Nov 21:47 for the survey; Mon 23 Nov
-   08:55 the ordering key; scene 5 (the two keys, the passage) is "afternoon, before 16:08", for which the canon gives
-   no minute, so none is printed; the build 16:16; the reassignment 16:21. */
+   08:55 the ordering key; scene 5 (the two keys, the passage) 14:20 (FIX_PLAN D10: rows print the scene clock); the
+   build 16:16; the reassignment 16:21.
+
+   v4 (the drawing sheet, ../../worlds2/comps/lib/martin-sheet.js): W.synapse.record is THE RECORD, one row per change in
+   the words of FIX_PLAN section 2 (the same words, order, marks and figures as the app's Changes list): its mark (the
+   glyph the change leaves on the plan), what changed, Synapse's time ("drawn in", from run.js), who said yes and when,
+   the verb Synapse's note uses, and the counts after it (he can use N of M, need a key, kept shut). */
 (function () {
   const W = window.WORLDS, M = W.moments, RUN = window.SYNAPSE_RUN;
   const WORD = { create_purchase_order: 'Ordering', notify: 'Texting', update_status: 'Marking ready', assign: 'Reassigning' };
   const STORY = {
     A: { step: 'Ask', kind: 'a survey', who: 'Theo', hand: 'theo', when: 'Thu 21:47' },
     B: { step: 'Unlock', kind: 'a key', who: 'Martin', hand: 'martin', when: 'Mon 08:55' },
-    C: { step: 'Unlock', kind: 'two keys', who: 'Martin', hand: 'martin', when: 'Mon afternoon' },
-    D: { step: 'Compose', kind: 'a passage', change: 'Hand back a bike', who: 'Martin', hand: 'martin', when: 'Mon afternoon' },
+    C: { step: 'Unlock', kind: 'two keys', who: 'Martin', hand: 'martin', when: 'Mon 14:20' },
+    D: { step: 'Compose', kind: 'a passage', change: 'Hand back a bike', who: 'Martin', hand: 'martin', when: 'Mon 14:20' },
     E: { step: 'Build', kind: 'a new room', change: 'Workload', who: 'Martin', hand: 'martin', when: 'Mon 16:16' },
     F: { step: 'Unlock', kind: 'a key', who: 'Martin', hand: 'martin', when: 'Mon 16:21' },
   };
@@ -59,4 +64,30 @@
     const c = W.synapse.counts(r.moment);
     if (c.open !== r.open || c.things !== r.things) console.error(`rev ${r.rev}: the plan shows ${c.open} of ${c.things}, the run ${r.open} of ${r.things}`);
   });
+
+  /* ---- v4: THE RECORD (FIX_PLAN section 2). Words here; every figure from run.js. ---- */
+  const R = RUN.revs, secs = r => r.time[0];
+  const ROWS = [
+    { rev: 'A', mark: 'plan', what: 'First drawing', verb: 'Drawn', who: 'Theo', hand: 'theo', when: 'Thu 21:47' },
+    { rev: 'B', mark: 'key', what: 'Ordering parts', verb: 'Redrawn', who: 'Martin', hand: 'martin', when: 'Mon 08:55', door: 'back' },
+    { rev: 'C', mark: 'key', what: 'Texting, marking ready', verb: 'Redrawn', who: 'Martin', hand: 'martin', when: 'Mon 14:20', door: ['front', 'arch'] },
+    { rev: 'D', mark: 'passage', what: 'A shortcut: hand back a bike', verb: 'Made', who: 'Martin', hand: 'martin', when: 'Mon 14:20' },
+    { rev: 'E', mark: 'new', what: 'Workload, a new room', verb: 'Found', who: 'Martin', hand: 'martin', when: 'Mon 16:16', pendingSay: 'on a copy' },
+    { rev: 'F', mark: 'key', what: 'Reassigning jobs', verb: 'Redrawn', who: 'Martin', hand: 'martin', when: 'Mon 16:21', door: 'arch' },
+  ];
+  W.synapse.record = ROWS.map((w, i) => {
+    const r = R.find(x => x.rev === w.rev);
+    if (!r) throw new Error('run.js has no revision ' + w.rev);
+    return Object.assign({ i, secs: secs(r), seconds: r.seconds[0], open: r.open, things: r.things, needKey: r.needKey, shut: r.shut,
+      passages: r.passages, tools: r.tools, moment: MOMENT[w.rev], pendingSay: 'waiting for your yes' }, w);
+  });
+  // the moments in between (the plan's dots between two rows): scene 5's first key (texting) before the second
+  M.synKeys1 = { when: 'Mon 23 Nov 2026, 14:20', given: keysTo(1).concat(RUN.revs[2].tools.slice(0, 1)), built: false, passage: false };
+  W.synapse.record.forEach(r => {
+    const c = W.synapse.counts(r.moment);
+    if (c.open !== r.open || c.things !== r.things || c.key !== r.needKey || c.shut !== r.shut)
+      console.error(`record row ${r.i + 1}: the plan shows ${c.open} of ${c.things} (${c.key} need a key, ${c.shut} shut), the run ${r.open} of ${r.things} (${r.needKey}, ${r.shut})`);
+  });
+  // the shortcut's steps as the app names them on its card (ui/app.js plainTool, from the endpoints' own descriptions)
+  W.synapse.chain = RUN.revs[3].chain;
 })();

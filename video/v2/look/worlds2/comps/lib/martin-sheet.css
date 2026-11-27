@@ -1,0 +1,116 @@
+/* MARTIN'S DRAWING SHEET (v4): the title band, Synapse's notes, the asks pinned to their rooms, the bubbles and the
+   tracing paper. The plan itself is martin.js (SVG). Two type sizes only on the band and the notes (the director, 27
+   Nov): --L for labels (caps, tracked) and --T for everything else; hierarchy comes from the ruled grid, cell width,
+   alignment, two weights (400, 700) and ink against muted. Gill Sans MT with Segoe UI figures (common.js: "MFig"). */
+:root {
+  --ink: #1D1B17; --ink2: #5E584C; --ink3: #7D766A; --lab: #6E675A; --paper: #F5F2EA; --rule: rgba(29, 27, 23, .30);
+  --wash: #F8EDCF; --gold: #B8892B; --L: 17px; --T: 27px;
+  --hand: "Ink Free", "Segoe Print", cursive; --hand-theo: "Segoe Print", cursive;
+  --app-serif: "Sitka Text", Constantia, Georgia, serif; --app-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --brass-strong: #87590F; --brass-tint: #F1E5C9;
+}
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); }
+body { font-family: "MFig", "Gill Sans MT", "Gill Sans", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; word-spacing: .04em; }
+body.overlay, body.overlay html { background: transparent !important; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > svg, #stage > div { position: absolute; left: 0; top: 0; }
+#stage > svg { overflow: visible; }
+.lab { display: block; font-size: var(--L); line-height: 1; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--lab); white-space: nowrap; }
+
+/* ---------- the title band: four ruled cells across the top of the sheet ---------- */
+#band { left: 40px !important; top: 26px !important; width: 1840px; height: 250px; box-sizing: border-box; border: 2.5px solid var(--ink);
+  background: var(--paper); display: grid; grid-template-columns: 316px 444px 270px 1fr; font-size: var(--T); line-height: 1.18; z-index: 4; }
+#band > .c { position: relative; box-sizing: border-box; min-width: 0; border-left: 1.5px solid var(--ink); }
+#band > .c:first-child { border-left: 0; }
+#band b, .note b { font-weight: 700; }
+#band .mut, .note .mut { color: var(--ink2); }
+/* 1-3 share one four-row grid (the same four baselines across the band); 2 is ruled, 1 and 3 are not */
+#band .shop, #band .by, #band .use { display: grid; grid-template-rows: repeat(4, 1fr); }
+#band .shop > *, #band .use > * { display: flex; align-items: center; white-space: nowrap; }
+#band .shop { padding: 0 16px 0 24px; }
+#band .use { padding: 0 14px 0 22px; }
+/* 2: who drew it: four labelled rows */
+#band .by .f { display: grid; grid-template-columns: 130px 1fr; align-items: center; padding: 0 14px 0 22px; border-top: 1px solid var(--rule); white-space: nowrap; }
+#band .by .f:first-child { border-top: 0; }
+#band .by .f .pen-rest { display: inline-block; width: 30px; height: 30px; vertical-align: -5px; margin-left: 12px; }
+/* 3: he can use N of M; the dot key with its counts */
+#band .use .head { gap: 14px; }
+#band .use .head .lab { position: relative; top: 1px; }
+#band .use .kr { display: grid; grid-template-columns: 22px 42px 1fr; align-items: center; }
+#band .use .kr > b { text-align: right; padding-right: 10px; }
+/* 4: what changed: a header, then one ruled row per change */
+#band .chg { display: grid; grid-template-rows: 34px repeat(6, 1fr); }
+#band .chg .rh, #band .chg .r { display: grid; grid-template-columns: 46px minmax(0, 1fr) 126px 252px; align-items: center; }
+#band .chg .rh { border-bottom: 1.5px solid var(--ink); height: 100%; }
+#band .chg .rh > .lab { padding-left: 14px; height: 100%; display: flex; align-items: center; box-sizing: border-box; }
+#band .chg .rh > .lab:first-child { grid-column: 1 / 3; }
+#band .chg .rh > .lab + .lab { border-left: 1px solid var(--rule); }
+#band .chg .r { border-top: 1px solid var(--rule); position: relative; }
+#band .chg .r:nth-child(2) { border-top: 0; }
+#band .chg .r > div { padding-left: 14px; white-space: nowrap; overflow: hidden; height: 100%; display: flex; align-items: center; box-sizing: border-box; }
+#band .chg .r > div + div { border-left: 1px solid var(--rule); }
+#band .chg .r > .g { padding-left: 0; justify-content: center; }
+#band .chg .r.old { color: #3C3830; }
+#band .chg .r.old .t, #band .chg .r.pending .t { color: var(--ink3); }
+#band .chg .r.newest { background: var(--wash); }
+#band .chg .r .y { gap: 10px; }
+#band .chg .r .t { color: var(--ink2); }
+.sig { font-family: var(--hand); font-size: 31px; line-height: 1; letter-spacing: .01em; }
+.sig.theo { font-family: var(--hand-theo); font-size: 23px; letter-spacing: 0; }
+#band .chg .r.pending .wait { color: var(--ink3); font-style: italic; }
+/* rolling figures: the old value lifts out as the new one comes up */
+.roll { display: inline-block; position: relative; overflow: hidden; vertical-align: bottom; height: 1.18em; }
+.roll > span { display: block; height: 1.18em; white-space: nowrap; }
+
+/* ---------- Synapse's note at the change, and its flight into the band ---------- */
+.note { position: absolute; box-sizing: border-box; background: #fff; border: 2.5px solid var(--ink); border-radius: 10px;
+  padding: 12px 20px 12px 16px; box-shadow: 0 8px 22px rgba(40, 30, 10, .16); font-size: var(--T); line-height: 1.22; white-space: nowrap; z-index: 6;
+  transform-origin: 0 0; }
+.note .ln { display: flex; align-items: center; gap: 12px; height: 39px; }
+.note .ln .glyph { display: inline-flex; width: 40px; justify-content: center; }
+.note .ln .glyph { margin-right: 0; }
+.note .clip { display: inline-flex; align-items: center; gap: 12px; }
+
+/* ---------- the asks, pinned to their rooms: the real app's card (ui/skins/app3.css), its words and buttons ---------- */
+.pin { position: absolute; box-sizing: border-box; background: #fff; border: 1.5px solid #D3CCBE; border-radius: 16px; z-index: 5;
+  box-shadow: 0 10px 26px rgba(40, 30, 10, .18); color: #24211C; overflow: hidden; transform-origin: 50% 0; }
+.pin .head { display: grid; grid-template-columns: 46px 1fr; gap: 14px; padding: 13px 18px 0 16px; align-items: start; }
+.pin .tile { width: 46px; height: 46px; border-radius: 12px; background: var(--brass-tint); display: grid; place-items: center; }
+.pin .ask { font: 400 23px/1.24 var(--app-serif); margin: 1px 0 0; text-wrap: pretty; }
+.pin .kind { font: 400 17px/1.3 var(--app-ui); color: #6A655B; margin-top: 3px; }
+.pin .body { padding: 8px 18px 0 80px; font: 400 19px/1.35 var(--app-ui); color: #24211C; }
+.pin .body .row { display: flex; gap: 10px; align-items: baseline; margin-top: 4px; }
+.pin .body .k { font: 600 15px/1 var(--app-ui); letter-spacing: .04em; text-transform: uppercase; color: #6A655B; min-width: 54px; }
+.pin .body .big { font: 600 25px/1.1 var(--app-ui); }
+.pin .chain { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; margin-top: 6px; font: 400 17px/1.2 var(--app-ui); }
+.pin .chain span.n { border: 1.5px solid #D3CCBE; border-radius: 8px; padding: 3px 8px; background: #FBF9F5; }
+.pin .chain span.a { color: #A8772A; font-weight: 700; }
+.pin .actions { display: grid; grid-template-columns: 2fr 3fr; gap: 6px 10px; padding: 8px 16px 12px; margin-top: 9px; border-top: 1.5px solid #E7E1D6; }
+.pin .hint { grid-column: 1 / 3; font: 400 16px/1.25 var(--app-ui); color: #6A655B; white-space: nowrap; }
+.pin .btn { font: 600 19px/1 var(--app-ui); border-radius: 10px; padding: 11px 14px; white-space: nowrap; text-align: center; }
+.pin .btn.no { border: 1.5px solid #D3CCBE; background: #fff; color: #24211C; }
+.pin .btn.yes { border: 0; background: var(--brass-strong); color: #fff; }
+.pin .kept { display: flex; gap: 10px; align-items: baseline; padding: 14px 18px; font: 400 21px/1.3 var(--app-ui); }
+.pin .kept b { font-weight: 600; }
+.pin .kept .stamp, .pin .live .stamp { margin-left: auto; color: #6A655B; font-size: 18px; font-variant-numeric: tabular-nums; }
+.pin .live { display: flex; gap: 10px; align-items: center; padding: 0 18px 14px; font: 400 21px/1.3 var(--app-ui); color: #534F47; white-space: nowrap; }
+.pin .live .stamp { color: #87590F; font-weight: 600; }
+
+/* ---------- the counter's texts ---------- */
+.bubble { position: absolute; box-sizing: border-box; background: #fff; border: 2px solid var(--ink); border-radius: 18px 18px 4px 18px;
+  padding: 7px 14px 8px; font-size: 21px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 3;
+  box-shadow: 0 3px 8px rgba(40, 30, 10, .12); transform-origin: 100% 100%; }
+
+/* ---------- the copy: tracing paper over the plan only (stops below the band) ---------- */
+#trace { left: 132px !important; top: 286px !important; width: 1668px; height: 772px; background: rgba(250, 248, 241, .45);
+  box-shadow: 0 18px 40px rgba(52, 40, 20, .14), 0 2px 6px rgba(52, 40, 20, .10); outline: 1px solid rgba(140, 128, 104, .25); z-index: 2; transform-origin: 50% 0; }
+#trace .grain { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .5; background-size: 300px 300px; }
+#trace .tape { position: absolute; width: 132px; height: 36px; background: rgba(232, 221, 190, .86); box-shadow: 0 1px 2px rgba(60, 45, 20, .14);
+  clip-path: polygon(0 4%, 8% 0, 17% 6%, 26% 1%, 35% 5%, 46% 0, 57% 5%, 68% 1%, 79% 6%, 90% 0, 100% 5%, 100% 95%, 91% 100%, 80% 94%, 69% 99%, 58% 95%, 47% 100%, 36% 95%, 25% 99%, 14% 94%, 5% 100%, 0 96%); }
+#trace .tab { position: absolute; left: 428px; top: 26px; padding: 8px 18px 9px; background: rgba(251, 249, 243, .92); border: 1.5px solid rgba(70, 66, 58, .55);
+  border-radius: 4px; font-size: var(--T); color: #46423A; white-space: nowrap; transform: rotate(-1.2deg); box-shadow: 0 2px 5px rgba(52, 40, 20, .12); }
+.pin.compact .head { padding-top: 11px; }
+.pin.compact .ask { font-size: 22px; }
+.pin.compact .kind { display: none; }
+.pin.compact .actions { margin-top: 7px; padding-top: 7px; padding-bottom: 11px; }
+.pin.compact .btn { padding: 10px 12px; }

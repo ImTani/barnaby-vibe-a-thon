@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>The film's Synapse layer over Martin's plan: the title block, the revisions, clouds and deltas</title>
-<!-- The look is look/synapse (approved look-dev): its sheet.css and the plan's page css are linked, not copied, and
-     the sheet, cloud and delta below are its synapse.js functions, unchanged in what they draw. This page has no
-     ground: it lies over a worlds2 plan comp in the same shot (the same 1920x1080 plan px), so every plan shot carries
-     the plan's title block, and the step with no look-dev comp of its own (Rev C, two keys) can be clouded and stamped.
-     Figures: look/synapse/data/run.js via revisions.js (derived from ui/fixtures/demo-run.json). -->
-<link rel="stylesheet" href="../../look/worlds2/comps/lib/martin-page.css">
-<link rel="stylesheet" href="../../look/synapse/comps/lib/sheet.css">
-<style>html, body { background: transparent !important; } #marks { position: absolute; inset: 0; }</style>
+<html lang="en-GB"><head><meta charset="utf-8"><title>The film's Synapse layer (v4): the title band and Synapse's marks, no plan</title>
+<!-- v4. Martin's page is one drawing sheet: look/worlds2/comps/martin-sheet.html ('comp/martin-sheet') draws the band,
+     the plan and Synapse's marks together, so a plan shot needs no overlay. This page is the same sheet with no plan and
+     no ground (look/worlds2/comps/lib/martin-sheet.js mounted with {plan: false}): the title band, Synapse's pen, the
+     cloud and the note filing into its row, in sheet px, for a shot whose plan is drawn elsewhere (shots.js synLayer()
+     lays it over a shot's layer, transparent). Its state is the sheet's band and landing keys:
+       {clock, day, upto, pending, landing: {row, pen, cloud, note, file}}   (documented in martin-sheet.html)
+     A v3 state ({rev: 'A'..'F', row}) is read as upto = the revision's row, so a v3 scene still draws its band.
+     COMP.box() is the band's box. Figures: look/synapse/data/run.js via revisions.js (derived from the canonical run). -->
+<link rel="stylesheet" href="../../look/worlds2/comps/lib/martin-sheet.css">
+<style>html, body { background: transparent !important; }</style>
 </head>
-<body>
-<svg id="marks" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
-<div class="sheet" id="sheet"></div>
+<body class="overlay">
+<div id="host"></div>
 <script src="../../look/worlds/data/building.js"></script>
 <script src="../../look/worlds/data/story.js"></script>
 <script src="../../look/worlds2/data/canon.js"></script>
@@ -19,125 +20,25 @@
 <script src="../../look/worlds2/comps/lib/martin.js"></script>
 <script src="../../look/synapse/data/run.js"></script>
 <script src="../../look/synapse/data/revisions.js"></script>
+<script src="../../look/worlds2/comps/lib/martin-sheet.js"></script>
 <script>
 (function () {
-  const { el, text, FONT, esc } = window.W2, M = window.MARTIN, SY = window.WORLDS.synapse;
-  const INK = M.INK, PAPER = M.PAPER;
-  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-  const easeOutBack = (t, s = 1.9) => { const c3 = s + 1; return 1 + c3 * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); };
-
-  /* ---- look/synapse/comps/lib/synapse.js: cloudD, cloud, delta, triSvg, sheet (as drawn there) ---- */
-  function cloudD(poly, chord) {
-    const P = poly.concat([poly[0]]), segs = []; let L = 0;
-    for (let i = 0; i < poly.length; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push([a, b, l, L]); L += l; }
-    const n = Math.max(6, Math.round(L / chord)), step = L / n;
-    const at = d => { for (const [a, b, l, s0] of segs) if (d <= s0 + l + 1e-6) { const u = l ? (d - s0) / l : 0; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; } return poly[0]; };
-    const pts = []; for (let i = 0; i < n; i++) pts.push(at(i * step));
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 1; i <= n; i++) { const p = pts[i % n], q = pts[i - 1], r = Math.hypot(p[0] - q[0], p[1] - q[1]) * .6; d += ` A${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${p[0].toFixed(1)},${p[1].toFixed(1)}`; }
-    return d;
-  }
-  function cloud(parent, poly, o = {}) {
-    const d = cloudD(poly, o.chord || 30), g = el('g', {}, parent), k = o.k == null ? 1 : clamp(o.k);
-    if (k <= 0) return g;
-    const dash = k < 1 ? { pathLength: 1000, 'stroke-dasharray': `${(k * 1000).toFixed(1)} 1000` } : {};
-    const base = Object.assign({ d, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, dash);
-    el('path', Object.assign({}, base, { stroke: PAPER, 'stroke-width': o.halo || 11 }), g);
-    el('path', Object.assign({}, base, { stroke: INK, 'stroke-width': o.w || 4 }), g);
-    return g;
-  }
-  function delta(parent, cx, cy, letter, o = {}) {
-    const s = o.size || 46, h = s * .866, k = o.k == null ? 1 : clamp(o.k);
-    if (k <= 0) return null;
-    const g = el('g', { transform: `translate(${cx},${cy})` + (k < 1 ? ` scale(${k.toFixed(3)})` : '') }, parent);
-    const top = -h * 2 / 3, base = h / 3, pts = `0,${top.toFixed(1)} ${(s / 2).toFixed(1)},${base.toFixed(1)} ${(-s / 2).toFixed(1)},${base.toFixed(1)}`;
-    if (o.halo !== false) el('polygon', { points: pts, fill: PAPER, stroke: PAPER, 'stroke-width': o.haloW || 9, 'stroke-linejoin': 'round' }, g);
-    el('polygon', { points: pts, fill: o.current ? INK : '#fff', stroke: INK, 'stroke-width': o.sw || 3.2, 'stroke-linejoin': 'round' }, g);
-    text(g, 0, base - h * .13, letter, { 'text-anchor': 'middle', 'font-family': FONT.martin, 'font-size': (s * .5).toFixed(1), 'font-weight': 700, fill: o.current ? '#fff' : INK });
-    return g;
-  }
-  const triSvg = (letter, current, size = 34) => {
-    const s = size, h = s * .866, pad = 4, w = s + pad * 2, hh = h + pad * 2;
-    const p = `${w / 2},${pad} ${w - pad},${pad + h} ${pad},${pad + h}`;
-    return `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polygon points="${p}" fill="${current ? INK : '#fff'}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
-      `<text x="${w / 2}" y="${pad + h - h * .14}" text-anchor="middle" font-family='${FONT.martin}' font-size="${(s * .5).toFixed(1)}" font-weight="700" fill="${current ? '#fff' : INK}">${letter}</text></svg>`;
-  };
-  const ROW_H = 58;
-  function sheet(host, upto, o = {}) {
-    const revs = SY.revs.slice(0, upto + 1), cur = revs[upto], c = o.counts || cur, rowK = o.row == null ? 1 : clamp(o.row);
-    const canUse = c.open == null ? '' : `${c.open} of ${c.things}` + (c.passages ? `, and ${c.passages} passage${c.passages > 1 ? 's' : ''}` : '');
-    const hand = r => r.hand === 'theo' ? FONT.theoHand : FONT.martinHand;
-    const row = (r, i) => {
-      const isNew = i === upto;
-      return `<div class="rr${isNew ? ' new' : ''}">
-        <div class="rev">${triSvg(r.rev, isNew)}</div>
-        <div class="chg"><span class="l1"><span class="step">${esc(r.step)}</span><span class="kind">${esc(r.kind)}</span></span><b>${esc(r.change)}</b></div>
-        <div class="by"><b>Synapse</b><code>${esc(r.flag)}</code></div>
-        <div class="time">${r.time.map(t => `<b>${esc(t)}</b>`).join('')}</div>
-        <div class="ok"><span class="sig" style="font-family:${hand(r).replace(/"/g, '&quot;')}">${esc(r.who)}</span><span class="when">${esc(r.when)}</span></div>
-      </div>`;
-    };
-    host.innerHTML = `<div class="revs">
-        <div class="rh"><div>REV</div><div>CHANGE</div><div>BY</div><div>TIME</div><div>APPROVED</div></div>
-        ${revs.map(row).join('')}
-      </div>
-      <div class="tb">
-        <div class="fields">
-          <div class="f hero"><label>DRAWN BY</label><b>${esc(SY.title.drawnBy)}</b></div>
-          <div class="f"><label>FROM</label><b>${esc(SY.title.from)}</b></div>
-          <div class="f"><label>AS</label><b>${esc(SY.title.as)}, ${c.things} things</b></div>
-          <div class="f"><label>HE CAN USE</label><b>${canUse}</b></div>
-        </div>
-        <div class="revbox"><label>REV</label><b style="opacity:${clamp(rowK * 2 - .6).toFixed(2)}">${cur.rev}</b><span style="opacity:${clamp(rowK * 2 - .6).toFixed(2)}">${esc(cur.step)}</span></div>
-      </div>`;
-    const rows = [...host.querySelectorAll('.rr')], nr = rows[rows.length - 1];
-    if (rowK < 1) {
-      const e = 1 - Math.pow(1 - clamp(rowK / .55), 3), ink = clamp((rowK - .35) / .4);
-      nr.style.height = (ROW_H * e).toFixed(1) + 'px';
-      if (e < 1) nr.style.borderBottomWidth = '0';
-      [...nr.children].forEach(c => { c.style.opacity = ink.toFixed(3); c.style.transform = `scale(${(1 + .08 * (1 - ink)).toFixed(4)})`; });
-    }
-    host.querySelectorAll('.chg b').forEach(b => { let f = 21; while (b.scrollWidth > b.parentNode.clientWidth - 6 && f > 16) b.style.fontSize = (--f) + 'px'; });
-  }
-
-  /* where each revision's delta sits on the plan (synapse.js DELTA), and the clouds the film draws itself. Rev C (two
-     keys, scene 5) has no look-dev comp: its clouds go round the two rows of dots it changed, the counter's and the
-     workshop's, each tagged at its end as synapse.js tags it. */
-  const DELTA = { B: [[1290, 604]], C: [[326, 679], [680, 597]], D: [[952, 612]], E: [[664, 252]], F: [[708, 536]] };
-  const CLOUDS = {
-    C: { polys: [[[104, 656], [344, 656], [344, 698], [104, 698]], [[496, 577], [664, 577], [664, 618], [496, 618]]], o: { chord: 14, w: 3.4, halo: 9 } },
-    // the others as synapse.js STEPS draws them, so a cloud inked here on a worlds2 plan matches its look-dev comp
-    B: { polys: [[[997, 604], [1290, 604], [1290, 652], [1342, 652], [1342, 768], [1290, 768], [1290, 818], [997, 818]]], o: {} },
-    D: { polys: [[[393, 487], [421, 497], [435, 516], [436, 546], [470, 582], [507, 619], [952, 619], [952, 678], [515, 678], [407, 575], [378, 574], [354, 555], [348, 524], [364, 498]]], o: { chord: 25 } },
-    E: { polys: [[[664, 252], [884, 252], [884, 480], [664, 480]]], o: {} },
-    F: { polys: [[[497, 536], [708, 536], [708, 616], [497, 616]]], o: { chord: 24 } },
-  };
-  const IDX = r => SY.revs.findIndex(x => x.rev === r);
-
-  /* state: rev ('A'..'F', the newest row on the sheet; null = no sheet), row 0..1 (its stamp), sheet 0..1 (opacity),
-     mark ('B'..'F', the change being clouded; default `rev`), cloud 0..1 (its cloud, inked on), delta 0..1 (its delta
-     dropped on, solid: the drawing's current revision), plate (the sheet alone). Every revision before the current one
-     keeps its delta. */
-  const marks = document.getElementById('marks'), host = document.getElementById('sheet');
+  const SH = window.SHEET, REVS = 'ABCDEF';
+  SH.mount(document.getElementById('host'), { plan: false });
+  const host = document.getElementById('band');
   function render(st) {
-    st = st || {};
-    marks.innerHTML = '';
-    const i = st.rev ? IDX(st.rev) : -1;
-    if (i < 0) { host.style.display = 'none'; return; }
+    st = Object.assign({}, st || {});
+    if (st.rev !== undefined && st.upto == null) {             // a v3 state: the revision letter is the row
+      if (!st.rev) { host.style.display = 'none'; return []; }
+      st.upto = Math.max(0, REVS.indexOf(st.rev));
+    }
     host.style.display = '';
-    host.style.opacity = st.sheet == null ? '' : clamp(st.sheet).toFixed(3);
-    sheet(host, i, { row: st.row });
-    if (st.plate) return;                         // the sheet alone (the end card's plate): nothing on the plan
-    const cur = st.mark || SY.revs[i].rev, ci = IDX(cur), cloudK = st.cloud == null ? 0 : st.cloud;
-    if (CLOUDS[cur] && cloudK > 0) CLOUDS[cur].polys.forEach(p => cloud(marks, p, Object.assign({ k: cloudK }, CLOUDS[cur].o)));
-    // earlier revisions keep their deltas; the current one is solid, dropped on
-    for (let j = 1; j < ci; j++) { const r = SY.revs[j].rev; (DELTA[r] || []).forEach(p => delta(marks, ...p, r, { size: 34, sw: 2.8, haloW: 7 })); }
-    const dk = st.delta == null ? 1 : clamp(st.delta);
-    if (ci >= 1 && dk > 0) (DELTA[cur] || []).forEach(p => delta(marks, ...p, cur, { current: true, k: dk < 1 ? easeOutBack(dk) : undefined }));
+    if (st.sheet != null) host.style.opacity = String(st.sheet);
+    return SH.render(st);
   }
   function box() { const r = host.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
-  window.COMP = { render, box, revs: SY.revs };
-  document.fonts.ready.then(() => { render({ rev: 'A' }); document.body.dataset.ready = '1'; });
+  window.COMP = { render, box, rects: SH.rects, record: SH.record };
+  document.fonts.ready.then(() => { render({ upto: 0 }); document.body.dataset.ready = '1'; });
 })();
 </script>
 </body></html>

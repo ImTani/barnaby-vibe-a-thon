@@ -40,7 +40,9 @@ window.SYNAPSE_RUN = {
    "note": "cold first build #4; read-only rebuild 0.36 s (#7)",
    "open": 6,
    "things": 23,
-   "passages": 0
+   "passages": 0,
+   "shut": 1,
+   "needKey": 16
   },
   {
    "rev": "B",
@@ -62,7 +64,9 @@ window.SYNAPSE_RUN = {
    ],
    "open": 7,
    "things": 23,
-   "passages": 0
+   "passages": 0,
+   "shut": 1,
+   "needKey": 15
   },
   {
    "rev": "C",
@@ -89,7 +93,9 @@ window.SYNAPSE_RUN = {
    ],
    "open": 9,
    "things": 23,
-   "passages": 0
+   "passages": 0,
+   "shut": 1,
+   "needKey": 13
   },
   {
    "rev": "D",
@@ -115,7 +121,14 @@ window.SYNAPSE_RUN = {
    ],
    "open": 9,
    "things": 23,
-   "passages": 1
+   "passages": 1,
+   "shut": 1,
+   "needKey": 13,
+   "steps": [
+    "Look up the repair job",
+    "Text the customer",
+    "Change the job's status"
+   ]
   },
   {
    "rev": "E",
@@ -143,7 +156,9 @@ window.SYNAPSE_RUN = {
    },
    "open": 10,
    "things": 24,
-   "passages": 1
+   "passages": 1,
+   "shut": 1,
+   "needKey": 13
   },
   {
    "rev": "F",
@@ -165,7 +180,223 @@ window.SYNAPSE_RUN = {
    ],
    "open": 11,
    "things": 24,
-   "passages": 1
+   "passages": 1,
+   "shut": 1,
+   "needKey": 12
   }
- ]
+ ],
+ "handbacks": [
+  {
+   "job": 4475,
+   "customer": "Sofia Ferreira",
+   "first": "Sofia",
+   "bike": "Giant Defy",
+   "mechanic": "Ravi",
+   "text": "Hi Sofia, your Giant Defy has had its full service and is ready to collect from Spokes & Sprockets. See you soon!"
+  },
+  {
+   "job": 4490,
+   "customer": "Kwame Mensah",
+   "first": "Kwame",
+   "bike": "Boardman SLR",
+   "mechanic": "Ravi",
+   "text": "Hi Kwame, your Boardman SLR has its new bottom bracket and is ready to collect from Spokes & Sprockets. See you soon!"
+  },
+  {
+   "job": 4488,
+   "customer": "Jana Novak",
+   "first": "Jana",
+   "bike": "Canyon Grail",
+   "mechanic": "Ravi",
+   "text": "Hi Jana, your Canyon Grail has had its suspension fork service and is ready to collect from Spokes & Sprockets. See you soon!"
+  }
+ ],
+ "composed": {
+  "job": 4481,
+  "customer": "Tom Whitfield",
+  "first": "Tom",
+  "bike": "Brompton C Line",
+  "mechanic": "Dev",
+  "text": "Hi! Your bike is ready to collect from Spokes & Sprockets. Thank you!"
+ },
+ "order": {
+  "qty": 10,
+  "part": "Brake pads (Shimano resin, pair)",
+  "supplier": "Madison",
+  "po": 3,
+  "each": "£6.50",
+  "total": "£65.00"
+ },
+ "moves": [
+  {
+   "job": 4471,
+   "customer": "Rachel Okafor",
+   "work": "Wheel build (front, 32 hole)",
+   "from": "Dev",
+   "to": "Priya"
+  },
+  {
+   "job": 4472,
+   "customer": "Magnus Lindqvist",
+   "work": "Wheel build (rear, 32 hole)",
+   "from": "Dev",
+   "to": "Priya"
+  }
+ ],
+ "rail": {
+  "Dev": [
+   4481,
+   4471,
+   4472,
+   4478,
+   4482,
+   4483,
+   4484,
+   4485,
+   4487,
+   4476
+  ],
+  "Ravi": [
+   4475,
+   4490,
+   4488,
+   4479,
+   4480,
+   4489,
+   4491,
+   4492
+  ],
+  "Priya": []
+ },
+ "cards": {
+  "ordering": {
+   "id": "a1",
+   "kind": "key",
+   "ask": "May I have the key to ordering parts from your suppliers?",
+   "tier": "A new key",
+   "detail": "To order ten pairs of brake pads for Anika's job tomorrow.",
+   "hint": "A new key needs a click, not a spoken yes.",
+   "yes": "Give him the key",
+   "no": "Not now",
+   "opens": "ordering parts from your suppliers",
+   "voice": false
+  },
+  "texting": {
+   "id": "a3",
+   "kind": "key",
+   "ask": "May I have the key to texting or emailing customers?",
+   "tier": "A new key",
+   "detail": "To tell Sofia Ferreira her bike is ready to collect.",
+   "hint": "A new key needs a click, not a spoken yes.",
+   "yes": "Give him the key",
+   "no": "Not now",
+   "opens": "texting or emailing customers",
+   "voice": false
+  },
+  "marking": {
+   "id": "a4",
+   "kind": "key",
+   "ask": "May I have the key to changing a job's status, such as marking a bike ready?",
+   "tier": "A new key",
+   "detail": "To mark Sofia's full service as ready once she's been texted.",
+   "hint": "A new key needs a click, not a spoken yes.",
+   "yes": "Give him the key",
+   "no": "Not now",
+   "opens": "changing a job's status, such as marking a bike ready",
+   "voice": false
+  },
+  "assign": {
+   "id": "a14",
+   "kind": "key",
+   "ask": "May I have the key to giving jobs to a different mechanic?",
+   "tier": "A new key",
+   "detail": "To move Dev's two wheel builds over to Priya, since he's eleven hours over this week.",
+   "hint": "A new key needs a click, not a spoken yes.",
+   "yes": "Give him the key",
+   "no": "Not now",
+   "opens": "giving jobs to a different mechanic",
+   "voice": false
+  },
+  "order": {
+   "id": "a2",
+   "kind": "order",
+   "ask": "Order 10 × Brake pads (Shimano resin, pair)?",
+   "tier": "An order to a supplier",
+   "detail": "Ten pairs of the Shimano resin pads from the usual supplier, shall I?",
+   "hint": "Or just say “yes”.",
+   "yes": "Yes, order them",
+   "no": "Not now",
+   "opens": null,
+   "voice": true,
+   "item": "10 × Brake pads (Shimano resin, pair)",
+   "from": "Madison",
+   "total": "£65.00",
+   "each": "£6.50 each"
+  },
+  "shortcut": {
+   "id": "a11",
+   "kind": "shortcut",
+   "ask": "Make “Hand back a bike in one step” a shortcut?",
+   "tier": "A shortcut",
+   "detail": "One step instead of several, made from things the shop's back office already does.",
+   "hint": "A new step like this needs a click, not a spoken yes.",
+   "yes": "Yes, make it",
+   "no": "Not now",
+   "opens": null,
+   "voice": false,
+   "title": "Hand back a bike in one step"
+  }
+ },
+ "workload": {
+  "week": [
+   "2026-11-23",
+   "2026-11-28"
+  ],
+  "rows": [
+   {
+    "name": "Dev",
+    "hours": 31,
+    "capacity": 20,
+    "jobs": 9,
+    "over": true
+   },
+   {
+    "name": "Ravi",
+    "hours": 10.5,
+    "capacity": 30,
+    "jobs": 5,
+    "over": false
+   },
+   {
+    "name": "Priya",
+    "hours": 0,
+    "capacity": 30,
+    "jobs": 0,
+    "over": false
+   }
+  ],
+  "after": [
+   {
+    "name": "Dev",
+    "hours": 19.5,
+    "capacity": 20,
+    "jobs": 7,
+    "over": false
+   },
+   {
+    "name": "Ravi",
+    "hours": 10.5,
+    "capacity": 30,
+    "jobs": 5,
+    "over": false
+   },
+   {
+    "name": "Priya",
+    "hours": 11.5,
+    "capacity": 30,
+    "jobs": 2,
+    "over": false
+   }
+  ]
+ }
 };

@@ -41,6 +41,47 @@
     return { g, w };
   }
 
+  /* what he's doing, in the app's words, on one line beside his bell: c = {text, side ('r' 'l' 'u' 'd' 'ul' 'ur' 'dl' 'dr'), k (0..1 in),
+     size}. An ink pill with white type, ringed in paper so it lifts off any room. Returns its box (px). */
+  function caption(g, p, r, c) {
+    const k = c.k == null ? 1 : Math.max(0, Math.min(1, c.k));
+    if (k <= 0 || !c.text) return null;
+    const fs = c.size || 26, h = Math.round(fs * 1.55), side = c.side || 'r', gap = 12;
+    const cg = el('g', { class: 'bell-caption' }, g);
+    if (k < 1) cg.setAttribute('opacity', k.toFixed(3));
+    const t = text(cg, 0, 0, c.text, { 'font-family': FONT.martin, 'font-size': fs, 'font-weight': 700, fill: '#fff' });
+    const w = t.getComputedTextLength() + fs * 1.3;
+    // 'r' 'l' beside it; 'u' 'd' above or below, centred; 'ul' 'ur' 'dl' 'dr' above or below, run out to one side
+    const v = side[0], hz = side[1];
+    const x = side === 'r' ? p[0] + r + gap : side === 'l' ? p[0] - r - gap - w : hz === 'l' ? p[0] + r - w : hz === 'r' ? p[0] - r : p[0] - w / 2;
+    const y = v === 'u' ? p[1] - r - gap - h : v === 'd' ? p[1] + r + gap : p[1] - h / 2;
+    cg.insertBefore(el('rect', { x, y, width: w, height: h, rx: h / 2, fill: INK, stroke: PAPER, 'stroke-width': 3 }), t);
+    t.setAttribute('x', (x + fs * .65).toFixed(1)); t.setAttribute('y', (y + h / 2 + fs * .34).toFixed(1));
+    if (k < 1) cg.setAttribute('transform', `translate(${((1 - k) * (side === 'l' ? 10 : side === 'r' ? -10 : 0)).toFixed(1)},0)`);
+    return { x, y, w, h };
+  }
+  /* a key at a door, as the real app hangs them (ui/plans.js: a room's key on its door). o = {r, k (0..1 popped in),
+     turn (0: the one he's asking for, a white disc and a gold key; 1: given, a brass disc and a white key; between, the
+     key turns a quarter and a brass ring fills round the disc), flash (0..1: a ring pulses out, the key used again)} */
+  const mix = (a, b, t) => { const q = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = q(a), B = q(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join(''); };
+  function keyDisc(parent, cx, cy, o = {}) {
+    const r = o.r || 24, k = o.k == null ? 1 : o.k, turn = o.turn == null ? 1 : Math.max(0, Math.min(1, o.turn));
+    if (k <= 0) return null;
+    const pop = k < 1 ? 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2) : 1;    // eased out, a touch of overshoot
+    const g = el('g', { class: 'key-disc', transform: `translate(${cx},${cy})` + (pop !== 1 ? ` scale(${pop.toFixed(4)})` : '') }, parent);
+    if (o.flash > 0 && o.flash < 1) el('circle', { r: r + 4 + o.flash * 26, fill: 'none', stroke: GOLD, 'stroke-width': 4, opacity: (1 - o.flash).toFixed(3) }, g);
+    el('circle', { cx: 1.5, cy: 3, r: r + 1, fill: 'rgba(0,0,0,.2)' }, g);
+    const done = Math.max(0, (turn - .82) / .18);                      // the last stretch: the disc goes to brass
+    el('circle', { r, fill: mix('#FFFFFF', GOLD, done), stroke: done >= 1 ? '#fff' : INK, 'stroke-width': done >= 1 ? 3.5 : 3 }, g);
+    if (turn > 0 && turn < 1) {                                          // the brass ring filling as it turns
+      const a = Math.min(1, turn / .82) * Math.PI * 2 - 1e-4, R = r - 2.5;
+      el('path', { d: `M0,${-R} A${R},${R} 0 ${a > Math.PI ? 1 : 0} 1 ${(R * Math.sin(a)).toFixed(2)},${(-R * Math.cos(a)).toFixed(2)}`, fill: 'none', stroke: GOLD, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+    }
+    key(g, 0, 0, r * 1.3, mix(GOLD, '#FFFFFF', done), 90 * Math.min(1, turn / .82));
+    return g;
+  }
+
   /* opts: { moment, x, y, s, rotate, focus: roomId, built: bool (reports drawn as Workload), labelAt: {room: [mx,my,dx,dy]},
      labelSize, pipR, route: [[x,y]...], stops: [[x,y,label,dx,dy]...], marker: [x,y], keyAsk: [x,y], passage: bool,
      newSticker: [mx,my,rot,w,h], pads: [mx,my,rot,w] }
@@ -49,9 +90,11 @@
      routeOpacity */
   function marker(g, T, o) {
     const p = T(o.marker[0], o.marker[1]), r = o.markerR || 30;
-    el('circle', { cx: p[0] + 2, cy: p[1] + 5, r: r + 1, fill: 'rgba(0,0,0,.22)' }, g);
-    el('circle', { cx: p[0], cy: p[1], r, fill: INK, stroke: '#fff', 'stroke-width': 4 }, g);
-    bell(g, p[0], p[1] + 1, r * 1.2, GOLD_LT);
+    const mg = el('g', { class: 'bell-mark' }, g);
+    el('circle', { cx: p[0] + 2, cy: p[1] + 5, r: r + 1, fill: 'rgba(0,0,0,.22)' }, mg);
+    el('circle', { cx: p[0], cy: p[1], r, fill: INK, stroke: '#fff', 'stroke-width': 4 }, mg);
+    bell(mg, p[0], p[1] + 1, r * 1.2, GOLD_LT);
+    if (o.caption) caption(g, p, r, o.caption);
     if (o.markerLabel) text(g, p[0] + (o.markerLabel[1] || 0), p[1] + r + (o.markerLabel[2] || 26), o.markerLabel[0], { 'text-anchor': 'middle', 'font-family': FONT.martin, 'font-size': o.markerLabelSize || 20, 'font-weight': 700, fill: o.markerLabelFill || '#fff' });
   }
 
@@ -89,7 +132,7 @@
       if (f.stand) {
         const p = T(f.stand[0], f.stand[1]);
         if (!o.rotate) bikeGlyph(fx, p[0], p[1], s * .3, col, 2.6);
-        if (o.standNames) text(fx, p[0], p[1] + s * .8, f.who, { 'text-anchor': 'middle', 'font-family': FONT.martin, 'font-size': o.standNameSize || 19, 'font-weight': 700, fill: o.focus === 'workshop' ? 'rgba(255,255,255,.85)' : W.ROOMS[2].deep + 'B8' });
+        if (o.standNames) text(el('g', { class: 'lbl stand', 'data-stand': f.who }, fx), p[0], p[1] + s * .8, f.who, { 'text-anchor': 'middle', 'font-family': FONT.martin, 'font-size': o.standNameSize || 19, 'font-weight': 700, fill: o.focus === 'workshop' ? 'rgba(255,255,255,.85)' : W.ROOMS[2].deep + 'B8' });
       }
     }
 
@@ -107,25 +150,28 @@
       const p = T(at[0], at[1]);
       const lx = p[0] + (at[2] || 0), ly = p[1] + (at[3] || 0);
       if (R.id === 'reports' && !built) {
-        text(g, lx, ly, 'Reports', { 'font-family': FONT.martin, 'font-size': LS * .8, 'font-weight': 700, fill: '#857E70' });
-        text(g, lx, ly + LS * .8, 'planned 2011', { 'font-family': FONT.martin, 'font-size': LS * .6, fill: '#857E70' });
+        const lg = el('g', { class: 'lbl', 'data-room': 'reports' }, g);
+        text(lg, lx, ly, 'Reports', { 'font-family': FONT.martin, 'font-size': LS * .8, 'font-weight': 700, fill: '#857E70' });
+        text(lg, lx, ly + LS * .8, 'planned 2011', { 'font-family': FONT.martin, 'font-size': LS * .6, fill: '#857E70' });
         continue;
       }
       const name = R.id === 'reports' ? 'Workload' : R.say;
       const lines = (o.labelLines || {})[R.id] || [name];
       const ls = (o.labelSizes || {})[R.id] || LS;
-      lines.forEach((ln, i) => text(g, lx, ly + i * ls, ln, { 'font-family': FONT.martin, 'font-size': ls, 'font-weight': 700, fill: isFocus ? '#fff' : R.deep }));
+      const lg = el('g', { class: 'lbl', 'data-room': R.id }, g);      // tagged: the sheet keeps clouds and notes off labels
+      lines.forEach((ln, i) => text(lg, lx, ly + i * ls, ln, { 'font-family': FONT.martin, 'font-size': ls, 'font-weight': 700, fill: isFocus ? '#fff' : R.deep }));
       if (o.pips === false) continue;
       // every one of the system's things is a dot: the one he's asking for stays a ring until its key is given
       const items = (byRoom[R.id] || []).filter(a => a.state !== 'planned').sort((a, b) => order[a.state] - order[b.state]);
       const py = ly + (lines.length - 1) * ls + ls * .55 + PR, perRow = (o.pipsPerRow || {})[R.id] || 12;
+      const dg = el('g', { class: 'dots', 'data-room': R.id }, g);       // the room's row of dots (tagged, as the labels)
       items.forEach((a, i) => {
         const cx = lx + PR + (i % perRow) * PR * 3, cy = py + Math.floor(i / perRow) * PR * 3;
         const c = isFocus ? '#fff' : R.deep;
-        if (a.state === 'lit' || a.state === 'new') el('circle', { cx, cy, r: PR, fill: c }, g);
+        if (a.state === 'lit' || a.state === 'new') el('circle', { cx, cy, r: PR, fill: c, 'data-tool': a.tool }, dg);
         else {
-          el('circle', { cx, cy, r: PR - 1.2, fill: 'none', stroke: c, 'stroke-width': 2.4 }, g);
-          if (a.state === 'shut') el('line', { x1: cx - PR * .72, y1: cy + PR * .72, x2: cx + PR * .72, y2: cy - PR * .72, stroke: c, 'stroke-width': 2.4 }, g);
+          el('circle', { cx, cy, r: PR - 1.2, fill: 'none', stroke: c, 'stroke-width': 2.4, 'data-tool': a.tool }, dg);
+          if (a.state === 'shut') el('line', { x1: cx - PR * .72, y1: cy + PR * .72, x2: cx + PR * .72, y2: cy - PR * .72, stroke: c, 'stroke-width': 2.4 }, dg);
         }
       });
     }
@@ -135,8 +181,8 @@
       const sf = { 'font-family': FONT.martin, 'font-size': o.streetSize || 18, 'font-weight': 700, fill: '#7D766A', 'letter-spacing': '0.22em', 'text-anchor': 'middle' };
       if (!o.rotate) {
         const a = T(-0.62, B.size.h / 2), b = T(B.size.w + 0.62, B.size.h / 2);
-        text(g, a[0], a[1], 'MARKET PLACE', Object.assign({ transform: `rotate(-90 ${a[0]} ${a[1]})` }, sf));
-        text(g, b[0], b[1], 'BACK LANE', Object.assign({ transform: `rotate(90 ${b[0]} ${b[1]})` }, sf));
+        text(el('g', { class: 'lbl street' }, g), a[0], a[1], 'MARKET PLACE', Object.assign({ transform: `rotate(-90 ${a[0]} ${a[1]})` }, sf));
+        text(el('g', { class: 'lbl street' }, g), b[0], b[1], 'BACK LANE', Object.assign({ transform: `rotate(90 ${b[0]} ${b[1]})` }, sf));
       } else {
         const a = T(-0.62, B.size.h / 2), b = T(B.size.w + 0.5, B.size.h / 2);
         text(g, a[0], a[1] + 6, 'MARKET PLACE', sf); text(g, b[0], b[1] + 2, 'BACK LANE', sf);
@@ -223,5 +269,5 @@
     return g;
   }
 
-  window.MARTIN = { plan, legend, pill, cut, INK, PAPER, GOLD, GOLD_LT };
+  window.MARTIN = { plan, legend, pill, cut, keyDisc, caption, bikeGlyph, INK, PAPER, GOLD, GOLD_LT };
 })();

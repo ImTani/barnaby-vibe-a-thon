@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Martin's drawing sheet (v4): the title band and the plan</title>
+<!--
+MARTIN'S DRAWING SHEET (v4; FIX_PLAN rules 17-23, D3, D10; proposal 2). The engine loads it as 'comp/martin-sheet' and
+drives it every frame through window.COMP.render(state). Output = f(state): no clock of its own, no timers. 1920x1080
+sheet px; cameras are the film's [x, y, s]. Review: ?preset=<name>&cam=x,y,s (or &cam=<name of COMP.cams>).
+
+THE STATE (every key optional; the plan agrees with the record by default: keys hang for every filed row, the passage
+and its ghost loop are drawn once row 4 is filed, the Workload room once row 5 is)
+  clock      '08:55' or ['08:55', '08:56', k]          the band's time (rolls between two values); the scene clock (D10)
+  day        'Monday 23 November' (default)
+  upto       0..5    the last row filed in the record (0 = row 1 only, Theo's first drawing: 6 of 23)
+  pending    {row, k, yes, say}    a row asked for and not yet answered: outline mark, "waiting for your yes" (say:
+             'on a copy' for the Build); yes 0..1 fades the waiting words as he says yes. Rows are 0-based (row 1 = 0).
+  landing    {row, pen, cloud, note, file}   a change landing (rule 19), all 0..1 in order: pen = Synapse's pen out of
+             the band to the change; cloud = the cloud inked round it; note = the note written in the nearest empty floor
+             (its mark, the name, "Redrawn by Synapse in 0.33 s", YES FROM, the signature and the time) with its leader;
+             hold >= 2 s; file = the note flies up into its row as the counts tick and the cloud lifts. At file = 1 the
+             row is filed (pass upto = row afterwards). The pen rests beside "Synapse CLI" when not landing.
+  moment     the plan's dots (default: the filed row's). Between rows: 'synUnlock' (the ordering key turned),
+             'synKeys1' (texting given, marking not yet), 'synKeys', 'synCompose', 'build', 'synReassign'.
+  focus      the room in full colour: 'shop' 'office' 'reports' 'workshop' 'stockroom' 'goodsin' (or null)
+  bell       his bell: [x, y] metres, [x, y, 'px'], 'walk' (the tip of his walk), 'lap' (on the hand-back loop), 'step'
+             (Tom's one step), null = not on the plan
+  caption    one line of what he's doing, in the app's words (e.g. 'Looking at repair jobs due on Tue 24 Nov');
+             captionSide 'r' 'l' 'u' 'd'; captionK 0..1
+  walk       {k, fade, path, stamps}   his morning walk (metres; default: the job board 08:53, drawer 1 08:54, the back
+             door 08:55) drawn to k with its time stamps where reached; fade 0..1 dims it once he's arrived
+  pads       0..1    the shortfall pinned in Theo's empty Reports space, its leader to drawer 1 (scene 3)
+  keys       {back, front, arch}: a number (0..1 popped in, given) or {k, turn, flash}: turn 0 = the white disc he's
+             asking for, 0..1 the key turns and the brass ring fills, 1 = given (brass); flash 0..1 a ring pulses (used again)
+  pins       [{card, at, k, press, done, out, stamp, live}]   asks pinned to their room (rule 20, at most two):
+             card 'ordering' 'order' 'texting' 'marking' 'shortcut' 'assign' (the run's own words and buttons);
+             at 'counter' | 'counter2' (stacked under the first) | 'backdoor' | 'workshop'; k 0..1 rises in; press 0..1 the
+             yes button pressed; done 0..1 becomes its kept line ("Key given: ...", "You said yes to a shortcut: ...");
+             live ['Joining the steps into one', '0:23'] the live line under it (the scene runs the timer, rule 13);
+             out 0..1 it leaves (the order card goes out through the back door into the lane)
+  Scene 5    rail 0..1 the job rail over the stands, READY end by the arch, the tickets on it
+             counter 0..1 the counter's card file and phone
+             ready {4475: k, 4490: k, 4488: k, 4481: k}   a ticket sliding to READY
+             bubbles {4475: k, ...}   the texts at the phone, the run's own words (Tom's 4481: the shortcut's plainer text)
+             lap 0..3 the hand-back loop: lap n at fraction f = n - 1 + f (bell: 'lap' follows it); each lap wears it darker
+             stations 0..4 the four stations lit one per word ("the same four steps each time")
+             taut 0..1 the loop pulled taut into the passage (the old loop stays as a rubbed-out ghost)
+             beads 0..1 the four stations slide on as beads, the four dashes appear
+             lettering 0..1 "Hand back a bike" lettered on at the stand's end
+             step 0..1 Tom's one step (bell: 'step'): Dev's stand, onto the passage, along it; the dashes ripple under him
+  Scene 6    tracing {k, strokes, lift}: the copy slides on (k), over the plan only, below the band, its pencilled tab
+             "A copy. Yours stays as it is."; strokes 0..1 the pencil: the walls of Theo's room, a ring round his label,
+             the room inside his outline, three empty gauges; lift 0..1 the sheet lifts away after the yes
+             room 0..1 the Workload room in ink; sticker 0..1 its NEW sticker
+             hours 0..1 each mechanic's week under his stand (the report's own result), rolling to after as jobs move
+             moves 0..1 tickets 4471 then 4472 slide from Dev's slot to Priya's
+COMP.rects()   named boxes (sheet px): room.*, door.*, key.*, stand.*, passage, passage.stand, passage.counter,
+               reports.outline, rail, rail.ready, counter.cardfile, counter.phone, drawer1, band, band.shop, band.by,
+               band.use, band.changes, band.clock, band.row1..6, band.pen, bell, bell.caption, label.*, dots.*, pin.*, note,
+               floor.*, note.row2..6, cloud.row2..6 (call after a render: some depend on the state)
+COMP.cams      the push framings [x, y, s], each <= 1.6x with a neighbouring wall or label in frame; COMP.camView(cam) the
+               box it frames; COMP.checkCam(cam) {view, labels whole in frame, problems} (rule 7; a top edge across the band)
+COMP.problems  the overlap check of the last render: a cloud crossing a label, a dot row or the walk; a note, an ask or a
+               text over a label, a dot row, the bell, a key, the walk, the band or each other (also console.error'd)
+-->
+<link rel="stylesheet" href="lib/martin-sheet.css">
+</head>
+<body>
+<div id="host"></div>
+<script src="../../worlds/data/building.js"></script>
+<script src="../../worlds/data/story.js"></script>
+<script src="../data/canon.js"></script>
+<script src="lib/common.js"></script>
+<script src="lib/martin.js"></script>
+<script src="../../synapse/data/run.js"></script>
+<script src="../../synapse/data/revisions.js"></script>
+<script src="lib/martin-sheet.js"></script>
+<script>
+(function () {
+  const SH = window.SHEET, q = new URLSearchParams(location.search);
+  SH.mount(document.getElementById('host'), { plan: true });
+  window.COMP = { render: SH.render, rects: SH.rects, cams: SH.cams, camView: SH.camView, checkCam: SH.checkCam, presets: SH.presets, get problems() { return SH.problems; } };
+  document.fonts.ready.then(() => {
+    const preset = q.get('preset');
+    let st = preset ? SH.presets[preset] : null;
+    if (q.get('state')) st = JSON.parse(q.get('state'));
+    SH.render(st || SH.presets.monday);
+    const cam = q.get('cam');
+    if (cam) {
+      const c = SH.cams[cam] || cam.split(',').map(Number), [x, y, s] = c;
+      const L = Math.min(0, Math.max(1920 - 1920 * s, 960 - x * s)), Tp = Math.min(0, Math.max(1080 - 1080 * s, 540 - y * s));
+      document.getElementById('stage').style.transform = `translate(${L}px,${Tp}px) scale(${s})`;
+    }
+    document.body.dataset.ready = '1';
+  });
+})();
+</script>
+</body></html>

@@ -1,6 +1,6 @@
 /* v4 (FIX_PLAN rule 12): `--track` captures the real app as 24 fps tracks keyed to the v4 clock, for the engine's
  * appTrack(set): assets/realapp_v4/track/<set>/manifest.json. The sets, their stretches and states are in trackPlan()
- * below (r0, r0slot, r0slot_top, s3, s4, s5, r9, r10, r11, r12, r12alt, r13). No backend: a static server in this
+ * below (r0, r0slot, s3, s4, s5, r9, r10, r11, r12, r13; every compact one with the app's top bar). No backend: a static server in this
  * process. The v3 notes follow; `--stills` keeps that mode, writing to assets/realapp_v4/stills (never realapp_v3).
  *
  * The REAL Barnaby app for film v3: the key beats R1-R13 of .demo/review/film_v3/PLAN.md section 4, as stills and
@@ -694,6 +694,8 @@ async function stills() {
 const TRACK_OUT = path.join(HERE, 'assets', 'realapp_v4', 'track');
 const FPS = 24;
 const TSIZE = { compact: { width: 460, height: 578, deviceScaleFactor: 3 }, max: { width: 1280, height: 657, deviceScaleFactor: 2 } };
+// every compact set has the app's top bar (the lead, 27 Nov: the window doesn't change overnight; Priya clicks What he can do in it)
+const COMPACT_Q = theme => `present=compact&top=1&theme=${theme}`;
 const QUORUM = '/capture/quorum-connect.json';      // Lisbon: Theo's new Barnaby, then his Connect (system.connecting)
 // the boxes every frame names where they exist (the scenes aim the pointer at them): the last visible match, CSS px
 const TBOXES = {
@@ -773,12 +775,11 @@ function trackPlan() {
       return { ...base, ...st, ...first(talk(t, L[8], true), click(t, THEME, 'theme', PRESS_SEL.theme)) };
     } };
   // Thursday at the slot's size (after the restore, until he closes it): the window Martin opens on Monday
-  T.r0slot = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
+  T.r0slot = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['21:47', STAMPS], changes: { 'connect:shop': '21:47' },
     about: 'Thursday, restored into the slot (460x578), light: the connected thread, until he closes it', ranges: [[RESTORE - .05, CLOSE + .35]],
     state: () => ({ seek: { index: I.ThuEnd } }) };
-  T.r0slot_top = { ...T.r0slot, query: 'present=compact&top=1&theme=light', about: T.r0slot.about + ' (with the top bar, as r12 has it)' };
   // ── s3, Monday 08:52: the window opens on Thursday's thread; "Barnaby, is it?", the greeting, his question, the live line ──
-  T.s3 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['08:52', STAMPS],
+  T.s3 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:52', STAMPS],
     about: 'Monday 08:52: Thursday\'s thread, "Barnaby, is it?" (held from his name, ask_app), "Good morning, Martin.", his question held, his bubble, Thinking, the live line until his world opens',
     ranges: [[M('open_paint') - .05, M('walk') + .8]],
     state: t => {
@@ -789,7 +790,7 @@ function trackPlan() {
       return { ...st, ...first(talk(t, { on: M('ask_app'), off: L.m9.off }), talk(t, L[11])) };
     } };
   // ── s4, 08:55-08:56: his order held, the key card rises, "Give him the key", Fitting the new key; then the receipt ──
-  T.s4 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['08:56', STAMPS],
+  T.s4 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['08:56', STAMPS],
     about: 'Monday 08:55: the answer, his order held, his bubble, the offer, the key card (rise and glide), hover and press "Give him the key", the key given and "Fitting the new key" until his world opens; 08:56: his world closes into the order receipt (answered by voice)',
     ranges: [[S4 - .05, M('unlock_plan') + .8], [M('close_po') - .05, S5 + .05]],
     state: t => {
@@ -801,14 +802,14 @@ function trackPlan() {
       return { ...st, ...first(talk(t, L[13]), click(t, ck, 'primary', card)) };
     } };
   // ── s5, 14:20: the morning's thread; "Barnaby, Sofia's bike's done." held; his first words as his world opens ──
-  T.s5 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['14:20', STAMPS],
+  T.s5 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['14:20', STAMPS],
     about: 'Monday 14:20: the morning\'s thread, "Barnaby, Sofia\'s bike\'s done." held, his bubble, "I\'ll need to text her..." as his world opens',
     ranges: [[S5 - .05, M('compose_world') + .8]],
     state: t => ({ ...(t < L[19].off + .1 ? { seek: { index: I.OrdEnd } } : t < L[20].on ? { seek: { index: I.Sofia }, elapsed: t - (L[19].off + .1) } : { seek: { index: I.SofiaSay } }),
       ...first(talk(t, L[19])) }) };
   // ── r9, 16:14: the afternoon thread (the lull, the lamp), his question held, the offer, "You can do that?", the plan ──
   const t9 = M('tick1');                               // the plan rises with "Make a copy" ticked; the run's own clock from there
-  T.r9 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:14', STAMPS],
+  T.r9 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:14', STAMPS],
     about: 'Monday 14:31 to 16:14: the 14:20 thread through the lull and the lamp, "Okay, who\'s got too much on this week?" held, his two lines, "You can do that?" held, "With your say-so...", the plan on a copy at 1x (19 of 19 at tick2) until his world opens',
     ranges: [[M('lull') - .05, M('build_world') + .8]],
     state: t => {
@@ -820,7 +821,7 @@ function trackPlan() {
     } };
   // ── r10, 16:15-16:16: back from his world: every check, 23 of 23, the card, "Mm-hmm. Add it." held, the reminder, the click ──
   const E6 = t => runT(I.Tested, I.B0) + (t - M('tick6'));   // the run's clock, landing "23 of 23" on tick6, at 1x
-  T.r10 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:16', STAMPS],
+  T.r10 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:16', STAMPS],
     about: 'Monday 16:15: his world closes back into the plan (Running every check, at 1x), 23 of 23 at tick6, the card and his explanation at build_card, the scroll down to its buttons, "Mm-hmm. Add it." held, the reminder, hover and press "Yes, add it" on "fussy", Adding it, then (on the cut at reload) Added',
     ranges: [[M('build_close') - .05, M('new_room') + .8]],
     state: t => {
@@ -835,25 +836,24 @@ function trackPlan() {
       return { ...st, ...first(talk(t, L[35]), t >= M('build_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) };
     } };
   // ── r11, 16:21: the Jobs desk with his window: the reassign done ("Done. Both wheel builds are now Priya's...") ──
-  T.r11 = { size: 'compact', theme: 'light', query: 'present=compact&theme=light', fixture: FIXTURE, clock: ['16:21', STAMPS],
+  T.r11 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS],
     about: 'Monday 16:21: both records answered and his summary, beside Theo\'s Jobs page', ranges: [[M('build_jobsflip') - .05, M('s6_chair') + .05]],
     state: () => ({ seek: { index: I.MoveEnd } }) };
-  // ── r12, Tuesday 08:34: Priya, with the top bar: her question held, "Guilty.", What he can do, the sheet ──
-  const r12 = alt => ({ size: 'compact', theme: 'light', query: 'present=compact&top=1&theme=light', fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
-    about: alt ? 'Tuesday 08:34 (alternative): as r12, but "Fair. What else can this thing do?" is held on Hold to talk and the reply lands (no click on What he can do)'
-      : 'Tuesday 08:34: Monday\'s thread, "So you\'re why..." held, her bubble, "Guilty...", then hover and press What he can do (the top bar\'s plan icon) and the sheet at its top until her world opens',
+  // ── r12, Tuesday 08:34: Priya holds Space (the lead, 27 Nov): her question, "Guilty.", then "Fair. What else can this
+  // thing do?" held while she clicks What he can do mid-line; the sheet opens; her bubble and his answer land under it
+  T.r12 = { size: 'compact', theme: 'light', query: COMPACT_Q('light'), fixture: FIXTURE, clock: ['16:21', STAMPS], today: 'yesterday', changes: CHANGES_TUE,
+    about: 'Tuesday 08:34: Monday\'s thread, "So you\'re why..." held on Space (the button shown held, the bars), her bubble, "Guilty...", then "Fair. What else can this thing do?" held on Space while she hovers and presses What he can do (the top bar\'s plan icon) at priya_click; the sheet at its top (the bar says Listening, then what he is doing) until her world opens; her bubble and his answer land under the sheet',
     ranges: [[S7 - .05, M('priya_world') + .8]],
     state: t => {
       const pc = M('priya_click');
       const st = t < L[40].off + .1 ? { seek: { index: I.MoveEnd } } : t < L[41].on ? { seek: { index: I.P40 }, elapsed: t - (L[40].off + .1) }
-        : t < L[41].off ? { seek: { index: I.S41 } } : !alt || t < L[42].off + .1 ? { seek: { index: I.P41end } }
+        : t < L[41].off ? { seek: { index: I.S41 } } : t < L[42].off + .1 ? { seek: { index: I.P41end } }
         : t < L[43].on ? { seek: { index: I.P42 }, elapsed: t - (L[42].off + .1) } : { seek: { index: I.S43 } };
-      return { ...st, sheet: !alt && t >= pc + .12, ...first(talk(t, L[40]), alt ? talk(t, L[42]) : click(t, pc, 'whatcan', PRESS_SEL.whatcan)) };
-    } });
-  T.r12 = r12(false); T.r12alt = r12(true);
+      return { ...st, sheet: t >= pc + .12, ...(talk(t, L[40], true) || {}), ...(talk(t, L[42], true) || {}), ...(click(t, pc, 'whatcan', PRESS_SEL.whatcan) || {}) };
+    } };
   // ── r13, Lisbon Tue 09:39: Theo's new Barnaby, dark: the welcome, Connect a system, the form, Connect, connecting ──
   const QN = 'quorum', QR = '/home/theo/crew/quorum', QU = 'http://localhost:8001';
-  T.r13 = { size: 'compact', theme: 'dark', query: 'present=compact&theme=dark', fixture: QUORUM, clock: ['09:40', {}],
+  T.r13 = { size: 'compact', theme: 'dark', query: COMPACT_Q('dark'), fixture: QUORUM, clock: ['09:40', {}],
     about: 'Lisbon, Tuesday 09:39, dark: the welcome, hover and press Connect a system, the form (the name typed, the folder pasted, the address typed), hover and press Connect, connecting (Reading quorum...) until his world opens. No connected frame: there is no recorded run of this connection',
     ranges: [[M('realapp') - .05, M('theo_world') + .8]],
     state: t => {

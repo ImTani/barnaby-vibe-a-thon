@@ -64,6 +64,9 @@ WHERE = {1: "Shop, Thu 19 Nov 21:47", 2: "Shop, Thu 19 Nov night", 3: "Shop, Mon
 BAR = 4 * 60 / 80                     # score_v2.py: 80 bpm, 4/4; its bar grid is anchored on marks.tab_change
 BEAT = BAR / 4
 STOPS = ("the job", "the customer", "a text", "the status")   # a hand-back's four stops (proposal 5)
+# Martin's lines said holding the app's "Hold to talk" (rule 11), as the scenes press it (P.talk in film/lib/screen.js:
+# pressed at the line's speech onset, let go at its end; s3.js, s4.js, s5.js, s6.js)
+TALK_LINES = (9, 11, 13, 17, 18, 28, 31, 34, 38)
 
 
 class Timeline:
@@ -344,6 +347,8 @@ def build(T: Timeline) -> float:
     L(19, gap=SPK)                                         # "I'll need to text her and mark it ready. May I?"
     m("compose_world", on(19))                             # his world opens out of his window on "I'll"
     m("compose_cards", T.word(19, "may", on(19) + 3.0))    # two key cards pin in the counter's floor; the hand sets off
+    m("compose_key1", T.word(19, "text", on(19) + .52))    # (s5, cosmetic) "...text her": the texting key's card
+    m("compose_key2", T.word(19, "mark", on(19) + 1.48))   # (s5, cosmetic) "...mark it ready": the marking-ready key's
     L(20, gap=.5)                                          # "Go on." (clicking both keys, D7)
     fx("mouse_click", m("click_text", on(20) - .02), gain=.5, label="the texting key: yes, on 'Go'")
     fx("mouse_click", m("click_ready", on(20) + .85), gain=.5, label="the marking-ready key: yes")
@@ -550,6 +555,14 @@ def build(T: Timeline) -> float:
     end = mk["fade_out"] + 1.0
     m("end", end)
     T.scenes[-1]["end"] = round(end, 3)
+
+    # v4: Martin's "Hold to talk" (rule 11): a soft press of the shop mouse's button as he holds it for a line, a lighter
+    # release as he lets go (every press in the film has its click: render.js lint). Line 9's press waits for his hand's
+    # trip from the bell (s3.js: the bell's press 0.03 s before open_click, then 0.995 s of hand)
+    for n in TALK_LINES:
+        a = max(mk["ask_app"], mk["open_click"] - .03 + .995) if n == 9 else on(n)
+        fx("talk_press", a, gain=.4, label=f"Martin holds 'Hold to talk' for line {n}: the shop mouse's button down")
+        fx("talk_release", off(n), gain=.4, label=f"he lets go after line {n}: the button up, lighter")
 
     # ambience beds: each runs until the next place or time of day (score_v2 fades them in and out)
     until = {"rain": mk["timelapse"] + 1.6, "fan": s3 + 1.2, "radio": s3 + .6, "workshop": s7 + .8,

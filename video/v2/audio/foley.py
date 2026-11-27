@@ -580,6 +580,19 @@ def keystroke(seed):
     return y, onset(y)
 
 
+def mouse_hold(seed, release=False):
+    """v4: Martin's "Hold to talk" (rule 11): the shop mouse's button held down for a line, then let go. The press is
+    the mouse()'s latch alone, a little lower and softer (LP 7 kHz); the release is its lighter click coming up."""
+    r = rng("mouse_hold", seed, release)
+    if release:
+        y = cut(st(M("vinyl"), 4 + r.uniform(-.5, .5)), 0, .035, r=.012)
+    else:
+        y = st(cut(M("cassette"), .046, None, a=.0005, r=.02), -1.5 + r.uniform(-.6, .6))
+    y = peq(filt(filt(y, "highpass", 380), "lowpass", 7000), 2600, 1.5, 1.2)
+    y = peak1(y)
+    return y, onset(y)
+
+
 def dblclick(seed):
     """The shop mouse's double-click (Theo opening Barnaby from the desktop icon): two clicks 0.16 s apart (the
     pointer's two presses in scene 2), the second a touch lighter."""
@@ -1042,7 +1055,8 @@ CATEGORIES = {
     "foley": {"key_tap", "lamp_click", "lamp_on", "key_turn", "keys_jingle", "clunk", "compressor", "freewheel", "hdd",
               "typing", "keys_modern", "chair", "cup", "coat", "door_shop", "door_lisbon", "shutter", "radio_off",
               "footsteps", "tape", "keystroke"},
-    "UI (clicks, reload, pops, ticks)": {"tab", "tab_close", "mouse_click", "dblclick", "reload", "pop", "ding", "tick"},
+    "UI (clicks, reload, pops, ticks)": {"tab", "tab_close", "mouse_click", "dblclick", "talk_press", "talk_release",
+                                         "reload", "pop", "ding", "tick"},
     "worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram)": {
         "step", "chime", "chime_chord", "drawer", "bell_soft", "timelapse", "stamp", "pen", "pencil", "shimmer", "lit"},
     "the bell": {"bell"},
@@ -1070,6 +1084,7 @@ SHIMMER_GAIN = .07                                     # the hologram's scan shi
 LIT_GAIN = .06                                         # a lit endpoint's glass tone [.3]
 PEN_GAIN = .05                                         # Synapse's pen [.3]
 PENCIL_GAIN = .055                                     # Barnaby's pencil [.3]
+TALK_PRESS_GAIN, TALK_RELEASE_GAIN = .13, .05          # "Hold to talk": a soft press, a lighter release [.4]
 # v4: the hand-back's third lap runs in triplets under "And Jana's." (proposal 5), so Barnaby's steps and the chimes
 # step back 6 dB wherever they land inside a line's speech (v3's laps ran between the lines)
 UNDER_WORDS, UNDER_WORDS_DB = {"step", "chime"}, -6.0
@@ -1120,6 +1135,8 @@ SOURCES = {
     "typing": [P["piano_keys"], P["plastic1"], P["plastic2"], P["prod"]],
     "keystroke": [P["piano_keys"], P["plastic2"], P["prod"]],
     "dblclick": [P["cassette"], P["vinyl"]],
+    "talk_press": [P["cassette"]],
+    "talk_release": [P["vinyl"]],
     "shimmer": [P["riser"], P["shield"], P["ping"]],
     "lit": [P["glass"]],
     "pen": [P["paper"]],
@@ -1163,6 +1180,10 @@ PROCESS = {
                  "the return 85 ms later; office room 18 %",
     "dblclick": "the shop mouse (as mouse_click) twice, 0.16 s apart (the pointer's presses), the second at 85 % "
                 "weight; office room",
+    "talk_press": "Martin holds 'Hold to talk' (scenes 3-6): the shop mouse's latch alone (the cassette's latch from 46 "
+                  "ms, -1.5 st +-0.6), HP 380 Hz, LP 7 kHz, +1.5 dB at 2.6 kHz; softer than a click; office room",
+    "talk_release": "he lets go: the mouse's click coming up (vinyl click +4 st, 35 ms), the same filters, about a third "
+                    "of the press's level; office room",
     "footsteps": "Martin's shoes on the back office's floorboards, a step every 0.55 s (+-0.04) over the cue: the sole's "
                  "weight (soft hit -8 st LP 700 Hz), the heel (the muffled wood knock -3 st LP 2.2 kHz) and the board "
                  "(the wood clack -9 st LP 1.6 kHz, 40 %); the boards creak under the third and fifth (rough wood -9 st "
@@ -1429,6 +1450,11 @@ def render(cues: dict, n: int, voice_env: np.ndarray | None = None, only: set | 
         elif typ == "keystroke":
             y, o = keystroke(k)
             fx.put(tame(y, -10), t - o, KEYS_GAIN * 1.1 * g / .4, -.05, "office", send=.18)
+        elif typ in ("talk_press", "talk_release"):   # v4: Martin's "Hold to talk", held for a line
+            rel = typ == "talk_release"
+            y, o = mouse_hold(k, rel)
+            fx.put(tame(y, -10), t - o, (TALK_RELEASE_GAIN if rel else TALK_PRESS_GAIN) * g / .4, .1, "office",
+                   width=.0006)
         elif typ == "dblclick":
             y, o = dblclick(k)
             fx.put(tame(y, -10), t - o, .2 * g / .55, .1 + pan * .25, "office", width=.0006)
@@ -1545,7 +1571,7 @@ def reel(path: Path) -> list[tuple[float, str]]:
              # v4
              ("footsteps (Martin walks in)", footsteps(3.2, 1)), ("parcel tape", tape(1)),
              ("old keyboard (Theo types)", old_keys(1.3, 1)), ("the Tab key", keystroke(1)),
-             ("double-click (shop mouse)", dblclick(1)), ("scan shimmer, 23 ticks", shimmer(2.0, 1)),
+             ("double-click (shop mouse)", dblclick(1)), ("hold to talk: press", mouse_hold(1)), ("hold to talk: release", mouse_hold(1, True)), ("scan shimmer, 23 ticks", shimmer(2.0, 1)),
              ("six lit endpoints", None), ("pencil (graphite)", pencil(2.4, 1)), ("pen (a note)", pen(.9, 1)),
              ("pen (the passage)", pen(3.0, 1, drawing=True)), ("build ticks (six)", None)]
     out, marks, t = [], [], 0.5

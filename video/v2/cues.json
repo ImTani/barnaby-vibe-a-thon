@@ -1052,9 +1052,45 @@
    "label": "Martin clicks the pinned bell on the taskbar ('Right.' to himself)"
   },
   {
+   "t": 78.135,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 9: the shop mouse's button down"
+  },
+  {
+   "t": 79.12,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 9: the button up, lighter"
+  },
+  {
+   "t": 81.17,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 11: the shop mouse's button down"
+  },
+  {
    "t": 83.58,
    "type": "compressor",
    "gain": 0.22
+  },
+  {
+   "t": 84.78,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 11: the button up, lighter"
+  },
+  {
+   "t": 94.86,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 13: the shop mouse's button down"
+  },
+  {
+   "t": 96.92,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 13: the button up, lighter"
   },
   {
    "t": 105.21,
@@ -1088,6 +1124,18 @@
    "label": "'Ordering parts': the signature and the time, a dry stamp's thump"
   },
   {
+   "t": 112.68,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 17: the shop mouse's button down"
+  },
+  {
+   "t": 113.67,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 17: the button up, lighter"
+  },
+  {
    "t": 115.57,
    "type": "mouse_click",
    "gain": 0.5,
@@ -1104,6 +1152,18 @@
    "type": "clunk",
    "gain": 0.55,
    "label": "repair stand clamp releases: Sofia's"
+  },
+  {
+   "t": 119.57,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 18: the shop mouse's button down"
+  },
+  {
+   "t": 121.29,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 18: the button up, lighter"
   },
   {
    "t": 125.64,
@@ -1280,10 +1340,34 @@
    "label": "the desk lamp clicks on: dusk, Martin at Theo's desk"
   },
   {
+   "t": 160.65,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 28: the shop mouse's button down"
+  },
+  {
+   "t": 163.33,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 28: the button up, lighter"
+  },
+  {
    "t": 168.07,
    "type": "mouse_click",
    "gain": 0.45,
    "label": "the arrow clicks Reports (coming soon!!): the Coming soon!! page opens"
+  },
+  {
+   "t": 172.34,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 31: the shop mouse's button down"
+  },
+  {
+   "t": 174.15,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 31: the button up, lighter"
   },
   {
    "t": 177.59,
@@ -1349,6 +1433,18 @@
    "label": "build step 6 of 6: one celeste tick, the fullest"
   },
   {
+   "t": 198.74,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 34: the shop mouse's button down"
+  },
+  {
+   "t": 199.76,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 34: the button up, lighter"
+  },
+  {
    "t": 205.84,
    "type": "mouse_click",
    "gain": 0.62
@@ -1377,6 +1473,18 @@
    "type": "stamp",
    "gain": 0.45,
    "label": "'Workload, a new room': the signature and the time, a dry stamp's thump"
+  },
+  {
+   "t": 218.48,
+   "type": "talk_press",
+   "gain": 0.4,
+   "label": "Martin holds 'Hold to talk' for line 38: the shop mouse's button down"
+  },
+  {
+   "t": 219.08,
+   "type": "talk_release",
+   "gain": 0.4,
+   "label": "he lets go after line 38: the button up, lighter"
   },
   {
    "t": 219.66,
@@ -1632,6 +1740,8 @@
   "clunk1": 118.87,
   "compose_world": 121.74,
   "compose_cards": 124.733,
+  "compose_key1": 122.212,
+  "compose_key2": 123.168,
   "click_text": 125.64,
   "click_ready": 126.51,
   "rev_c_cloud": 126.56,

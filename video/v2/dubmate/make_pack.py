@@ -73,6 +73,15 @@ When the cast is done, export the room's Project files (.zip) and send it back.
 # text like any film line); the others are matched by their caption.
 L55 = CUES["voice"][54]
 NEW_LINES = [
+    {"key": "found", "who": "Martin", "line": None, "words": "Ahh... found it.", "cue": "(the spanner tab: he's found it)",
+     "from": ("spanner", -2.0), "to": ("martin_up", 1.2), "at": ("spanner", 1.55), "slot": 1.8,
+     "take": "video/v2/audio/takes/found_Martin.wav",
+     "card": "Scene 1 (film 23.61 s). Martin has been hunting the tabs; Theo, across the room, says \"It's the\n"
+             "one with the spanner.\" and the push lands on PARTS LIST. Martin, at the PC, half to himself:\n"
+             "relieved, a little sheepish, a long \"Ahh...\" then \"found it\". Close to the mic (he's at the\n"
+             "screen). Say it your way; \"found it\" can be anything natural. When the take is in, the clock\n"
+             "moves his getting up (now 24.54 s) after it, so ignore the chair you hear in the backing.\n"
+             "The reference is silent: there is no voice for it yet."},
     {"key": "55", "who": "Martin", "line": 55, "words": L55["text"], "cue": "",
      "from": ("martin_up", -1.5), "to": ("martin_asked", 0.9), "at": ("martin_exit", 0.0), "slot": 4.4,
      "take": "video/v2/audio/takes/55_Martin.wav",
@@ -101,7 +110,7 @@ NEW_LINES = [
 for _s in NEW_LINES:
     _s["caption"] = f"{_s['cue']} {_s['words']}".strip()      # what DubMate shows (and exports as the line's text)
 LINES_TITLE = "Barnaby: Martin's new lines"
-LINES_SUBTITLE = "Three lines for Martin: line 55 as he walks off, a breath at dusk, and the product ad's line."
+LINES_SUBTITLE = "Four lines for Martin: found it, line 55 as he walks off, a breath at dusk, and the product ad's line."
 LINES_GAP = 1.0                 # seconds of black and silence between the stretches
 LINES_COVER = ("lamp_on", 0.2)  # the cover: the dusk desk, the lamp just on
 
@@ -322,11 +331,11 @@ def lines_pack(a: argparse.Namespace, out: Path) -> int:
             cards.append(f"{len(cards) + 1}. {s['caption']}\n   at {start:.2f} s in this pack's video\n\n"
                          + "\n".join("   " + x for x in s["card"].split("\n")))
 
-    write_texts(out, rows, [f"# {LINES_TITLE}", "# Martin's three new lines (the director voices him). The video is "
-                            "three stretches of the v5 film back to back; film times are the v5 clock (cues.json)."],
+    write_texts(out, rows, [f"# {LINES_TITLE}", "# Martin's four new lines (the director voices him). The video is "
+                            "four stretches of the v5 film back to back; film times are the v5 clock (cues.json)."],
                 notes)
     readme = (f"{LINES_TITLE}\n\n"
-              "Three lines for Martin, against the stretches of the film (v5) they belong to. The video\n"
+              "Four lines for Martin, against the stretches of the film (v5) they belong to. The video\n"
               "is those stretches back to back, a second of black between, each with a second or two\n"
               "of lead-in. The backing is the last mix's music and effects there, no voices: the room\n"
               "you are speaking into.\n\n" + "\n\n".join(cards) + "\n\n"

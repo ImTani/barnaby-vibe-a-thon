@@ -836,6 +836,17 @@
     if (done > 0 && done < 1) div.style.opacity = (1 - done).toFixed(3);
     return div;
   }
+  // the free floor under a pinned card spanning [x, x + w] whose foot is at `foot`: down to the first label, dot row or
+  // name below it, less 1 px (sheet px; Infinity when nothing is under it)
+  function clearBelow(x, w, foot) {
+    let gap = Infinity;
+    D.plan.querySelectorAll('.lbl, .dots').forEach(l => {
+      if (l.classList.contains('dots') && !l.childNodes.length) return;
+      const b = svgBox(l);
+      if (b.w > 0 && b.x < x + w && b.x + b.w > x && b.y + b.h > foot) gap = Math.min(gap, b.y - foot);
+    });
+    return Math.max(0, gap - 1);
+  }
   function pins(st) {
     const list = (st.pins || []).filter(p => p && clamp(p.k == null ? 1 : p.k) > 0);
     if (list.length > 2) console.error('[martin-sheet] rule 20: at most two asks at a time, got ' + list.length);
@@ -848,7 +859,9 @@
       div.style.top = y + 'px';
       const k = ease(clamp(p.k == null ? 1 : p.k)), o = clamp(p.out);
       const tf = [];
-      if (k < 1) { tf.push(`translateY(${((1 - k) * 22).toFixed(1)}px)`); div.style.opacity = String(+(Math.min(+div.style.opacity || 1, k)).toFixed(3)); }
+      // it rises into place (22 px), starting no lower than the floor below it allows: never over a label, a dot row or
+      // a name under it, even while it fades in (the order card at the back door has 4.6 px above "Stockroom")
+      if (k < 1) { tf.push(`translateY(${((1 - k) * Math.min(22, clearBelow(spot[0], w, y + div.offsetHeight))).toFixed(2)}px)`); div.style.opacity = String(+(Math.min(+div.style.opacity || 1, k)).toFixed(3)); }
       if (o > 0) {
         if (p.card === 'order') {                          // the order goes out through the back door into the lane
           const e = ease(o), tx = lerp(0, 1830 - spot[0] - w * .2, e), ty = lerp(0, DOORS.back[1] - y - 30, e);

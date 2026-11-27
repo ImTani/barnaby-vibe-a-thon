@@ -486,10 +486,17 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
   grey, #6A655B / #9A9488), word by word as the speech layer's partial transcripts come in; each new word fades in
   (0.16s). The field shows no placeholder while you hold, so the beat before you speak is an empty, brass-bordered
   field and "Listening…". Let go: the words stay; the final transcript settles them into ink; when your bubble lands
-  they leave the field (0.18s, fading and lifting 6px) as the bubble rises. The bar says Listening until then. A long
-  sentence keeps its newest words in view, its start fading off the left edge, as a field does while you type. If a
+  they leave the field (0.18s, fading and lifting 6px) as the bubble rises. The bar says Listening until then. If a
   pause sends the first part while you still hold, its bubble lands and the field empties and keeps listening; if
   nothing comes of the words (no wake word, he is busy), they go after a few quiet seconds.
+- **A long sentence** (v5 polish): the words wrap at word boundaries (never inside a word, unless one is longer than
+  the line) and the composer grows to fit them a line at a time, up to three lines: the field is a 25px line inside
+  3.5px above and below (one line is the 32px field you type in; two 57; three 82), and each new line eases in over
+  0.2s (the app's ease) from the moment its first word comes in. Past three lines the newest three stay in view, the
+  start fading off the top. Nothing else in the column moves abruptly: the composer grows upward and the thread keeps
+  its foot on it, scrolling up by as much as it grows (a thread too short to scroll stays where it is). When the bubble
+  lands, the words leave over the field as it closes back to one line, on the column's own glide, so the thread only
+  ever moves one way.
 - **Where the words come from.** The voice bot's listening layer (`voice/sherpa_stt.py`, the streaming sherpa-onnx
   server) turns each partial into a Pipecat `InterimTranscriptionFrame` (the segment so far) and each endpoint into a
   `TranscriptionFrame`. Pipecat's RTVI observer (on by default in its `PipelineWorker`) sends both to the page as RTVI
@@ -563,6 +570,11 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 ### Welcome
 - His mark at 64px, "Good day. What can I look into?" in the serif, one sentence on what he is for, the two controls
   (hold to talk, or type), and "Connect a system" when there is none. A connection replaces it with its plan.
+- **What is replaced stays until it is replaced** (v5 polish): the welcome as the connecting plan (or your first words)
+  rises, the thread as a new conversation's welcome rises, the one you were in as an earlier one reopens. What was
+  there stays where it was and fades out under the column as the new rises (0.22s, the same ease, so the two together
+  are never less than the whole): the column is never empty for a frame. Reduced motion: the new simply takes its
+  place.
 - **A new conversation's welcome** rises into the empty column: the same greeting, "Ask me anything about the shop's
   back office…", and **Earlier conversations** (the last three: a speech-bubble icon, the first thing you asked, when
   it was last used) instead of the controls you already know.
@@ -621,7 +633,17 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
     lag, fade, final})` shows the words of `text` (the line as written) heard by `t` seconds, on the voice's word times
     (`words`, `[["right", 0, .48], …]` from `video/v2/audio/voice/words.json`, the same clock as `t`): each appears
     `lag` (0.06s) after its spoken start and fades in over `fade` (0.12s); `final: true` settles them in ink;
-    `interim(null)` clears. When a seek lands the bubble with the same words, `arrive(sec)` draws them leaving.
+    `interim(null)` clears. It returns `{shown, of, text, lines, field}`: the field grows a line at a time as the
+    words wrap, each line eased over 0.22s from its first word's appearance (so give `words` and `t` with `final: true`
+    too, and the growth runs on through the release). When a seek lands the bubble with the same words, `arrive(sec)`
+    draws them leaving and the field closing back to one line over the glide; while the composer is taller than when
+    the seek measured the column, `arrive` keeps the column's foot on it (the thread scrolls up by as much).
+  - **What an arrival replaced** (the welcome under the connecting plan, a thread under New conversation's welcome) is a
+    copy laid under the column where it was; `arrive(sec)` fades it out as the new rises, and drops it after.
+    `moving()` reports it (`arriving`), and the field growing (`growing`).
+  - **Hold to talk with the hand resting on it** between lines: `hover('#talk')` (hovered, not pressed; `release()`
+    clears it). The capture (`video/v2/film/capture_app.js`) shows it hovered over the stretches the scene's hand rests
+    there.
   - **Conversations:** `newConversation({when})` presses New conversation now (`when` labels the earlier one,
     "Yesterday, 16:21"); `seek(target, {split: [{at: <the event it was pressed after>, when}]})` keeps that split in a
     later replay; `conversations({0: 'Yesterday, 16:21'})` lists and labels the earlier ones; `reopen(id)`.
@@ -679,7 +701,8 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 - **Don't** bring back a separate trace column, a monospace log, italic serif, dark navy, or bubbles on both sides.
 - **Don't** add a second brand colour, gradients, glows or glass; brass is the only accent.
 - **Don't** animate anything but his mark at work, the spinner on a plan's step under way, the level bars while
-  listening and the words fading in as he hears them.
+  listening, the words fading in as he hears them (and the composer growing to fit them), and things arriving: a
+  rise, the column's glide, what they replace fading out.
 - **Don't** redraw the mark: no outline version, no tie without the cut-out, no ring arcs when he is idle.
 - **Don't** put a kicker above a heading or a capsule around a state word.
 - **Don't** promise what the app can't do: there is no way to take a key back yet, so no card says there is.

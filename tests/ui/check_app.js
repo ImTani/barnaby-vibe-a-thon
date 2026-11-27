@@ -15,6 +15,12 @@
  *   7. New conversation: the thread to Earlier conversations, the welcome, Changes untouched; the film's split and
  *      reopen; the side panel's list; waiting while a card is open; the live app splitting its replay after a reload
  *   8. steppable animation: scroll(to, {t, dur}) eased to a fraction of a pixel, the plan's spinner on phase(), moving()
+ * and v5 polish (V5 review of the v4 captures):
+ *   9. the composer grows to fit what he hears: the words wrap at word boundaries, the field grows a line at a time
+ *      (eased, film frame by frame), up to three lines (then the newest three, the start fading off the top), the
+ *      column's foot staying on it; it closes back to one line as the bubble lands; live, the same by CSS
+ *  10. what an arrival replaces stays until it is replaced: the welcome fades out under the connecting plan as it rises
+ *      (never an empty column for a frame); Hold to talk hovered with no press (the hand resting on it)
  *   and on every page: no script errors, no middle dots in visible text.
  * (The live words end to end, with the real voice bot and WebRTC: tests/voice/e2e_live_words.js.)
  *
@@ -103,6 +109,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await F(p, 'seek', { index: -1 });
   ok('the replay of a run that connects its system starts with none', await p.evaluate(() => document.body.classList.contains('no-system') && document.body.classList.contains('insp-closed')));
   const iConn = await p.evaluate(() => window.barnabyFilm.events().findIndex(e => e.type === 'system.connected'));
+  // 10. the welcome stays until the connecting plan replaces it: it fades out under the plan as the plan rises
+  const iConnecting = await p.evaluate(() => window.barnabyFilm.events().findIndex(e => e.type === 'system.connecting'));
+  if (iConnecting >= 0) {
+    await F(p, 'seek', { index: iConnecting - 1 }); await F(p, 'arrive', 1);
+    const welcomeY = await p.evaluate(() => document.querySelector('#messages .msg.intro').getBoundingClientRect().top);
+    await F(p, 'seek', { index: iConnecting });
+    const swap = async t => { await F(p, 'arrive', t); return p.evaluate(() => { const L = document.querySelector('.col-leaving'), w = L.querySelector('.msg.intro'), pl = document.querySelector('#trace .plan');
+      return { copy: !!w, op: L.style.opacity === '' ? 1 : +L.style.opacity, y: w ? w.getBoundingClientRect().top : null, plan: pl ? +getComputedStyle(pl).opacity : null, intro: document.querySelectorAll('#messages .msg.intro').length, moving: window.barnabyFilm.moving().any }; }); };
+    const s0 = await swap(0), s1 = await swap(0.05), s2 = await swap(1);
+    ok('the welcome stays until the connecting plan replaces it: where it was, whole, at the plan\'s first frame', s0.copy && s0.op === 1 && s0.plan < .01 && s0.intro === 0 && Math.abs(s0.y - welcomeY) < 1, JSON.stringify({ s0, welcomeY }));
+    ok('…fading out as the plan rises (together never less than the whole), then gone', s1.copy && s1.op > 0 && s1.op < 1 && Math.abs(s1.op + s1.plan - 1) < .02 && s1.moving && !s2.copy && s2.plan === 1, JSON.stringify({ s1, s2 }));
+  }
   await F(p, 'seek', { index: iConn - 1 });
   ok('…still closed while it connects', await p.evaluate(() => document.body.classList.contains('insp-closed')));
   await F(p, 'seek', { index: iConn });
@@ -265,11 +283,57 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('the bubble lands with the same words; they leave the composer as it rises (0.18 s)', bub === lineText && cg0.words === lineText && +cg0.ghost === 1 && +cg1.ghost > 0 && +cg1.ghost < 1 && !cg2.words && !cg2.hearing,
     JSON.stringify({ ghost: [cg0.ghost, cg1.ghost, cg2.ghost], words2: cg2.words }));
   ok('…and the bar says Looking into it', (await comp()).status === 'Looking into it');
-  await F(lw, 'interim', 'Can you tell me what is due tomorrow, and are we short on anything at all, today or this week?');
-  const clip = await lw.evaluate(() => { const h = document.querySelector('.heard'), last = [...document.querySelectorAll('.heard .w')].pop().getBoundingClientRect(), box = h.getBoundingClientRect(); return { clipped: h.classList.contains('clipped'), lastIn: last.right <= box.right + 1 && last.left >= box.left }; });
-  ok('a long sentence keeps its newest words in view (the start fades off the left)', clip.clipped && clip.lastIn, JSON.stringify(clip));
+  // 9. the composer grows to fit what he hears
+  const field = () => lw.evaluate(() => { const h = document.querySelector('.heard'), ws = [...document.querySelectorAll('.heard .w')], box = h.getBoundingClientRect(), r = n => n.getBoundingClientRect();
+    const tops = [...new Set(ws.map(w => Math.round(r(w).top)))];
+    return { h: +box.height.toFixed(2), comp: +document.querySelector('.input').getBoundingClientRect().height.toFixed(2), lines: tops.length, clipped: h.classList.contains('clipped'),
+      lastIn: ws.length ? r(ws[ws.length - 1]).bottom <= box.bottom + .5 && r(ws[ws.length - 1]).top >= box.top - .5 : null, firstOut: ws.length ? r(ws[0]).bottom <= box.top + 2 : null,
+      broken: ws.some(w => w.getClientRects().length > 1) }; });
+  await F(lw, 'interim', 'Can you tell me what is due tomorrow, and are we short on anything?');
+  const two = await field();
+  ok('a sentence too long for a line wraps at a word boundary, and the composer grows a line to fit it (32 -> 57 px)', two.lines === 2 && Math.abs(two.h - 57) < .5 && !two.broken && !two.clipped, JSON.stringify(two));
+  await F(lw, 'interim', 'Can you tell me what is due tomorrow, and are we short on anything at all, today or this week, or the week after that, and who is in on Friday, and what we still owe on the pads order?');
+  const many = await field();
+  ok('…up to three lines (82 px); past that the newest three stay in view, the start fading off the top', Math.abs(many.h - 82) < .5 && many.clipped && many.lastIn && many.firstOut && !many.broken, JSON.stringify(many));
   await F(lw, 'interim', null);
-  ok('interim(null) clears the composer', !(await comp()).hearing);
+  ok('interim(null) clears the composer, back to one line', !(await comp()).hearing && Math.abs((await field()).h - 32) < .5);
+  // film: the growth eased frame by frame from the first word of the new line, the column's foot kept on the composer
+  const [longTurn, iLong] = userTurns.find(([e]) => (e.data.text || '').length > 60 && e.data.text.length < 90) || userTurns[0];   // two lines in the small window
+  const longText = longTurn.data.text;
+  const longTimes = longText.split(/\s+/).map((w, k) => [w.toLowerCase().replace(/[^a-z']/g, ''), 0.25 * k, 0.25 * k + 0.2]);
+  await F(lw, 'seek', { index: iLong - 1 });
+  const glide = await lw.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
+  await F(lw, 'arrive', 1, { from: glide, to: glide });
+  await F(lw, 'listen', true);
+  const fr = [];
+  for (let f = 0; f <= 4 * 24; f++) {
+    const r = await F(lw, 'interim', { text: longText, words: longTimes, t: f / 24 });
+    const a = await F(lw, 'arrive', 1, { from: glide, to: glide }), mv = await F(lw, 'moving');
+    fr.push({ f, field: r.field, lines: r.lines, scroll: a.scroll, growing: mv.growing, top: await lw.evaluate(() => +document.querySelector('.input').getBoundingClientRect().top.toFixed(2)) });
+  }
+  const grow = fr.filter(x => x.field > 32.01 && x.field < 56.99), done2 = fr[fr.length - 1];
+  ok('film: the field grows over several frames (0.22 s, eased), each a step, moving() says so', grow.length >= 3 && grow.every(x => x.growing) && grow.every((x, k) => k === 0 || x.field > grow[k - 1].field) && Math.abs(done2.field - 57) < .01 && done2.lines === 2,
+    grow.map(x => x.field.toFixed(1)).join(' '));
+  const maxS = await lw.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
+  ok('…and the column eases up with it, its foot on the composer (the thread scrolls by as much as the composer grows)', fr.every(x => Math.abs(x.scroll - Math.min(glide + (x.field - 32), maxS)) < .6),   // (at the very foot, within the browser's whole-pixel max scroll)
+    fr.filter(x => x.field > 32.01).slice(0, 5).map(x => `${x.field.toFixed(1)}/${(x.scroll - glide).toFixed(1)}`).join(' '));
+  await F(lw, 'listen', false); await F(lw, 'interim', { text: longText, words: longTimes, t: 99, final: true });
+  const before = (await field()).h;
+  // the bubble lands: the words leave and the field closes back to one line over the glide, the column moving one way
+  const bubbleAt = E.findIndex((e, k) => k >= iLong && e.type === 'turn.start');
+  const lastY = (await F(lw, 'arrive', 1, { from: glide, to: glide })).scroll;
+  await F(lw, 'seek', { index: bubbleAt });
+  const landTo = await lw.evaluate(() => { const sc = document.querySelector('main.grid'); return Math.max(0, sc.scrollHeight - sc.clientHeight); });
+  const land = [];
+  for (let f = 0; f <= 12; f++) { const a = await F(lw, 'arrive', f / 24, { from: lastY, to: landTo }); land.push({ field: a.field, scroll: a.scroll }); }
+  ok('the bubble lands: the field closes back to one line over the glide (0.35 s), the column moving one way only', Math.abs(before - 57) < .01 && Math.abs(land[0].field - 57) < .01 && Math.abs(land[0].scroll - lastY) < .05
+    && land.slice(1, 6).every(x => x.field < 57 && x.field > 32) && Math.abs(land[12].field - 32) < .01 && land.every((x, k) => k === 0 || x.scroll >= land[k - 1].scroll - .01) && Math.abs(land[12].scroll - landTo) < .05,
+    land.map(x => `${x.field.toFixed(1)}@${x.scroll.toFixed(1)}`).join(' '));
+  // 10b. Hold to talk hovered with no press: the hand resting on it between lines
+  await F(lw, 'hover', '#talk');
+  const rest = await lw.evaluate(() => { const t = document.getElementById('talk'), cs = getComputedStyle(t); return { filter: cs.filter, transform: cs.transform, on: t.classList.contains('on') }; });
+  await F(lw, 'release');
+  ok('film: Hold to talk hovered with no press (the hand resting on it): brighter, not pressed in', /brightness\(1\.08\)/.test(rest.filter) && rest.transform === 'none' && !rest.on, JSON.stringify(rest));
 
   // 6b. live words, the live path: Pipecat's RTVI messages (as sent over the voice connection's data channel) into the
   // page's own handler, the hold from the button; then the core's turn.start lands the bubble
@@ -288,12 +352,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const seenLv = [];
   for (const [k, s] of steps.entries()) { await say(s, false, `2026-11-27T10:00:0${k}Z`); seenLv.push(await lvc()); }
   ok('live: each partial (the segment so far) shows in the composer, once, word by word', seenLv.map(c => c.n).join() === '1,2,3,4' && seenLv.every(c => !c.settled && c.status === 'Listening'), seenLv.map(c => c.words).join(' | '));
+  await say('Barnaby, Sofia’s bike’s done, and can you tell me what is due tomorrow?', false, '2026-11-27T10:00:04Z');
+  await wait(320);
+  const lvGrow = await lv.evaluate(() => ({ h: document.querySelector('.heard').getBoundingClientRect().height, style: document.querySelector('.heard').style.height }));
+  ok('live: a partial too long for a line grows the composer a line (the height eases by CSS)', Math.abs(lvGrow.h - 57) < .5 && lvGrow.style === '57px', JSON.stringify(lvGrow));
   await lv.evaluate(() => window.Barnaby.hear.stop());
   await say('Barnaby, Sofia’s bike’s done.', true, '2026-11-27T10:00:05Z');
   const fin = await lvc();
   ok('live: let go, then the final settles them', fin.settled && fin.words === 'Barnaby, Sofia’s bike’s done.' && fin.status === 'Listening', JSON.stringify(fin));
   await lv.evaluate(() => window.Barnaby.onEvent({ type: 'turn.start', ts: Date.now() / 1000, data: { turn: 99, text: 'Barnaby, Sofia’s bike’s done.' } }));
   const landed = await lvc();
+  await wait(320);
+  const lvBack = await lv.evaluate(() => ({ h: document.querySelector('.heard').getBoundingClientRect().height, ghosts: document.querySelectorAll('.input .heard.leaving').length }));
+  ok('live: …and closes back to one line once the bubble lands; the words that left are gone', Math.abs(lvBack.h - 32) < .5 && lvBack.ghosts === 0, JSON.stringify(lvBack));
   ok('live: turn.start lands the bubble and empties the composer; the bar says Looking into it', !landed.hearing && !landed.words && landed.status === 'Looking into it'
     && await lv.evaluate(() => [...document.querySelectorAll('.msg.user .text')].pop().textContent === 'Barnaby, Sofia’s bike’s done.'), JSON.stringify(landed));
   await lv.evaluate(() => window.Barnaby.hear.start());
@@ -356,7 +427,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await lc.waitForFunction(() => document.querySelectorAll('.msg.user').length > 3, { timeout: 15000 }).catch(() => {});
   await wait(600);
   await lc.click('.icon-btn.newconv'); await wait(200);
-  const live1 = await lc.evaluate(() => ({ users: document.querySelectorAll('.msg.user').length, earlier: document.querySelectorAll('.msg.intro .conv').length }));
+  const live1 = await lc.evaluate(() => ({ users: document.querySelectorAll('#messages .msg.user').length, earlier: document.querySelectorAll('#messages .msg.intro .conv').length, leaving: document.querySelector('.col-leaving').children.length }));
+  await wait(200);
+  const live1b = await lc.evaluate(() => document.querySelector('.col-leaving').children.length);
+  ok('live: New conversation: the thread stays until the welcome replaces it, fading out under it (0.22 s), then gone', live1.leaving > 0 && live1b === 0, `${live1.leaving} -> ${live1b}`);
   await lc.reload({ waitUntil: 'domcontentloaded' });
   await lc.waitForFunction(() => document.querySelector('.msg.intro.fresh'), { timeout: 8000 }).catch(() => {});
   const live2 = await lc.evaluate(() => ({ users: document.querySelectorAll('.msg.user').length, earlier: document.querySelectorAll('.msg.intro .conv').length, changes: document.querySelectorAll('#inspector .irow.change').length }));

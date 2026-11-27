@@ -158,9 +158,10 @@
     if (target instanceof Element) return target;
     const scope = opts.card ? document.getElementById('card-' + opts.card) : document;
     if (!scope) return null;
-    try { const n = scope.querySelector(target); if (n) return n; } catch (_) { /* not a selector: a name */ }
+    const live = n => !n.closest('.col-leaving');           // not the copy of what an arrival replaced, fading out
+    try { const n = [...scope.querySelectorAll(target)].find(live); if (n) return n; } catch (_) { /* not a selector: a name */ }
     const want = String(target).trim().toLowerCase();
-    const named = [...scope.querySelectorAll('button, summary, a, [role="button"], input, label')].filter(n => n.offsetParent !== null || n.getClientRects().length);
+    const named = [...scope.querySelectorAll('button, summary, a, [role="button"], input, label')].filter(n => live(n) && (n.offsetParent !== null || n.getClientRects().length));
     const text = n => (n.getAttribute('aria-label') || n.textContent || n.placeholder || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const hits = named.filter(n => text(n) === want).concat(named.filter(n => text(n).startsWith(want)));
     return hits.length ? hits[hits.length - 1] : null;        // the newest of its name (the card that just arrived)

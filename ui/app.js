@@ -130,10 +130,38 @@
       if (text) li.append(fold('tech', 'Details', el('pre', 'technical-body', String(text))));
     } else li.append(el('div', 'who', who), el('div', 'text', text));
     if (APP) li.dataset.who = who;
+    helloLeaves();
     messages.append(li); stamp(li);
     settle();
     return li;
   }
+  // APP3: what leaves the column as something takes its place: the welcome as the connecting plan or your first words
+  // rise, the thread as New conversation's welcome rises (or an earlier one reopens). What was there stays, fading out
+  // over the incoming rise (0.22 s, the app's ease), so the column is never empty for a frame between the two. It is a
+  // copy laid over the column where the original was; film mode draws it frame by frame in arrive().
+  const leaving = APP3 ? el('div', 'col-leaving') : null;
+  if (leaving) { leaving.setAttribute('aria-hidden', 'true'); leaving.inert = true; document.body.append(leaving); }
+  let leaveTimer = null;
+  function leaveColumn(nodes) {
+    if (!leaving || (reduceMotion && !FILM)) return;   // reduced motion: the new simply takes its place
+    clearTimeout(leaveTimer); leaving.textContent = ''; leaving.classList.remove('going'); leaving.style.opacity = ''; leaving.style.transform = '';
+    const L = leaving.getBoundingClientRect(), copies = [];
+    for (const n of nodes) {
+      if (!n || !n.isConnected) continue;
+      const r = n.getBoundingClientRect();
+      if (!r.height || r.bottom <= L.top || r.top >= L.bottom) continue;
+      const g = n.cloneNode(true);
+      g.classList.remove('fresh', 'film-arrive'); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+      Object.assign(g.style, { position: 'absolute', left: `${(r.left - L.left).toFixed(2)}px`, top: `${(r.top - L.top).toFixed(2)}px`,
+        width: `${r.width.toFixed(2)}px`, height: `${r.height.toFixed(2)}px`, margin: '0', translate: 'none', animation: 'none' });
+      copies.push(g);
+    }
+    if (FILM) { S.leave = copies.length ? { copies, at: scroller.scrollTop + subY } : null; return; }   // arrive() draws them
+    if (!copies.length) return;
+    leaving.append(...copies); leaving.classList.add('going');
+    leaveTimer = setTimeout(() => { leaving.textContent = ''; leaving.classList.remove('going'); }, 260);
+  }
+  function helloLeaves() { if (APP3 && hello && hello.isConnected) leaveColumn([hello]); }
   // APP: an error says what happened and what to do next; the raw message is folded under Details
   function plainError(who) {
     if (who === 'Voice') return ['Voice isn’t available just now', 'I can’t hear you at the moment. Type your question below instead, and I’ll answer as usual.'];
@@ -152,6 +180,7 @@
       const t = el('div', 'thinking'); t.append(el('i'), el('i'), el('i'));
       thinkingRow.append(el('div', 'who', 'Barnaby'), t);
     }
+    helloLeaves();
     messages.append(thinkingRow); stamp(thinkingRow);
     settle();
   }
@@ -1109,35 +1138,76 @@
   // transcript settles them (ink); when your bubble lands (turn.start), or a spoken yes or no answers a card, they leave
   // the composer. If nothing comes of them (no wake word, he is busy) they go after a few quiet seconds.
   // "Listening…" and the level bars stay on the button while it is held; the bar says Listening until the words land.
+  // The words wrap at word boundaries and the composer grows a line at a time to fit them, up to three lines (beyond
+  // that its newest three stay in view, the start fading off the top); it eases back to one line as they land. The
+  // thread above keeps its foot on the composer: it eases up as the composer grows.
   const composer = APP3 ? $('.input') : null;
   const heard = el('div', 'heard'); heard.setAttribute('aria-hidden', 'true');
   const heardIn = el('span', 'heard-in'); heard.append(heardIn);
   if (composer) composer.append(heard);
   const wordsOf = s => String(s || '').trim().split(/\s+/).filter(Boolean);
   const plainWord = s => String(s).toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9']/g, '');
-  // opac: each word's opacity (film mode, from the word's time); live, the new words fade in one after another
-  function hearPaint(opac) {
+  // the field: a 25px line inside 3.5px above and below (one line is the 32px field you type in); 0.22 s to grow a line
+  const HEARD_LINE = 25, HEARD_PAD = 3.5, HEARD_MAX = 3, GROW = 0.22;
+  const heardH = n => 2 * HEARD_PAD + HEARD_LINE * Math.max(1, n);
+  H.h = heardH(1); H.lines = 0; H.growing = false;
+  function setField(h, over) {                         // the field's height and how far its words have slid up
+    H.h = h;
+    heard.style.height = Math.abs(h - heardH(1)) < .001 ? '' : `${+h.toFixed(3)}px`;
+    heardIn.style.transform = over > .001 ? `translateY(${(-over).toFixed(3)}px)` : '';
+    heard.classList.toggle('clipped', over > .001);
+  }
+  // fm (film mode): {opac, starts, t}: each shown word's opacity and the moment it began to show, so the field grows
+  // a line, eased over GROW, from when the first word of that line comes in; or {h, over}: the field as given (the words
+  // leaving). Live, the new words fade in one after another and the field's height eases by CSS.
+  function hearPaint(fm) {
     if (!composer) return;
+    const opac = fm && fm.opac;
     const list = wordsOf([H.done, H.part].filter(Boolean).join(' '));
     composer.classList.toggle('hearing', H.held || list.length > 0);
     heard.classList.toggle('settled', H.settled && !H.held);
+    // each word carries the space after it, so a line breaks between words, never inside one (unless a word is longer
+    // than the line)
+    const text = (i, n) => list[i] + (i < n - 1 ? ' ' : '');
     const kids = [...heardIn.children];
     let k = 0;
     while (k < kids.length && k < list.length && kids[k].dataset.w === list[k] && !opac) k++;   // the same words stay put
     kids.slice(k).forEach(n => n.remove());
+    for (let i = 0; i < k; i++) { const s = text(i, list.length); if (kids[i].textContent !== s) kids[i].textContent = s; }
     list.slice(k).forEach((w, j) => {
-      const s = el('span', 'w', (k + j ? ' ' : '') + w); s.dataset.w = w;
+      const s = el('span', 'w', text(k + j, list.length)); s.dataset.w = w;
       if (opac) s.style.opacity = String(opac[k + j] == null ? 1 : opac[k + j]);
       else s.style.animationDelay = `${Math.min(j, 6) * 70}ms`;
       heardIn.append(s);
     });
-    // a long sentence keeps its newest words in view, as a field does while you type; a word still fading in (film)
-    // counts for as much of its width as it shows, so the line slides rather than jumps
-    let right = 0;
-    for (const w of heardIn.children) right = Math.max(right, w.offsetLeft + w.offsetWidth * Math.min(1, +(w.style.opacity || 1)));
-    const over = right - heard.clientWidth + 2;
-    heardIn.style.transform = over > 0 ? `translateX(${(-over).toFixed(2)}px)` : '';
-    heard.classList.toggle('clipped', over > 0);
+    // the line each word is on
+    const ws = [...heardIn.children], top0 = ws.length ? ws[0].offsetTop : 0;
+    const lineOf = ws.map(w => Math.max(0, Math.round((w.offsetTop - top0) / HEARD_LINE)));
+    const lines = ws.length ? lineOf[lineOf.length - 1] + 1 : 0;
+    H.lines = lines; H.growing = false;
+    if (fm && fm.h != null) { setField(fm.h, fm.over || 0); return; }
+    if (FILM && fm && fm.starts && fm.t != null) {
+      const lineAt = []; lineOf.forEach((l, i) => { if (lineAt[l] == null) lineAt[l] = fm.starts[i]; });
+      let grow = 0, over = 0;
+      for (let l = 1; l < lines; l++) {
+        const u = Math.min(1, Math.max(0, (fm.t - (lineAt[l] == null ? -Infinity : lineAt[l])) / GROW)), e = easeApp(u);
+        if (u > 0 && u < 1) H.growing = true;
+        if (l < HEARD_MAX) grow += e; else over += e;
+      }
+      setField(heardH(1) + HEARD_LINE * grow, HEARD_LINE * over);
+      return;
+    }
+    setField(heardH(Math.min(lines, HEARD_MAX)), HEARD_LINE * Math.max(0, lines - HEARD_MAX));
+  }
+  // the thread keeps its foot on the composer: as the composer grows, the column scrolls by as much (live; film mode
+  // does it in arrive(), frame by frame). As it shrinks, a column at its foot follows it down by itself.
+  if (composer && !FILM && typeof ResizeObserver === 'function') {
+    let was = null;
+    new ResizeObserver(() => {
+      const h = composer.getBoundingClientRect().height;
+      if (was != null && h > was + .5) scroller.scrollTop += h - was;
+      was = h;
+    }).observe(composer);
   }
   function hearClear() {
     clearTimeout(H.quiet); H.quiet = null;
@@ -1171,13 +1241,11 @@
     },
     land() {                                        // your bubble landed (or your spoken yes answered a card)
       if (!composer || !H.busy) return;
-      const words = heardIn.textContent;
+      // the words leave the composer as the bubble rises (fading and lifting, over the field as it closes back to a line)
+      const ghost = !FILM && heardIn.textContent ? heard.cloneNode(true) : null;
       if (H.held) { H.done = H.part = ''; H.settled = false; hearPaint(); }   // a pause sent the first part; still talking
       else hearClear();
-      if (words && !FILM) {                          // the words leave the composer as the bubble rises
-        const ghost = heard.cloneNode(true); ghost.classList.add('leaving'); ghost.classList.remove('clipped');
-        composer.append(ghost); setTimeout(() => ghost.remove(), 260);
-      }
+      if (ghost) { ghost.classList.add('leaving'); ghost.style.height = ''; composer.append(ghost); setTimeout(() => ghost.remove(), 260); }
     },
     get words() { return [H.done, H.part].filter(Boolean).join(' '); },
   };
@@ -1934,7 +2002,7 @@
         break;
       case 'system.connecting':
         if (APP3) {
-          if (hello && hello.isConnected) hello.remove();
+          if (hello && hello.isConnected) { leaveColumn([hello]); hello.remove(); }   // the welcome stays until the plan replaces it
           S.connTitle = d.title;
           const p = makePlan('connect', `Connecting ${d.title}`, CONNECT_STEPS);
           planStep(p, 'start', 'doing');
@@ -2269,6 +2337,8 @@
     if (!APP3 || (!opts.force && convBlocked())) return false;
     clearLive();
     const was = S.convStart;
+    if (![...messages.children].some(n => n !== hello) && !trace.children.length && !cards.children.length) return false;
+    if (!opts.replay) leaveColumn(columnItems());      // the thread stays until the welcome replaces it
     if (!stashThread(S.convStart, opts.when)) return false;
     if (LIVE && !opts.replay) convSwitch({ stash: String(was) });   // Barnaby's chat context starts fresh too
     S.convStart = opts.start || (LIVE ? Date.now() : ++convN);
@@ -2292,6 +2362,7 @@
     const c = S.convs.splice(k, 1)[0];
     clearLive();
     if (LIVE && !opts.replay) convSwitch({ stash: String(S.convStart), open: String(c.id) });   // and his context with it
+    if (!opts.replay) leaveColumn(columnItems());      // what was there stays until the earlier one replaces it
     stashThread(S.convStart);                          // the one you were in, if anything was said in it
     if (hello && hello.isConnected) hello.remove();
     const [m, t, cd] = c.parts; messages.append(...m); trace.append(...t); cards.append(...cd);
@@ -2452,17 +2523,19 @@
       }
       if (typeof spec === 'string') spec = { ...opts, text: spec };
       const toks = wordsOf(spec.text);
-      let opac = null, shown = toks.length;
+      let opac = null, from = null, shown = toks.length;
       if (Array.isArray(spec.words) && spec.t != null) {
         const at = wordStarts(toks, spec.words), lag = spec.lag != null ? +spec.lag : 0.06, fade = spec.fade != null ? +spec.fade : 0.12;
-        opac = at.map(s => +(fade > 0 ? clamp01((spec.t - s - lag) / fade) : spec.t >= s + lag ? 1 : 0).toFixed(4));
+        from = at.map(s => s + lag);
+        opac = from.map(s => +(fade > 0 ? clamp01((spec.t - s) / fade) : spec.t >= s ? 1 : 0).toFixed(4));
         shown = opac.findIndex(o => o <= 0); if (shown < 0) shown = toks.length;
       }
       heard.style.opacity = ''; heard.style.transform = '';
       if (!H.busy) { H.before = S.status || [null, '']; H.busy = true; paintStatus('listening'); }
       H.done = ''; H.part = toks.slice(0, shown).join(' '); H.settled = !!spec.final; H.last = spec.text;
-      hearPaint(opac ? opac.slice(0, shown) : null);
-      return { shown, of: toks.length, text: H.part };
+      // the field grows a line as the first word of each new line comes in (0.22 s, the app's ease)
+      hearPaint(opac ? { opac: opac.slice(0, shown), starts: from.slice(0, shown), t: spec.t } : null);
+      return { shown, of: toks.length, text: H.part, lines: H.lines, field: +H.h.toFixed(3) };
     },
     // New conversation, pressed now: the thread moves to Earlier conversations, the welcome takes its place.
     // opts.when labels it in the earlier list ("Yesterday, 16:21"; default the film's clock and today()). A later
@@ -2492,10 +2565,14 @@
     // an arrival, frame by frame: seek() notes the column's scroll just before its target event (arriveFrom) and after
     // it (arriveTo), and what the event added; arrive(sec) then draws that moment `sec` seconds on: each new bubble,
     // card, receipt, plan or sticker part-way through its rise (0.22 s), the column part-way through its glide (0.35 s),
-    // and the words you said leaving the composer (0.18 s) as your bubble rises
+    // the words you said leaving the composer (0.18 s) as your bubble rises, the composer closing back to one line over
+    // the glide, and what the arrival replaced (the welcome, a thread) fading out over the rise. The column keeps its foot
+    // on the composer: as the composer grows (the words heard wrapping to a new line), the column scrolls by as much.
     arriveFrom() {
       film.settleView();
       heard.style.opacity = ''; heard.style.transform = '';
+      if (leaving) leaving.textContent = '';
+      S.leave = null;
       S.arrival = { from: scrollY(), had: new Set(columnItems()) };
     },
     arriveTo() {
@@ -2504,7 +2581,12 @@
       if (a.swapped) a.from = a.to;                     // a new conversation: the column was swapped, not scrolled
       const bubble = a.nodes.find(n => n.matches('.msg.user')), same = (x, y) => wordsOf(x).map(plainWord).join(' ') === wordsOf(y).map(plainWord).join(' ');
       a.ghost = bubble && H.last && same(bubble.querySelector('.text').textContent, H.last) ? H.last : '';
-      return { from: a.from, to: a.to, nodes: a.nodes.filter(n => n.matches(RISES)).length, ghost: !!a.ghost };
+      a.h0 = H.h;                                       // the composer's field when the column's target was measured
+      a.leave = S.leave; S.leave = null;                // what this arrival replaced (a copy, where it was)
+      if (a.ghost && composer && !H.busy) {             // how many lines the words leaving fill
+        H.part = a.ghost; hearPaint(); a.ghostLines = H.lines; H.part = ''; hearPaint();
+      }
+      return { from: a.from, to: a.to, nodes: a.nodes.filter(n => n.matches(RISES)).length, ghost: !!a.ghost, replaced: a.leave ? a.leave.copies.length : 0 };
     },
     arrive(sec, opts = {}) {
       const a = S.arrival || {}, t = Math.max(0, +sec || 0);
@@ -2514,17 +2596,36 @@
       nodes.forEach(n => { n.classList.add('film-arrive'); n.style.setProperty('--film-arrive', t.toFixed(4)); });
       const from = opts.from != null ? opts.from : a.from, to = opts.to != null ? opts.to : a.to;
       const G = opts.glide != null ? opts.glide : GLIDE, D = opts.delay || 0;
-      a.glideEnd = G + D;
-      let p = 1;
-      if (from != null && to != null) { p = G > 0 ? clamp01((t - D) / G) : 1; scrollToY(from + (to - from) * easeApp(p)); }
-      if (a.ghost && composer && !H.busy) {             // the words leave as the bubble rises
-        const q = clamp01(t / GHOST);
-        H.part = q < 1 ? a.ghost : ''; H.settled = true; hearPaint();
+      a.glideEnd = G + D; a.gFrom = from; a.gTo = to;
+      // the composer first (the column follows it): the words leave as the bubble rises (0.18 s), the field closes over
+      // the glide (0.35 s, on the glide's own ease, so the column moves one way only)
+      if (a.ghost && composer && !H.busy) {
+        const q = clamp01(t / GHOST), k = easeApp(clamp01(t / GLIDE)), n = a.ghostLines || 1;
+        H.part = q < 1 ? a.ghost : ''; H.settled = true;
+        hearPaint({ h: heardH(1) + (heardH(Math.min(n, HEARD_MAX)) - heardH(1)) * (1 - k), over: HEARD_LINE * Math.max(0, n - HEARD_MAX) });
         heard.style.opacity = q < 1 ? String(+(1 - easeApp(q)).toFixed(4)) : '';
         heard.style.transform = q < 1 ? `translateY(${(-6 * easeApp(q)).toFixed(3)}px)` : '';
         if (q >= 1) H.part = '';
       }
-      return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: +scrollY().toFixed(3), rise: Math.min(1, t / RISE), glide: p };
+      // the column's glide, its foot kept on the composer: `lift` is how much taller the composer is than when the target
+      // was measured; `from` (the frame before) already has its lift in it, so the glide runs between the two without it
+      let p = 1;
+      if (from != null && to != null) {
+        const lift = a.h0 != null ? H.h - a.h0 : 0;
+        if (a.base == null || t <= 1e-6 || a.baseOf !== from) { a.base = from - lift; a.baseOf = from; }
+        p = G > 0 ? clamp01((t - D) / G) : 1;
+        scrollToY(a.base + (to - a.base) * easeApp(p) + lift);
+      }
+      // what the arrival replaced, where it was in the frame before, fading out as the new rises (together: never empty)
+      if (leaving) {
+        const lv = a.leave, k = lv ? easeApp(clamp01(t / RISE)) : 1;
+        if (lv && k < 1) {
+          if (!leaving.children.length) leaving.append(...lv.copies);
+          leaving.style.opacity = String(+(1 - k).toFixed(4));
+          leaving.style.transform = from != null && Math.abs(lv.at - from) > .001 ? `translateY(${(lv.at - from).toFixed(3)}px)` : '';
+        } else if (leaving.children.length) { leaving.textContent = ''; leaving.style.opacity = ''; leaving.style.transform = ''; }
+      }
+      return { nodes: nodes.length, from: from ?? null, to: to ?? null, scroll: +scrollY().toFixed(3), rise: Math.min(1, t / RISE), glide: p, field: +H.h.toFixed(3) };
     },
     // is anything on screen moving at this frame? his mark at work, the level bars, a step's spinner, a word fading
     // in, an arrival (a rise, the glide, the words leaving) or an eased scroll still under way. The capture writes a
@@ -2534,10 +2635,15 @@
       const loops = [...document.querySelectorAll('.live .bmark.work, .talk.on .wave, .ps.doing .ps-mark .ico, .tr.step.doing:not(.folded) .mark .ico')]
         .filter(n => !n.closest('[hidden]') && n.getClientRects().length && inView(n)).map(n => n.closest('.talk') ? 'level bars' : n.closest('.ps, .tr') ? 'spinner' : 'his mark');
       const words = [...heardIn.children].some(w => w.style.opacity !== '' && +w.style.opacity < 1) || (heard.style.opacity !== '' && +heard.style.opacity < 1);
-      const a = S.arrival, arriving = !!(a && a.t != null && ((a.nodes || []).some(n => n.isConnected && n.matches(RISES)) && a.t < RISE
-        || (a.from != null && a.to != null && Math.abs(a.from - a.to) > .01 && a.t < (a.glideEnd || GLIDE)) || (a.ghost && a.t < GHOST)));
+      // an arrival: a rise, the glide (the one arrive() last drew), the words leaving and the field closing, what it
+      // replaced fading out; and the field growing a line as the words heard wrap
+      const a = S.arrival, gF = a && (a.gFrom != null ? a.gFrom : a.from), gT = a && (a.gTo != null ? a.gTo : a.to);
+      const arriving = !!(a && a.t != null && ((a.nodes || []).some(n => n.isConnected && n.matches(RISES)) && a.t < RISE
+        || (gF != null && gT != null && Math.abs(gF - gT) > .01 && a.t < (a.glideEnd || GLIDE)) || (a.ghost && a.t < ((a.ghostLines || 1) > 1 ? GLIDE : GHOST))
+        || (a.leave && a.t < RISE)));
+      const growing = !!H.growing;
       const scrolling = !!(S.tween && S.tween.p < 1 && Math.abs(S.tween.y - scrollY()) < .01);   // still where the scroll put it
-      return { any: !!(loops.length || words || arriving || scrolling), loops: [...new Set(loops)], words, arriving, scrolling };
+      return { any: !!(loops.length || words || arriving || growing || scrolling), loops: [...new Set(loops)], words, arriving, growing, scrolling };
     },
   };
   // what rises when it arrives (the CSS `rise`, 0.22 s), and the column's glide to it; the app's ease, cubic-bezier(.22, .9, .3, 1)

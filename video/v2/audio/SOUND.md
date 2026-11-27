@@ -478,15 +478,15 @@ Each category re-rendered alone with the mix's ducking and master gain. The dial
 |---|---|---|---|---|
 | rain | -19.3 | -29.0 (-12.1 LU) | -28.8 (-13.6 LU) | -34.0 (-17.2 LU) |
 | fan (2009 PC) | -26.6 | -36.4 (-19.6 LU) | -34.8 (-19.6 LU) | -37.8 (-20.9 LU) |
-| radio (scene 1) | -27.6 | -41.1 (-24.2 LU) | -37.4 (-22.2 LU) | -43.5 (-26.7 LU) |
+| radio (scene 1) | -27.6 | -41.0 (-24.2 LU) | -37.4 (-22.2 LU) | -43.5 (-26.7 LU) |
 | room tone (back office) | -24.2 | -35.7 (-18.9 LU) | -34.0 (-18.8 LU) | -38.1 (-21.3 LU) |
-| workshop | -18.7 | -36.9 (-20.1 LU) | -31.6 (-16.4 LU) | -45.8 (-29.0 LU) |
+| workshop | -18.7 | -36.9 (-20.1 LU) | -31.6 (-16.4 LU) | -45.8 (-28.9 LU) |
 | workshop, Tuesday | -23.5 | -40.3 (-23.5 LU) | -36.4 (-21.2 LU) | -44.2 (-27.4 LU) |
 | Lisbon street | -27.8 | -37.4 (-20.6 LU) | -36.7 (-21.5 LU) | -42.0 (-25.1 LU) |
 | Lisbon street, night | -29.6 | -39.3 (-22.5 LU) | -39.0 (-23.8 LU) | -43.3 (-26.5 LU) |
 | foley | -3.8 | -28.0 (-11.2 LU) | -23.4 (-8.3 LU) | -31.0 (-14.2 LU) |
 | UI (clicks, reload, pops, ticks) | -5.3 | -26.0 (-9.2 LU) | -19.2 (-4.0 LU) | -29.3 (-12.5 LU) |
-| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -11.3 | -23.8 (-6.9 LU) | -20.7 (-5.5 LU) | -30.5 (-13.6 LU) |
+| worlds (steps, chimes, drawer, soft bells, swell, stamps, pen, pencil, hologram) | -11.3 | -23.7 (-6.9 LU) | -20.7 (-5.5 LU) | -30.6 (-13.8 LU) |
 | the bell | -6.1 | -25.0 (-8.2 LU) | -17.0 (-1.8 LU) | -24.1 (-7.3 LU) |
 
 ## Loudness over time (ffmpeg ebur128)
@@ -504,22 +504,22 @@ Momentary (400 ms) and short-term (3 s) loudness of soundtrack.wav, once a secon
 
 | t (s) | 228 | 229 | 230 | 231 | 232 | 233 | 234 |
 |---|---|---|---|---|---|---|---|
-| M | -38.5 | -28.3 | -26.0 | -23.9 | -39.0 | -21.7 | -28.2 |
+| M | -38.6 | -28.4 | -26.0 | -23.9 | -39.0 | -21.7 | -28.1 |
 | S | -16.9 | -20.9 | -30.4 | -26.8 | -26.4 | -24.9 | -23.7 |
 
 **the Build gap, 254.19-264.19 s**
 
 | t (s) | 254 | 255 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -15.8 | -32.2 | -21.7 | -22.6 | -22.8 | -22.4 | -25.2 | -21.3 | -24.6 | -22.1 | -22.1 | -39.2 |
-| S | -14.5 | -16.0 | -18.7 | -25.2 | -22.1 | -22.3 | -22.5 | -24.5 | -23.2 | -22.7 | -21.7 | -21.1 |
+| M | -15.8 | -32.2 | -21.7 | -22.6 | -22.8 | -22.3 | -25.0 | -21.3 | -24.6 | -22.0 | -22.1 | -39.2 |
+| S | -14.5 | -16.0 | -18.7 | -25.2 | -22.1 | -22.3 | -22.4 | -24.4 | -23.2 | -22.6 | -21.7 | -21.1 |
 
 **the end card, 432.59 s to the end**
 
 | t (s) | 432 | 433 | 434 | 435 | 436 | 437 | 438 | 439 | 440 | 441 | 442 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M | -21.3 | -24.4 | -23.2 | -28.2 | -21.0 | -24.0 | -24.6 | -27.7 | -30.2 | -37.9 | -46.6 |
-| S | -24.3 | -24.1 | -23.6 | -24.3 | -24.3 | -23.8 | -23.4 | -24.2 | -26.2 | -30.5 | -33.7 |
+| M | -21.3 | -24.4 | -23.2 | -28.3 | -20.9 | -23.9 | -24.5 | -27.7 | -30.2 | -37.9 | -46.6 |
+| S | -24.3 | -24.0 | -23.5 | -24.3 | -24.3 | -23.8 | -23.3 | -24.1 | -26.2 | -30.5 | -33.7 |
 
 ## Key moments (excerpts in .cache/audio/excerpts/)
 
@@ -527,20 +527,20 @@ Momentary (400 ms) and short-term (3 s) loudness of soundtrack.wav, once a secon
 |---|---|---|---|---|
 | s1_first_words | 0.0-19.0 s | -21.9 LUFS | -1.8 dBFS / -13.7 LUFS | music -200.0, effects -96.4, ambience -43.4, voice -17.6 |
 | s2_bell_arrival | 52.74-58.74 s | -23.0 LUFS | -6.2 dBFS / -16.7 LUFS | music -32.6, effects -23.0, ambience -32.7, voice -200.0 |
-| s2_hologram_builds | 70.72-83.48 s | -16.0 LUFS | -17.9 dBFS / -26.7 LUFS | music -32.9, effects -60.0, ambience -33.4, voice -49.9 |
-| s2_handover_beat | 96.8-105.7 s | -26.5 LUFS | -6.5 dBFS / -24.8 LUFS | music -39.9, effects -34.6, ambience -30.9, voice -200.0 |
+| s2_hologram_builds | 70.72-83.48 s | -16.0 LUFS | -17.7 dBFS / -26.6 LUFS | music -32.9, effects -60.0, ambience -33.4, voice -49.9 |
+| s2_handover_beat | 96.8-105.7 s | -26.6 LUFS | -6.5 dBFS / -24.8 LUFS | music -39.9, effects -34.6, ambience -30.9, voice -200.0 |
 | s4_key_turn | 143.29-147.89 s | -18.5 LUFS | -3.6 dBFS / -23.4 LUFS | music -32.1, effects -31.9, ambience -45.3, voice -96.4 |
 | s5_compose_lapse | 204.08-213.08 s | -17.6 LUFS | -5.9 dBFS / -15.6 LUFS | music -19.6, effects -31.6, ambience -45.8, voice -200.0 |
-| s6_lull | 227.16-233.76 s | -24.5 LUFS | -16.0 dBFS / -29.3 LUFS | music -38.0, effects -40.4, ambience -38.2, voice -96.8 |
-| s6_build_ticks | 251.49-265.34 s | -19.1 LUFS | -10.4 dBFS / -18.6 LUFS | music -31.5, effects -24.9, ambience -45.5, voice -96.7 |
-| s6_click_tab_change | 280.96-285.96 s | -16.0 LUFS | -2.1 dBFS / -15.5 LUFS | music -43.2, effects -33.6, ambience -49.1, voice -20.3 |
-| s9_final_bell | 423.39-429.39 s | -22.2 LUFS | -7.8 dBFS / -16.5 LUFS | music -23.2, effects -23.7, ambience -43.0, voice -96.4 |
-| s9_end_card | 431.59-442.59 s | -24.7 LUFS | -13.6 dBFS / -24.3 LUFS | music -26.5, effects -96.3, ambience -43.0, voice -96.3 |
+| s6_lull | 227.16-233.76 s | -24.5 LUFS | -16.0 dBFS / -29.3 LUFS | music -38.0, effects -40.3, ambience -38.2, voice -96.8 |
+| s6_build_ticks | 251.49-265.34 s | -19.1 LUFS | -10.3 dBFS / -18.6 LUFS | music -31.5, effects -24.9, ambience -45.5, voice -96.7 |
+| s6_click_tab_change | 280.96-285.96 s | -16.0 LUFS | -2.1 dBFS / -15.5 LUFS | music -43.2, effects -33.6, ambience -49.0, voice -20.3 |
+| s9_final_bell | 423.39-429.39 s | -22.2 LUFS | -7.9 dBFS / -16.5 LUFS | music -23.2, effects -23.7, ambience -43.0, voice -96.4 |
+| s9_end_card | 431.59-442.59 s | -24.7 LUFS | -13.7 dBFS / -24.3 LUFS | music -26.4, effects -96.3, ambience -43.0, voice -96.3 |
 | s1_martin_leaves | 24.04-32.54 s | -18.9 LUFS | -1.8 dBFS / -12.8 LUFS | music -200.0, effects -44.2, ambience -40.4, voice -16.9 |
 | s2_typing | 57.09-70.72 s | -21.9 LUFS | -4.9 dBFS / -17.5 LUFS | music -21.3, effects -31.8, ambience -33.3, voice -200.0 |
-| s4_key_landing | 145.79-156.66 s | -16.6 LUFS | -6.4 dBFS / -15.4 LUFS | music -18.3, effects -49.9, ambience -45.4, voice -96.4 |
+| s4_key_landing | 145.79-156.66 s | -16.6 LUFS | -6.4 dBFS / -15.5 LUFS | music -18.3, effects -49.9, ambience -45.4, voice -96.4 |
 | s8_typing | 365.78-375.73 s | -14.8 LUFS | -3.9 dBFS / -21.3 LUFS | music -21.7, effects -33.7, ambience -45.5, voice -200.0 |
-| s9_screens_off | 419.69-423.59 s | -16.8 LUFS | -33.0 dBFS / -43.8 LUFS | music -93.5, effects -63.7, ambience -46.3, voice -96.3 |
+| s9_screens_off | 419.69-423.59 s | -16.8 LUFS | -33.0 dBFS / -43.8 LUFS | music -93.9, effects -63.7, ambience -46.3, voice -96.3 |
 
 ## Effect cues: source and processing
 
@@ -831,7 +831,7 @@ Processing: vinyl click +2 st, then the cassette latch -4 st 12 ms later; HP 250
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 104.10 | the lamp clicks off | -2 ms | -10.6 | -31.5 LUFS |
+| 104.10 | the lamp clicks off | -2 ms | -10.6 | -31.4 LUFS |
 
 ### timelapse
 
@@ -882,7 +882,7 @@ Processing: Martin holds 'Hold to talk' (scenes 3-6; v5: Priya too, scene 7): th
 | 233.16 | Martin presses and holds 'Hold to talk' for line 28 | -8 ms | -8.2 | -29.7 LUFS |
 | 245.92 | Martin presses and holds 'Hold to talk' for line 31 | -8 ms | -10.2 | -31.6 LUFS |
 | 273.54 | Martin presses and holds 'Hold to talk' for line 34 | -8 ms | -10.3 | -31.8 LUFS |
-| 306.49 | Martin presses and holds 'Hold to talk' for line 38 | -9 ms | -10.3 | -31.8 LUFS |
+| 306.49 | Martin presses and holds 'Hold to talk' for line 38 | -9 ms | -10.2 | -31.8 LUFS |
 | 330.75 | Priya presses and holds 'Hold to talk' for line 39 | -9 ms | -8.2 | -29.6 LUFS |
 | 341.01 | Priya presses and holds 'Hold to talk' for line 41 | -9 ms | -10.2 | -31.7 LUFS |
 
@@ -931,7 +931,7 @@ Processing: a soft hit -5 st LP 1.4 kHz + a cloth-mallet marimba note an octave 
 | 125.55 | Barnaby walks the workshop floor to drawer 1 (derived from marks.walk, marks.pads_callout) | -1 ms | -30.4 | -45.4 LUFS |
 | 187.46 | hand-back 1, stop 1 of 4: the job | -2 ms | -11.3 | -22.5 LUFS |
 | 188.21 | hand-back 1, stop 2 of 4: the customer | +0 ms | -12.5 | -22.8 LUFS |
-| 188.96 | hand-back 1, stop 3 of 4: a text | +0 ms | -14.0 | -22.0 LUFS |
+| 188.96 | hand-back 1, stop 3 of 4: a text | +0 ms | -14.1 | -22.0 LUFS |
 | 189.71 | hand-back 1, stop 4 of 4: the status | +0 ms | -10.7 | -20.4 LUFS |
 | 190.84 | hand-back 2, stop 1 of 4: the job | -1 ms | -13.7 | -24.0 LUFS |
 | 191.21 | hand-back 2, stop 2 of 4: the customer | +0 ms | -13.3 | -22.5 LUFS |
@@ -1097,7 +1097,7 @@ Processing: the lever's crack (hit, +-1 st) + the jaw's clunk (metal impact -2 s
 |---|---|---|---|---|
 | 167.42 | repair stand clamp releases: Sofia's | -2 ms | -13.9 | -23.9 LUFS |
 | 189.45 | Kwame's | (masked) | -10.7 | -20.3 LUFS |
-| 192.21 | Jana's | +2 ms | -12.9 | -23.1 LUFS |
+| 192.21 | Jana's | +2 ms | -12.9 | -23.0 LUFS |
 | 222.29 | Tom's Brompton | -2 ms | -12.5 | -23.5 LUFS |
 
 ### chime
@@ -1110,7 +1110,7 @@ Processing: the hand-back figure, one note per step: the celeste tuned to D5, F#
 |---|---|---|---|---|
 | 187.46 | hand-back chime 1/4 (the job), lap 1 | -2 ms | -11.3 | -22.5 LUFS |
 | 188.21 | hand-back chime 2/4 (the customer), lap 1 | -2 ms | -12.5 | -22.8 LUFS |
-| 188.96 | hand-back chime 3/4 (a text), lap 1 | -2 ms | -14.0 | -22.0 LUFS |
+| 188.96 | hand-back chime 3/4 (a text), lap 1 | -2 ms | -14.1 | -22.0 LUFS |
 | 189.71 | hand-back chime 4/4 (the status), lap 1 | -22 ms | -10.7 | -20.4 LUFS |
 | 190.84 | hand-back chime 1/4 (the job), lap 2 | -1 ms | -13.7 | -24.0 LUFS |
 | 191.21 | hand-back chime 2/4 (the customer), lap 2 | +0 ms | -13.3 | -22.5 LUFS |
@@ -1152,7 +1152,7 @@ Processing: v4: the Build's six steps, one short celeste note each (0.54 s): D5,
 |---|---|---|---|---|
 | 252.49 | build step 1 of 6: one celeste tick | -2 ms | -17.7 | -28.2 LUFS |
 | 255.49 | build step 2 of 6: one celeste tick | -2 ms | -16.3 | -26.0 LUFS |
-| 259.49 | build step 3 of 6: one celeste tick | -2 ms | -15.9 | -23.9 LUFS |
+| 259.49 | build step 3 of 6: one celeste tick | -2 ms | -16.0 | -23.7 LUFS |
 | 260.59 | build step 4 of 6: one celeste tick | -2 ms | -15.4 | -22.7 LUFS |
 | 261.49 | build step 5 of 6: one celeste tick | -2 ms | -14.9 | -24.7 LUFS |
 | 263.34 | build step 6 of 6: one celeste tick, the fullest | -2 ms | -11.8 | -19.0 LUFS |
@@ -1267,7 +1267,7 @@ Processing: v5: one of Theo's screens snapping off (decision 7): a faint relay t
 
 | cue (s) | label | onset | peak dBFS | loudest 400 ms |
 |---|---|---|---|---|
-| 420.69 | the left monitor snaps off: a faint tick | -1 ms | -35.3 | -57.2 LUFS |
+| 420.69 | the left monitor snaps off: a faint tick | -1 ms | -35.3 | -57.1 LUFS |
 | 420.99 | the right monitor snaps off: a faint tick | -1 ms | -35.3 | -60.2 LUFS |
 | 421.99 | the laptop snaps off: a faint tick | -1 ms | -12.4 | -33.4 LUFS |
 

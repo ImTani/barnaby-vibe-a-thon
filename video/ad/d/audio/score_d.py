@@ -74,7 +74,8 @@ FX0 = DUR + 1.5                                                # the fx zone: on
 RDUR = FX0 + 6.0
 E5, C5, D5, G5 = [40, 47, 52], [48, 55, 60], [50, 57, 62], [43, 50, 55]
 MUSIC_LUFS = -18.5          # the band's level over its active parts, before the master (each line sits at -20.5)
-DRUM_LIMIT = 6.0            # dB off the kit's loudest transients (a fast bus limiter), so the master doesn't flatten
+BLIP_AIR = .3              # the post-credits blip comes at least this long after Martin's last line ends
+DRUM_LIMIT = 6.0           # dB off the kit's loudest transients (a fast bus limiter), so the master doesn't flatten
 #                             the slams (kick, two crashes and the snare at once)
 # To Be Continued, in free time (the sketch's): the transcriptions' nominal quarter; the phrase's offsets from
 # tue_phrase in quarters, its notes, velocities and lengths (B4; A4 B4 A4 a sixteenth triplet; G4; F#4; A4 held)
@@ -102,6 +103,7 @@ class Score:
         self.win: dict[str, list] = {}                         # stem: [(from, to, fade out)]
         self.rev: list = []                                    # (fx-zone source, its length, where its peak lands)
         self.played: list = []                                 # (time, figure) for score_d.json
+        self.moved: dict = {}                                  # hit: the time it plays, where not the cue sheet's
 
     def C(self, ch, t, m, d, v, **o):
         self.chip.append((ch, t, m, d, v, o))
@@ -301,23 +303,24 @@ def compose() -> Score:
     dr.n(ck + 1.5 * BEAT, CR2, 110, .3)
     sc.played += [(sw, "the card's swell"), (ck, "the stab on the click, C5, D5")]
 
-    # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the intro's trill; the loop in one
-    # bar (three stabs, the fourth chord held with the 32nd roll); the arpeggio bar, the flashes speeding up; the flash;
+    # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the intro's trill; the loop as written
+    # (two bars: seven stabs, the eighth chord held over the 32nd roll); the arpeggio bar, the flashes speeding up; the flash;
     # the band on the reveal; the fanfare; its last chord re-struck on the chip, fading on the beat, to the cut
     e0 = H["evo_start"]
     for k in range(4):
         C("p1", e0 + 6 * k * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 96, duty=.5)
         C("p2", e0 + (6 + 6 * k) * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 80, duty=.25)
     C("wave", e0, 59, 48 * TICK, 90)
-    lp = H["evo_loop"]
-    for qn, (top, mid, bass, d) in enumerate([(67, 57, 36, 6), (67, 59, 38, 6), (67, 57, 36, 6), (69, 59, 38, 24)]):
+    lp = H["evo_loop"]                                         # the loop as written: two bars (its ticks 0-191)
+    for qn in range(8):
+        top, mid, bass, d = (69, 59, 38, 24) if qn == 7 else ((67, 57, 36, 6) if qn % 2 == 0 else (67, 59, 38, 6))
         C("p1", lp + 24 * qn * TICK, top, d * TICK, 100, duty=.5)
         C("p2", lp + 24 * qn * TICK, mid, d * TICK, 90, duty=.25)
         C("wave", lp + 24 * qn * TICK, bass, d * TICK, 110)
-    for qn in range(3):
+    for qn in range(6):                                        # the flashes: quarters, then a 32nd roll on beats 7-8
         C("noise", lp + 24 * qn * TICK, 0, 6 * TICK, 90)
-    for k in range(8):
-        C("noise", lp + (72 + 3 * k) * TICK, 0, 3 * TICK, 70 + 4 * k)
+    for k in range(16):
+        C("noise", lp + (144 + 3 * k) * TICK, 0, 3 * TICK, 60 + 3 * k)
     ar = H["evo_arpeggio"]
     for qn in range(4):
         top, mid = (67, 57) if qn % 2 == 0 else (67, 59)
@@ -433,10 +436,15 @@ def compose() -> Score:
     else:
         sc.played.append((t, "next chime (no room for the bookend)"))
 
-    # post-credits: one last blip on "Not now"
-    sc_blip(sc, H["post_blip"])
-    sc.w(["chip"], H["post_blip"] - .05, H["post_blip"] + .4, .1)
-    sc.played.append((H["post_blip"], "the last blip"))
+    # post-credits: one last blip after "Not now", with air after Martin's last line (its slot, or his take once it
+    # lands: layout_d.py sizes the slot from it)
+    last_line = max(float(v.get("slot_end") or v["speech"][1]) for v in CUES["voice"] if v["scene"] == 18)
+    pb = max(H["post_blip"], last_line + BLIP_AIR)
+    if pb != H["post_blip"]:
+        sc.moved["post_blip"] = round(pb, 3)
+    sc_blip(sc, pb)
+    sc.w(["chip"], pb - .05, pb + .4, .1)
+    sc.played.append((pb, f"the last blip, {pb - last_line:.2f} s after Martin's last line"))
     return sc
 
 
@@ -731,7 +739,7 @@ def main() -> int:
         sf.write(CACHE / "stems" / f"{name}.wav", (x * k).T, SR, subtype="FLOAT")
     (CACHE / "score_d.json").write_text(json.dumps({
         "duration": DUR, "bpm": BPM, "t0": T0, "music_lufs_before_master": MUSIC_LUFS, "figures": FIGURES,
-        "played": [{"t": round(t, 3), "what": w} for t, w in sorted(sc.played)], "render": report,
+        "played": [{"t": round(t, 3), "what": w} for t, w in sorted(sc.played)], "moved": sc.moved, "render": report,
         "voices": vrows, "windows": {k: v for k, v in sc.win.items()}}, indent=1), encoding="utf-8")
     print(f"wrote {HERE / 'soundtrack.wav'} + stems ({DUR:.2f} s) in {time.time() - t0:.0f}s")
     return 0

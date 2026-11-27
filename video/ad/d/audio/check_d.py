@@ -106,7 +106,7 @@ def main() -> int:
     envs = {k: env_db(x, sr)[0] for k, x in band.items()}
     rows, bad_hits = [], []
     for h in CUES["hits"]:
-        t = float(h["t"])
+        t = float(rep.get("moved", {}).get(h["hit"], h["t"]))        # where score_d.py placed it (see "moved")
         who = [k for k, x in band.items() if k != "room"
                and C.db(C.rms(x[:, int(t * sr): int((t + .3) * sr)])) > -50]
         if h["hit"] in SWELLS:

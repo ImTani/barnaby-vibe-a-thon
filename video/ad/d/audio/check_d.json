@@ -1,12 +1,12 @@
 {
- "dur": 196.77,
- "clock": 196.77,
- "pyloudnorm_I": -16.08,
+ "dur": 198.2,
+ "clock": 198.2,
+ "pyloudnorm_I": -16.09,
  "true_peak_dbtp_4x": -1.8,
  "sample_peak_dbfs": -1.81,
  "ffmpeg": {
   "I": -16.0,
-  "LRA": 9.5,
+  "LRA": 9.2,
   "TP": -1.8
  },
  "stems_sum_err_dbfs": -78.3,
@@ -20,8 +20,8 @@
    "peak_dbfs": -5.3
   },
   "ambience": {
-   "I": -46.0,
-   "peak_dbfs": -21.7
+   "I": -46.4,
+   "peak_dbfs": -21.8
   },
   "voice": {
    "I": -15.4,
@@ -30,7 +30,7 @@
  },
  "hits": {
   "n": 36,
-  "median_ms": 2.0,
+  "median_ms": 1.0,
   "max_ms": 31,
   "rows": [
    {
@@ -43,13 +43,13 @@
      "drums"
     ],
     "ok": true,
-    "peak_dbfs": -8.8
+    "peak_dbfs": -10.3
    },
    {
     "hit": "cold_slam",
     "t": 1.729,
     "kind": "onset",
-    "dev_ms": 3,
+    "dev_ms": 1,
     "via": "music",
     "who": [
      "bass",
@@ -63,7 +63,7 @@
     "hit": "cold_stab1",
     "t": 2.443,
     "kind": "onset",
-    "dev_ms": 5,
+    "dev_ms": 3,
     "via": "music",
     "who": [
      "bass",
@@ -97,11 +97,11 @@
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -14.8
+    "peak_dbfs": -14.6
    },
    {
     "hit": "quest_chime",
-    "t": 12.086,
+    "t": 12.8,
     "kind": "onset",
     "dev_ms": -30,
     "via": "music",
@@ -109,7 +109,7 @@
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -18.2
+    "peak_dbfs": -17.9
    },
    {
     "hit": "title_slam",
@@ -152,7 +152,7 @@
      "guitar"
     ],
     "ok": true,
-    "peak_dbfs": -13.0
+    "peak_dbfs": -12.5
    },
    {
     "hit": "ep1_scouter_16ths",
@@ -192,7 +192,7 @@
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -5.5
+    "peak_dbfs": -5.3
    },
    {
     "hit": "ep2_slam",
@@ -234,7 +234,7 @@
      "guitar"
     ],
     "ok": true,
-    "peak_dbfs": -3.7
+    "peak_dbfs": -2.1
    },
    {
     "hit": "qc2_chime",
@@ -246,13 +246,13 @@
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -5.1
+    "peak_dbfs": -4.9
    },
    {
     "hit": "ep3_slam",
     "t": 68.871,
     "kind": "onset",
-    "dev_ms": 1,
+    "dev_ms": -1,
     "via": "music",
     "who": [
      "bass",
@@ -274,7 +274,7 @@
      "drums"
     ],
     "ok": true,
-    "peak_dbfs": -7.9
+    "peak_dbfs": -7.6
    },
    {
     "hit": "ep3_sion",
@@ -287,7 +287,7 @@
      "guitar"
     ],
     "ok": true,
-    "peak_dbfs": -9.9
+    "peak_dbfs": -10.0
    },
    {
     "hit": "ep3_ha",
@@ -313,13 +313,13 @@
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -4.8
+    "peak_dbfs": -4.6
    },
    {
     "hit": "ep4_slam",
     "t": 104.586,
     "kind": "onset",
-    "dev_ms": 2,
+    "dev_ms": 4,
     "via": "music",
     "who": [
      "bass",
@@ -334,7 +334,7 @@
     "hit": "ep4_swell",
     "t": 137.086,
     "kind": "swell",
-    "rises_db": 24.3,
+    "rises_db": 24.6,
     "who": [
      "reversed"
     ],
@@ -352,7 +352,7 @@
      "guitar"
     ],
     "ok": true,
-    "peak_dbfs": -6.3
+    "peak_dbfs": -5.1
    },
    {
     "hit": "evo_start",
@@ -381,23 +381,23 @@
      "guitar"
     ],
     "ok": true,
-    "peak_dbfs": -13.3
+    "peak_dbfs": -13.4
    },
    {
     "hit": "evo_arpeggio",
-    "t": 140.657,
+    "t": 142.086,
     "kind": "onset",
-    "dev_ms": 3,
-    "via": "chip",
+    "dev_ms": 18,
+    "via": "music",
     "who": [
      "chip"
     ],
     "ok": true,
-    "peak_dbfs": -11.3
+    "peak_dbfs": -10.9
    },
    {
     "hit": "evo_reveal",
-    "t": 142.086,
+    "t": 143.514,
     "kind": "onset",
     "dev_ms": -4,
     "via": "music",
@@ -412,9 +412,9 @@
    },
    {
     "hit": "evo_fanfare",
-    "t": 142.264,
+    "t": 143.693,
     "kind": "onset",
-    "dev_ms": 2,
+    "dev_ms": 1,
     "via": "music",
     "who": [
      "bass",
@@ -427,29 +427,29 @@
    },
    {
     "hit": "qc4_chime",
-    "t": 158.514,
+    "t": 159.943,
     "kind": "onset",
-    "dev_ms": 0,
+    "dev_ms": -1,
     "via": "music",
     "who": [
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -5.1
+    "peak_dbfs": -4.9
    },
    {
     "hit": "tue_tbc",
-    "t": 167.8,
+    "t": 169.229,
     "kind": "swell",
-    "rises_db": 55.3,
+    "rises_db": 55.6,
     "who": [],
     "ok": true
    },
    {
     "hit": "tue_harmonics",
-    "t": 170.507,
+    "t": 171.936,
     "kind": "onset",
-    "dev_ms": 13,
+    "dev_ms": 12,
     "via": "music",
     "who": [
      "clean"
@@ -459,54 +459,54 @@
    },
    {
     "hit": "tue_phrase",
-    "t": 172.42,
+    "t": 173.849,
     "kind": "onset",
-    "dev_ms": 12,
+    "dev_ms": 11,
     "via": "music",
     "who": [
      "acoustic",
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -3.4
+    "peak_dbfs": -3.2
    },
    {
     "hit": "tue_held",
-    "t": 174.319,
+    "t": 175.748,
     "kind": "onset",
-    "dev_ms": 31,
+    "dev_ms": 30,
     "via": "acoustic",
     "who": [
      "acoustic",
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -14.6
+    "peak_dbfs": -14.1
    },
    {
     "hit": "next_chime",
-    "t": 175.3,
+    "t": 176.729,
     "kind": "onset",
-    "dev_ms": 14,
+    "dev_ms": 13,
     "via": "music",
     "who": [
      "acoustic",
      "clean"
     ],
     "ok": true,
-    "peak_dbfs": -4.5
+    "peak_dbfs": -4.3
    },
    {
     "hit": "post_blip",
-    "t": 195.32,
+    "t": 196.999,
     "kind": "onset",
-    "dev_ms": 0,
+    "dev_ms": -1,
     "via": "music",
     "who": [
      "chip"
     ],
     "ok": true,
-    "peak_dbfs": -13.1
+    "peak_dbfs": -13.0
    }
   ],
   "failed": []
@@ -525,7 +525,7 @@
   "drums": {
    "plugin": "SSDSampler5.vst3",
    "notes": 181,
-   "peak_dbfs": 0.2
+   "peak_dbfs": 1.2
   },
   "gtr": {
    "plugin": "AME.vst3",
@@ -535,22 +535,22 @@
   "clean": {
    "plugin": "AME.vst3",
    "notes": 31,
-   "peak_dbfs": -8.5
+   "peak_dbfs": -8.4
   },
   "bass": {
    "plugin": "MODO BASS 2.vst3",
    "notes": 55,
-   "peak_dbfs": -3.2
+   "peak_dbfs": -3.3
   },
   "acoustic": {
    "plugin": "AGML2.dll",
    "notes": 13,
-   "peak_dbfs": 1.9
+   "peak_dbfs": 0.8
   },
   "chip": {
    "plugin": "own synthesis",
-   "notes": 174,
-   "peak_dbfs": 6.9
+   "notes": 197,
+   "peak_dbfs": 8.2
   },
   "fx crystal": {
    "plugin": "Crystallizer.dll",
@@ -558,28 +558,28 @@
   },
   "fx supermassive": {
    "plugin": "ValhallaSupermassive.vst3",
-   "peak_dbfs": -13.2
+   "peak_dbfs": -14.1
   },
   "fx decap_drums": {
    "plugin": "Decapitator.dll",
-   "peak_dbfs": -4.0
+   "peak_dbfs": -4.2
   },
   "fx room": {
    "plugin": "ValhallaVintageVerb.vst3",
-   "peak_dbfs": -10.0
+   "peak_dbfs": -9.8
   }
  },
  "band_stems": {
   "acoustic": {
-   "peak_dbfs": -3.7,
+   "peak_dbfs": -3.6,
    "hits": 3
   },
   "bass": {
-   "peak_dbfs": -13.8,
+   "peak_dbfs": -13.9,
    "hits": 19
   },
   "chip": {
-   "peak_dbfs": -10.3,
+   "peak_dbfs": -9.2,
    "hits": 8
   },
   "clean": {
@@ -587,25 +587,25 @@
    "hits": 14
   },
   "drums": {
-   "peak_dbfs": 0.0,
+   "peak_dbfs": 0.4,
    "hits": 20
   },
   "guitar": {
-   "peak_dbfs": -7.7,
+   "peak_dbfs": -7.6,
    "hits": 19
   },
   "reversed": {
-   "peak_dbfs": -5.9,
+   "peak_dbfs": -6.7,
    "hits": 1
   },
   "room": {
-   "peak_dbfs": -23.6,
+   "peak_dbfs": -23.3,
    "hits": null
   }
  },
  "dialogue": {
   "min_db": 26.4,
-  "median_db": 32.45,
+  "median_db": 32.4,
   "lowest": [
    {
     "line": 18,
@@ -616,13 +616,13 @@
    {
     "line": 25,
     "who": "Barnaby",
-    "t": 166.444,
+    "t": 167.873,
     "clear_db": 27.8
    },
    {
     "line": 2,
     "who": "Theo",
-    "t": 10.3,
+    "t": 11.014,
     "clear_db": 28.3
    },
    {
@@ -640,21 +640,21 @@
   },
   "Martin": {
    "lines": 14,
-   "median_lufs": -15.3
+   "median_lufs": -15.2
   },
   "Barnaby": {
    "lines": 9,
-   "median_lufs": -15.0
+   "median_lufs": -14.9
   },
   "Priya": {
    "lines": 1,
-   "median_lufs": -14.6
+   "median_lufs": -14.5
   }
  },
  "effects": {
   "one_shots": 60,
   "median_ms": 2.0,
-  "max_ms": 10,
+  "max_ms": 9,
   "late_or_unheard": []
  },
  "clicks": {
@@ -668,11 +668,11 @@
     13.6
    ],
    [
-    10.401,
-    13.7
+    11.115,
+    13.8
    ],
    [
-    10.401,
+    11.115,
     13.1
    ],
    [
@@ -681,7 +681,7 @@
    ],
    [
     111.016,
-    12.0
+    12.1
    ],
    [
     129.26,
@@ -696,8 +696,8 @@
   "music": [],
   "edits": 189,
   "worst_edit": [
-   10.3,
-   10.1
+   137.8,
+   6.4
   ]
  },
  "pass": true

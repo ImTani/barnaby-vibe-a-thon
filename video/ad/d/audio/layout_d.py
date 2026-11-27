@@ -12,7 +12,16 @@ subclassed here for D's line numbers, the fixed slots and the music grid; layout
 BEAT_B, REPLY, REACT); voices_ad's cutting (apply_segments, kept_words) for the two lines D cuts; subtitles_ad's
 captions. No rough-cut-1 file is written.
 
-The voices (LINES below): the ad's processed lines 1-31 (video/ad/audio/voice, in place), but for
+The firm edit (SCRIPT.md, "The firm edit": the director's "~3:00, firm edit"): ad 4, ad 10, ad 11, ad 19 and ad 23
+are cut; EP. 2's order card is answered by a silent click; in EP. 3 only Sofia's hand-back is held on screen, Kwame's
+and Jana's are cut in at their words (time passes across the cuts: their press and Listening sit across the cut, off
+screen); each episode's title slams over its first silent moment (the cut to the desk, the press, Listening), held its
+reading time, the first words no sooner than its last second; the System window opens as Theo's bubble lands and its
+figures count on through his next press and "Look after them for me.", over which the README and the quests come up;
+the title card holds 3.0 s; the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the
+held note.
+
+The voices (LINES below): the ad's processed lines (video/ad/audio/voice, in place), but for
 - Theo's ad line 1, split at its sentence gap: "...so be kind." (row 2) ends at 2.95 s, in the silence after "kind"
   has decayed under -60 dB; "Look after them for me." (row 3) starts at 3.06 s, in the silence before his breath (the
   breath kept whole), each cut faded as voices_ad cuts (FADE_IN 60 ms, FADE_OUT 160 ms);
@@ -30,13 +39,14 @@ staging (the click is the act): "Go right ahead.", "Can you?", "Ah... fussy." an
 
 Reading: on-screen text nobody reads aloud holds 0.3 s a word + 1.0 s, at least 2.8 s (read()); a stats panel's figure
 rows count one word each. The director's fixed lengths win where the script gives one (QUEST CLEARED, the evolution,
-Next time, the end card).
+Next time, the end card, the title card's 3.0 s).
 
 Music: E minor at 168 BPM, one grid (bar 0 = the cold open's drum fill). The band plays only in the gaps between lines
 (checked). A musical moment's first hit after a line goes to the nearest beat, the wordless gap before it moved by
 about +-0.15 s, never shortened below its minimum (anchor()); inside a moment the sketch's own lengths hold
 (.demo/review/ad/concepts/d-mix/sound/CUES.md); a title slam lands on a bar line, the wordless hold before it (the
-QUEST CLEARED insert's lead-in, the title card) growing by whole beats to reach it (qc_slam(), bar_from()). The
+QUEST CLEARED insert's lead-in, the title card) growing to reach it, unless that costs more than SLAM_BAR_MAX of
+extra hold: then on the next beat (slam(), qc_slam()). A chime's tail is faded before the next line (CHIME_RING). The
 To Be Continued cue is in free time from its start: its parts keep the sketch's offsets.
 
 Marks: one prefix per row (cold_, summon_, quest_, title_, ep1_, qc1_, ep2_, qc2_, ep3_, qc3_, ep4_, evo_, proof_,
@@ -75,7 +85,7 @@ TAKES = D / "takes"
 AD_VOICE = AD_AUDIO / "voice"
 FILM = ROOT / "video" / "v2"
 FILM_VOICE = FILM / "audio" / "voice"
-VERSION = "d 1.0 (concept D's clock, 28 Nov 2026: video/ad/d/SCRIPT.md; timed from the voices by " \
+VERSION = "d 1.1 (concept D's clock, the firm edit, 28 Nov 2026: video/ad/d/SCRIPT.md; timed from the voices by " \
           "video/ad/d/audio/layout_d.py)"
 
 TALK_BEAT, RELEASE, BUBBLE, BEAT_B, REPLY, REACT = L.TALK_BEAT, L.RELEASE, L.BUBBLE, L.BEAT_B, L.REPLY, L.REACT
@@ -101,7 +111,11 @@ SCOUTER_BARS = 3               # the chugs: quarters, eighths, sixteenths, a bar
 SQUEAL_RING = .72              # the squeal dies (the sketch: 8.87 to 9.59)
 FANFARE_LEARNED = 4 * BEAT     # the blip to the end of the move-learned fanfare's held note (the sketch: 11.37-12.80)
 HA_RING = .68                  # Fusion's HA! rings (the sketch: 16.01 to 16.69)
-CHIME_RING = BAR               # a chime rings a bar
+CHIME_RING = 3 * BEAT          # a chime: E5, B5 a beat later, a beat of shimmer, its tail faded (0.25 s) before a line
+SLAM_BAR_MAX = .40             # a title slam takes the bar line unless that costs more hold than this; else a beat
+TITLE_OVERLAP = 1.0            # an episode's first words may start under its title's last second
+TITLE_HOLD = 3.0               # the title card (row 4): the firm edit's 3.0 s
+TBC_TAIL = 1.0                 # To Be Continued: its phrase and about 1 s of the held note, then Next time
 
 # ── reading ───────────────────────────────────────────────────────────────────────────────────────────────────────
 READ_WORD, READ_BASE, READ_MIN = .3, 1.0, 2.8
@@ -109,18 +123,19 @@ OPEN_MIN, README_MIN, PROOF_HOLD = 3.2, 3.5, 2.5
 
 # ── the picture's own beats (wordless, at their minimum; the music's anchors move them a little) ──────────────────
 PRESS_LEAD = .4                # a cut to the desk, then the press
-PLAN_HOLD = 1.0                # the real connect plan, read before the System window opens over it
-README_LEAD = 1.0              # Theo's README on screen before he presses
 RECEIPT_HOLD = 1.2             # the receipt ("Ordered") read before the text box
 CARD_READ = (.9, .75, .65)     # a hand-back card read and clicked, at speed (quicker each time)
 REPRESS = .45                  # the hand back from the card to Hold to talk
 HB_STOP = .15                  # a hand-back's four stops at speed (the job, the customer, a text, the status)
 FUSION_HOLD = 1.0              # HA! to Martin's next press (the fused card in its aura; the HA! has rung out)
 TOM_CLICK = .8                 # Tom's card read and clicked
-PHONE_HOLD = 1.0               # Tom's phone held after Barnaby's line (the text read)
+PHONE_READ = READ_MIN         # Tom's phone, lit with the shortcut's text, read (the phone says what ad 19 said)
+CUT_IN = .30                   # a hand-back's READY ticket to the cut into the next (time passes across it)
+OFFER_READ = 1.2               # EP. 4: the offer card ("run on a copy") read before the plan ticks
 SOON_HOLD = 1.7                # "Reports (coming soon!!)" opened and zoomed, then "I could write it"
 TICK = .45                     # the plan's six ticks on a copy, in jump cuts
 FUSSY_GAP = .6                 # rough cut 1's protected silence before "Ah... fussy."
+ORDER_CLICK = (.8, .5, .3)     # EP. 2's order card: read; the hand to "Order them"; the hover; the click (RC1)
 PROOF_LEAD = 1.2               # the question pinned over the hour bars, seen before Barnaby speaks
 TUE_LEAD = .6                  # Tuesday: Priya at the PC, then her first press
 POST_LEAD = .8                 # the app, later that day, then the press
@@ -135,25 +150,20 @@ LINES = [
     ("summon_wrote", "Theo", ("ad", 1, [(0.0, 2.95)]), "I wrote it when I was fourteen, so be kind."),
     ("quest_look", "Theo", ("ad", 1, [(3.06, None)]), "Look after them for me."),
     ("ep1_fix", "Martin", ("ad", 2, None), None),
-    ("ep1_greet", "Barnaby", ("ad", 4, None), None),
     ("ep1_ask", "Martin", ("ad", 5, None), None),
     ("ep1_answer", "Barnaby", ("ad", 6, None), None),
     ("ep2_order", "Martin", ("ad", 7, None), None),
     ("ep2_key", "Barnaby", ("ad", 8, None), None),
     ("ep2_ahead", "Martin", ("ad", 9, None), None),
-    ("ep2_pairs", "Barnaby", ("ad", 10, None), None),
-    ("ep2_yes", "Martin", ("ad", 11, None), None),
     ("ep3_sofia", "Martin", ("ad", 12, None), None),
     ("ep3_kwame", "Martin", ("ad", 13, None), None),
     ("ep3_jana", "Martin", ("ad", 14, None), None),
     ("ep3_offer", "Barnaby", ("ad", 15, None), None),
     ("ep3_can", "Martin", ("ad", 16, None), None),
     ("ep3_tom", "Martin", ("ad", 18, None), None),
-    ("ep3_texted", "Barnaby", ("ad", 19, None), None),
     ("ep4_who", "Martin", ("ad", 20, None), None),
     ("ep4_could", "Barnaby", ("ad", 22, None), None),
     ("ep4_can_do", "Martin", ("film", 31, [(0.0, 1.30)]), None),
-    ("ep4_copy", "Barnaby", ("ad", 23, None), None),
     ("ep4_done", "Barnaby", ("ad", 24, None), None),
     ("ep4_add", "Martin", ("ad", 25, None), None),
     ("ep4_needs", "Barnaby", ("ad", 26, None), None),
@@ -181,7 +191,7 @@ ROWS = {  # row: (prefix, title, where, reference)
     6: ("qc1", "Quest cleared", "README.txt, line 2 struck", "Solo Leveling"),
     7: ("ep2", "EP. 2 Unlock", "Shop, Mon 23 Nov 08:55", "Pokemon's text box (GBA, pixel art)"),
     8: ("qc2", "Quest cleared", "README.txt, line 3 struck", ""),
-    9: ("ep3", "EP. 3 Compose", "Shop, Mon 23 Nov 14:20 (and a cafe)", "Dragon Ball's Fusion"),
+    9: ("ep3", "EP. 3 Compose", "Shop, Mon 23 Nov 10:41-13:30 (and a cafe)", "Dragon Ball's Fusion"),
     10: ("qc3", "Quest cleared", "README.txt, line 4 struck", ""),
     11: ("ep4", "EP. 4 Build", "Shop, Mon 23 Nov 16:14", "Yu-Gi-Oh! spell card"),
     12: ("evo", "The evolution", "Pixel art, 240x160 scaled", "GBA (3rd gen) evolution"),
@@ -206,7 +216,7 @@ TEXT = {
               "Mark it ready, find their number, text them. Every time. / 5. Reports: coming soon!! / Look after him. "
               "- T",
     "title": "Barnaby. A butler for the software you already run.",
-    "ep1_title": "EP. 1: THE OWNER DOESN'T DO COMPUTERS, SO HE JUST ASKS ME",
+    "ep1_title": "EP. 1: THE OWNER DOESN'T DO COMPUTERS, SO HE [JUST ASKS ME]",
     "ep1_scouter": "SCAN: JOBS, TUE 24 NOV.",
     "ep1_scouter_rows": ["DUE TOMORROW: 5.", "LOCK: JOB 4478.", "SHORT: BRAKE PADS, 1 OF 2."],
     "ep1_caption": "THE BRAKE PAD LEVEL... IT'S [UNDER TWO!]",
@@ -345,8 +355,10 @@ class DTimeline(LA.AdTimeline):
         self.last = n
         return onset
 
-    def held(self, n, how, at, word=None, kb="shop", beat=TALK_BEAT):
-        """layout.Timeline.held, with the release RELEASE after the line's slot when it has one (a take moves nothing)."""
+    def held(self, n, how, at, word=None, kb="shop", beat=TALK_BEAT, shown=True):
+        """layout.Timeline.held, with the release RELEASE after the line's slot when it has one (a take moves nothing).
+        shown False: the line is cut in at its words, so its press and Listening sit across the cut, off screen (no
+        press sound; cues.json -> talk marks it press_offscreen)."""
         on = self.line(n, at=at)
         heard = on if word is None else self.word(n, word, on)
         press, release = heard - beat, self.end(n) + RELEASE
@@ -356,14 +368,16 @@ class DTimeline(LA.AdTimeline):
         self.mark(f"bubble{n}", bubble)
         who = self.lines[n - 1]["who"]
         if how == "mouse":
-            self.fx("talk_press", press, gain=.4, label=f"{who} presses and holds 'Hold to talk' for line {n}")
+            if shown:
+                self.fx("talk_press", press, gain=.4, label=f"{who} presses and holds 'Hold to talk' for line {n}")
             self.fx("talk_release", release, gain=.4, label=f"{who} lets go after line {n}")
         else:
             self.fx("space_press", press, gain=.4, kb=kb, label=f"{who} holds Space for line {n}")
             self.fx("space_release", release, gain=.4, kb=kb, label=f"{who} lets go of Space after line {n}")
         self.talks.append({"line": n, "who": who, "how": how, "press": round(press, 3),
                            "listening": round(press + .05, 3), "heard": round(heard, 3), "speech": round(on, 3),
-                           "release": round(release, 3), "bubble": round(bubble, 3), "heard_from": word})
+                           "release": round(release, 3), "bubble": round(bubble, 3), "heard_from": word,
+                           **({} if shown else {"press_offscreen": True})})
         return on
 
     # -- rows, overlays, music --
@@ -422,24 +436,31 @@ class DTimeline(LA.AdTimeline):
                              "shift": round(t - natural, 3), "how": "nearest beat"})
         return t
 
-    def bar_from(self, name: str, t: float) -> float:
-        """The first bar line at or after t (a title slam after a wordless hold whose minimum ends at t)."""
-        k = math.ceil((t - self.g0) / BAR - 1e-6)
-        s = self.g0 + k * BAR
-        self.aligned.append({"at": name, "natural": round(t, 3), "placed": round(s, 3), "shift": round(s - t, 3),
-                             "how": "next bar line (the hold before it grows)"})
-        return s
+    def after(self, t: float, step: float) -> float:
+        return self.g0 + math.ceil((t - self.g0) / step - 1e-6) * step
 
-    def qc_slam(self, name: str, chime_min: float) -> tuple[float, float]:
-        """QUEST CLEARED, then the next episode's title slam on a bar line: the chime QC_BEATS before that bar line,
-        and no sooner than chime_min (the wordless hold before it grows by whole beats). -> (chime, slam)"""
-        k = math.ceil((chime_min + QC_BEATS * BEAT - self.g0) / BAR - 1e-6)
-        slam = self.g0 + k * BAR
+    def slam(self, name: str, t: float) -> tuple[float, str]:
+        """A title slam after a wordless hold whose minimum ends at t: the next bar line, unless that grows the hold by
+        more than SLAM_BAR_MAX; then the next beat. -> (time, 'bar' | 'beat')"""
+        s, g = self.after(t, BAR), "bar"
+        if s - t > SLAM_BAR_MAX + 1e-9:
+            s, g = self.after(t, BEAT), "beat"
+        self.aligned.append({"at": name, "natural": round(t, 3), "placed": round(s, 3), "shift": round(s - t, 3),
+                             "how": f"next {g} (the hold before it grows)"})
+        return s, g
+
+    def qc_slam(self, name: str, chime_min: float) -> tuple[float, float, str]:
+        """QUEST CLEARED, then the next episode's title slam QC_BEATS later: on the bar line when a chime no sooner than
+        chime_min allows it within SLAM_BAR_MAX of extra hold, else the chime on the next beat (the wordless hold before
+        it grows). -> (chime, slam, the slam's grid)"""
+        slam, g = self.after(chime_min + QC_BEATS * BEAT, BAR), "bar"
+        if slam - (chime_min + QC_BEATS * BEAT) > SLAM_BAR_MAX + 1e-9:
+            slam, g = self.after(chime_min, BEAT) + QC_BEATS * BEAT, "beat"
         chime = slam - QC_BEATS * BEAT
         self.aligned.append({"at": name, "natural": round(chime_min, 3), "placed": round(chime, 3),
                              "shift": round(chime - chime_min, 3),
-                             "how": f"the chime {QC_BEATS} beats before the slam's bar line (the hold before it grows)"})
-        return chime, slam
+                             "how": f"the chime {QC_BEATS} beats before a slam on the {g} (the hold before it grows)"})
+        return chime, slam, g
 
 
 def build(T: DTimeline) -> float:
@@ -453,6 +474,17 @@ def build(T: DTimeline) -> float:
     rel = lambda k, w: T.rel(N[k], w)                               # noqa: E731
     bub = lambda k: mk[f"bubble{N[k]}"]                             # noqa: E731
     click = lambda name, t, label, gain=.5: fx("mouse_click", m(name, t), gain=gain, label=label)   # noqa: E731
+
+    def episode(k: int, slam: float, grid: str) -> float:
+        """An episode's title slams over its first silent moment: the cut to the desk, the press and Listening of its
+        first line under the title; the title held its reading time; the first words no sooner than TITLE_OVERLAP before
+        it goes. -> the time of the first word Barnaby hears."""
+        T.hit(f"ep{k}_slam", slam, "title", grid, f"EP. {k}'s title slam: the power-chord hit, over the desk")
+        T.section(f"ep{k}_slam", slam, "the title slam's hit, ringing a bar under the card", end=slam + BAR, cue="1a")
+        need = read(TEXT[f"ep{k}_title"])
+        T.ov(f"ep{k}_title", "title", TEXT[f"ep{k}_title"], slam, slam + need, need)
+        m(f"ep{k}_desk", slam)                             # the desk, under the title, from the slam
+        return slam + need - TITLE_OVERLAP
 
     # ── 1. Cold open (Thu 19 Nov, 21:47): Theo's 2009 Jobs page; the title slammed in word by word ─────────────────
     T.row(1, 0.0)
@@ -483,54 +515,50 @@ def build(T: DTimeline) -> float:
     fx("rain", s2 - .2, level=1.0, label="rain on the window (bed)")
     fx("office_night", s2 - .2, level=1.0, label="the back office at night (bed)")
     held("summon_wrote", "space", at=s2 + PRESS_LEAD + TALK_BEAT)   # THEO (Space): "I wrote it when I was fourteen..."
-    plan = m("summon_plan", bub("summon_wrote") + BEAT_B)  # his answer: the real connect plan ("It can do 23 things")
-    chime = T.anchor("summon_chime", plan + PLAN_HOLD + NUDGE, plan + PLAN_HOLD)
-    T.hit("summon_chime", chime, "chime", "beat", "the System chime: E5, then B5 a beat later (clean harmonics, "
-          "the shimmer)")
-    m("summon_summoned", chime + .3)                       # "You have been summoned into: Spokes & Sprockets..."
-    for k in range(5):                                     # the stat rows tick in: 23, 6, 16, 1, 9.1 s
-        m(f"summon_stat{k + 1}", chime + 2.2 + .3 * k)
-    need = read(TEXT["summon_system"], TEXT["summon_stats"])
-    T.ov("summon_system", "window", TEXT["summon_system"] + " " + " ".join(TEXT["summon_stats"]), chime,
-         chime + need, need)
-    T.section("summon", chime, "the System chime, ringing out under the window", end=chime + CHIME_RING, cue="1b")
+    b1 = bub("summon_wrote")
+    m("summon_plan", b1 + .2)                              # the real connect plan paints as his bubble lands
+    w = T.anchor("summon_chime", b1 + .3, b1 + .15)        # just after, the System window opens over it, with the chime
+    T.hit("summon_chime", w, "chime", "beat", "the System chime: E5, then B5 a beat later (clean harmonics, the "
+          "shimmer)")
+    m("summon_summoned", w + .25)                          # "You have been summoned into: Spokes & Sprockets..."
+    for k in range(5):                                     # the figures count up: 23, 6, 16, 1, 9.1 s (on through his
+        m(f"summon_stat{k + 1}", w + .9 + .3 * k)          # next press and "Look after them for me.")
+    T.section("summon", w, "the System chime, its tail faded before Theo's next line", end=w + CHIME_RING, cue="1b")
 
-    # ── 3. The quest log: Theo's README.txt; "Look after them for me."; the System lists it as quests ─────────────
-    s3 = mk["summon_system_out"]
-    T.row(3, s3)
-    # THEO (Space): his breath falls inside Listening; the press is TALK_BEAT before "look"
-    held("quest_look", "space", at=s3 + README_LEAD + TALK_BEAT - rel("quest_look", "look"), word="look")
-    q = T.anchor("quest_chime", bub("quest_look") + BEAT_B + NUDGE, bub("quest_look") + BEAT_B)
-    T.hit("quest_chime", q, "chime", "beat", "the System chime: the README listed as quests")
+    # ── 3. The quest log: the README and the quests come up over "Look after them for me." ─────────────────────────
+    # Theo presses again as the figures count; his line (its breath first) once the chime has rung out
+    held("quest_look", "space", at=w + CHIME_RING, word="look")
+    s3 = on("quest_look")
+    T.row(3, s3)                                           # Theo's desktop: README.txt in Notepad comes up, the System
+    heard = W("quest_look", "look", s3)                    # window still over it
+    qi = heard + .2                                        # the window lists the README as quests, row by row
     for k in range(4):                                     # README lines 2-5 become quests 1-4 (line 1 never: the stakes)
-        m(f"quest_row{k + 1}", q + .5 + .25 * k)
-    need = read(TEXT["quest_window"], TEXT["quest_rows"])
-    t4 = T.bar_from("title_slam", q + need)                # the title slams on the bar line after the window is read
-    T.ov("quest_window", "window", TEXT["quest_window"], q, t4, need)
+        m(f"quest_row{k + 1}", qi + .3 + .25 * k)
+    q = T.anchor("quest_chime", off("quest_look") + AFTER_LINE + NUDGE, off("quest_look") + AFTER_LINE)
+    T.hit("quest_chime", q, "chime", "beat", "the System chime: the quests accepted, after his line")
+    T.section("quest", q, "the chime, ringing into the title's hit", end=q + CHIME_RING, cue="1b")
+    need_sys = read(TEXT["summon_system"], TEXT["summon_stats"])
+    need_q = read(TEXT["quest_window"], TEXT["quest_rows"])
+    t4, g4 = T.slam("title_slam", max(w + need_sys, qi + need_q, s3 + README_MIN, q + 2 * BEAT))
+    T.ov("summon_system", "window", TEXT["summon_system"] + " " + " ".join(TEXT["summon_stats"]), w, t4, need_sys)
     T.ov("quest_readme", "readme", TEXT["readme"], s3, t4, README_MIN)
-    T.section("quest", q, "the chime, ringing out under the quests", end=q + CHIME_RING, cue="1b")
+    T.ov("quest_window", "window", TEXT["quest_window"], qi, t4, need_q)
 
     # ── 4. Title: Barnaby's mark; the hit resolves ────────────────────────────────────────────────────────────────
     T.row(4, t4)
-    T.hit("title_slam", t4, "title", "bar", "the hit resolves: the opening's power chord, resolved under the mark")
-    m("title_mark", t4)                                    # the mark, then the name and the line
-    need = read(TEXT["title"])
-    e1 = T.bar_from("ep1_slam", t4 + .15 + need)            # the line under the mark from 0.15 s, read whole
-    T.ov("title", "title", TEXT["title"], t4 + .15, e1, need)
+    T.hit("title_slam", t4, "title", g4, "the hit resolves: the opening's power chord, resolved under the mark")
+    m("title_mark", t4)                                    # the mark, the name, the line
+    e1, g1 = T.slam("ep1_slam", t4 + TITLE_HOLD)
+    T.ov("title", "title", TEXT["title"], t4, e1, TITLE_HOLD,
+         note="the firm edit's 3.0 s title card")
     T.section("title", t4, "the resolving chord under the mark, ringing to the episode's slam", end=e1, cue="1a")
 
     # ── 5. EP. 1 Ask (Mon 23 Nov, 08:52) ──────────────────────────────────────────────────────────────────────────
     T.row(5, e1)
-    T.hit("ep1_slam", e1, "title", "bar", "EP. 1's title slam: the power-chord hit")
-    T.section("ep1_slam", e1, "the title slam's hit, ringing a bar under the card", end=e1 + BAR, cue="1a")
-    need = read(TEXT["ep1_title"])
-    T.ov("ep1_title", "title", TEXT["ep1_title"], e1, e1 + need, need)
-    desk = m("ep1_desk", e1 + need)                        # Monday morning: Martin at Theo's PC, Barnaby's window open
-    fx("workshop", desk - .2, level=1.0, label="workshop morning bed: room, radio, tools")
-    held("ep1_fix", "mouse", at=desk + PRESS_LEAD + TALK_BEAT)     # MARTIN, his first press (the slot)
-    Ln("ep1_greet", at=end("ep1_fix") + REPLY)             # BARNABY: "Good morning, Martin. Leave the computer to me."
-    m("ep1_greeting", on("ep1_greet") - .1)                # his reply lands whole in the window
-    held("ep1_ask", "mouse", at=off("ep1_greet") + REACT + TALK_BEAT)   # "Can you tell me what's due tomorrow..."
+    w1 = episode(1, e1, g1)
+    fx("workshop", e1 - .2, level=1.0, label="workshop morning bed: room, radio, tools")
+    held("ep1_fix", "mouse", at=w1)                        # MARTIN, his first press under the title (the slot)
+    held("ep1_ask", "mouse", at=bub("ep1_fix") + REACT + TALK_BEAT)   # "Can you tell me what's due tomorrow..."
     m("ep1_live", bub("ep1_ask") + .35)                    # his live line: "Looking at repair jobs due on Tue 24 Nov"
     Ln("ep1_answer", at=off("ep1_ask") + REPLY + .2)       # BARNABY: the real answer (the live line counts first)
     m("ep1_jobs", on("ep1_answer") - .2)                   # the jobs due, as he answers
@@ -543,7 +571,7 @@ def build(T: DTimeline) -> float:
     sq = sc + SCOUTER_BARS * BAR
     T.hit("ep1_squeal", sq, "scouter", "beat", "the pinch-harmonic squeal (E6 bent up a tone, diving), crashes")
     need = read(TEXT["ep1_caption"])
-    q1, e2 = T.qc_slam("qc1_chime", sq + need)
+    q1, e2, g2 = T.qc_slam("qc1_chime", sq + need)
     T.ov("ep1_scouter", "overlay", TEXT["ep1_scouter"] + " " + " ".join(TEXT["ep1_scouter_rows"]), sc, q1,
          read(TEXT["ep1_scouter"], TEXT["ep1_scouter_rows"]))
     T.ov("ep1_caption", "caption", TEXT["ep1_caption"], sq, q1, need)
@@ -551,19 +579,15 @@ def build(T: DTimeline) -> float:
 
     # ── 6. QUEST CLEARED: README line 2 struck in brass ───────────────────────────────────────────────────────────
     T.row(6, q1)
-    T.hit("qc1_chime", q1, "chime", "beat", "QUEST CLEARED: the System chime (beat 2)")
+    T.hit("qc1_chime", q1, "chime", "beat", "QUEST CLEARED: the System chime")
     m("qc1_strike", q1 + .05)                              # the brass strike through line 2 (0.3 s)
     T.ov("qc1", "insert", TEXT["qc"], q1, e2, 1.0)
     T.section("qc1", q1, "the chime, a one-beat fill into the slam", end=e2, cue="1b")
 
     # ── 7. EP. 2 Unlock (08:55) ───────────────────────────────────────────────────────────────────────────────────
     T.row(7, e2)
-    T.hit("ep2_slam", e2, "title", "bar", "EP. 2's title slam")
-    T.section("ep2_slam", e2, "the title slam's hit, ringing a bar under the card", end=e2 + BAR, cue="1a")
-    need = read(TEXT["ep2_title"])
-    T.ov("ep2_title", "title", TEXT["ep2_title"], e2, e2 + need, need)
-    desk = m("ep2_desk", e2 + need)
-    held("ep2_order", "mouse", at=desk + PRESS_LEAD + TALK_BEAT)   # "Alright, order ten from Madison, then."
+    w2 = episode(2, e2, g2)
+    held("ep2_order", "mouse", at=w2)                      # MARTIN: "Alright, order ten from Madison, then."
     Ln("ep2_key", at=off("ep2_order") + REPLY)             # BARNABY: "Theo built the system a way to order..."
     m("ep2_key_card", W("ep2_key", "need", on("ep2_key") + 2.2))   # "I'd need the key": the key card rises
     m("ep2_hover", off("ep2_key") + .45)                   # the pointer sets off for "Give him the key"
@@ -571,52 +595,50 @@ def build(T: DTimeline) -> float:
     click("ep2_key_click", off("ep2_ahead"), "Give him the key", .6)
     fx("key_turn", m("ep2_key_fitted", mk["ep2_key_click"] + .45), gain=.65,
        label="'Fitting the new key' (the run's 0.33 s): a real key turning in a lock")
-    Ln("ep2_pairs", at=mk["ep2_key_fitted"] + .6)          # BARNABY: "Ten pairs from Madison... Shall I?"
-    m("ep2_order_card", W("ep2_pairs", "six", on("ep2_pairs") + 1.7))   # the order card pins
-    held("ep2_yes", "mouse", at=off("ep2_pairs") + REACT + TALK_BEAT)   # MARTIN: "Yes."
-    m("ep2_order_yes", bub("ep2_yes") + BEAT_B)            # the order card answered by his yes: "You said yes"
-    rc = m("ep2_receipt", mk["ep2_order_yes"] + .5)        # the receipt: "Ordered"
+    oc = m("ep2_order_card", mk["ep2_key_fitted"] + .5)    # the order card (as in the run): "Order 10 x Brake pads?",
+    #                                                        From Madison, 65.00 at 6.50 each, Order them / Not now
+    m("ep2_order_hand", oc + ORDER_CLICK[0])               # read; his pointer sets off for "Order them"
+    m("ep2_order_hover", mk["ep2_order_hand"] + ORDER_CLICK[1])
+    click("ep2_order_click", mk["ep2_order_hover"] + ORDER_CLICK[2], "Martin clicks 'Order them' (a silent yes)")
+    rc = m("ep2_receipt", mk["ep2_order_click"] + .25)     # the receipt: "Ordered"
     fx("pop", rc, gain=.2, label="the receipt lands")
     bl = T.anchor("ep2_blip", rc + RECEIPT_HOLD + NUDGE, rc + RECEIPT_HOLD)
     T.hit("ep2_blip", bl, "learned", "beat", "the text box's A-button blip (Gen 3 SE_SELECT)")
     T.hit("ep2_fanfare", bl + BEAT, "learned", "beat", "the move-learned fanfare (MUS_LEVEL_UP): three triplets, "
           "the held note; the guitar doubles")
     need = read(TEXT["ep2_box"])
-    q2, e3 = T.qc_slam("qc2_chime", bl + need)
+    q2, e3, g3 = T.qc_slam("qc2_chime", bl + need)
     T.ov("ep2_box", "box", TEXT["ep2_box"], bl, q2, need)
     T.section("ep2_learned", bl, "the blip, the move-learned fanfare on the chip", end=bl + FANFARE_LEARNED, cue="4")
 
     # ── 8. QUEST CLEARED: README line 3 ───────────────────────────────────────────────────────────────────────────
     T.row(8, q2)
-    T.hit("qc2_chime", q2, "chime", "beat", "QUEST CLEARED: the chime (beat 2)")
+    T.hit("qc2_chime", q2, "chime", "beat", "QUEST CLEARED: the chime")
     m("qc2_strike", q2 + .05)
     T.ov("qc2", "insert", TEXT["qc"], q2, e3, 1.0)
     T.section("qc2", q2, "the chime, a one-beat fill into the slam", end=e3, cue="1b")
 
-    # ── 9. EP. 3 Compose (14:20) ──────────────────────────────────────────────────────────────────────────────────
+    # ── 9. EP. 3 Compose (10:41, 11:58, 13:30): three hand-backs as a montage ─────────────────────────────────────
     T.row(9, e3)
-    T.hit("ep3_slam", e3, "title", "bar", "EP. 3's title slam")
-    T.section("ep3_slam", e3, "the title slam's hit, ringing a bar under the card", end=e3 + BAR, cue="1a")
-    need = read(TEXT["ep3_title"])
-    T.ov("ep3_title", "title", TEXT["ep3_title"], e3, e3 + need, need)
-    desk = m("ep3_desk", e3 + need)                        # the afternoon
-    held("ep3_sofia", "mouse", at=desk + PRESS_LEAD + TALK_BEAT)   # "Barnaby - Sofia's bike's done."
+    w3 = episode(3, e3, g3)
+    held("ep3_sofia", "mouse", at=w3)                      # 10:41, held in full: "Barnaby - Sofia's bike's done."
     prev = "ep3_sofia"
-    for k, nxt in enumerate(("ep3_kwame", "ep3_jana", None)):   # three hand-backs at speed, each card clicked
+    for k, (nxt, clock) in enumerate((("ep3_kwame", "11:58"), ("ep3_jana", "13:30"), (None, None))):
         c = m(f"ep3_hb{k + 1}_card", bub(prev) + BEAT_B)   # his hand-back card (text them, mark it ready)
         kk = c + CARD_READ[k]
         click(f"ep3_hb{k + 1}_click", kk, f"hand-back {k + 1}: yes")
         for s in range(4):                                 # the hand-back runs: the job, the customer, a text, the status
             fx("step", m(f"ep3_hb{k + 1}_stop{s + 1}", kk + .15 + s * HB_STOP), gain=.15,
                label=f"hand-back {k + 1}, stop {s + 1} of 4: {L.STOPS[s]}")
-        m(f"ep3_hb{k + 1}_ready", kk + .15 + 4 * HB_STOP)  # its READY ticket
-        if nxt:
-            held(nxt, "mouse", at=kk + REPRESS + TALK_BEAT)   # "Kwame's." / "And Jana's."
+        rd = m(f"ep3_hb{k + 1}_ready", kk + .15 + 4 * HB_STOP)   # its READY ticket
+        if nxt:                                            # CUT (time passes, to {clock}): in at his words; his press
+            cut = m(f"ep3_cut{k + 2}", rd + CUT_IN)        # and Listening sit across the cut, off screen
+            held(nxt, "mouse", at=cut, shown=False)        # "Kwame's." / "And Jana's."
             prev = nxt
     Ln("ep3_offer", at=mk["ep3_hb3_ready"] + .35)          # BARNABY: "That's three bikes handed back... one?"
     m("ep3_tickets", W("ep3_offer", "three", on("ep3_offer") + .5))   # the three READY tickets lift
-    for k, w in enumerate(("four", "steps", "each", "time")):
-        m(f"ep3_station{k + 1}", W("ep3_offer", w, on("ep3_offer") + 2.6 + .4 * k))   # the four steps light
+    for k, w_ in enumerate(("four", "steps", "each", "time")):
+        m(f"ep3_station{k + 1}", W("ep3_offer", w_, on("ep3_offer") + 2.6 + .4 * k))   # the four steps light
     m("ep3_offer_card", W("ep3_offer", "shall", on("ep3_offer") + 4.5))   # the card offering to fuse them pins
     Ln("ep3_can", at=off("ep3_offer") + .4)                # MARTIN, aloud, the hand setting off: "Can you?"
     click("ep3_fuse_click", off("ep3_can"), "the fuse card: yes, at the end of 'Can you?'")
@@ -634,36 +656,29 @@ def build(T: DTimeline) -> float:
     click("ep3_tom_click", tc + TOM_CLICK, "Tom's card: yes")
     cafe = m("ep3_cafe", mk["ep3_tom_click"] + .5)         # CUT: Tom's phone on a cafe table
     fx("street", cafe - .3, level=.55, label="a cafe table outdoors: the street (bed; leads the cut)")
-    buzz = m("ep3_phone", cafe + .6)                       # it lights with the shortcut's own text
+    buzz = m("ep3_phone", cafe + .6)                       # it lights: texted, and marked ready (the phone says it)
     fx("phone_buzz", buzz, gain=.4, label="Tom's phone buzzes twice on the table")
-    Ln("ep3_texted", at=buzz + .35)                        # BARNABY over the phone: "Tom's been texted..."
-    m("ep3_texted", W("ep3_texted", "texted", on("ep3_texted") + .6))
-    q3, e4 = T.qc_slam("qc3_chime", off("ep3_texted") + PHONE_HOLD)
+    q3, e4, g4_ = T.qc_slam("qc3_chime", buzz + PHONE_READ)
 
     # ── 10. QUEST CLEARED: README line 4 ──────────────────────────────────────────────────────────────────────────
     T.row(10, q3)
-    T.hit("qc3_chime", q3, "chime", "beat", "QUEST CLEARED: the chime (beat 2)")
+    T.hit("qc3_chime", q3, "chime", "beat", "QUEST CLEARED: the chime")
     m("qc3_strike", q3 + .05)
     T.ov("qc3", "insert", TEXT["qc"], q3, e4, 1.0)
     T.section("qc3", q3, "the chime, a one-beat fill into the slam", end=e4, cue="1b")
 
     # ── 11. EP. 4 Build (16:14) ───────────────────────────────────────────────────────────────────────────────────
     T.row(11, e4)
-    T.hit("ep4_slam", e4, "title", "bar", "EP. 4's title slam")
-    T.section("ep4_slam", e4, "the title slam's hit, ringing a bar under the card", end=e4 + BAR, cue="1a")
-    need = read(TEXT["ep4_title"])
-    T.ov("ep4_title", "title", TEXT["ep4_title"], e4, e4 + need, need)
-    desk = m("ep4_desk", e4 + need)                        # dusk: Theo's Jobs page left, Barnaby's window right
-    fx("workshop", desk - .2, level=.8, label="the workshop at dusk (bed)")
+    w4 = episode(4, e4, g4_)
+    fx("workshop", e4 - .2, level=.8, label="the workshop at dusk (bed)")
     # MARTIN: "Okay, who's got too much on this week?" (the take breathes before "Okay": the beat is timed to the word)
-    held("ep4_who", "mouse", at=desk + PRESS_LEAD + TALK_BEAT - rel("ep4_who", "okay"), word="okay")
+    held("ep4_who", "mouse", at=w4 - rel("ep4_who", "okay"), word="okay")
     click("ep4_soon_click", bub("ep4_who") + BEAT_B, "his arrow clicks Reports (coming soon!!): the page opens", .45)
     m("ep4_soon_zoom", mk["ep4_soon_click"] + .35)         # the crash zoom on "Reports (coming soon!!)", the tilt
     Ln("ep4_could", at=mk["ep4_soon_click"] + SOON_HOLD)   # BARNABY: "I could write it, if you like."
     held("ep4_can_do", "mouse", at=off("ep4_could") + REACT + TALK_BEAT)   # MARTIN (the film's take): "You can do that?"
-    Ln("ep4_copy", at=off("ep4_can_do") + REPLY)           # BARNABY: "With your say-so. I'll work on a copy..."
-    m("ep4_offer", W("ep4_copy", "copy", on("ep4_copy") + 2.0))   # the offer card: on a copy
-    t = off("ep4_copy") + .35
+    of = m("ep4_offer", bub("ep4_can_do") + BEAT_B)        # his answer: the offer card ("run on a copy")
+    t = of + OFFER_READ
     for k in range(6):                                     # the plan ticks on a copy, in jump cuts
         fx("tick", m(f"ep4_tick{k + 1}", t + k * TICK), k=k + 1, gain=.14 if k < 5 else .2,
            label=f"build step {k + 1} of 6" + (": waiting for Martin (the fullest)" if k == 5 else ""))
@@ -715,7 +730,7 @@ def build(T: DTimeline) -> float:
          note="the script's ~6 s evolution leaves the box less than its reading time")
     T.section("evolution", evo, "the evolution on the chip, the band on the reveal, the fanfare", end=eo, cue="9")
 
-    # ── 13. The proof: his question pinned over the hour bars, level and quiet; the reassign; Theo's Reports page ──
+    # ── 13. The proof: his question pinned over the hour bars on Theo's own Reports page; the reassign ─────────────
     T.row(13, eo)
     m("proof_in", eo)                                      # "You asked: who's got too much on this week?" over the bars
     fx("room", eo, level=.35, label="near silence: the back office's room tone (bed)")
@@ -723,11 +738,11 @@ def build(T: DTimeline) -> float:
     m("proof_dev", W("proof_dev", "dev's", on("proof_dev")))   # Dev's bar: 31 of 20
     held("proof_idea", "mouse", at=off("proof_dev") + REACT + TALK_BEAT)   # MARTIN: "Good idea."
     ra = m("proof_reassign_yes", bub("proof_idea") + BEAT_B)   # the reassign answered by his yes: "You said yes"
-    m("proof_reassign", ra + .5)                           # 4471 and 4472 slide Dev -> Priya; Dev's bar to 20
+    m("proof_reassign", ra + .4)                           # 4471 and 4472 slide Dev -> Priya; Dev's bar falls to 20
     fx("pop", mk["proof_reassign"] + .3, gain=.18, label="two rows change")
-    rp = m("proof_reports", max(mk["proof_reassign"] + 1.0, off("proof_dev") + PROOF_HOLD))   # Theo's own Reports page
-    po = max(rp + PROOF_HOLD, off("proof_idea") + PROOF_HOLD)
-    T.ov("proof_caption", "caption", TEXT["proof_caption"], eo + .5, rp, read(TEXT["proof_caption"]))
+    m("proof_reports", mk["proof_reassign"] + .4)          # settled: Theo's own Reports page, the week level
+    po = max(off("proof_idea") + PROOF_HOLD, mk["proof_reports"] + .6)   # held 2.5 s after his line
+    T.ov("proof_caption", "caption", TEXT["proof_caption"], eo + .5, po, read(TEXT["proof_caption"]))
     m("proof_out", po)
 
     # ── 14. ALL QUESTS CLEARED ────────────────────────────────────────────────────────────────────────────────────
@@ -752,20 +767,19 @@ def build(T: DTimeline) -> float:
           mark="tue_freeze")
     T.hit("tue_phrase", tb + TBC["phrase"], "tbc", "free", "the phrase: B4, A4 B4 A4, G4, F#4")
     T.hit("tue_held", tb + TBC["held"], "tbc", "free", "A4 held")
-    fade = tb + TBC["fade"]
-    nx = T.anchor("next_chime", fade, fade - NUDGE)        # the cut to Next time on the held note's fade
-    T.hit("tue_fade", fade, "tbc", "free", "the held A4 fades under the next-episode card (silent by +1.9 s)")
+    cut = tb + TBC["held"] + TBC_TAIL                      # the phrase and about 1 s of the held note
+    nx = T.anchor("next_chime", cut, cut - NUDGE)          # then Next time, on a beat, the A4 fading under it
     T.ov("tue_freeze", "freeze", "the freeze frame, sepia", fr, nx)
     T.ov("tue_arrow", "arrow", TEXT["tue_arrow"], fr + .1, nx, read(TEXT["tue_arrow"]))
-    T.section("tbc", tb, "To Be Continued: the Roundabout intro in free time (swell, harmonics, the phrase, A4 held)",
-              end=tb + TBC["silent"], cue="11")
+    T.section("tbc", tb, "To Be Continued: the Roundabout intro in free time (swell, harmonics, the phrase, A4 held, "
+              "fading under the next card)", end=nx + TBC["silent"] - TBC["fade"], cue="11")
 
     # ── 16. Next time ─────────────────────────────────────────────────────────────────────────────────────────────
     T.row(16, nx)
-    T.hit("next_chime", nx, "chime", "beat", "the System chime on the next-episode card")
+    T.hit("next_chime", nx, "chime", "beat", "the System chime on the next-episode card (the held A4 fading under it)")
     T.ov("next", "title", TEXT["next"], nx, nx + NEXT_SECS, read(TEXT["next"]),
          note="the script's ~3 s; the opening's title frame is already known, the new phrase is the brass one")
-    T.section("next", nx, "the chime (the To Be Continued tail fading under it)", end=nx + CHIME_RING, cue="1b")
+    T.section("next", nx, "the chime", end=nx + CHIME_RING, cue="1b")
 
     # ── 17. End card (silence) ────────────────────────────────────────────────────────────────────────────────────
     ec = mk["next_out"]
@@ -785,10 +799,10 @@ def build(T: DTimeline) -> float:
     m("post_card", on("post_four") + .1)                   # the order card: 400 pairs, 2,600.00
     m("post_pointer", end("post_four") + .35)              # his pointer drifts to Not now
     Ln("post_checking", at=end("post_four") + CHECK_GAP)   # MARTIN (new), aloud: "...Just checking."
-    ck = end("post_checking")
-    click("post_click", ck, "Not now")
-    T.hit("post_blip", ck + .05, "post", "free", "one last chip blip")
-    out = ck + POST_HOLD
+    nn = end("post_checking")
+    click("post_click", nn, "Not now")
+    T.hit("post_blip", nn + .05, "post", "free", "one last chip blip")
+    out = nn + POST_HOLD
     m("post_out", out)
     m("end", out)
     T.scenes[-1]["end"] = round(out, 3)
@@ -841,6 +855,8 @@ def checks(T: DTimeline, man: list[dict]) -> tuple[list[str], list[str]]:
             if abs(k - round(k)) * step > 2e-3:
                 bad.append(f"hit {h['hit']} at {h['t']:.3f} is off its {h['grid']} grid")
     helpers = ("talk", "bubble")
+    spill = ("summon_stat",)                               # the System window's figures count on into row 3, over
+    #                                                        Theo's "Look after them for me." (the firm edit)
     for name in T.marks:
         if name == "end" or name.startswith(helpers):
             continue
@@ -849,7 +865,8 @@ def checks(T: DTimeline, man: list[dict]) -> tuple[list[str], list[str]]:
         else:
             r = PREFIXES[name.split("_")[0]]
             s = next(x for x in T.scenes if x["id"] == r)
-            if not (s["start"] - 1e-3 <= T.marks[name] <= s["end"] + NUDGE) and not name.endswith("_out"):
+            if not (s["start"] - 1e-3 <= T.marks[name] <= s["end"] + NUDGE) and not name.endswith("_out") \
+                    and not name.startswith(spill):
                 notes.append(f"mark {name} ({T.marks[name]:.2f}) sits outside row {r} ({s['start']:.2f}-{s['end']:.2f})")
     for e in man:
         n = e["n"]
@@ -917,7 +934,11 @@ def main() -> int:
                                                            "opening_min": OPEN_MIN, "readme_min": README_MIN},
                   "proof_hold": PROOF_HOLD, "nudge": NUDGE, "after_line": AFTER_LINE, "qc_beats": QC_BEATS,
                   "qc4": QC4_SECS, "evolution_loop_bars": EVO_LOOP_BARS, "evolution_after_beats": EVO_AFTER_BEATS,
-                  "tbc": TBC, "next": NEXT_SECS, "end_card": END_SECS},
+                  "tbc": TBC, "tbc_tail": TBC_TAIL, "next": NEXT_SECS, "end_card": END_SECS,
+                  "slam_bar_max": SLAM_BAR_MAX, "title_overlap": TITLE_OVERLAP, "title_hold": TITLE_HOLD,
+                  "chime_ring": round(CHIME_RING, 4), "phone_read": PHONE_READ, "cut_in": CUT_IN,
+                  "firm_edit": "SCRIPT.md, The firm edit: ad 4, 10, 11, 19, 23 cut; titles over the first press; "
+                               "Kwame's and Jana's cut in at their words"},
         "captions": caps,
     }
     CUES.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")

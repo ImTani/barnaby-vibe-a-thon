@@ -54,10 +54,10 @@
   ],
   "wpm": 217,
   "sps": 4.35,
-  "t": 18.654,
+  "t": 10.21,
   "speech": [
-   18.744,
-   20.124
+   10.3,
+   11.68
   ],
   "row": 3
  },
@@ -79,39 +79,15 @@
   "wpm": 153,
   "sps": 3.64,
   "slot": 3.0,
-  "t": 35.46,
+  "t": 22.269,
   "speech": [
-   35.72,
-   38.47
+   22.529,
+   25.279
   ],
   "row": 5
  },
  {
   "n": 4,
-  "key": "ep1_greet",
-  "who": "Barnaby",
-  "text": "Good morning, Martin. Leave the computer to me.",
-  "pace": "neutral",
-  "src": "take",
-  "source": "ad 4",
-  "ad_line": 4,
-  "file": "video/ad/audio/voice/04_Barnaby.wav",
-  "dur": 2.88,
-  "span": [
-   0.08,
-   2.71
-  ],
-  "wpm": 183,
-  "sps": 4.56,
-  "t": 39.69,
-  "speech": [
-   39.77,
-   42.4
-  ],
-  "row": 5
- },
- {
-  "n": 5,
   "key": "ep1_ask",
   "who": "Martin",
   "text": "Can you tell me what's due tomorrow — and are we short on anything?",
@@ -128,15 +104,15 @@
   ],
   "wpm": 216,
   "sps": 4.71,
-  "t": 43.23,
+  "t": 26.579,
   "speech": [
-   43.47,
-   47.08
+   26.819,
+   30.429
   ],
   "row": 5
  },
  {
-  "n": 6,
+  "n": 5,
   "key": "ep1_answer",
   "who": "Barnaby",
   "text": "Five bikes due tomorrow. Only Anika's is a problem — her brakes need two pairs of pads, and we've one left.",
@@ -153,15 +129,15 @@
   ],
   "wpm": 179,
   "sps": 4.19,
-  "t": 48.19,
+  "t": 31.539,
   "speech": [
-   48.33,
-   55.02
+   31.679,
+   38.369
   ],
   "row": 5
  },
  {
-  "n": 7,
+  "n": 6,
   "key": "ep2_order",
   "who": "Martin",
   "text": "Alright, order ten from Madison, then.",
@@ -178,15 +154,15 @@
   ],
   "wpm": 175,
   "sps": 4.85,
-  "t": 70.606,
+  "t": 51.343,
   "speech": [
-   70.906,
-   72.966
+   51.643,
+   53.703
   ],
   "row": 7
  },
  {
-  "n": 8,
+  "n": 7,
   "key": "ep2_key",
   "who": "Barnaby",
   "text": "Theo built the system a way to order. I'd need the key. Shall I?",
@@ -202,15 +178,15 @@
   ],
   "wpm": 184,
   "sps": 3.51,
-  "t": 73.996,
+  "t": 54.733,
   "speech": [
-   74.016,
-   78.576
+   54.753,
+   59.313
   ],
   "row": 7
  },
  {
-  "n": 9,
+  "n": 8,
   "key": "ep2_ahead",
   "who": "Martin",
   "text": "Go right ahead.",
@@ -227,65 +203,15 @@
   ],
   "wpm": 207,
   "sps": 4.6,
-  "t": 79.386,
+  "t": 60.123,
   "speech": [
-   79.776,
-   80.646
+   60.513,
+   61.383
   ],
   "row": 7
  },
  {
-  "n": 10,
-  "key": "ep2_pairs",
-  "who": "Barnaby",
-  "text": "Ten pairs from Madison, at six pounds fifty a pair. Shall I?",
-  "pace": "explain",
-  "src": "take",
-  "source": "ad 10",
-  "ad_line": 10,
-  "film_line": 16,
-  "file": "video/ad/audio/voice/10_Barnaby.wav",
-  "dur": 4.28,
-  "span": [
-   0.27,
-   4.14
-  ],
-  "wpm": 186,
-  "sps": 3.88,
-  "t": 81.426,
-  "speech": [
-   81.696,
-   85.566
-  ],
-  "row": 7
- },
- {
-  "n": 11,
-  "key": "ep2_yes",
-  "who": "Martin",
-  "text": "Yes.",
-  "pace": "neutral",
-  "src": "take",
-  "source": "ad 11",
-  "ad_line": 11,
-  "film_line": 17,
-  "file": "video/ad/audio/voice/11_Martin.wav",
-  "dur": 1.32,
-  "span": [
-   0.3,
-   1.29
-  ],
-  "wpm": 61,
-  "sps": 1.01,
-  "t": 86.336,
-  "speech": [
-   86.636,
-   87.626
-  ],
-  "row": 7
- },
- {
-  "n": 12,
+  "n": 9,
   "key": "ep3_sofia",
   "who": "Martin",
   "text": "Barnaby — Sofia's bike's done.",
@@ -302,15 +228,15 @@
   ],
   "wpm": 140,
   "sps": 4.65,
-  "t": 100.596,
+  "t": 73.476,
   "speech": [
-   100.906,
-   102.626
+   73.786,
+   75.506
   ],
   "row": 9
  },
  {
-  "n": 13,
+  "n": 10,
   "key": "ep3_kwame",
   "who": "Martin",
   "text": "Kwame's.",
@@ -327,15 +253,15 @@
   ],
   "wpm": 98,
   "sps": 3.28,
-  "t": 105.546,
+  "t": 78.306,
   "speech": [
-   105.716,
-   106.326
+   78.476,
+   79.086
   ],
   "row": 9
  },
  {
-  "n": 14,
+  "n": 11,
   "key": "ep3_jana",
   "who": "Martin",
   "text": "And Jana's.",
@@ -352,15 +278,15 @@
   ],
   "wpm": 63,
   "sps": 1.59,
-  "t": 109.266,
+  "t": 81.906,
   "speech": [
-   109.266,
-   111.156
+   81.906,
+   83.796
   ],
   "row": 9
  },
  {
-  "n": 15,
+  "n": 12,
   "key": "ep3_offer",
   "who": "Barnaby",
   "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
@@ -377,15 +303,15 @@
   ],
   "wpm": 189,
   "sps": 3.53,
-  "t": 113.746,
+  "t": 86.386,
   "speech": [
-   113.926,
-   119.316
+   86.566,
+   91.956
   ],
   "row": 9
  },
  {
-  "n": 16,
+  "n": 13,
   "key": "ep3_can",
   "who": "Martin",
   "text": "Can you?",
@@ -402,15 +328,15 @@
   ],
   "wpm": 94,
   "sps": 1.56,
-  "t": 119.436,
+  "t": 92.076,
   "speech": [
-   119.716,
-   120.996
+   92.356,
+   93.636
   ],
   "row": 9
  },
  {
-  "n": 17,
+  "n": 14,
   "key": "ep3_tom",
   "who": "Martin",
   "text": "Tom's Brompton.",
@@ -427,40 +353,15 @@
   ],
   "wpm": 90,
   "sps": 2.26,
-  "t": 124.13,
+  "t": 96.63,
   "speech": [
-   124.52,
-   125.85
+   97.02,
+   98.35
   ],
   "row": 9
  },
  {
-  "n": 18,
-  "key": "ep3_texted",
-  "who": "Barnaby",
-  "text": "Tom's been texted, and it's marked ready.",
-  "pace": "neutral",
-  "src": "take",
-  "source": "ad 19",
-  "ad_line": 19,
-  "film_line": 27,
-  "file": "video/ad/audio/voice/19_Barnaby.wav",
-  "dur": 2.54,
-  "span": [
-   0.13,
-   2.42
-  ],
-  "wpm": 183,
-  "sps": 4.37,
-  "t": 128.99,
-  "speech": [
-   129.12,
-   131.41
-  ],
-  "row": 9
- },
- {
-  "n": 19,
+  "n": 15,
   "key": "ep4_who",
   "who": "Martin",
   "text": "Okay, who's got too much on this week?",
@@ -477,15 +378,15 @@
   ],
   "wpm": 179,
   "sps": 3.36,
-  "t": 140.536,
+  "t": 109.13,
   "speech": [
-   140.576,
-   143.256
+   109.17,
+   111.85
   ],
   "row": 11
  },
  {
-  "n": 20,
+  "n": 16,
   "key": "ep4_could",
   "who": "Barnaby",
   "text": "I could write it, if you like.",
@@ -502,15 +403,15 @@
   ],
   "wpm": 230,
   "sps": 3.83,
-  "t": 145.786,
+  "t": 114.38,
   "speech": [
-   145.976,
-   147.806
+   114.57,
+   116.4
   ],
   "row": 11
  },
  {
-  "n": 21,
+  "n": 17,
   "key": "ep4_can_do",
   "who": "Martin",
   "text": "You can do that?",
@@ -525,7 +426,7 @@
     1.3
    ]
   ],
-  "file": "video/ad/d/audio/voice/21_Martin.wav",
+  "file": "video/ad/d/audio/voice/17_Martin.wav",
   "dur": 1.3,
   "span": [
    0.07,
@@ -533,40 +434,15 @@
   ],
   "wpm": 235,
   "sps": 3.92,
-  "t": 148.806,
+  "t": 117.4,
   "speech": [
-   148.876,
-   149.896
+   117.47,
+   118.49
   ],
   "row": 11
  },
  {
-  "n": 22,
-  "key": "ep4_copy",
-  "who": "Barnaby",
-  "text": "With your say-so. I'll work on a copy — nothing changes until you've seen it.",
-  "pace": "explain",
-  "src": "take",
-  "source": "ad 23",
-  "ad_line": 23,
-  "film_line": 32,
-  "file": "video/ad/audio/voice/23_Barnaby.wav",
-  "dur": 5.18,
-  "span": [
-   0.13,
-   4.82
-  ],
-  "wpm": 192,
-  "sps": 4.05,
-  "t": 150.816,
-  "speech": [
-   150.946,
-   155.636
-  ],
-  "row": 11
- },
- {
-  "n": 23,
+  "n": 18,
   "key": "ep4_done",
   "who": "Barnaby",
   "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
@@ -583,15 +459,15 @@
   ],
   "wpm": 180,
   "sps": 3.2,
-  "t": 158.566,
+  "t": 123.29,
   "speech": [
-   158.686,
-   163.686
+   123.41,
+   128.41
   ],
   "row": 11
  },
  {
-  "n": 24,
+  "n": 19,
   "key": "ep4_add",
   "who": "Martin",
   "text": "Mm-hmm. Add it.",
@@ -608,15 +484,15 @@
   ],
   "wpm": 235,
   "sps": 3.92,
-  "t": 164.626,
+  "t": 129.35,
   "speech": [
-   164.756,
-   165.776
+   129.48,
+   130.5
   ],
   "row": 11
  },
  {
-  "n": 25,
+  "n": 20,
   "key": "ep4_needs",
   "who": "Barnaby",
   "text": "That one needs your click, Martin. I don't change the system on a word.",
@@ -633,15 +509,15 @@
   ],
   "wpm": 193,
   "sps": 3.67,
-  "t": 166.616,
+  "t": 131.34,
   "speech": [
-   166.826,
-   171.186
+   131.55,
+   135.91
   ],
   "row": 11
  },
  {
-  "n": 26,
+  "n": 21,
   "key": "ep4_fussy",
   "who": "Martin",
   "text": "Ah… fussy.",
@@ -658,15 +534,15 @@
   ],
   "wpm": 124,
   "sps": 3.09,
-  "t": 171.456,
+  "t": 136.18,
   "speech": [
-   171.786,
-   172.756
+   136.51,
+   137.48
   ],
   "row": 11
  },
  {
-  "n": 27,
+  "n": 22,
   "key": "proof_dev",
   "who": "Barnaby",
   "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow — shall I give her the two wheel builds?",
@@ -683,15 +559,15 @@
   ],
   "wpm": 180,
   "sps": 3.94,
-  "t": 181.964,
+  "t": 146.607,
   "speech": [
-   182.214,
-   188.554
+   146.857,
+   153.197
   ],
   "row": 13
  },
  {
-  "n": 28,
+  "n": 23,
   "key": "proof_idea",
   "who": "Martin",
   "text": "Good idea.",
@@ -708,15 +584,15 @@
   ],
   "wpm": 200,
   "sps": 5.0,
-  "t": 189.164,
+  "t": 153.807,
   "speech": [
-   189.624,
-   190.224
+   154.267,
+   154.867
   ],
   "row": 13
  },
  {
-  "n": 29,
+  "n": 24,
   "key": "tue_priya",
   "who": "Priya",
   "text": "So you're why I've got two wheel builds on my first day?",
@@ -733,15 +609,15 @@
   ],
   "wpm": 182,
   "sps": 3.03,
-  "t": 198.0,
+  "t": 160.143,
   "speech": [
-   198.22,
-   202.18
+   160.363,
+   164.323
   ],
   "row": 15
  },
  {
-  "n": 30,
+  "n": 25,
   "key": "tue_guilty",
   "who": "Barnaby",
   "text": "Guilty.",
@@ -758,15 +634,15 @@
   ],
   "wpm": 67,
   "sps": 2.22,
-  "t": 203.06,
+  "t": 165.203,
   "speech": [
-   203.23,
-   204.13
+   165.373,
+   166.273
   ],
   "row": 15
  },
  {
-  "n": 31,
+  "n": 26,
   "key": "post_order",
   "who": "Martin",
   "text": "Barnaby. Order four hundred brake pads.",
@@ -780,15 +656,15 @@
    2.4
   ],
   "slot": 2.4,
-  "t": 222.606,
+  "t": 184.749,
   "speech": [
-   222.606,
-   225.006
+   184.749,
+   187.149
   ],
   "row": 18
  },
  {
-  "n": 32,
+  "n": 27,
   "key": "post_four",
   "who": "Barnaby",
   "text": "Four hundred, Martin?",
@@ -807,15 +683,15 @@
   "wpm": 106,
   "sps": 2.94,
   "slot": 1.8,
-  "t": 226.016,
+  "t": 188.159,
   "speech": [
-   226.056,
-   227.756
+   188.199,
+   189.899
   ],
   "row": 18
  },
  {
-  "n": 33,
+  "n": 28,
   "key": "post_checking",
   "who": "Martin",
   "text": "...Just checking.",
@@ -829,10 +705,10 @@
    1.4
   ],
   "slot": 1.4,
-  "t": 228.756,
+  "t": 190.899,
   "speech": [
-   228.756,
-   230.156
+   190.899,
+   192.299
   ],
   "row": 18
  }

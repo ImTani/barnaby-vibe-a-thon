@@ -1,8 +1,8 @@
 # Concept D's clock
 
-`layout_d.py` lays out the production script (`video/ad/d/SCRIPT.md`, rows 1-18) from the real voice lines and writes
-the cue sheet everything else renders on: `video/ad/d/cues.json`, in the film's shape (the same keys as rough cut 1's
-`video/ad/cues.json`), so the engine runs on it with `render.js --cues=video/ad/d/cues.json ...`.
+`layout_d.py` lays out the production script (`video/ad/d/SCRIPT.md`, rows 1-18, with its firm edit) from the real
+voice lines and writes the cue sheet everything else renders on: `video/ad/d/cues.json`, in the film's shape (the same
+keys as rough cut 1's `video/ad/cues.json`), so the engine runs on it with `render.js --cues=video/ad/d/cues.json ...`.
 
 ## Run
 
@@ -27,10 +27,26 @@ PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/pyth
 
 - Reads the ad's processed lines (`video/ad/audio/voice`), the film's take of "You can do that?"
   (`video/v2/audio/voice/31_Martin.wav`), `eleven_d.json` and any new takes in `video/ad/d/takes/`.
-- Writes `voice/01_Theo.wav` and `voice/02_Theo.wav` (ad line 1 split at its sentence gap), `voice/21_Martin.wav` (the
+- Writes `voice/01_Theo.wav` and `voice/02_Theo.wav` (ad line 1 split at its sentence gap), `voice/17_Martin.wav` (the
   film's take, its room-tone tail cut), `voice/manifest.json` (every line's source, span, slot and placed time) and
   `voice/words.json` (word timings keyed by D's line numbers). The other lines are used in place.
 - It writes no rough-cut-1 file. It imports `layout_ad`, `layout`, `voices_ad` and `subtitles_ad`.
+
+## The firm edit
+
+The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
+
+- Ad lines 4, 10, 11, 19 and 23 are cut.
+- EP. 2's order card is answered by a silent click (`ep2_order_click`).
+- In EP. 3 only Sofia's hand-back is held on screen. Kwame's and Jana's cut in at their words (`ep3_cut2`,
+  `ep3_cut3`; time passes across the cuts). Their press and Listening sit across the cut: `cues.json -> talk` marks
+  them `press_offscreen`, and there is no press sound.
+- Each episode's title slams over the cut to the desk and the first line's press and Listening (`ep<k>_desk` is
+  `ep<k>_slam`). It holds its reading time, and the first words start under its last second.
+- The System window opens just after Theo's bubble. Its figures count on through his next press and "Look after them
+  for me.", over which the README and the quests come up.
+- The title card holds 3.0 s. The proof holds 2.5 s after "Good idea.". To Be Continued runs its phrase and about
+  1 s of the held note.
 
 ## Dropping in the new takes
 
@@ -61,10 +77,11 @@ Every mark starts with its row's prefix:
   `ep1_scouter`, `ep1_caption`, `qc1`, `ep2_box`, `ep3_fusion`, `ep4_spell`, `ep4_caption`, `evo_box1`, `evo_box2`,
   `proof_caption`, `tue_freeze`, `tue_arrow`, `next`, `end`. `cues.json -> overlays` has each one's text, its brass
   phrase, and its reading time.
-- **Clicks.** `ep2_key_click`, `ep3_hb1_click` to `ep3_hb3_click`, `ep3_fuse_click` (the card offering to fuse the
-  steps, on "Can you?"), `ep3_tom_click`, `ep4_soon_click`, `ep4_add_click` ("Yes, add it"), `post_click` (Not now).
-  The order card and the reassign are answered by Martin's held "Yes." and "Good idea." (the script's voice
-  approvals), so their marks are `ep2_order_yes` and `proof_reassign_yes`: the card turns to "You said yes".
+- **Clicks.** `ep2_key_click`, `ep2_order_click` (silent, on "Order them", after `ep2_order_hand` and
+  `ep2_order_hover`), `ep3_hb1_click` to `ep3_hb3_click`, `ep3_fuse_click` (the card offering to fuse the steps, on
+  "Can you?"), `ep3_tom_click`, `ep4_soon_click`, `ep4_add_click` ("Yes, add it"), `post_click` (Not now). The
+  reassign is answered by Martin's held "Good idea.", so its mark is `proof_reassign_yes`: the card turns to "You said
+  yes".
 - **The evolution.** `evo_in` (box 1 and the intro), `evo_flicker`, `evo_faster`, `evo_flash`, `evo_reveal` (the band
   joins), `evo_fanfare` (box 2), `evo_out`.
 - **Musical hits** are also marks: `cold_fill`, `cold_slam`, `summon_chime`, `quest_chime`, `title_slam`,
@@ -72,14 +89,14 @@ Every mark starts with its row's prefix:
   `ep3_fu`, `ep3_sion`, `ep3_ha`, `ep4_swell` (the stab sits on `ep4_add_click`), `tue_tbc`, `tue_freeze` (the
   harmonics), `next_chime`. `cues.json -> hits` lists each with its bar and beat.
 - **Helper names.** The film's machinery keeps its own names: `talk<n>` (the press), `talk<n>_up` (the release),
-  `bubble<n>`. Here n is D's line number (1-33, in script order; `cues.json -> voice` has each line's `key`, and the
+  `bubble<n>`. Here n is D's line number (1-28, in script order; `cues.json -> voice` has each line's `key`, and the
   ad or film line it comes from).
 
 ## The music grid
 
 E minor at 168 BPM (a beat is 0.357 s, a bar 1.429 s). Bar 0 is the cold open's drum fill, at 0.30 s. The band
-plays only between lines. A musical moment's first hit after a line goes to the nearest beat (the wordless gap moves
-by about 0.15 s, never below its minimum). Inside a moment, the sound sketch's lengths hold
-(`.demo/review/ad/concepts/d-mix/sound/CUES.md`). Title slams land on bar lines: the wordless hold before them grows
-by whole beats. `cues.json -> grid.aligned` lists every move. To Be Continued runs in free time from its swell. Its
-parts keep the sketch's offsets.
+plays only between lines; a chime's tail is faded before the next line. A musical moment's first hit after a line
+goes to the nearest beat (the wordless gap moves by about 0.15 s, never below its minimum). Inside a moment, the
+sound sketch's lengths hold (`.demo/review/ad/concepts/d-mix/sound/CUES.md`). A title slam lands on a bar line when
+the hold before it grows by no more than 0.4 s to reach it, else on the next beat. `cues.json -> grid.aligned` lists
+every move. To Be Continued runs in free time from its swell. Its parts keep the sketch's offsets.

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Theo, the workshop hologram, Thursday 19 Nov 21:47: it builds, he reads, the six (film v4)</title>
+<style>html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0A0908; } svg { display: block; } ::selection { background: #F0A458; color: #0A0908; }</style>
+</head><body>
+<svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script src="../../worlds/data/building.js"></script>
+<script src="../../../film/data/film-run.js"></script>
+<script src="../../worlds/data/story.js"></script>
+<script src="../data/canon.js"></script>
+<script src="lib/common.js"></script>
+<script src="../../worlds/comps/lib/theo-shared.js"></script>
+<script src="lib/theo.js"></script>
+<script src="lib/theo-scenes.js"></script>
+<script>
+/* THEO'S WORLD ON THURSDAY (film v4, scene 2): one visit, from the open to the close, 1920x1080. Opens out of the real
+   app's working mark (the column card's bell, Theo's maximized dark window) and closes back into it. Drawn by
+   lib/theo-scenes.js handover() from lib/theo.js; figures from film/data/film-run.js (the canonical run), never typed.
+
+   COMP.render(state)  redraws the frame. undefined or {} = the finished survey (every key 1). Otherwise every
+   progress key you leave out is 0, except build (1). All progress keys are linear in time; the comp eases inside.
+     build      0..1  Synapse's scan plane crossing the shop, front (Market Place) to back lane: the floor exists only
+                      behind it, walls rise over 0.8 m behind it, each brick pops 0.6 -> 1. The CLI's second line reads
+                      "reading C:\Shop\BackOffice\<file>, N endpoints so far" (the real modules in order, N = the bricks
+                      up), then at 1 "Extracted 23 endpoints in 9.1 s". The bell's working ring spins while build < 1.
+     buildSecs  s     how long the engine runs build 0 -> 1 (default 2.0): keeps each brick's pop at 0.1 s
+     heardK     0..1  Theo's line ("Right. Barnaby, this is the shop's system...") word by word, amber, bottom left
+     sweep      0..1  "Twenty-three endpoints": a brightening wave through all 23 outlines, front to back; behind it
+                      they stay a little brighter (counted)
+     lit        0..6  the six read-only ones turning white one by one (front to back: search, mechanics, open_jobs,
+                      jobs_due, job_detail, parts_low), each with its GET callout; fractional = the next one fading in
+     ready      0..1  the third CLI line lands: "MCP server ready: 6 tools, all read-only"
+     counts     0..1  the count line (right-aligned under the model, so it fits): "6 taken, read-only", "16 need a key",
+                      "1 kept shut (deleting a job)"; the shut brick's cross draws with it
+     sayK       0..1  Barnaby's line word by word, white, with his bell; it replaces Theo's line at the same place
+     working    0..1  override the working ring's opacity (default: 1 while build < 1, else 0)
+     t          s     film seconds since the world opened: spins the working ring (0.8 turns a second)
+     clock      str   the time beside the date, top right (default '21:47')
+     origin     [x,y] move the origin bell (and the CLI hanging off it) to this comp px; default [80, 72]
+   COMP.rects()  -> { name: {x, y, w, h, cx, cy} } in comp px, for the current frame: origin (the bell, where the world
+     opens out of and closes back into), cli, clock, model (the whole shop's extent, even before it's built), plane
+     (while building), say | heard, counts, six_<tool> (each callout, once lit).
+   COMP.beats  named states for the review stills and a starting point for the scene (see below).
+   Suggested timing (proposal 1): open 0.55 s out of the card's mark; build 2.0 s with the shimmer and 23 soft ticks;
+   hold through "Right. Barnaby..." (heardK on his words); sweep on "Twenty-three endpoints"; lit 0 -> 6 over
+   "I've taken the six that only read" (0.28 s apart) with ready; counts on its end; close into the same mark. */
+window.COMP = {
+  render(st) { const s = document.getElementById('s'); s.innerHTML = ''; THEO_SCENES.handover(s, st); },
+  rects() { return HOLO2.rects(document.getElementById('s')); },
+  beats: {
+    open:     { build: 0, t: 0 },
+    build25:  { build: .25, t: .5 },
+    build50:  { build: .5, t: 1.0 },
+    build75:  { build: .75, t: 1.5 },
+    built:    { build: 1 },
+    reading:  { build: 1, heardK: 1 },
+    sweep:    { build: 1, heardK: 1, sweep: .45 },
+    six3:     { build: 1, sweep: 1, sayK: .55, lit: 2.5, ready: .5 },
+    survey:   { build: 1, sweep: 1, sayK: 1, lit: 6, ready: 1, counts: 1 },
+  },
+};
+document.fonts.ready.then(() => { COMP.render(); document.body.dataset.ready = '1'; });
+</script>
+</body></html>

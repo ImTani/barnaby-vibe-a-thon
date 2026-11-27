@@ -16,7 +16,7 @@ window.WORLDS = Object.assign(window.WORLDS || {}, {
       barnaby: 'Twenty-three endpoints, sir. I’ve taken the six that only read; nobody’s given me any keys yet.',
       theo2: 'It’s Theo. And don’t call my uncle sir: he’ll unplug you.',
       synapse: { cmd: 'synapse build --auto --local', seconds: 9.07, found: 23, exposed: 6, denied: 1, keptShut: 'deleting a job',
-        repo: 'C:\Shop\BackOffice', base: 'http://127.0.0.1:8101', frames24: 11.5 },
+        repo: 'C:\\Shop\\BackOffice', base: 'http://127.0.0.1:8101', frames24: 11.5 },   // the backslashes escaped (v3 printed "C:ShopBackOffice")
       files: ['app.py', 'db.py', 'services.py', 'routes_customers.py', 'routes_jobs.py', 'routes_mechanics.py', 'routes_money.py', 'routes_parts.py', 'routes_reports.py'],
       routesPerFile: { 'routes_customers.py': 5, 'routes_jobs.py': 7, 'routes_mechanics.py': 1, 'routes_money.py': 2, 'routes_parts.py': 6, 'routes_reports.py': 2 },
       readme: 'README: notes for whoever looks after it next. bye x',

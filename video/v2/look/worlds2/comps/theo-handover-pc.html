@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Theo · the workshop hologram, calm · on the 2009 PC (modest), Thu 19 Nov 21:47</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Theo, the workshop hologram, calm, on the 2009 PC (modest), Thu 19 Nov 21:47</title>
 <link rel="stylesheet" href="../../shop-pc/os.css">
 <link rel="stylesheet" href="../../shop-pc/site.css">
 <link rel="stylesheet" href="../../shop-pc/pages.css">
@@ -32,7 +32,7 @@
   document.fonts.ready.then(() => {
     pc.render(s);
     const c = pc.barnabyClient, w = c.offsetWidth, h = c.offsetHeight;
-    c.parentNode.querySelector('.guide').style.display = 'none';   // the empty frame's own guide text
+    const guide = c.parentNode.querySelector('.guide'); if (guide) guide.style.display = 'none';   // the empty frame's own guide text
     const svg = W2.svg(c, w, h);
     // film use: COMP.render(state) redraws Barnaby's window from its state (handoverTall: lit, sayK); no state = this frame
     window.COMP = { render(st) { svg.innerHTML = ''; THEO_SCENES.handoverTall(svg, w, h, st || {}); } };

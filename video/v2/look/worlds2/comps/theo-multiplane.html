@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Theo · the multiplane stand, refined (fallback) · handover, Thu 19 Nov 21:47</title>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Theo, the multiplane stand, refined (fallback), handover, Thu 19 Nov 21:47</title>
 <style>html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #140D09; } svg { display: block; } ::selection { background: #E7B46A; color: #140D09; }</style>
 </head><body>
 <svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
@@ -66,14 +66,14 @@
     text(svg, x, p[1] + 8, b, { fill: lit ? '#E7B46A' : 'rgba(244,235,216,.45)', 'font-family': FONT.mono, 'font-size': lit ? 17 : 15 });
     el('line', { x1: x + t.getComputedTextLength() + 14, y1: p[1] - 27, x2: p[0] - 4, y2: p[1] - 2, stroke: '#F4EBD8', 'stroke-opacity': lit ? .7 : .3, 'stroke-width': 1.2 }, svg);
   };
-  cap(Z[2], 'Painted: the six I’ve taken', '6 read-only · exposed', true);
-  cap(Z[1], 'Inked: waiting for a key', '16 by key · 1 frosted (denied)', false);
-  cap(Z[0], 'Background: the shop', 'spokes-and-sprockets · 23 found', false);
+  cap(Z[2], 'Painted: the six I’ve taken', '6 read-only, exposed', true);
+  cap(Z[1], 'Inked: waiting for a key', '16 by key, 1 frosted (denied)', false);
+  cap(Z[0], 'Background: the shop', 'spokes-and-sprockets, 23 found', false);
 
   // the exposure, top left
   const ex = el('g', { 'font-family': FONT.mono }, svg);
   text(ex, 60, 74, `$ ${S.synapse.cmd}`, { fill: M.CREAM, 'font-size': 19, 'font-weight': 600 });
-  text(ex, 60, 104, `Extracted ${S.synapse.found} endpoint(s) · ${S.synapse.seconds.toFixed(2)} s, under ${Math.ceil(S.synapse.frames24)} frames at 24 fps`, { fill: '#E7B46A', 'font-size': 16 });
+  text(ex, 60, 104, `Extracted ${S.synapse.found} endpoint(s) in ${S.synapse.seconds.toFixed(2)} s, under ${Math.ceil(S.synapse.frames24)} frames at 24 fps`, { fill: '#E7B46A', 'font-size': 16 });
   text(svg, 1860, 74, 'Thu 19 Nov 2026  21:47', { fill: 'rgba(244,235,216,.5)', 'font-family': FONT.mono, 'font-size': 16, 'text-anchor': 'end' });
 
   // his words, right

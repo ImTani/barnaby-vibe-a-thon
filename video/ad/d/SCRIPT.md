@@ -21,6 +21,11 @@ The production script. Concept and its history: `.demo/review/ad/concepts/d-mix/
   Under dialogue the bed thins (kick and hats, a muted pulse, roots), ducks and clears the voice band; between lines
   the full band. It stops dead on the To Be Continued freeze, drops to clean guitar under the proof, and the end card
   is silent. This replaces the earlier "no music under dialogue" rule.
+- **The bed is a bright J-rock anime opening** (the director, 2026-11-28: bright, lead guitar, and his own vocals):
+  J-pop's "royal road" progression (C, D, Bm, Em) on the band, an original four-bar hook sung by the lead guitar and
+  recurring at the cold open, the title, HA!, the evolution's reveal, ALL QUESTS CLEARED (the last chorus, up a whole
+  step) and Next time; the director records gang shouts ("Hey!"), the name chant ("BAR-NA-BY!") and wordless
+  "whoa-oh"s on the hook, stacked into a crowd (parts in `video/ad/d/audio/VOCALS.md`).
 
 ## The firm edit (the director, 2026-11-28: "~3:00, firm edit")
 The script as first approved ran 3:52 on the clock (the lead's 2:00 estimate was wrong). Cut to about 3:00, keeping

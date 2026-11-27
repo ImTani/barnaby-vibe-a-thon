@@ -1,90 +1,120 @@
-/* 4. A key. Mon 23 Nov, 08:55-09:04. Martin's world LIVE (worlds2 martin-key, the plan's title block over it), from
- * the pads note: "Order ten from Madison, then." prints in the side panel; Barnaby walks on from drawer 1, past the
- * office window, to the back door (08:55); the key disc pops up by the door; his answer types as he says it ->
- * v3, "Shall I take that on?" (unlock_card): the REAL app's key card (R3, full frame, pushed in to read): Martin reads
- * it; "Go right ahead." (unlock_hover) -> his hand on the mouse, the hover, the press on the click (click_unlock), the
- * card answered -> back on the plan (unlock_plan): the push into the back door, the key turns in its disc (unlock) ->
- * Synapse's revision (look/synapse unlock, Rev B): the cloud is inked round the back door (rev_b_cloud), its delta
- * drops on, the push into the title block's corner (rev_b_push), row B stamped (rev_b): UNLOCK, a key, Ordering,
- * Synapse --endpoints -> "Ten pairs from Madison..." over the plan's own small card for the order (order_card),
- * answered by voice ("Yes." -> You said yes) -> his world closes back into the 2009 screen: Theo's Purchase Orders
- * page LIVE (shop-pc, 09:04), order 3 slides in, highlighted. */
+/* 4. A key. Mon 23 Nov, 08:55-08:56 (v4: FIX_PLAN section 1, proposal 3 direction B; D7: a key always needs a click).
+ * Back from the drawer to the working frame we left (rule 6): Barnaby's answer above, Martin's hand still on "Hold to
+ * talk". He holds it for "Alright, order ten from Madison, then." (listening bars live; his bubble lands as he lets
+ * go). "I can't order parts myself yet" lands whole; the key card rises (unlock_card) and the column glides to it; on
+ * "but" (push_card) ONE eased push to the card framing (s=1.5: the card whole, his window's left edge and Theo's
+ * columns in frame). On "Go" his hand leaves for "Give him the key" (hover, pressed, click on click_unlock): "Key given:
+ * ordering parts from your suppliers 08:55" and the live line "Fitting the new key". His world opens out of that
+ * line's bell (unlock_plan): the whole sheet, Barnaby at the back door, the white key disc; the key turns (unlock),
+ * the brass ring fills. Rule 19: Synapse's pen leaves the band, inks the cloud round the back door (rev_b_cloud) as the
+ * camera eases into the back half (<= 1.5x, Stockroom and Back door labels in frame), writes the note in the
+ * stockroom's empty floor (rev_b_note: Ordering parts, Redrawn by Synapse in 0.33 s, YES FROM Martin Mon 08:55), the
+ * stamp (rev_b); held; then the note files up into its row in the band while the camera eases back out (to 1.2: the
+ * band, the back door and the card in one frame) and the count ticks 6 -> 7 of 23 (rev_b_file). The order card pins at the back door (order_card, deliveries) for "Ten pairs
+ * from Madison..."; answered by voice: he holds "Hold to talk" for "Yes." (off screen: we're in his world), "You said
+ * yes" (said_order), the band's clock rolls to 08:56; his world closes back into the order receipt in his window,
+ * landing on the whole screen (close_po). His hand goes to Theo's "Purchase Orders" link, the click (click_po), the
+ * page loads and order 3 slides in, highlighted, beside Barnaby's receipt; held to the cut. */
 (function () {
   const C = CUES.scenes[3], S = C.start, E = C.end;
-  const AT_DRAWER = .3936;
-  const SAID = n => CUES.voice[n - 1].text, R = window.FILM_RUN;
-  // the plan's cameras (source px of the 1920x1080 plan): the back door and its cloud; the title block's corner
-  // (look/synapse/frames/cams.json, the same spot for every step); the side panel with the order card
-  const SITE = [1180, 711, 2.2], CORNER = [1610, 922.5, 2.6], CARD = [1500, 560, 2.0];
-  let run, keyRing, flash, mk, card, syn1, syn2, cur3, swap3;
+  // the sheet's framings: the wide, and the back half at the screen cap 1.5 (look/worlds2 martin-sheet COMP.cams.backHalf
+  // is 1.6; the clock's rev_b_push note asks <= 1.5x): Stockroom and Back door labels in frame, below the band
+  // the return (rule 19's "back to the wide" as the note files) stops at 1.2 on the sheet's right: the whole band's
+  // record and counts, the back door with its key and his bell, and the order card at >= 24 px type (at the full wide
+  // the card's words are under 24 px at 1080)
+  const WIDE = [960, 540, 1], BACK = [1560, 640, 1.5], NEAR = [1350, 470, 1.2];
+  const T = {
+    push: M('push_card'), hover: M('unlock_hover'), click: sfxT('mouse_click', M('click_unlock')), world: M('unlock_plan'),
+    turn: M('unlock'), cloud: M('rev_b_cloud'), note: M('rev_b_note'), stamp: M('rev_b'), file: M('rev_b_file'),
+    order: M('order_card'), said: M('said_order'), close: M('close_po'), clickPo: sfxT('mouse_click', M('click_po')), po: M('po'),
+  };
+  const FILE = .8;
+  const CLIENT = [798, 60, 460, 578];                    // his client in its slot (look/shop-pc/os.js: logical px)                                        // the note's flight into its row (file 0 -> 1)
+  let run, sheet = null;
   Scene({
     id: '4', start: S, end: E, fadeIn: 0,
     build(root) {
-      const u = M('unlock'), cu = sfxT('mouse_click', M('click_unlock')), arrive = V(14) + .6;   // the press, on its click
-      const walkAt = t => lerp(AT_DRAWER, 1, easeInOutSine(clamp((t - (S + .3)) / (arrive - S - .3))));
-      const keyState = t => ({
-            walk: +walkAt(t).toFixed(4), ask: +easeOutBack(clamp((t - arrive - .15) / .45), 2.4).toFixed(3),
-            card: 0, martin: +clamp((t - V(13)) / .35).toFixed(3),
-            say: +clamp((t - V(14)) / (VE(14) - V(14) - .15)).toFixed(3), time: t < arrive ? '08:54' : '08:55',
-            keyRot: +(90 * easeInOutCubic(P(t, u, .4))).toFixed(2),
-            martinSay: t >= V(15) ? SAID(15) : SAID(13),            // his words as spoken (cue text)
-          });
-      // R3, the real key card (capture_app.js, full frame): pushed in 2x on what it asks, then down to its buttons
-      const f3 = appFrame('R3', 'open'), prim = appBox(f3, 'primary');
-      const Q3 = [1280, 600, 1.85], B3 = prim ? [prim.cx - 230, prim.cy - 150, 2.0] : [1500, 960, 2.0];
-      // into the back door and on, without a cut in the camera, across the cut to Synapse's comp, then the corner
-      const PL = M('unlock_plan'), camB = [[PL, 960, 540, 1], [PL + .12, 960, 540, 1], [PL + 1.0, ...SITE], [M('rev_b_push'), ...SITE], [M('rev_b_push') + .75, ...CORNER], [M('order_card'), ...CORNER]];
-      const CK = M('rev_b_cloud'), ST = M('rev_b');
-      const synB = t => ({ cloud: +clamp((t - CK) / .5).toFixed(3), delta: +clamp((t - CK - .48) / .3).toFixed(3), row: +clamp((t - ST + .45) / .6).toFixed(4) });
+      // the real app in his window: track s4 (A2's capture, assets/realapp_v4/track/s4)
+      const TR = appTrack('s4');
+      const has = n => (TR.frames || []).some(f => f.boxes && f.boxes[n]);
+      const BELL = has('bell') ? 'app:bell' : 'app:live', RECEIPT = has('receipt') ? 'app:receipt' : BELL;
+
+      // ONE pointer: his hand rests on "Hold to talk", where scene 3 left it (checked in ready())
+      const tb = TR.box && TR.box('talk', S), css = TR.css || [460, 578];
+      const P = pointer('shop', { rest: [S, CLIENT[0] + (tb ? tb.cx * CLIENT[2] / css[0] : 366), CLIENT[1] + (tb ? tb.cy * CLIENT[3] / css[1] : 535)] });
+      P.talk(13)                                                                       // "Alright, order ten from Madison, then."
+        .click(T.click, 'app:primary', { d: T.click - .15 - T.hover, name: 'Give him the key' })   // leaves on "Go"
+        .talk(17)                                                                      // "Yes." (we're in his world)
+        .click(T.clickPo, 'nav:po', { name: 'Purchase Orders' });
+
+      // ONE desk. The taskbar reads 08:55 all through the key (the app stamps "Key given 08:55"); the order lands at
+      // 08:56 while we're in his world (time compressed across the cut, rule 13); Theo's Purchase Orders on the click
+      const before = B2.clock('08:55:02', S), after = B2.clock('08:56:05', T.close);
+      const D = desk({ pointer: P, app: TR,
+        state: t => {
+          const s = Object.assign({ preset: 'mon-side' }, t < T.close ? before(t) : after(t)), a = T.po + .3;
+          if (t >= T.clickPo) s.focus = 'browser';
+          if (t >= T.po) Object.assign(s, { page: 'po', loading: t < a ? +lerp(.2, 1, (t - T.po) / .3).toFixed(3) : 0,
+            po: +easeOutCubic(clamp((t - a) / .45)).toFixed(4), poHl: +clamp((t - a) / .3).toFixed(3) });
+          return s;
+        } });
+
+      // Martin's sheet at the back door (A4's keyTurn moment), the key turning, rule 19 for row 2, the order pinned
+      const sheetState = t => {
+        const kt = sheet.COMP.presets.keyTurn, filed = t >= T.file + FILE;
+        const roll = clamp((t - T.said) / .3);
+        const s = { clock: roll <= 0 ? '08:55' : roll >= 1 ? '08:56' : ['08:55', '08:56', +roll.toFixed(3)], upto: filed ? 1 : 0,
+          focus: kt.focus, bell: kt.bell, walk: kt.walk, keys: { back: { turn: +easeInOutCubic(clamp((t - T.turn) / .4)).toFixed(4) } } };
+        if (!filed) {
+          s.pending = { row: 1, yes: 1 };                                             // asked and answered (the click)
+          if (t >= T.turn) s.moment = 'synUnlock';
+          const pen = clamp((t - (T.cloud - .45)) / .45);
+          if (pen > 0) s.landing = { row: 1, pen: +pen.toFixed(3), cloud: +clamp((t - T.cloud) / .5).toFixed(3),
+            note: +clamp((t - T.note) / (T.stamp - T.note)).toFixed(3), file: +clamp((t - T.file) / FILE).toFixed(3) };
+        }
+        const cap = 1 - clamp((t - T.stamp) / .35);                                  // "Fitting the new key" until it's drawn
+        if (cap > 0) { s.caption = kt.caption; if (kt.captionSide) s.captionSide = kt.captionSide; if (cap < 1) s.captionK = +cap.toFixed(3); }
+        const k = clamp((t - T.order) / .45);
+        if (k > 0) s.pins = [{ card: 'order', at: 'backdoor', k: +k.toFixed(3), done: +clamp((t - T.said) / .25).toFixed(3), stamp: '08:56' }];
+        return s;
+      };
+      const into = camMove(T.cloud, WIDE, BACK, { on: 'plan' }), back = camMove(T.file, BACK, NEAR, { on: 'plan' });
+
+      // the card framing centres on the card as it shows above the composer (the capture's card box runs on under it)
+      const cardOn = () => {
+        const cb = TR.box('card', T.push), col = TR.box('column', T.push), k = D.scale();
+        if (!cb) return 'app:card';
+        const y1 = col ? Math.min(cb.y + cb.h, col.y + col.h) : cb.y + cb.h, sx = CLIENT[2] / css[0], sy = CLIENT[3] / css[1];
+        return [(CLIENT[0] + (cb.x + cb.w / 2) * sx) * k, (CLIENT[1] + (cb.y + y1) / 2 * sy) * k];
+      };
+      let cam1 = null;
       run = seq(root, [
-        // Martin's whole world, locked: Barnaby walks on to the back door, the key disc, his answer typing
-        { src: 'comp/martin-key', at: S, cam: [960, 540, 1], state: keyState,
-          build: l => { syn1 = synLayer(l, () => ({ rev: 'A' })); }, over: t => syn1.render(t) },
-        // the real key card: Martin reads it; his hand to "Give him the key"; the press on the click; answered
-        ...(f3 ? [{ src: appKey(f3), at: M('unlock_card'), cam: move(M('unlock_hover') - .1, 1.0, Q3, B3, 0),
-          build: l => { cur3 = cursor(l, 2.1); },
+        // 4.1 the working frame we left (rule 6); ONE push to the card framing on "but"; held through the click
+        { src: 'live/shop', at: S, cam: (t, it) => (cam1 || (cam1 = D.move(T.push, 'work', 'card', { to: { on: cardOn() }, d: 1.4 })))(t, it) },
+        // 4.2 his world out of the "Fitting the new key" bell: the key turns at the back door; rule 19 (into the back
+        // half with the cloud, back out to the band as the note files); the order card; closes into the order receipt
+        { src: 'comp/martin-sheet', at: T.world, open: { from: BELL, d: .6 }, close: { into: RECEIPT, d: .6 }, state: sheetState,
+          cam: t => (t < T.file ? into(t) : back(t)),
+          // WORKAROUND (reported to the lead for A4): martin-sheet.js marks() appends the note to #floor on every render
+          // and never removes it, so notes from earlier renders stay on the sheet (over the order card). Keep only the
+          // newest, and only while the state has a note on the floor (not yet filing). Harmless once the comp clears it.
           over: (t, l, lt, s) => {
-            const it = run.list.find(x => x.s === s);
-            if (!swap3) swap3 = appSwap(it, [[M('unlock_card'), 'R3', 'open'], [cu - .45, 'R3', 'hover'], [cu, 'R3', 'pressed'], [cu + .12, 'R3', 'resolved']]);
-            swap3(t);
-            const from = Math.max(V(15) + .2, cu - 1.25);
-            if (!prim || t < from || t >= cu + .12) { cur3.at(0, 0, false); return; }
-            const p = hand(t, [from, prim.cx + 330, prim.cy + 240], [{ t: cu, x: prim.cx + 8, y: prim.cy + 6 }]);
-            cur3.at(p[0], p[1], true);
-          } }] : []),
-        // back on the plan: the push into the back door as the key turns in its disc, a ring of brass
-        { src: 'comp/martin-key', at: PL, cam: camB, state: t => Object.assign(keyState(t), { martinSay: SAID(15) }),
-          build: l => {
-            flash = el('div', {}, l); css(flash, { left: '1251px', top: '669px', width: '80px', height: '80px', borderRadius: '50%', background: '#fff', mixBlendMode: 'screen' });
-            keyRing = el('div', {}, l); css(keyRing, { left: '1291px', top: '709px', width: '0px', height: '0px', borderRadius: '50%', border: '5px solid #D3A14A' });
-            syn2 = synLayer(l, () => ({ rev: 'A' }));
-          },
-          over: t => {
-            const k = P(t, u + .12, .7), r = lerp(44, 120, easeOutCubic(k));
-            css(keyRing, { left: (1291 - r) + 'px', top: (709 - r) + 'px', width: 2 * r + 'px', height: 2 * r + 'px', opacity: (k > 0 && k < 1 ? 1 - k : 0).toFixed(3) });
-            flash.style.opacity = (.5 * pulse(t, u + .22, .16)).toFixed(3);
-            syn2.render(t);
+            const notes = s.win().document.querySelectorAll('#floor > .note'), L = sheetState(t).landing;
+            const want = !!(L && L.note > 0 && !(L.file > 0));
+            notes.forEach((n, i) => { if (!want || i < notes.length - 1) n.remove(); });
           } },
-        // Synapse's revision: the cloud round the back door, its delta, the push into the corner, row B stamped; then,
-        // for "Ten pairs from Madison...", the side panel and the plan's own card for the order, answered by voice; and
-        // his world closes back into the 2009 screen
-        { src: 'syn/unlock', at: CK, close: { x: 1542, y: 520, d: .6 },
-          cam: t => t < M('order_card') ? camAt(camB, t) : CARD, state: synB,
-          build: l => {
-            card = noteCard(l, { x: 1362, y: 432, w: 496, hue: '#2459A6', deep: '#173C72', tag: 'An order',
-              title: `${R.order.qty} pairs of ${R.order.part.replace(/ \(.*/, '').toLowerCase()}`,
-              text: `${R.order.part.match(/\(([^,)]*)/)[1]}, from ${R.order.supplier}: ${R.order.each} a pair, ${R.order.total} in all.`,
-              yes: 'Order them', no: 'Not now' });
-          },
-          over: t => card.render({ k: clamp((t - M('order_card') - .15) / .45), said: clamp((t - VE(17) + .4) / .25) }) },
-        { src: 'live/shop', at: M('click_order') - .02, cam: [960, 540, 1],
-          state: t => {
-            const a = M('po') + .3;
-            return { preset: 'shop-po', po: +easeOutCubic(clamp((t - a) / .45)).toFixed(4), poHl: +clamp((t - a) / .3).toFixed(3),
-              loading: t >= M('po') && t < a ? +lerp(.2, 1, (t - M('po')) / .3).toFixed(3) : 0, secs: Math.floor(t - M('click_order')) + 20 };
-          } },
-      ], E, { scene: 4 });
-      mk = run.list[0].s;
+        // 4.3 the whole screen: the receipt in his window; the click on Theo's Purchase Orders; order 3 slides in
+        { src: 'live/shop', at: T.close, cam: [960, 540, 1] },
+      ], E, { scene: 4, desk: D });
+      this.D = D; this.P = P; this.TR = TR;
+    },
+    ready() {
+      sheet = run.list.find(it => it.src === 'comp/martin-sheet').s.win();
+      // the hand starts where scene 3 left it
+      const P3 = (window.POINTERS || []).find(p => p.machine === 'shop' && p.scene && p.scene.id === '3');
+      if (P3 && this.P) { const a = P3.at(S - 1e-3), b = this.P.at(S); if (Math.hypot(a.x - b.x, a.y - b.y) > 2) window.__errors.push(`[s4] the hand starts at ${b.x.toFixed(0)}, ${b.y.toFixed(0)}; scene 3 left it at ${a.x.toFixed(0)}, ${a.y.toFixed(0)}`); }
+      const cl = this.D.rect(S, 'client'), k = this.D.scale();
+      if (cl && (Math.abs(cl.x / k - CLIENT[0]) > 1 || Math.abs(cl.y / k - CLIENT[1]) > 1)) window.__errors.push(`[s4] his client is at ${(cl.x / k).toFixed(0)}, ${(cl.y / k).toFixed(0)}, not ${CLIENT[0]}, ${CLIENT[1]}`);
     },
     render(t) { run.render(t); },
   });

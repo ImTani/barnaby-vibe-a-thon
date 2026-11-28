@@ -105,6 +105,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     btn: getComputedStyle(document.querySelector('.icon-btn.panel')).display, connects: [...document.querySelectorAll('.connect-first, .iconnect')].filter(n => n.getClientRects().length).length }));
   ok('first run: the side panel is closed and its switch hidden', first.closed && first.insp === 'none' && first.btn === 'none', JSON.stringify(first));
   ok('first run: one "Connect a system" on the page, not two', first.connects === 1, String(first.connects));
+  // The hidden pinned request must not create sideways scrolling on the welcome screen.
+  for (const width of [1400, 960, 768, 390, 320]) {
+    await p.setViewport({ width, height: 800 });
+    const bounds = await p.evaluate(() => {
+      const column = document.querySelector('main.grid');
+      const intro = document.querySelector('.msg.intro');
+      column.scrollLeft = 100;
+      return { client: column.clientWidth, scroll: column.scrollWidth, left: column.scrollLeft,
+        introFits: [...intro.children].filter(n => n.getClientRects().length).every(n => {
+          const r = n.getBoundingClientRect(), box = column.getBoundingClientRect();
+          return r.left >= box.left && r.right <= box.right;
+        }) };
+    });
+    ok(`welcome at ${width}px has no horizontal overflow or sideways scroll`,
+      bounds.scroll <= bounds.client + 1 && bounds.left === 0 && bounds.introFits, JSON.stringify(bounds));
+  }
+  await p.setViewport({ width: 1280, height: 657 });
   await film(p, `fixture=${RUN}&theme=dark`);
   await F(p, 'seek', { index: -1 });
   ok('the replay of a run that connects its system starts with none', await p.evaluate(() => document.body.classList.contains('no-system') && document.body.classList.contains('insp-closed')));

@@ -1,26 +1,33 @@
-"""Concept D's soundtrack, on its final clock (video/ad/d/cues.json): one continuous band bed (bed_d.py) whose
-motifs are the effects, every musical hit growing out of it at its time; under every line the bed thins to its dialogue
-layer, ducks and opens the voice band; the voices through rough cut 1's chain; the foley on D's cues; one master.
+"""Concept D's soundtrack, on its final clock (video/ad/d/cues.json): one continuous J-rock anime-opening song played
+by the band (bed_d.py) whose motifs are the effects, every musical hit growing out of it at its time; the hook on the
+lead guitar; the director's own shouts, chants and whoa-ohs stacked from his takes; under every line the song thins to
+its dialogue layer, ducks and opens the voice band; the voices through rough cut 1's chain; the foley on D's cues; one
+master.
 
   runtime/audio/.venv/Scripts/python video/ad/d/audio/score_d.py            (first run: the band renders, a few minutes)
   ... score_d.py --fresh                                                     re-render every instrument
+  ... score_d.py --guide        also write the vocal guide (.demo/review/ad/d_audio/vocal_guide.wav and .mp3)
 
-Writes video/ad/d/audio/soundtrack.wav and its stems music.wav + effects.wav + ambience.wav + voice.wav (+ sfx.wav =
-effects + ambience), 48 kHz stereo, the cue sheet's length; the band's own stems (one per instrument, mastered) and
+Writes video/ad/d/audio/soundtrack.wav and its stems music.wav + vocals.wav + effects.wav + ambience.wav + voice.wav
+(+ sfx.wav = effects + ambience), 48 kHz stereo, the cue sheet's length; the band's own stems (one per instrument, mastered) and
 score_d.json (what played, the render report) under .cache/audio/ad_d/ for check_d.py.
 
 - Music (band_d.py: the approved sound sketch's band and chip; bed_d.py: the bed): E minor at 168 BPM on the clock's
   grid (cues.json -> grid). The bed runs from Thursday night to To Be Continued (its sections in bed_d.section_map());
   the hits (cues.json -> hits) are figures that reserve their instruments and grow out of it: the slams out of a fill,
   the chimes over it, the scouter out of its pulse into the stop, the fanfare over it, Fusion as three stops, the card as
-  its accent, the evolution as the chip taking over, To Be Continued as a record-stop. Under every line: the dialogue
-  layer, the duck, the voice-band carve and its guard (bed_d.py). The harmony and the melody are placeholders for now.
+  its accent, the evolution as the chip taking over, To Be Continued as a record-stop. The song's harmony, its form
+  and the hook are bed_d.py's (the royal road; the final chorus up a whole step). Under every line: the dialogue layer,
+  the duck, the voice-band carve and its guard (bed_d.py).
+- Vocals (vox_stack()): the director's takes, video/ad/d/takes/vox_<hey|chant|whoa>_<n>.wav, each aligned by its onset
+  to its place (sc.vox) and stacked into a crowd (two copies a take, a few cents apart, a little timing spread, panned
+  wide); silence while there are none. The part list is VOCALS.md.
 - Voices: score_ad.voices() line for line (the film's chain: Supertone Clear on the recorded takes, HP 75 Hz, the match
   EQ toward Barnaby, the de-esser, 2.5:1, every line to -20.5 LUFS, one short room), on D's sources: an ad line is
   processed whole as rough cut 1 processes it, then cut by the ad's segments and D's (lines 1 and 2 are the two sentences
   of ad line 1); "You can do that?" is the film's take; "Four hundred, Martin?" (ElevenLabs) is Barnaby's own. Martin's
   two post-credits lines are slots: silent until video/ad/d/takes/<key>_Martin.wav exists, then picked up here (and by
-  layout_d.py) on a re-run.
+  layout_d.py) on a re-run; so is the proof's question to Barnaby when the clock has it (its slot's key).
 - Foley: foley.render() on D's cues as score_ad does (no derived cues: D lists its hand-back stops itself; presses marked
   press_offscreen are not in the list); Tom's phone buzz (score_ad's design); room tone under the proof and the
   post-credits (D's "room" beds); the night beds on Thursday.
@@ -102,6 +109,15 @@ class Score:
     def __init__(self):
         self.dr, self.gt, self.cl = B.Part("drums", 1), B.Part("gtr", 2), B.Part("clean", 3)
         self.bs, self.ac = B.Part("bass", 4, transpose=12), B.Part("acoustic", 5)   # MODO plays E1 on MIDI 40
+        self.rh, self.arp, self.ld = B.Part("rhythm", 6), B.Part("arp", 7), B.Part("lead", 8)
+        self.rh_ks = None                                      # the rhythm guitar's articulation now
+        self.chords: dict = {}                                 # bar: chord, the figures' harmony over the sections'
+        self.chorus: set = set()                               # chorus bars (power chords with 9ths, the drive)
+        self.build: set = set()                                # build bars (the snare climbs)
+        self.hooks: list = []                                  # (where, the hook's notes) for score_d.json
+        self.vox: list = []                                    # (part, place, the entries) for the vocals and the guide
+        self.whoa: list = []                                   # the whoa-ohs' melody (time, MIDI, length)
+        self.sections: list = []
         self.chip: list = []
         self.win: dict[str, list] = {}                         # stem: [(from, to, fade out)]
         self.rev: list = []                                    # (fx-zone source, its length, where its peak lands)
@@ -158,9 +174,15 @@ class Score:
 def compose() -> Score:
     sc = Score()
     dr, gt, cl, bs, ac, C = sc.dr, sc.gt, sc.cl, sc.bs, sc.ac, sc.C
-    band = ["drums", "guitar", "bass"]
+    P9, PW = bed_d.POWER9, bed_d.POWER
+    bed_inst = ["drums", "bass", "rhythm", "arp"]
+    sc.arp.ks(.1, KS_SUS)
 
-    # 1a the cold open: the fill, the slam (the last word lands), two stabs, the last ringing into the cut
+    def bar_no(t):
+        return int(round((t - T0) / BAR))
+
+    # the intro hook (the cold open): the fill, the slam on C (the last word lands), two stabs; the hook on the lead
+    # over C-D-Bm from the slam to the cut
     f, sl, s1, s2, cut = H["cold_fill"], H["cold_slam"], H["cold_stab1"], H["cold_stab2"], MARK["cold_title_out"]
     for i in range(8):
         dr.n(f + i * BEAT / 4, SN, 58 + 6 * i, .1)
@@ -168,70 +190,76 @@ def compose() -> Score:
         dr.n(f + (2 + i / 4) * BEAT, tom, 100 + 2 * i, .2)
     for b, v in ((2, 100), (3, 105), (3.5, 110)):
         dr.n(f + b * BEAT, KICK, v, .1)
+    sc.tag(f, "fill")
     bs.n(f + 3.5 * BEAT, 35, 100, .45 * BEAT)
-    sc.hit(sl, E5 + [59], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM)
+    sc.hit(sl, P9["C"] + [64], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM, bass=36)
     for s in (s1, s2):
         dr.n(s, KICK, 118, .1)
         dr.n(s, SN, 114, .1)
     dr.n(s1, CR2, 100, .2)
-    gt.chord(s1, E5, 118, .4 * BEAT)
-    gt.chord(s2, E5 + [59], 122, cut - s2 + .2)
-    bs.n(s1, 28, 115, .4 * BEAT)
-    bs.n(s2, 28, 118, cut - s2)
-    sc.w(band, f - .05, cut + .25, .4)
-    sc.played.append((f, "cold open: fill, slam, two stabs, ringing into the cut"))
+    gt.chord(s1, P9["C"], 118, .4 * BEAT)
+    gt.chord(s2, P9["C"], 122, .9 * BEAT)
+    bs.n(s1, 36, 115, .4 * BEAT)
+    bs.n(s2, 36, 118, .9 * BEAT)
+    b1 = bar_no(sl)
+    sc.chords.update({b1: "C", b1 + 1: "D", b1 + 2: "Bm"})
+    sc.chorus.update({b1, b1 + 1, b1 + 2})
+    sc.reserve(bed_inst, sl, sl + BAR)                          # bar 1 is the slam's
+    hk = bed_d.lay_hook(sc, sl, [1, 2, 3], BEAT, cut=cut)
+    sc.hooks.append(("intro hook", hk))
+    sc.played.append((f, "the intro hook: the fill, the slam on C, two stabs, the hook over C-D-Bm to the cut"))
 
-    # 1b the System chime (its tail is gated before "Look after them for me."), the quests' chime ringing into the
-    # title, a reversed crash swelling into the title's hit
+    # Thursday night: the quiet first verse (Em-C-G-D) under the System chime and the quests' chime; a C-D build into
+    # the title; a reversed crash swells into its hit
     t = H["summon_chime"]
     sc.chime(t)
     sc.w(["clean"], t - .05, t + 3 * BEAT, .4)
     t = H["quest_chime"]
     sc.chime(t, dur=4.0)
     sc.w(["clean"], t - .05, H["title_slam"] + .1, 1.0)
+    tt = bar_no(H["title_slam"])
+    sc.chords.update({tt - 2: "C", tt - 1: "D"})
+    sc.build.update({tt - 2, tt - 1})
     sc.rev.append(("crash", 2 * BEAT, H["title_slam"]))
     sc.w(["reversed"], H["title_slam"] - 2 * BEAT - .05, H["title_slam"] + .03, .03)
-    sc.played += [(H["summon_chime"], "System chime"), (t, "quest chime, the shimmer ringing under the README"),
-                  (H["title_slam"] - 2 * BEAT, "FIGURE readme_swell: reversed crash into the title")]
+    sc.played += [(H["summon_chime"], "the System chime over the quiet verse"), (t, "the quests' chime"),
+                  (H["title_slam"] - 2 * BAR, "the build (C-D) into the title, a reversed crash")]
 
-    # 4 the title: the opening's hit resolved under the mark (the full chord, one crash, the harmonics E5 and B5
-    # together in the shimmer), ringing to EP. 1's slam
+    # the title: the first chorus. The band arrives on C (one crash, the harmonics E5 and B5 together in the shimmer),
+    # BAR-NA-BY!, the hook over C-D-Bm-Em; EP. 1's slam lands on the third bar's last beat
     t, nxt = H["title_slam"], H["ep1_slam"]
-    sc.hit(t, E5 + [59, 64], BAR, crashes=(CR1,), snare=None)
-    sc.reserve(["drums", "bass"], t, t + BEAT)
+    sc.hit(t, P9["C"] + [64], BAR, crashes=(CR1,), snare=None, bass=36)
+    sc.reserve(bed_inst, t, t + BEAT)
     cl.n(t, 64, 108, nxt - t - .3, hum=0)
     cl.n(t + .02, 71, 110, nxt - t - .3, hum=0)
-    sc.w(band + ["clean"], t - .05, nxt, .5)
-    sc.played.append((t, "title: the hit resolved, ringing to EP. 1's slam"))
+    sc.w(["clean"], t - .05, nxt, .5)
+    sc.chords.update({tt: "C", tt + 1: "D", tt + 2: "Bm", tt + 3: "Em"})
+    sc.chorus.update({tt, tt + 1, tt + 2, tt + 3})
+    hk = bed_d.lay_hook(sc, t, [1, 2, 3, 4], BEAT)
+    sc.hooks.append(("first chorus", hk))
+    sc.vox.append(("chant", t, [t, t + BEAT, t + 2 * BEAT]))
+    sc.played.append((t, "the first chorus: C-D-Bm-Em, the hook, BAR-NA-BY!"))
 
-    # EP. 1-4 title slams: the power-chord hit, ringing a bar under the card; QUEST CLEARED: the chime, a one-beat fill
-    # into the next slam; the last: the chime, bigger
+    # EP. 1-4 slams: the power-chord hit out of a fill, the groove going on after it; "Hey!"; QUEST CLEARED: the chime
+    # over the groove, a one-beat fill into the next slam
     for k in (1, 2, 3, 4):
         t = H[f"ep{k}_slam"]
-        sc.hit(t)
-        sc.reserve(["drums", "bass"], t, t + BEAT)             # the hit's beat; the groove goes on after it
+        sc.hit(t, P9["Em"] + [52])
+        sc.reserve(bed_inst, t, t + BEAT)
         if k == 1:
-            sc.fill_beat(t)                                    # out of the title's groove into EP. 1's slam
-        sc.played.append((t, f"EP. {k} slam out of a fill"))
+            sc.fill_beat(t)
+        sc.vox.append(("hey", t, [t]))
+        sc.played.append((t, f"EP. {k} slam out of a fill, Hey!"))
     for k in (1, 2, 3):
         t, slam = H[f"qc{k}_chime"], H[f"ep{k + 1}_slam"]
         sc.chime(t, dur=2.5)
         sc.fill_beat(slam)
         sc.w(["clean"], t - .05, slam + .6, .5)
-        sc.w(["drums"], slam - BEAT - .05, slam + .02, .02)
-        sc.played.append((t, f"QUEST CLEARED {k}: chime, a one-beat fill into EP. {k + 1}"))
-    t = H["qc4_chime"]
-    sc.chime(t, dur=2.5)
-    cl.chord(t + 2 * BEAT, [52, 59, 64, 71], 112, 2.4, spread=.03, hum=0)   # E4 B4 E5 B5 together
-    dr.n(t + 2 * BEAT, CR2, 92, .3, hum=0)
-    dr.n(t + 2 * BEAT, KICK, 100, .1, hum=0)
-    bs.n(t + 2 * BEAT, 28, 96, 2 * BEAT, hum=0)
-    sc.w(["clean"], t - .05, MARK["qc4_out"] + .8, .7)
-    sc.reserve(["drums", "bass"], t + 2 * BEAT, t + 3 * BEAT)
-    sc.fill_beat(bar_line_after(t + 2.5 * BEAT))               # a fill into Tuesday's groove
-    sc.played.append((t, "ALL QUESTS CLEARED: the chime over the groove, then E4 B4 E5 B5 together, a crash, a fill"))
+        sc.played.append((t, f"QUEST CLEARED {k}: the chime over the groove, a fill into EP. {k + 1}"))
+    q1 = bar_no(H["qc1_chime"] - BEAT * 3)
+    sc.chords.update({q1: "D", q1 + 1: "D"})
 
-    # 2 the scouter: palm-muted E5 chugs in quarters, then sixteenths climbing a semitone every two (E to B), the squeal
+    # the scouter: the palm-mutes accelerate (quarters, then sixteenths climbing E to B) into the squeal; the stop
     q, s16, sq = H["ep1_scouter"], H["ep1_scouter_16ths"], H["ep1_squeal"]
     gt.ks(q, KS_PM)
     for i in range(4):
@@ -251,6 +279,7 @@ def compose() -> Score:
         dr.n(t, SN, 110, .1)
     for i in range(4):
         dr.n(s16 + (3 + i / 4) * BEAT, SN, 96 + 8 * i, .08)
+    sc.tag(s16 + 3 * BEAT, "fill")
     gt.ks(sq, KS_PINCH)
     gt.n(sq, 64, 127, 1.95 * BEAT, hum=0)
     sc.tag(sq, "lead")
@@ -267,13 +296,16 @@ def compose() -> Score:
     bs.n(sq, 28, 122, 1.8 * BEAT)
     for x, v in ((KICK, 127), (CR1, 122), (CR2, 116), (SN, 118)):
         dr.n(sq, x, v, .3, hum=.002)
-    sc.off.append((sq + .75, H["qc1_chime"] - .02, .3))       # the stop under IT'S UNDER TWO!
-    sc.played += [(q, "scouter: the pulse in quarters"), (s16, "scouter: sixteenths climbing"), (sq, "the squeal"),
-                  (sq + .75, "the stop, to QUEST CLEARED")]
+    sc.off.append((sq + .75, H["qc1_chime"] - .02, .3))
+    sc.played += [(q, "the scouter: the pulse in quarters"), (s16, "sixteenths climbing"), (sq, "the squeal"),
+                  (sq + .75, "the stop under IT'S UNDER TWO!")]
 
-    # EP. 2: the A-button blip (Gen 3 SE_SELECT), the move-learned fanfare (Gen 3 MUS_LEVEL_UP, in G): its first
-    # triplet on the hit; the guitar doubles in octaves, the bass and kit under it
+    # EP. 2: an Am-D build into the fanfare (G); the A-button blip; the move-learned fanfare over the groove's kick and
+    # hats, its own guitar (octaves) and bass
     blip = H["ep2_blip"]
+    fb2 = bar_no(blip)
+    sc.chords.update({fb2 - 2: "Am", fb2 - 1: "D", fb2: "G", fb2 + 1: "G", fb2 + 2: "D"})
+    sc.build.update({fb2 - 2, fb2 - 1})
     sc_blip(sc, blip)
     f1 = H["ep2_fanfare"] - 8 * TICK
     for tk in (8, 16, 24):
@@ -295,44 +327,57 @@ def compose() -> Score:
     bs.n(f1 + 32 * TICK, 31, 118, 1.5 * BEAT, hum=.001)
     for x, v in ((KICK, 124), (CR1, 112)):
         dr.n(f1 + 32 * TICK, x, v, .3, hum=.001)
-    sc.w(["chip"], blip - .05, f1 + 32 * TICK + 1.5 * BEAT + .5, .5)
     fend = f1 + 32 * TICK + 1.5 * BEAT
-    sc.reserve(["drums"], blip - .02, fend, "talk")           # the groove's kick and hats go on under the fanfare
-    sc.reserve(["bass"], blip - .02, fend)                     # its own bass line
-    sc.played += [(blip, "text-box blip"), (H["ep2_fanfare"], "move-learned fanfare over the groove")]
+    sc.w(["chip"], blip - .05, fend + .5, .5)
+    sc.reserve(["drums"], blip - .02, fend, "talk")
+    sc.reserve(["bass", "rhythm", "arp"], blip - .02, fend)
+    sc.played += [(blip - 2 * BAR, "EP. 2: the Am-D build"), (blip, "the blip"),
+                  (H["ep2_fanfare"], "the move-learned fanfare over the groove (G)")]
 
-    # EP. 3: Fusion: FU (kick and a held low E), SION (C5), HA! (the band on E5, two crashes, the slide down an octave)
+    # EP. 3: Fusion: FU (kick and a held low E), SION (D5), HA! on the chorus's C: the band, two crashes, Hey!, the
+    # slide, the hook's first bar; the groove crashes back in; a C-D build into EP. 4
     fu, si, ha = H["ep3_fu"], H["ep3_sion"], H["ep3_ha"]
+    hb3 = bar_no(ha)
+    sc.chords.update({hb3 - 1: "D", hb3: "C", hb3 + 1: "D", hb3 + 2: "Bm", hb3 + 3: "Em"})
+    sc.chorus.add(hb3)
     dr.n(fu, KICK, 127, .2, hum=0)
     bs.n(fu, 28, 124, 1.9 * BEAT, hum=0)
     gt.ks(si, KS_SUS)
-    gt.chord(si, C5, 122, 1.85 * BEAT)
-    bs.n(si, 36, 110, 1.85 * BEAT, hum=0)
+    gt.chord(si, PW["D"], 122, 1.85 * BEAT)
+    bs.n(si, 38, 110, 1.85 * BEAT, hum=0)
     for x, v in ((KICK, 127), (SN, 122), (CR1, 126), (CR2, 120), (T4, 110)):
         dr.n(ha, x, v, .3, hum=.002)
-    gt.chord(ha, E5 + [59, 64], 126, 1.85 * BEAT)
-    bs.n(ha, 28, 126, 1.0 * BEAT, hum=0)
+    gt.chord(ha, P9["C"] + [64], 126, 1.85 * BEAT)
+    bs.n(ha, 36, 126, 1.0 * BEAT, hum=0)
     gt.bend(ha - .05, 0)
     for k in range(40):
         u = (k + 1) / 40
         gt.bend(ha + .75 * BEAT + u * 1.0 * BEAT, -12 * u ** 1.6)
     gt.bend(ha + 2.0 * BEAT, 0)
-    sc.reserve(["drums", "bass"], fu - .01, ha + 2 * BEAT)    # the groove stops dead on the three hits
+    sc.reserve(bed_inst, fu - .01, ha + 2 * BEAT)
     sc.crash_back.append(round(ha + 2 * BEAT, 6))
-    sc.played += [(fu, "FU: the groove stops dead"), (si, "SION"), (ha, "HA!"),
-                  (ha + 2 * BEAT, "the groove crashes back in")]
+    tom_line = min(float(v["speech"][0]) for v in CUES["voice"] if float(v["speech"][0]) > ha)
+    hk = bed_d.lay_hook(sc, ha, [1], BEAT, cut=tom_line - bed_d.LINE_PRE)
+    sc.hooks.append(("Fusion's HA! (chorus)", hk))
+    sc.vox.append(("hey", ha, [ha]))
+    e4 = bar_no(H["ep4_slam"])
+    sc.chords.update({e4 - 2: "C", e4 - 1: "D"})
+    sc.build.update({e4 - 2, e4 - 1})
+    sc.played += [(fu, "FU: the groove stops dead"), (si, "SION (D5)"), (ha, "HA! on the chorus's C, Hey!, the hook"),
+                  (ha + 2 * BEAT, "the groove crashes back in"), (H["ep4_slam"] - 2 * BAR, "the C-D build into EP. 4")]
 
-    # EP. 4: the card: a reversed crash into the click; the stab, then C5 and D5 held (IV to V of the evolution's G)
+    # EP. 4: the card: a reversed crash over the groove into the click; the stab is the groove's accent, then C5, D5
+    # held (IV to V of the evolution's G)
     sw, ck = H["ep4_swell"], H["ep4_stab"]
-    dr.n(FX0, CR1, 124, .5, hum=0)                            # the crash to reverse (fx zone)
+    dr.n(FX0, CR1, 124, .5, hum=0)
     sc.rev.append(("crash", ck - sw, ck))
     sc.w(["reversed"], sw - .05, ck + .03, .03)
     for x, v in ((KICK, 127), (CR1, 124), (SN, 118)):
         dr.n(ck, x, v, .3, hum=.002)
     gt.ks(ck, KS_SUS)
-    gt.chord(ck, E5 + [59], 124, .9 * BEAT)
+    gt.chord(ck, P9["Em"] + [52], 124, .9 * BEAT)
     bs.n(ck, 28, 124, .9 * BEAT)
-    for b, ch, root in ((1, C5, 36), (1.5, D5, 38)):
+    for b, ch, root in ((1, PW["C"], 36), (1.5, PW["D"], 38)):
         gt.chord(ck + b * BEAT, ch, 120, (.45 if b == 1 else .9) * BEAT)
         bs.n(ck + b * BEAT, root, 118, (.45 if b == 1 else .9) * BEAT)
         dr.n(ck + b * BEAT, KICK, 120, .1)
@@ -340,21 +385,21 @@ def compose() -> Score:
     dr.n(ck + 1.5 * BEAT, CR2, 110, .3)
     sc.played += [(sw, "the card's swell over the groove"), (ck, "the stab on the click: the groove's accent, C5, D5")]
 
-    # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the intro's trill; the loop as written
-    # (two bars: seven stabs, the eighth chord held over the 32nd roll); the arpeggio bar, the flashes speeding up; the flash;
-    # the band on the reveal; the fanfare; its last chord re-struck on the chip, fading on the beat, to the cut
+    # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the chip takes over; the band on the
+    # reveal (Hey!); the fanfare; on the hold the chip re-strikes the last chord and the lead sings the hook's bright
+    # last bar to the cut
     e0 = H["evo_start"]
     for k in range(4):
         C("p1", e0 + 6 * k * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 96, duty=.5)
         C("p2", e0 + (6 + 6 * k) * TICK, 79 if k % 2 == 0 else 74, 6 * TICK, 80, duty=.25)
     C("wave", e0, 59, 48 * TICK, 90)
-    lp = H["evo_loop"]                                         # the loop as written: two bars (its ticks 0-191)
+    lp = H["evo_loop"]
     for qn in range(8):
         top, mid, bass, d = (69, 59, 38, 24) if qn == 7 else ((67, 57, 36, 6) if qn % 2 == 0 else (67, 59, 38, 6))
         C("p1", lp + 24 * qn * TICK, top, d * TICK, 100, duty=.5)
         C("p2", lp + 24 * qn * TICK, mid, d * TICK, 90, duty=.25)
         C("wave", lp + 24 * qn * TICK, bass, d * TICK, 110)
-    for qn in range(6):                                        # the flashes: quarters, then a 32nd roll on beats 7-8
+    for qn in range(6):
         C("noise", lp + 24 * qn * TICK, 0, 6 * TICK, 90)
     for k in range(16):
         C("noise", lp + (144 + 3 * k) * TICK, 0, 3 * TICK, 60 + 3 * k)
@@ -369,13 +414,14 @@ def compose() -> Score:
         C("noise", ar + 6 * k * TICK, 0, 6 * TICK, 80 + 2 * k)
     for k in range(16):
         C("noise", ar + (48 + 3 * k) * TICK, 0, 3 * TICK, 90 + 2 * k)
-    C("noise", MARK["evo_flash"], 0, .12, 127, clock=20000.0)      # the white flash
+    C("noise", MARK["evo_flash"], 0, .12, 127, clock=20000.0)
     rv = H["evo_reveal"]
     for x, v in ((KICK, 127), (CR1, 126), (CR2, 122), (SN, 120)):
         dr.n(rv, x, v, .3, hum=.002)
     gt.ks(rv, KS_SUS)
     gt.chord(rv, G5 + [59], 124, 1.0 * BEAT)
     bs.n(rv, 38, 122, .45 * BEAT)
+    sc.vox.append(("hey", rv, [rv]))
     lead = [(12, 83, 22), (36, 79, 22), (60, 74, 40), (108, 84, 4), (116, 84, 4), (124, 84, 4), (132, 81, 4),
             (140, 81, 4), (148, 84, 4), (156, 83, 48)]
     harm = [(12, 74, 22), (36, 71, 22), (60, 67, 16), (76, 62, 6), (84, 59, 6), (92, 67, 6), (100, 71, 6),
@@ -398,15 +444,15 @@ def compose() -> Score:
     for tk in perc:
         C("noise", rv + tk * TICK, 0, 4 * TICK, 70)
     k = 0
-    while hold + k * BEAT < out - .15:                         # the last chord (G over B) re-struck on the beat
+    while hold + k * BEAT < out - .15:
         t = hold + k * BEAT
         v = 96 * .8 ** k
-        C("p1", t, 83, .92 * BEAT, v, duty=.25, vib=(.05, 6.0, .2))
-        C("p2", t, 79, .92 * BEAT, v * .8, duty=.125)
+        C("p1", t, 83, .92 * BEAT, v * .8, duty=.25, vib=(.05, 6.0, .2))
+        C("p2", t, 79, .92 * BEAT, v * .7, duty=.125)
         C("wave", t, 47, .92 * BEAT, v)
         k += 1
     for tk, m, d in lead:
-        gt.n(rv + tk * TICK, m - 12, 118, (out - .1 - last) if tk == 156 else max(d, 4) * TICK * .95, hum=.002)
+        gt.n(rv + tk * TICK, m - 12, 118, (hold - last) if tk == 156 else max(d, 4) * TICK * .95, hum=.002)
     for tk, m, d in harm:
         gt.n(rv + tk * TICK, m - 12, 108, (out - .1 - last) if tk == 156 else max(d, 4) * TICK * .95, hum=.002)
     for tk, m, d in bassl:
@@ -417,14 +463,41 @@ def compose() -> Score:
         dr.n(rv + tk * TICK, KICK, 112, .1, hum=.002)
     for x, v in ((KICK, 124), (CR1, 116), (CR2, 110)):
         dr.n(last, x, v, .3, hum=.002)
-    sc.off.append((e0 + .3, rv - .02, .3))                     # the chip takes over; the band waits for the reveal
+    hk = bed_d.lay_hook(sc, hold - 0 * BEAT, ["4g"], BEAT, hold_to=out - .12)
+    sc.hooks.append(("the evolution's reveal (chorus): the bright last bar on the hold", hk))
+    sc.off.append((e0 + .3, rv - .02, .3))
     sc.w(["chip"], e0 - .05, out, .3)
-    sc.played += [(e0, "evolution intro"), (lp, "evolution loop"), (ar, "the arpeggio bar"), (rv, "the reveal"),
-                  (H["evo_fanfare"], "the evolved fanfare"), (hold, f"its last chord re-struck {k} times to the cut")]
+    sc.played += [(e0, "evolution intro (the chip takes over)"), (lp, "the evolution loop"), (ar, "the arpeggio bar"),
+                  (rv, "the reveal: the band crashes in, Hey!"), (H["evo_fanfare"], "the evolved fanfare"),
+                  (hold, f"the hold: the chip re-strikes G {k} times, the lead sings the hook's bright last bar")]
 
-    # Tuesday: To Be Continued, in free time at its marks (the sketch's cue): the reversed Em swell (the acoustic's Em
-    # in the record's piano voicing and the bass's E2, from the fx zone), the harmonics G4 B4 E5 brushed, the phrase,
-    # A4 held, fading under the next card (cues.json -> beats.tbc: the fade from +7.62 s, silent from +9.52 s)
+    # ALL QUESTS CLEARED: the final chorus. The chime over the groove and a fill; the key change up a whole step on the
+    # next bar line (A major: D-E, then F#m-D-A-E under the words, then C#m-A): BAR-NA-BY!, the hook's first two bars
+    # (to Priya's words); after "Guilty." its last two (the bright ending) with the whoa-ohs, held into the record-stop
+    t = H["qc4_chime"]
+    sc.chime(t, dur=2.5)
+    sc.w(["clean"], t - .05, MARK["qc4_out"] + .8, .7)
+    kc = bar_line_after(t + .1)
+    sc.fill_beat(kc)
+    b0 = bar_no(kc)
+    sc.chords.update({b0: "D", b0 + 1: "E", b0 + 2: "F#m", b0 + 3: "D", b0 + 4: "A", b0 + 5: "E", b0 + 6: "C#m",
+                      b0 + 7: "A", b0 + 8: "A"})
+    sc.chorus.update({b0, b0 + 1, b0 + 6, b0 + 7, b0 + 8})
+    priya = min(float(v["speech"][0]) for v in CUES["voice"] if float(v["speech"][0]) > kc)
+    hk = bed_d.lay_hook(sc, kc, [1, 2], BEAT, transpose=2, cut=priya - bed_d.LINE_PRE)
+    sc.hooks.append(("ALL QUESTS CLEARED: the final chorus, up a whole step (bars 1-2)", hk))
+    sc.vox.append(("chant", kc, [kc, kc + BEAT, kc + 2 * BEAT]))
+    w0, freeze = kc + 6 * BAR, MARK["tue_freeze"]
+    hk = bed_d.lay_hook(sc, w0, [3, "4g"], BEAT, transpose=2, hold_to=freeze + bed_d.STOP_LEN)
+    sc.hooks.append(("the final chorus (bars 3-4, the bright end) into the record-stop", hk))
+    sc.vox.append(("whoa", w0, [n[0] for n in hk]))
+    sc.whoa = [(t_, n - 12, d) for t_, n, d in hk]                # the whoa-ohs: the hook an octave down
+    sc.played += [(t, "ALL QUESTS CLEARED: the chime over the groove, a fill"),
+                  (kc, "the key change up a whole step (A major), BAR-NA-BY!, the hook"),
+                  (w0, "the hook's last two bars, the whoa-ohs, into the record-stop")]
+
+    # To Be Continued: the record-stop on the freeze (music()), then the free-time cue alone: the reversed Em swell
+    # under the chorus's last bars, the harmonics, the phrase, A4 held, fading under the next card
     sw0, h0, p0, a4 = MARK["tue_tbc"], MARK["tue_freeze"], MARK["tue_phrase"], MARK["tue_held"]
     tb_ = CUES["beats"]["tbc"]
     ac.chord(FX0, [40, 47, 52, 55, 59, 64], 100, 5.0, spread=.02, hum=0)
@@ -442,11 +515,11 @@ def compose() -> Score:
     sc.w(["reversed"], sw0 - .05, h0 + .03, .03)
     sc.w(["acoustic"], p0 - .05, silent, silent - fade0)
     sc.w(["clean"], h0 - .05, nxt, .05)
-    sc.played += [(sw0, "To Be Continued: the swell"), (h0, "the harmonics"), (p0, "the phrase"), (a4, "A4 held"),
-                  (fade0, "fading under the next card")]
+    sc.played += [(sw0, "the reversed swell under the chorus's end"), (h0, "the record-stop; the harmonics"),
+                  (p0, "the phrase"), (a4, "A4 held"), (fade0, "fading under the next card")]
 
-    # Next time: the chime; FIGURE next_bookend (the cold open's slam again on the next title), cut into the end card's
-    # silence. Skipped if the card is too short for it.
+    # Next time: the chime; the bookend back in the original key: the fill, the hit on G, the hook's bright last bar,
+    # two stabs, cut dead into the end card's silence
     t = nxt
     sc.chime(t)
     sc.w(["clean"], t - .05, t + 3 * BEAT, .5)
@@ -461,21 +534,24 @@ def compose() -> Score:
             dr.n(fb + (2 + i / 4) * BEAT, tom, 100 + 2 * i, .2)
         for b, v in ((2, 100), (3, 105), (3.5, 110)):
             dr.n(fb + b * BEAT, KICK, v, .1)
-        sc.hit(hb, E5 + [59], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM)
+        sc.tag(fb, "fill")
+        sc.hit(hb, P9["G"] + [55], 2.0 * BEAT, crashes=(CR1, CR2), snare=RIM, bass=31)
         for b in (2, 3):
             dr.n(hb + b * BEAT, KICK, 118, .1)
             dr.n(hb + b * BEAT, SN, 114, .1)
-        gt.chord(hb + 2 * BEAT, E5, 118, .4 * BEAT)
-        gt.chord(hb + 3 * BEAT, E5 + [59], 122, endc - hb - 3 * BEAT + .2)
-        bs.n(hb + 2 * BEAT, 28, 115, .4 * BEAT)
-        bs.n(hb + 3 * BEAT, 28, 118, endc - hb - 3 * BEAT + .2)
-        sc.played += [(t, "next chime"), (fb, "FIGURE next_bookend: the fill"), (hb, "the bookend's hit"),
+        gt.chord(hb + 2 * BEAT, P9["G"], 118, .4 * BEAT)
+        gt.chord(hb + 3 * BEAT, P9["G"], 122, endc - hb - 3 * BEAT + .2)
+        bs.n(hb + 2 * BEAT, 31, 115, .4 * BEAT)
+        bs.n(hb + 3 * BEAT, 31, 118, endc - hb - 3 * BEAT + .2)
+        hk = bed_d.lay_hook(sc, hb, ["4g"], BEAT, cut=endc)
+        sc.hooks.append(("Next time's bookend: the hook's last bar, in the original key", hk))
+        sc.played += [(t, "next chime"), (fb, "the bookend's fill"), (hb, "the hit on G, the hook's last bar"),
                       (endc, "cut into the end card's silence")]
     else:
         sc.played.append((t, "next chime (no room for the bookend)"))
 
-    # post-credits: one last blip after "Not now", with air after Martin's last line (its slot, or his take once it
-    # lands: layout_d.py sizes the slot from it)
+    # post-credits: the last blip after "Not now", with air after Martin's last line; a tiny chip loop (the royal road,
+    # arpeggiated) under the room tone, ducked under the lines, stopping on "Not now"
     last_line = max(float(v.get("slot_end") or v["speech"][1]) for v in CUES["voice"] if v["scene"] == 18)
     pb = max(H["post_blip"], last_line + BLIP_AIR)
     if pb != H["post_blip"]:
@@ -483,26 +559,28 @@ def compose() -> Score:
     sc_blip(sc, pb)
     sc.w(["chip"], pb - .05, pb + .4, .1)
     sc.played.append((pb, f"the last blip, {pb - last_line:.2f} s after Martin's last line"))
-    # post-credits: a tiny chip loop under the room tone (PLACEHOLDER harmony: the tonic), ducked under the lines,
-    # stopping on "Not now"
     a0, a1 = bar_line_after(MARK["post_in"] + .6), MARK["post_click"]
+    wins = bed_d.line_windows([v for v in CUES["voice"] if v["scene"] == CUES["voice"][-1]["scene"]])
     k = 0
-    while a0 + k * BEAT / 2 < a1 - .05:
+    while a0 + k * BEAT / 2 < a1 - .05:                      # under a line (a take or its slot) only the wave's roots
         t = a0 + k * BEAT / 2
-        if k % 2 == 0:
-            C("wave", t, 40, .45 * BEAT, 58)
-        C("p2", t, [64, 67, 71, 67][k % 4], .4 * BEAT, 30, duty=.125)
+        ch = ["C", "D", "Bm", "Em"][int(k // 8) % 4]
+        under = any(a <= t < b for a, b in wins)
+        if k % 2 == 0 and (not under or k % 4 == 0):
+            C("wave", t, bed_d.ROOT[ch] + 12, .45 * BEAT, 50 if under else 58)
+        if not under:
+            C("p2", t, bed_d.ARP[ch][bed_d.ARP_ORDER[k % 8] % 4] + 12, .4 * BEAT, 30, duty=.125)
         k += 1
     sc.w(["chip"], a0 - .05, a1 + .1, .15)
-    sc.played.append((a0, "post-credits: a tiny chip loop under the room tone (placeholder harmony)"))
+    sc.played.append((a0, "post-credits: a tiny chip loop (the royal road) under the room tone"))
 
     # the bed, around the figures (bed_d.py); every crash's onset tagged for check_d.py
-    sc.sections = bed_d.section_map(MARK, H, BEAT)
+    sc.sections = bed_d.section_map(MARK, H)
     bed_d.lay_bed(sc, sc.sections, CUES["voice"], T0, BEAT)
     for t, note, _, _ in sc.dr.notes:
         if note in (CR1, CR2):
             sc.tag(t, "crash")
-    sc.off.append((MARK["end_in"], DUR + 1, .06))              # the end card: silence
+    sc.off.append((MARK["end_in"], DUR + 1, .06))
     return sc
 
 
@@ -557,6 +635,12 @@ def music(sc: Score, fresh: bool, report: dict) -> tuple[np.ndarray, dict]:
     clean = B.render_part(B.AME, sc.cl, RDUR, bc, setup=lambda p: B.setp(p, {9: 0.0, 95: 0.0}), fresh=fresh,
                           tag="clean", report=report)
     bass = B.render_part(B.MODO, sc.bs, RDUR, bc, wait=3.0, fresh=fresh, report=report)
+    rhy = B.render_part(B.AME, sc.rh, RDUR, bc, setup=lambda p: B.setp(p, {9: 1.0, 95: 1.0}), fresh=fresh,
+                        tag="rhythm", report=report)
+    arp = B.render_part(B.AME, sc.arp, RDUR, bc, setup=lambda p: B.setp(p, {9: 0.0, 95: 0.0}), fresh=fresh,
+                        tag="arp", report=report)
+    lead = B.render_part(B.AME, sc.ld, RDUR, bc, setup=lambda p: B.setp(p, {9: 0.0, 206: 1.0, 95: 1.0}), fresh=fresh,
+                         tag="lead", report=report)
     acou = B.render_part(B.AGML, sc.ac, RDUR, bc, wait=8.0, fresh=fresh, report=report)
     ch = B.chip_render(sc.chip, N)
     report["chip"] = {"plugin": "own synthesis", "notes": len(sc.chip),
@@ -576,7 +660,8 @@ def music(sc: Score, fresh: bool, report: dict) -> tuple[np.ndarray, dict]:
                  ) * (np.linspace(0, 1, n_) ** 1.6)
         i1 = int((t_end - .004) * SR)
         rev[kind][:, i1 - n_:i1] += y
-    drums, gtr, clean, bass, acou = (x[:, :N].copy() for x in (drums, gtr, clean, bass, acou))
+    drums, gtr, clean, bass, acou, rhy, arp, lead = (x[:, :N].copy() for x in (drums, gtr, clean, bass, acou, rhy, arp,
+                                                                                lead))
 
     print("effects ...")
     crys = B.render_fx(B.CRYSTAL, clean, B.crystal_setup(BPM), "crystal", bc, fresh, report=report)
@@ -586,6 +671,7 @@ def music(sc: Score, fresh: bool, report: dict) -> tuple[np.ndarray, dict]:
     dry_tbc = np.convolve(dry_tbc, np.ones(2400) / 2400, mode="same").astype(np.float32)    # 50 ms crossfades
     clean = clean * dry_tbc + shim * 1.15 * (1 - dry_tbc)
     dcp = B.render_fx(B.DECAP, drums, lambda p: None, "decap_drums", bc, fresh, report=report)
+    lead = B.render_fx(B.ECHOBOY, lead, B.echoboy_setup(BPM), "echoboy_lead", bc, fresh, report=report)
 
     def norm(x, to):
         act = np.abs(x).max(0) > 1e-4
@@ -596,18 +682,20 @@ def music(sc: Score, fresh: bool, report: dict) -> tuple[np.ndarray, dict]:
                         ch["p1"] * .95 + ch["p2"] * .75 + ch["wave"] * .8 + ch["noise"] * .45])
     kit = drums + .35 * norm(dcp, -16.5)
     kit = kit * cq.limiter_gain(kit, B.db_(np.abs(kit).max()) - DRUM_LIMIT)
-    stems = {"drums": norm(kit, -16.5), "guitar": norm(gtr, -15.5),
+    stems = {"drums": norm(kit, -16.5), "guitar": norm(gtr, -15.5), "rhythm": norm(rhy, -17.5),
+             "arp": norm(arp, -20.5), "lead": norm(lead, -16.5),
              "clean": norm(clean, -19.0), "bass": norm(bass, -17.0), "acoustic": norm(acou, -17.0),
              "chip": norm(chipst, -17.5),
              "reversed": norm(rev["crash"], -21.0) + norm(rev["swell"], -20.0)}   # each kind levelled on its own
-    bed = ("drums", "guitar", "bass")                         # the bed's instruments (and the figures they play)
+    bed = ("drums", "guitar", "bass", "rhythm", "arp", "lead")   # the bed's instruments (and the figures they play)
     off = off_envelope(sc.off)
     for k in stems:
         stems[k] = stems[k] * (off if k in bed else envelope_of(sc.win.get(k, [])))
     freeze, stop_to = MARK["tue_freeze"], (sc.bookend_from or MARK["end_in"]) - .05
     for k in bed:                                              # To Be Continued: the record-stop on the freeze
         stems[k] = bed_d.tape_stop(stems[k], freeze, until=stop_to)
-    send_bed = cq.sos_filter(sum(stems[k] * s for k, s in (("drums", .18), ("guitar", .15), ("bass", .05))),
+    send_bed = cq.sos_filter(sum(stems[k] * s for k, s in (("drums", .18), ("guitar", .15), ("bass", .05),
+                                                           ("rhythm", .12), ("arp", .3), ("lead", .2))),
                              "highpass", 220).astype(np.float32)
     send_fig = cq.sos_filter(sum(stems[k] * s for k, s in (("acoustic", .35), ("chip", .22), ("clean", .2))),
                              "highpass", 220).astype(np.float32)
@@ -751,10 +839,97 @@ def room_beds() -> np.ndarray:
     return amb
 
 
+VOX_LUFS = -19.0           # each take's loudness before the stack
+
+
+def _onset(y: np.ndarray, rel_db: float = -30.0) -> float:
+    """A take's first 5 ms frame within rel_db of its loudest (s)."""
+    hop = int(.005 * SR)
+    m = len(y) // hop
+    if m == 0:
+        return 0.0
+    e = 20 * np.log10(np.abs(y[: m * hop]).reshape(m, hop).max(1) + 1e-9)
+    return float(np.argmax(e > e.max() + rel_db) * hop / SR)
+
+
+def vox_stack(sc: Score) -> tuple[np.ndarray, dict]:
+    """The director's vocal takes (video/ad/d/takes/vox_<part>_<n>.wav: one shout, one chant or one whoa-oh phrase a
+    file), each levelled, aligned by its onset to every place of its part (sc.vox) and stacked into a crowd: two copies
+    a take, 3-9 cents either side, 10 ms of timing spread, panned across the field; a short room. Silence if none."""
+    import pyloudnorm as pyln
+    meter = pyln.Meter(SR)
+    rng = np.random.default_rng(23)
+    out = np.zeros((2, N), np.float32)
+    rep = {}
+    for part in ("hey", "chant", "whoa"):
+        takes = sorted((D / "takes").glob(f"vox_{part}_*.wav"))
+        places = [x for x in sc.vox if x[0] == part]
+        rep[part] = {"takes": [f.name for f in takes], "places": [round(x[1], 3) for x in places]}
+        if not takes or not places:
+            continue
+        clips = []
+        for f in takes:
+            y = cq.sos_filter(S._read_mono(f), "highpass", 90).astype(np.float32)
+            L = meter.integrated_loudness(y.astype(np.float64)) if len(y) > .5 * SR else -99.0
+            if not np.isfinite(L) or L < -70:
+                act = np.abs(y) > np.abs(y).max() * .05
+                L = -0.691 + 10 * np.log10((cq.k_weight(y[None, :].astype(np.float64))[0][act] ** 2).mean() + 1e-12)
+            y = (y * 10 ** ((VOX_LUFS - L) / 20)).astype(np.float32)
+            clips.append((y, _onset(y)))
+        g = 1 / np.sqrt(2 * len(clips))
+        for _, t, _ in places:
+            for y, on in clips:
+                for side in (-1, 1):
+                    r = 2 ** (side * rng.uniform(3, 9) / 1200)
+                    yy = np.interp(np.arange(0, len(y) - 1, r), np.arange(len(y)), y).astype(np.float32)
+                    cq.place(out, yy, t - on / r + rng.normal(0, .010), g, float(np.clip(rng.normal(0, .45), -.8, .8)))
+    if np.abs(out).max() > 0:
+        room = cq.convolve(cq.sos_filter(out, "highpass", 200).astype(np.float32),
+                           cq.make_ir(.7, 1.4, "vox", lp=7000, predelay=.012))
+        out = (out + .3 * room).astype(np.float32)
+    return out, rep
+
+
+def write_guide(sc: Score, bed: np.ndarray) -> Path:
+    """The recording guide: the song (before the ducks), the whoa-ohs' melody loud (the notes to sing, an octave below
+    the lead), a one-bar count-in click before every part, a cue tone on every entry (each shout, each syllable of the
+    chant, the whoa-ohs' first note). -16 LUFS; .demo/review/ad/d_audio/vocal_guide.wav and .mp3."""
+    import subprocess
+    out = bed.astype(np.float32).copy()
+    t = np.arange(int(.6 * SR)) / SR
+    for t0, m, d in sc.whoa:                                   # the melody: a plain, clear tone
+        f = 440 * 2 ** ((m - 69) / 12)
+        n = int(d * SR)
+        tt = np.arange(n) / SR
+        y = (np.sin(2 * np.pi * f * tt) + .3 * np.sin(4 * np.pi * f * tt)) * np.minimum(1, tt / .01) \
+            * np.clip((d - tt) / .03, 0, 1)
+        cq.place(out, (.25 * y).astype(np.float32), t0, 1.0, 0.0)
+    click = lambda acc: (np.random.default_rng(1).normal(0, 1, len(t)) * np.exp(-t / .006) * (1.0 if acc else .6)
+                         ).astype(np.float32)
+    cue = (np.sin(2 * np.pi * 1760 * t) * np.exp(-t / .12) * .5).astype(np.float32)
+    for part, place, entries in sc.vox:
+        for j in range(4):                                     # the count-in: the bar before the first entry
+            cq.place(out, foley.filt(click(j == 0), "bandpass", (1500, 4000)) * .35, entries[0] - (4 - j) * BEAT, 1.0)
+        for e in (entries if part != "whoa" else entries[:1]):
+            cq.place(out, cue, e, .35, .25)
+    import pyloudnorm as pyln
+    L = pyln.Meter(SR).integrated_loudness(out.T.astype(np.float64))
+    out = out * 10 ** ((-16.0 - L) / 20)
+    out = out * cq.limiter_gain(out, -1.5)
+    d = ROOT / ".demo" / "review" / "ad" / "d_audio"
+    d.mkdir(parents=True, exist_ok=True)
+    wav = d / "vocal_guide.wav"
+    cq.write_wav(str(wav), out)
+    subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav), "-codec:a", "libmp3lame",
+                    "-b:a", "192k", str(wav.with_suffix(".mp3"))], check=True)
+    return wav
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--target", type=float, default=-16.0)
+    ap.add_argument("--guide", action="store_true", help="also write the vocal guide")
     a = ap.parse_args()
     t0 = time.time()
     print(f"concept D, {DUR:.2f} s; {GRID['key']} at {BPM:.0f} BPM, bar 0 at {T0:.2f} s; {len(CUES['hits'])} hits")
@@ -767,6 +942,10 @@ def main() -> int:
     venv = np.clip(S.envelope(voice, .08, .45) / .05, 0, 1).astype(np.float32)
     look = int(.06 * SR)
     venv = np.concatenate([venv[look:], np.repeat(venv[-1:], look)])
+    bed_pre = mus.copy()                                        # the song before the ducks (for the guide)
+    vocals, vrep = vox_stack(sc)
+    vocals = bed_d.tape_stop(vocals, MARK["tue_freeze"], until=(sc.bookend_from or MARK["end_in"]) - .05)
+    print("  vocals: " + "; ".join(f"{k} {len(v['takes'])} takes at {len(v['places'])} places" for k, v in vrep.items()))
     # the bed under the lines (the slots too): the duck and the voice-band carve, then the voice-band guard
     duck = bed_d.duck_curve(lines, N)
     mus = bed_d.duck_and_carve(mus, duck, foley.peq)
@@ -788,7 +967,8 @@ def main() -> int:
     amb = amb * cq.db(-4.0 * venv).astype(np.float32)
     sfx = sfx * cq.db(-2.0 * venv).astype(np.float32)
     print("mastering ...")
-    st = S.master({"music": mus.astype(np.float64), "effects": sfx.astype(np.float64),
+    st = S.master({"music": mus.astype(np.float64), "vocals": vocals.astype(np.float64),
+                   "effects": sfx.astype(np.float64),
                    "ambience": amb.astype(np.float64), "voice": voice.astype(np.float64)}, a.target)
     out = {**st, "sfx": st["effects"] + st["ambience"], "soundtrack": sum(st.values())}
     for name, x in out.items():
@@ -801,7 +981,9 @@ def main() -> int:
         "duration": DUR, "bpm": BPM, "t0": T0, "music_lufs_before_master": MUSIC_LUFS, "figures": FIGURES,
         "played": [{"t": round(t, 3), "what": w} for t, w in sorted(sc.played)], "moved": sc.moved, "render": report,
         "voices": vrows, "windows": {k: v for k, v in sc.win.items()}, "sections": sc.sections,
-        "tags": sorted(set(sc.tags)), "modes": sc.modes, "guard": fixed, "off": sc.off,
+        "tags": sorted(set(sc.tags)), "modes": sc.modes, "guard": fixed, "off": sc.off, "chords": sc.chords,
+        "chorus": sorted(sc.chorus), "build": sorted(sc.build), "hooks": sc.hooks, "vox": sc.vox, "whoa": sc.whoa,
+        "vocals": vrep,
         "record_stop": [MARK["tue_freeze"], bed_d.STOP_LEN],
         "edits": sorted({round(x, 3) for a_, b_, fo in sc.off for x in (a_ - fo, a_, b_)}
                         | {round(x, 3) for v in lines for x in (float(v["speech"][0]) - .2, float(v["speech"][1]) + .4)}
@@ -809,6 +991,8 @@ def main() -> int:
                         | {round(x, 3) for ws in sc.win.values() for a_, b_, fo in ws for x in (a_, b_, b_ - fo)}
                         | {round(float(r["t"]), 3) for r in vrows} | {round(float(r["t"]) + float(r["dur"]), 3)
                                                                      for r in vrows})}, indent=1), encoding="utf-8")
+    if a.guide:
+        print(f"wrote the vocal guide: {write_guide(sc, bed_pre)}")
     print(f"wrote {HERE / 'soundtrack.wav'} + stems ({DUR:.2f} s) in {time.time() - t0:.0f}s")
     return 0
 

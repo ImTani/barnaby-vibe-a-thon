@@ -79,7 +79,8 @@ def main() -> int:
     path = HERE / "soundtrack.wav"
     mix, sr = sf.read(str(path), always_2d=True)
     mix = mix.T
-    st = {k: sf.read(str(HERE / f"{k}.wav"), always_2d=True)[0].T for k in C.STEMS}
+    names = list(C.STEMS) + (["vocals"] if (HERE / "vocals.wav").exists() else [])   # the director's vocals' stem
+    st = {k: sf.read(str(HERE / f"{k}.wav"), always_2d=True)[0].T for k in names}
     band = {p.stem: sf.read(str(p), always_2d=True)[0].T for p in sorted((CACHE / "stems").glob("*.wav"))}
     rep = json.loads((CACHE / "score_d.json").read_text(encoding="utf-8"))
     meter = pyln.Meter(sr)
@@ -110,10 +111,11 @@ def main() -> int:
         t = float(rep.get("moved", {}).get(h["hit"], h["t"]))        # where score_d.py placed it (see "moved")
         who = [k for k, x in band.items() if k != "room"
                and C.db(C.rms(x[:, int(t * sr): int((t + .3) * sr)])) > -50]
-        if h["hit"] in SWELLS:
-            a = C.db(C.rms(st["music"][:, int(t * sr): int((t + .3) * sr)]))
-            b = C.db(C.rms(st["music"][:, int((t + .3 * (1 if h["hit"] == "ep4_swell" else 6)) * sr):
-                                        int((t + .6 * (1 if h["hit"] == "ep4_swell" else 4.4)) * sr)]))
+        if h["hit"] in SWELLS:                                # measured on its own stem: the bed plays under it
+            sw = band["reversed"]
+            a = C.db(C.rms(sw[:, int(t * sr): int((t + .3) * sr)]))
+            b = C.db(C.rms(sw[:, int((t + .3 * (1 if h["hit"] == "ep4_swell" else 6)) * sr):
+                              int((t + .6 * (1 if h["hit"] == "ep4_swell" else 4.4)) * sr)]))
             ok = bool(b > a + 3 and b > -45)
             rows.append({"hit": h["hit"], "t": t, "kind": "swell", "rises_db": round(b - a, 1), "who": who, "ok": ok})
         else:

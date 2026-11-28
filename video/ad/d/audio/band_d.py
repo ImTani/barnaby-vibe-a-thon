@@ -36,6 +36,7 @@ CRYSTAL = P / "VST2" / "Crystallizer.dll"
 DECAP = P / "VST2" / "Decapitator.dll"
 SUPERMASSIVE = P / "VST3" / "ValhallaSupermassive.vst3"
 VVERB = P / "VST3" / "ValhallaVintageVerb.vst3"
+ECHOBOY = P / "VST2" / "EchoBoy.dll"
 
 KICK, SN, RIM, HH, OH, T1, T2, T3, T4, T5, CR1, CR2 = 36, 38, 40, 42, 46, 48, 47, 45, 43, 41, 57, 55
 KS_SUS, KS_HARM, KS_PM, KS_PINCH = 24, 25, 26, 31
@@ -322,6 +323,26 @@ def crystal_setup(bpm: float):
 def supermassive_setup(p):
     """Supermassive: Lyra, 55 % wet, long feedback."""
     setp(p, {13: .318, 0: .55, 3: .25, 6: .72, 7: .6, 8: 1.0})
+
+
+def echoboy_setup(bpm: float, mix: float = .22, feedback: float = .28):
+    """EchoBoy on the lead: ping-pong, both echoes a dotted eighth (found on its time knob by its own readout), the
+    Analog Delay style, 22 % wet, a little feedback: the vocal lead's delay."""
+    target = 60000 / bpm * .75
+
+    def setup(p):
+        setp(p, {4: .5, 5: 0.0, 8: 0.0, 3: mix, 11: feedback / 1.25, 23: .5})
+        lo, hi = .5, .75
+        for _ in range(28):
+            mid = (lo + hi) / 2
+            p.set_parameter(7, mid)
+            if float(p.get_parameter_text(7)) < target:
+                lo = mid
+            else:
+                hi = mid
+        p.set_parameter(7, (lo + hi) / 2)
+        p.set_parameter(10, (lo + hi) / 2)
+    return setup
 
 
 def vverb_setup(p):

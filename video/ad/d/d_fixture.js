@@ -2,7 +2,9 @@
  * film's editor (video/v2/film/film_fixture.js) as rough cut 1's is (video/ad/ad_fixture.js). The thread shows only what
  * D says; every card, fact, figure, plan step, receipt, sticker and timestamp of the run stays as recorded (the canon
  * days and times are the capture's clock: video/v2/film/capture_app.js, dPlan). The words are D's clock's
- * (video/ad/d/cues.json -> voice, by speaker and first words; data.d_line is D's line number, 1-28), line for line:
+ * (video/ad/d/cues.json -> voice, by speaker and first words; data.d_line is D's line number, 1-29), line for line. A
+ * held line of kind "request" (cues.json -> talk) is a bubble, a turn; one of kind "card_answer" is a spoken answer to
+ * the pending card, no turn (barnaby/policy.py, Approvals.resolve via voice), so the pinned request stays:
  *   - Thursday 21:47: Theo's two held lines ("I wrote it when I was fourteen, so be kind." and "Look after them for
  *     me.", D 1 and 2) are his bubbles, each a turn of its own; Barnaby says nothing aloud that night (the run's
  *     introduction is dropped).
@@ -13,27 +15,32 @@
  *     the run had them; the receipt, order no. 3. The run's other words in that turn are dropped ("Go right ahead." is
  *     said while clicking).
  *   - The hand-backs: Sofia's, Kwame's and Jana's requests (9, 10, 11) with their keys, texts and records, each by
- *     click as the run had them; "That's three bikes handed back..." (12). "Can you?" (13) is said aloud as he clicks
- *     the shortcut card (D's clock: the card comes up on "Shall I make it one?", ep3_offer_card, and his click lands at
- *     the end of "Can you?", ep3_fuse_click; it is no held line), so it stays off the thread: the run's "Can you?" turn
- *     is folded into Jana's (its start and her turn's end go; the shortcut is offered in the reply that asks, as the
- *     key is in the order's turn). "Tom's Brompton." (14) opens Tom's hand-back on the new shortcut (a12, by click).
- *     "Tom's been texted, and it's marked ready." is cut (the cafe phone says it), as are his other words there.
+ *     click as the run had them; "That's three bikes handed back..." (12). "Can you?" (13) is said aloud as his
+ *     pointer reaches for the shortcut card (D's clock: the card comes up on "Shall I make it one?", ep3_offer_card;
+ *     his click lands on HA!, ep3_fuse_click; it is no held line), so it stays off the thread: the run's next turn
+ *     (Martin's request for Tom, "Can you?" in the film) is folded into Jana's (its start and her turn's end go; the
+ *     shortcut is offered in the reply that asks, as the key is in the order's turn). "Tom's Brompton." (14) opens Tom's
+ *     hand-back on the new shortcut (a12, by click). "Tom's been texted, and it's marked ready." is cut (the cafe phone
+ *     says it), as are his other words there.
  *   - 16:14: his question (15); "I could write it, if you like." (16); "You can do that?" (17, his bubble); the plan
  *     on a copy (no "With your say-so..."); "Done. It only reads, and all of Theo's checks still pass. Shall I add it?"
- *     (18); "Mm-hmm. Add it." (19, a spoken yes on a card that needs a click, his bubble, as rough cut 1 has it) and
- *     "That one needs your click, Martin..." (20); the click ("Ah... fussy." is said while clicking); the receipt.
- *   - 16:21, the proof: "Dev's carrying thirty-one hours..." (22) with the workload result (the hour bars);
- *     "Good idea." (23) is his held answer, his bubble, and the reassign's key and records follow as the run had
- *     them (by click); Barnaby's words in that turn are dropped (none are in D).
- *   - Post-credits, later that Monday (16:23): "Barnaby. Order four hundred brake pads." (26, his bubble), "Four
- *     hundred, Martin?" (27) and the order card the toolkit makes for that call: the run's own order card (a2) with
+ *     (18); "Mm-hmm. Add it." (19) answers the Build card aloud: no turn (a spoken yes on a click-only card is refused
+ *     aloud), and "That one needs your click, Martin..." (20) is Barnaby's spoken reply; the click ("Ah... fussy." is
+ *     said while clicking); the receipt.
+ *   - 16:21, the proof: once the report is in, he asks again, "So. Who's got too much on this week?" (22, his bubble,
+ *     a new turn: the request pinned over the hour bars); "Dev's carrying thirty-one hours..." (23) answers it with the
+ *     workload result (the hour bars). "Good idea." (24) answers the reassign aloud: no turn (the run's reassign request
+ *     folds into his question's turn), and his spoken yes approves the first change it asks for (a15, give job 4471 to
+ *     Priya, a write: the run's click becomes his voice, as the film's fixture does for the order); the key (a14) and
+ *     the second change (a16) by click, as the run had them; Barnaby's words there are dropped (none are in D).
+ *   - Post-credits, later that Monday (16:23): "Barnaby. Order four hundred brake pads." (27, his bubble), "Four
+ *     hundred, Martin?" (28) and the order card the toolkit makes for that call: the run's own order card (a2) with
  *     quantity 400, so 400 x Brake pads (Shimano resin, pair) from Madison, 2,600.00 at 6.50 each (a17; its detail is
  *     his words that make the call, as toolkit.asked() gives it). Martin clicks Not now: approval.resolved
  *     {approved: false, via: click}, and the call's result is the gate's refusal as the worker reports it
  *     (tool.result ok false, "The person declined. Don't retry.": toolkit.DECLINED). Nothing after: his reply is not
- *     in D, and the turn ends unseen. "...Just checking." (28) is said while clicking.
- *   - Tuesday 08:35: a new conversation (the capture's split); Priya's held line (24) and "Guilty." (25), nothing more.
+ *     in D, and the turn ends unseen. "...Just checking." (29) is said while clicking.
+ *   - Tuesday 08:35: a new conversation (the capture's split); Priya's held line (25) and "Guilty." (26), nothing more.
  * Lines spoken while clicking stay off the thread: "Go right ahead.", "Can you?", "Ah... fussy.", "...Just checking.".
  * Added events take the time of the real event they follow (or a moment between two); turns and event ids are
  * renumbered; every changed or added event carries data.d_line.
@@ -91,7 +98,7 @@ function build() {
   const cut = E.indexOf(tTom), was = tTom.data.text;
   E.forEach((e, i) => { if (i > cut && !e.added && e.data && e.data.turn != null) e.data.turn -= 1; });
   E.splice(E.indexOf(tTom), 1); E.splice(E.indexOf(janaEnd), 1);
-  changes.push(['-', 'Martin', was, '(said aloud as he clicks the shortcut card: folded into Jana\'s turn)']);
+  changes.push(['-', 'Martin', was, '(the run\'s request for Tom, "Can you?" in the film: in D said aloud as he reaches for the shortcut card, so folded into Jana\'s turn)']);
   const compose = after(tJana, e => e.type === 'approval.requested' && e.data.category === 'shortcut');
   const tomAsk = before(tomCard, e => e.type === 'tool.call');          // his step for Tom: "Tom's Brompton." opens it
   const reloaded = before(tomAsk, e => e.type === 'system.reloaded');
@@ -106,13 +113,33 @@ function build() {
   const first = after(tBuild, e => e.type === 'say'), next = after(first, e => e.type !== 'say');
   const tt = k => +(first.ts + (next.ts - first.ts) * k).toFixed(3);
   insertAt(E.indexOf(first) + 1, [endEv(tt(.3)), turnStart(tt(.4), 'Martin', line('Martin', 'You can do that?'))], 'You can do that?');
-  insertAt(E.indexOf(buildCard) + 1, [
-    turnStart(buildCard.ts, 'Martin', line('Martin', 'Mm-hmm. Add it.')),
-    sayEv(buildCard.ts, line('Barnaby', 'That one needs your click')),
-  ], 'a spoken yes on a card that needs a click');
-  // 16:21: "Good idea." his bubble; the key and the two records as the run had them; his words there dropped
-  ask(tMove, 'Martin', 'Good idea.');
+  // "Mm-hmm. Add it." answers the Build card aloud: no turn (barnaby/policy.py: a spoken yes on a click-only card is
+  // refused aloud and starts nothing), so the request stays; his refusal is Barnaby's spoken reply
+  insertAt(E.indexOf(buildCard) + 1, [sayEv(buildCard.ts, line('Barnaby', 'That one needs your click'))], 'the reply to a spoken yes on a card that needs a click');
+  changes.push([line('Martin', 'Mm-hmm. Add it.').n, 'Martin', '(a spoken answer to the Build card)', 'no turn: refused aloud, the request stays']);
+  // 16:21, the proof: once the report is in he asks again, a new turn (the request pinned over the hour bars), and the
+  // workload and "Dev's carrying..." answer it
+  const bdone = after(buildCard, e => e.type === 'growth.build.done'), wl = after(bdone, e => e.type === 'tool.call');
+  const wlReload = before(wl, e => e.type === 'system.reloaded');
+  if (E.indexOf(wlReload) < E.indexOf(bdone)) fail('the run has changed shape: no reload before the workload');
+  insertAt(E.indexOf(wlReload) + 1, [endEv(wlReload.ts),
+    turnStart(+Math.max(wlReload.ts, wl.ts - .6).toFixed(3), 'Martin', line('Martin', "So. Who's got too much on this week?"))], 'he asks again');
+  // "Good idea." answers the reassign's card aloud: a spoken yes on the first change it asks for (give job 4471 to
+  // Priya: a write, which a spoken yes approves), no turn: the run's reassign request folds into his question's turn;
+  // the key and the second change by click, as the run had them; Barnaby's words there are dropped (none are in D)
   lines(tMove, [null, null, null, null]);
+  {
+    const moveEnd = before(tMove, e => e.type === 'turn.end'), idea = line('Martin', 'Good idea.');
+    const rec1 = after(tMove, e => e.type === 'approval.requested' && e.data.category === 'record' && e.data.voice_ok);
+    const rec1Yes = after(rec1, e => e.type === 'approval.resolved' && e.data.id === rec1.data.id);
+    if (E.indexOf(moveEnd) < E.indexOf(wl)) fail('the run has changed shape: no end to the workload\'s turn');
+    const cut = E.indexOf(tMove), was = tMove.data.text;
+    E.forEach((e, i) => { if (i > cut && !e.added && e.data && e.data.turn != null) e.data.turn -= 1; });
+    E.splice(E.indexOf(tMove), 1); E.splice(E.indexOf(moveEnd), 1);
+    Object.assign(rec1Yes.data, { via: 'voice', d_line: idea.n });
+    changes.push(['-', 'Martin', was, '(folded into his question\'s turn: "Good idea." answers the reassign\'s card)'],
+      [idea.n, 'Martin', `${rec1.data.id} (${rec1.data.ask}) answered by ${'click'}`, 'by voice ("Good idea.")']);
+  }
 
   // post-credits, later that Monday: his order for 400, "Four hundred, Martin?", the order card for that call, Not now
   const last = E[E.length - 1];

@@ -2546,27 +2546,15 @@
    "ts": 1795696331.041378
   },
   {
-   "type": "turn.start",
-   "data": {
-    "turn": 12,
-    "text": "Mm-hmm. Add it.",
-    "via": "voice",
-    "who": "Martin",
-    "d_line": 19
-   },
-   "ts": 1795696331.041378,
-   "id": 148
-  },
-  {
    "type": "say",
    "data": {
-    "turn": 12,
+    "turn": 11,
     "text": "That one needs your click, Martin. I don't change the system on a word.",
     "final": true,
     "d_line": 20
    },
    "ts": 1795696331.041378,
-   "id": 149
+   "id": 148
   },
   {
    "type": "approval.resolved",
@@ -2575,7 +2563,7 @@
     "approved": true,
     "via": "click"
    },
-   "id": 150,
+   "id": 149,
    "ts": 1795696331.041378
   },
   {
@@ -2589,7 +2577,7 @@
      "message": "Add GET /api/reports/workload/{day} (written by Barnaby, approved)"
     }
    },
-   "id": 151,
+   "id": 150,
    "ts": 1795696331.3539684
   },
   {
@@ -2599,7 +2587,7 @@
     "base_url": "http://127.0.0.1:8101",
     "pid": 39392
    },
-   "id": 152,
+   "id": 151,
    "ts": 1795696334.665413
   },
   {
@@ -2608,7 +2596,7 @@
     "system": "shop",
     "ok": true
    },
-   "id": 153,
+   "id": 152,
    "ts": 1795696334.665413
   },
   {
@@ -2624,7 +2612,7 @@
      "--discover"
     ]
    },
-   "id": 154,
+   "id": 153,
    "ts": 1795696334.843773
   },
   {
@@ -2635,7 +2623,7 @@
     "exposed": 10,
     "discovered": 24
    },
-   "id": 155,
+   "id": 154,
    "ts": 1795696335.2820528
   },
   {
@@ -2650,30 +2638,30 @@
     ],
     "ok": true
    },
-   "id": 156,
+   "id": 155,
    "ts": 1795696335.2829318
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 12,
+    "turn": 11,
     "id": "toolu_014Kd99GBaPQqo8uCTufjtKF",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"Added a weekly workload report, with the person's approval (mcp__shop__workload). They have already heard what it does. Say in a few plain words that it's in place, and stop; you'll continue with it automatically.\"}]"
    },
-   "id": 157,
+   "id": 156,
    "ts": 1795696335.39421
   },
   {
    "type": "turn.result",
    "data": {
-    "turn": 12,
+    "turn": 11,
     "ok": true,
     "ms": 88121,
     "turns": 2,
     "cost": 0.32813860000000006
    },
-   "id": 158,
+   "id": 157,
    "ts": 1795696341.1886213
   },
   {
@@ -2681,8 +2669,28 @@
    "data": {
     "system": "shop"
    },
-   "id": 159,
+   "id": 158,
    "ts": 1795696342.3361828
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 11
+   },
+   "ts": 1795696342.3361828,
+   "id": 159
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 12,
+    "text": "So. Who's got too much on this week?",
+    "via": "voice",
+    "who": "Martin",
+    "d_line": 22
+   },
+   "ts": 1795696343.805,
+   "id": 160
   },
   {
    "type": "tool.call",
@@ -2696,7 +2704,7 @@
     },
     "tier": "read"
    },
-   "id": 160,
+   "id": 161,
    "ts": 1795696344.4050436
   },
   {
@@ -2741,7 +2749,7 @@
      ]
     }
    },
-   "id": 161,
+   "id": 162,
    "ts": 1795696344.4285831
   },
   {
@@ -2750,9 +2758,9 @@
     "turn": 12,
     "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow \u2014 shall I give her the two wheel builds?",
     "final": false,
-    "d_line": 22
+    "d_line": 23
    },
-   "id": 162,
+   "id": 163,
    "ts": 1795696347.623026
   },
   {
@@ -2764,7 +2772,7 @@
     "turns": 2,
     "cost": 0.3471518
    },
-   "id": 163,
+   "id": 164,
    "ts": 1795696347.6410513
   },
   {
@@ -2773,34 +2781,15 @@
     "turn": 12,
     "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow \u2014 shall I give her the two wheel builds?",
     "final": true,
-    "d_line": 22
-   },
-   "id": 164,
-   "ts": 1795696347.6410513
-  },
-  {
-   "type": "turn.end",
-   "data": {
-    "turn": 12
+    "d_line": 23
    },
    "id": 165,
    "ts": 1795696347.6410513
   },
   {
-   "type": "turn.start",
-   "data": {
-    "turn": 13,
-    "text": "Good idea.",
-    "via": "voice",
-    "d_line": 23
-   },
-   "id": 166,
-   "ts": 1795696347.854996
-  },
-  {
    "type": "tool.call",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01W3ZQ95EgAJ3Z5eo6vN1hip",
     "system": "barnaby",
     "tool": "unlock",
@@ -2812,7 +2801,7 @@
     },
     "tier": null
    },
-   "id": 167,
+   "id": 166,
    "ts": 1795696351.247115
   },
   {
@@ -2824,7 +2813,7 @@
     "reason": "To move Dev's two wheel builds over to Priya, since he's eleven hours over this week.",
     "ability": "give jobs to a different mechanic"
    },
-   "id": 168,
+   "id": 167,
    "ts": 1795696351.2572882
   },
   {
@@ -2849,7 +2838,7 @@
      "cancelling and deleting a job completely"
     ]
    },
-   "id": 169,
+   "id": 168,
    "ts": 1795696351.258287
   },
   {
@@ -2859,7 +2848,7 @@
     "approved": true,
     "via": "click"
    },
-   "id": 170,
+   "id": 169,
    "ts": 1795696351.258287
   },
   {
@@ -2874,7 +2863,7 @@
      "GET /api/jobs/open,GET /api/jobs/due/{day},GET /api/jobs/{job_id},GET /api/parts/low,GET /api/customers/search/{name},GET /api/mechanics,POST /api/purchase-orders,POST /api/customers/{customer_id}/notify,POST /api/jobs/{job_id}/status,GET /api/reports/workload/{day},POST /api/jobs/{job_id}/assign"
     ]
    },
-   "id": 171,
+   "id": 170,
    "ts": 1795696351.258287
   },
   {
@@ -2885,7 +2874,7 @@
     "exposed": 11,
     "discovered": 24
    },
-   "id": 172,
+   "id": 171,
    "ts": 1795696351.6197927
   },
   {
@@ -2896,30 +2885,30 @@
     "tool": "assign",
     "seconds": 0.36
    },
-   "id": 173,
+   "id": 172,
    "ts": 1795696351.6207914
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01W3ZQ95EgAJ3Z5eo6vN1hip",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"Unlocked POST /api/jobs/{job_id}/assign (tool mcp__shop__assign): you can now give jobs to a different mechanic. Say in a few plain words that you can do it now, and stop; you'll continue with it automatically in a moment.\"}]"
    },
-   "id": 174,
+   "id": 173,
    "ts": 1795696351.625849
   },
   {
    "type": "turn.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "ok": true,
     "ms": 8421,
     "turns": 2,
     "cost": 0.3655006
    },
-   "id": 175,
+   "id": 174,
    "ts": 1795696356.2801604
   },
   {
@@ -2927,26 +2916,26 @@
    "data": {
     "system": "shop"
    },
-   "id": 176,
+   "id": 175,
    "ts": 1795696357.546509
   },
   {
    "type": "tool.call",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01WZ1mEbCbzzaFGbXNVoDDsd",
     "system": "shop",
     "tool": "open_jobs",
     "input": {},
     "tier": "read"
    },
-   "id": 177,
+   "id": 176,
    "ts": 1795696359.4277112
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01WZ1mEbCbzzaFGbXNVoDDsd",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4460,\\n  \\\"work\\\": \\\"Full service\\\",\\n  \\\"estimate_hours\\\": 3.0,\\n  \\\"status\\\": \\\"ready\\\",\\n  \\\"due_date\\\": \\\"2026-11-22\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_id\\\": 19,\\n  \\\"customer\\\": \\\"Gareth Hughes\\\",\\n  \\\"customer_phone\\\": \\\"07700 900119\\\",\\n  \\\"bike\\\": \\\"Orbea Orca\\\",\\n  \\\"mechanic_id\\\": 2,\\n  \\\"mechanic\\\": \\\"Ravi\\\"\\n}\"}, {\"type\": \"text\", \"text\": \"{\\n  \\\"job_id\\\": 4462,\\n  \\\"work\\\": \\\"New chain + cassette\\\",\\n  \\\"estimate_hours\\\": 1.0,\\n  \\\"status\\\": \\\"ready\\\",\\n  \\\"due_date\\\": \\\"2026-11-22\\\",\\n  \\\"notes\\\": \\\"\\\",\\n  \\\"customer_id\\\": 20,\\n  \\\"cus",
@@ -3261,13 +3250,13 @@
      }
     ]
    },
-   "id": 178,
+   "id": 177,
    "ts": 1795696359.4466183
   },
   {
    "type": "tool.call",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_013pYpuL8HrBogm6zbjVRGCW",
     "system": "shop",
     "tool": "assign",
@@ -3277,7 +3266,7 @@
     },
     "tier": "write"
    },
-   "id": 179,
+   "id": 178,
    "ts": 1795696361.695025
   },
   {
@@ -3306,7 +3295,7 @@
     "verb": "give it to Priya",
     "category": "record"
    },
-   "id": 180,
+   "id": 179,
    "ts": 1795696361.7000296
   },
   {
@@ -3314,26 +3303,27 @@
    "data": {
     "id": "a15",
     "approved": true,
-    "via": "click"
+    "via": "voice",
+    "d_line": 24
    },
-   "id": 181,
+   "id": 180,
    "ts": 1795696361.7000296
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_013pYpuL8HrBogm6zbjVRGCW",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4471,\\n  \\\"from_mechanic\\\": \\\"Dev\\\",\\n  \\\"to_mechanic\\\": \\\"Priya\\\"\\n}\"}]"
    },
-   "id": 182,
+   "id": 181,
    "ts": 1795696361.715563
   },
   {
    "type": "tool.call",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01BEJ9u7S1XDDM6hjDBPWjnn",
     "system": "shop",
     "tool": "assign",
@@ -3343,7 +3333,7 @@
     },
     "tier": "write"
    },
-   "id": 183,
+   "id": 182,
    "ts": 1795696362.1002154
   },
   {
@@ -3372,7 +3362,7 @@
     "verb": "give it to Priya",
     "category": "record"
    },
-   "id": 184,
+   "id": 183,
    "ts": 1795696362.105215
   },
   {
@@ -3382,24 +3372,24 @@
     "approved": true,
     "via": "click"
    },
-   "id": 185,
+   "id": 184,
    "ts": 1795696362.105215
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01BEJ9u7S1XDDM6hjDBPWjnn",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"job_id\\\": 4472,\\n  \\\"from_mechanic\\\": \\\"Dev\\\",\\n  \\\"to_mechanic\\\": \\\"Priya\\\"\\n}\"}]"
    },
-   "id": 186,
+   "id": 185,
    "ts": 1795696362.124335
   },
   {
    "type": "tool.call",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01VV11wzsYVEC1wErVCGgxjD",
     "system": "shop",
     "tool": "workload",
@@ -3408,13 +3398,13 @@
     },
     "tier": "read"
    },
-   "id": 187,
+   "id": 186,
    "ts": 1795696364.1717074
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "id": "toolu_01VV11wzsYVEC1wErVCGgxjD",
     "ok": true,
     "preview": "[{\"type\": \"text\", \"text\": \"{\\n  \\\"ok\\\": true,\\n  \\\"week_start\\\": \\\"2026-11-23\\\",\\n  \\\"week_end\\\": \\\"2026-11-28\\\",\\n  \\\"mechanics\\\": [\\n    {\\n      \\\"mechanic_id\\\": 1,\\n      \\\"name\\\": \\\"Dev\\\",\\n      \\\"weekly_capacity_hours\\\": 20.0,\\n      \\\"workload_hours\\\": 19.5,\\n      \\\"job_count\\\": 7,\\n      \\\"spare_hours\\\": 0.5,\\n      \\\"overloaded\\\": false\\n    },\\n    {\\n      \\\"mechanic_id\\\": 3,\\n      \\\"name\\\": \\\"Priya\\\",\\n      \\\"weekly_capacity_hours\\\": 30.0,\\n      \\\"workload_hours\\\": 11.5,\\n      \\\"job_count\\\": 2,\\n      \\\"spare_hours\\\": 18.5,\\n      \\\"overloaded\\\": false\\n    },\\n    {\\n      \\",
@@ -3453,56 +3443,56 @@
      ]
     }
    },
-   "id": 188,
+   "id": 187,
    "ts": 1795696364.1948686
   },
   {
    "type": "turn.result",
    "data": {
-    "turn": 13,
+    "turn": 12,
     "ok": true,
     "ms": 10880,
     "turns": 5,
     "cost": 0.4338474
    },
-   "id": 189,
+   "id": 188,
    "ts": 1795696368.4307442
   },
   {
    "type": "turn.end",
    "data": {
-    "turn": 13
+    "turn": 12
    },
-   "id": 190,
+   "id": 189,
    "ts": 1795696368.4317489
   },
   {
    "type": "turn.start",
    "data": {
-    "turn": 14,
+    "turn": 13,
     "text": "Barnaby. Order four hundred brake pads.",
     "via": "voice",
     "who": "Martin",
-    "d_line": 26
+    "d_line": 27
    },
    "ts": 1795696488.432,
-   "id": 191
+   "id": 190
   },
   {
    "type": "say",
    "data": {
-    "turn": 14,
+    "turn": 13,
     "text": "Four hundred, Martin?",
     "final": true,
-    "d_line": 27
+    "d_line": 28
    },
    "ts": 1795696489.282,
-   "id": 192
+   "id": 191
   },
   {
    "type": "tool.call",
    "data": {
-    "turn": 14,
+    "turn": 13,
     "id": "toolu_d_post_order",
     "system": "shop",
     "tool": "create_purchase_order",
@@ -3511,10 +3501,10 @@
      "quantity": 400
     },
     "tier": "write",
-    "d_line": 27
+    "d_line": 28
    },
    "ts": 1795696489.332,
-   "id": 193
+   "id": 192
   },
   {
    "type": "approval.requested",
@@ -3546,10 +3536,10 @@
     "verb": "order them",
     "category": "order",
     "d_card": "the run's order card (a2) for the same call with quantity 400, as toolkit._order_card names it",
-    "d_line": 27
+    "d_line": 28
    },
    "ts": 1795696489.342,
-   "id": 194
+   "id": 193
   },
   {
    "type": "approval.resolved",
@@ -3557,61 +3547,61 @@
     "id": "a17",
     "approved": false,
     "via": "click",
-    "d_line": 27
+    "d_line": 28
    },
    "ts": 1795696493.482,
-   "id": 195
+   "id": 194
   },
   {
    "type": "tool.result",
    "data": {
-    "turn": 14,
+    "turn": 13,
     "id": "toolu_d_post_order",
     "ok": false,
     "preview": "The person declined. Don't retry.",
-    "d_line": 27
+    "d_line": 28
    },
    "ts": 1795696493.492,
+   "id": 195
+  },
+  {
+   "type": "turn.end",
+   "data": {
+    "turn": 13
+   },
+   "ts": 1795696497.432,
    "id": 196
+  },
+  {
+   "type": "turn.start",
+   "data": {
+    "turn": 14,
+    "text": "So you're why I've got two wheel builds on my first day?",
+    "via": "voice",
+    "who": "Priya",
+    "d_line": 25
+   },
+   "ts": 1795754808.432,
+   "id": 197
+  },
+  {
+   "type": "say",
+   "data": {
+    "turn": 14,
+    "text": "Guilty.",
+    "final": true,
+    "d_line": 26
+   },
+   "ts": 1795754809.282,
+   "id": 198
   },
   {
    "type": "turn.end",
    "data": {
     "turn": 14
    },
-   "ts": 1795696497.432,
-   "id": 197
-  },
-  {
-   "type": "turn.start",
-   "data": {
-    "turn": 15,
-    "text": "So you're why I've got two wheel builds on my first day?",
-    "via": "voice",
-    "who": "Priya",
-    "d_line": 24
-   },
-   "ts": 1795754808.432,
-   "id": 198
-  },
-  {
-   "type": "say",
-   "data": {
-    "turn": 15,
-    "text": "Guilty.",
-    "final": true,
-    "d_line": 25
-   },
-   "ts": 1795754809.282,
-   "id": 199
-  },
-  {
-   "type": "turn.end",
-   "data": {
-    "turn": 15
-   },
    "ts": 1795754811.032,
-   "id": 200
+   "id": 199
   }
  ],
  "d": {

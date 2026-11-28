@@ -1201,6 +1201,8 @@ function dPlan(cues, cuesFile) {
   const RUN = JSON.parse(fs.readFileSync(fxFile, 'utf8'));
   const { K, M, on, off, finder, byRun, talkOf, talkAt, FAR, NEAR, click, first, momentAt, resolve } = planKit(cues, WORDS);
   const R = finder(RUN.events), E = R.E, LIVE = dLive(E), T = {}, FR = .5 / FPS;
+  const L = k => { const v = cues.voice.find(x => x.key === k); if (!v) throw new Error('no line ' + k + ' in D\'s clock'); return v.line; };   // a line by its key
+  const TK = k => talkOf(R, L(k));
   const answered = id => { const i = E.findIndex(e => e.type === 'approval.resolved' && e.data.id === id); if (i < 0) throw new Error('the fixture has no answer to ' + id); return i; };
   const idx = target => (typeof target === 'number' ? target : /\+$/.test(target) ? answered(target.slice(0, -1)) : R.asked(target));
   const el = (k, now) => (LIVE[k] == null ? null : +Math.max(0, now - LIVE[k]).toFixed(4));
@@ -1232,59 +1234,61 @@ function dPlan(cues, cuesFile) {
   //    System window opens beside the finished plan), Space held for "I wrote it when I was fourteen, so be kind." (Listening,
   //    the words), his bubble, Thinking and his first look on the run's clock (Barnaby says nothing aloud); Space held
   //    again for "Look after them for me." (off screen in D: the README), his second bubble ──
-  const conn = R.first('system.connecting'), connd = R.first('system.connected'), t1 = R.ts(1), t1end = after(t1, 'turn.end');
-  const t2 = R.ts(2), thuEnd = after(t2, 'turn.end');
+  const conn = R.first('system.connecting'), connd = R.first('system.connected'), t1 = R.ts(L('summon_wrote')), t1end = after(t1, 'turn.end');
+  const t2 = R.ts(L('quest_look')), thuEnd = after(t2, 'turn.end');
   {
     const c0 = M('bubble1') - R.runT(connd, conn);
     T.summon = { ...base, ...present('dark', 3), clock: ['21:47', D_STAMPS],
-      ...info('Thu 19 Nov', '21:47', 3, 'd2_the_system: the connect plan at 1.98, tilted, the System window beside it; a crash zoom with its after-image to about 2.1', [1, 2]),
+      ...info('Thu 19 Nov', '21:47', 3, 'd2_the_system: the connect plan at 1.98, tilted, the System window beside it; a crash zoom with its after-image to about 2.1', [L('summon_wrote'), L('quest_look')]),
       about: 'Thursday 21:47, dark, the full-frame app: the connecting card at work on the run\'s clock (Reading its code, the scan), Space held for "I wrote it when I was fourteen, so be kind." (Listening, the words heard), connected as his bubble lands at bubble1 (the plan finished: Connected the shop\'s back office, 23 things, the 6 that only look), Thinking and his first look on the run\'s clock; Space held for "Look after them for me.", his second bubble at bubble2',
       ranges: [[M('summon_in') - .05, M('bubble2') + .8]],
       state: (() => {
         const moments = [go(-Infinity, conn, connd - 1, { from: c0 }), go(M('bubble1'), t1, t1end), go(M('bubble2'), t2, thuEnd)];
-        return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 1), talkOf(R, 2)]) });
+        return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('summon_wrote'), TK('quest_look')]) });
       })() };
   }
   // ── ask, Monday 08:52 (EP. 1): Thursday's thread; Hold to talk hovered and held for "I fix bikes. I don't do computers."
   //    (his bubble, no reply), held again for his question, his bubble, Thinking, the live line from ep1_live on the
   //    run's clock; the answer with the jobs due (Anika's row flagged) at ep1_jobs, his turn's end; held for the scouter ──
-  const t3 = R.ts(3), t3end = after(t3, 'turn.end'), due = R.ts(4), call = after(due, 'tool.call'), ans = R.say(5), dueEnd = after(ans, 'turn.end');
+  const t3 = R.ts(L('ep1_fix')), t3end = after(t3, 'turn.end'), due = R.ts(L('ep1_ask')), call = after(due, 'tool.call'), ans = R.say(L('ep1_answer')), dueEnd = after(ans, 'turn.end');
   T.ask = { ...base, ...present('light', 4), clock: ['08:52', D_STAMPS],
-    ...info('Mon 23 Nov', '08:52', 4, 'd6_scouter: the jobs due at 1.86, the scouter locked on Anika\'s row (about 2.5 on the row); "I fix bikes. I don\'t do computers." as a single line, up to about 4', [3, 4]),
+    ...info('Mon 23 Nov', '08:52', 4, 'd6_scouter: the jobs due at 1.86, the scouter locked on Anika\'s row (about 2.5 on the row); "I fix bikes. I don\'t do computers." as a single line, up to about 4', [L('ep1_fix'), L('ep1_ask')]),
     about: 'Monday 08:52: Thursday\'s thread (the plan, Theo\'s two bubbles), Hold to talk hovered (talk3 - 0.3) and held for "I fix bikes. I don\'t do computers." (Listening, the words), his bubble at bubble3 (a turn with no reply), held for "Can you tell me what\'s due tomorrow..." , his bubble at bubble4, Thinking, the live line on the run\'s clock from ep1_live, the answer (the jobs due, Anika\'s row flagged, his words whole) at ep1_jobs, the turn\'s end at the line\'s end, held through the scouter',
     ranges: [[M('ep1_desk') - .05, M('ep1_scouter_out') + .05]],
     state: (() => {
       const moments = [hold(-Infinity, thuEnd), go(M('bubble3'), t3, t3end), hold(M('bubble4'), due), go(M('ep1_live'), call, ans - 1),
-        hold(M('ep1_jobs'), ans), hold(off(5), dueEnd)];
-      return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 3), talkOf(R, 4)], [[M('talk3') - .3, Infinity]]) });
+        hold(M('ep1_jobs'), ans), hold(off(L('ep1_answer')), dueEnd)];
+      return t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('ep1_fix'), TK('ep1_ask')], [[M('talk3') - .3, Infinity]]) });
     })() };
   // ── unlock, 08:55-08:56 (EP. 2): the answer; his order held, his bubble, "Theo built the system a way to order..." whole at
   //    its onset; the key card rising at ep2_key_card; "Give him the key" hovered once the hand is there and pressed at
   //    ep2_key_click ("Go right ahead."); Fitting the new key on the run's clock; the order card (its own approval: 10 x
   //    Brake pads from Madison, 65.00) at ep2_order_card; "Order them" hovered and pressed at ep2_order_click (silent);
   //    the receipt, order no. 3, with the call's result; the run on under the text box ──
-  const ord = R.ts(6), a2 = R.asked('a2'), ordEnd = after(ord, 'turn.end');
+  const ord = R.ts(L('ep2_order')), a2 = R.asked('a2'), ordEnd = after(ord, 'turn.end');
   {
     const ck = M('ep2_key_click'), oc = M('ep2_order_click'), k1 = sel('a1'), k2 = sel('a2'), hes = M('ep2_hover') + NEAR;
-    const moments = [hold(-Infinity, dueEnd), hold(M('bubble6'), ord), hold(on(7), R.say(7)), hold(M('ep2_key_card'), 'a1', { open: ['a1'] }),
+    const moments = [hold(-Infinity, dueEnd), hold(M('bubble6'), ord), hold(on(L('ep2_key')), R.say(L('ep2_key'))), hold(M('ep2_key_card'), 'a1', { open: ['a1'] }),
       go(ck + .12, answered('a1'), a2 - 1), hold(M('ep2_order_card'), 'a2', { open: ['a2'] }),
       go(oc + .12, after(answered('a2'), 'tool.result'), ordEnd)];
     T.unlock = { ...base, ...present('light', 3), clock: ['08:56', D_STAMPS],
-      ...info('Mon 23 Nov', '08:55-08:56', 3, 'd3_learned_order_parts: the key given and the receipt at 2.0, the text box under them', [6]),
+      ...info('Mon 23 Nov', '08:55-08:56', 3, 'd3_learned_order_parts: the key given and the receipt at 2.0, the text box under them', [L('ep2_order')]),
       about: 'Monday 08:55: the answer; Hold to talk hovered and held for "Alright, order ten from Madison, then.", his bubble, "Theo built the system a way to order. I\'d need the key. Shall I?" whole at its onset, the key card rising at ep2_key_card, "Give him the key" hovered from ep2_hover + 0.7 and pressed at ep2_key_click, Fitting the new key on the run\'s clock; the order card (Order 10 x Brake pads, From Madison, 65.00, 6.50 each) at ep2_order_card, "Order them" hovered from ep2_order_hover and pressed at ep2_order_click, the receipt (order no. 3, with your click) and the run on to the box\'s end',
       ranges: [[M('ep2_desk') - .05, M('ep2_box_out') + .05]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 6)], [[M('talk6') - .3, M('ep2_hover')]]),
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('ep2_order')], [[M('talk6') - .3, M('ep2_hover')]]),
         ...first(t >= hes && t < ck ? { hover: { box: 'primary', sel: k1 } } : null, click(t, ck, 'primary', k1),
           t >= M('ep2_order_hover') && t < oc ? { hover: { box: 'primary', sel: k2 } } : null, click(t, oc, 'primary', k2)) }) };
   }
   // ── compose, 10:41 / 11:58 / 13:30 / 14:20 (EP. 3): three hand-backs, each its text card clicked (Sofia's held in full;
   //    Kwame's and Jana's cut in at their words, time passing across each cut, so each range opens settled); the record
   //    answered on the montage's last stop, READY the turn's end; the offer whole at its onset; the shortcut card (its
-  //    three steps) at ep3_offer_card; its yes pressed at the end of "Can you?" (ep3_fuse_click); Joining the steps into
-  //    one on the run's clock until HA! (ep3_ha: the run's 45 s join, done under the flash); "Tom's Brompton." held, his
-  //    bubble, his card (the new shortcut, for job 4481), its yes at ep3_tom_click, the run on to the cut to the cafe ──
-  const so = R.ts(9), kw = R.ts(10), ja = R.ts(11), tom = R.ts(14);
-  const soEnd = after(so, 'turn.end'), kwEnd = after(kw, 'turn.end'), offer = R.say(12), a11 = R.asked('a11');
+  //    three steps) at ep3_offer_card, open through FU and SION; his hand reaches for its yes as he says "Can you?"
+  //    (ep3_reach) and rests there; the click on HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps
+  //    into one on the run's clock under the aura; as it fades (ep3_fusion_out) the join is done (the run's 45 s);
+  //    "Tom's Brompton." held, his bubble, his card (the new shortcut, for job 4481), its yes at ep3_tom_click, the run on
+  //    to the cut to the cafe ──
+  const so = R.ts(L('ep3_sofia')), kw = R.ts(L('ep3_kwame')), ja = R.ts(L('ep3_jana')), tom = R.ts(L('ep3_tom'));
+  const soEnd = after(so, 'turn.end'), kwEnd = after(kw, 'turn.end'), offer = R.say(L('ep3_offer')), a11 = R.asked('a11');
   const cdone = R.first('growth.compose.done'), tomEnd = after(tom, 'turn.end');
   {
     const hb = (k, msg, rec, end) => {           // one hand-back: its text card, the click, the record on the last stop, READY
@@ -1295,20 +1299,20 @@ function dPlan(cues, cuesFile) {
     const moments = [hold(-Infinity, ordEnd), hold(M('bubble9'), so), ...hb(1, 'a5', 'a6', soEnd),
       hold(M('ep3_cut2'), soEnd), hold(M('bubble10'), kw), ...hb(2, 'a7', 'a8', kwEnd),
       hold(M('ep3_cut3'), kwEnd), hold(M('bubble11'), ja), ...hb(3, 'a9', 'a10', offer - 1),
-      hold(on(12), offer), hold(M('ep3_offer_card'), 'a11', { open: ['a11'] }),
-      go(M('ep3_fuse_click') + .12, answered('a11'), cdone - 1), go(M('ep3_ha'), cdone, tom - 1),
+      hold(on(L('ep3_offer')), offer), hold(M('ep3_offer_card'), 'a11', { open: ['a11'] }),
+      go(M('ep3_fuse_click') + .12, answered('a11'), cdone - 1), go(M('ep3_fusion_out'), cdone, tom - 1),
       hold(M('bubble14'), tom), hold(M('ep3_tom_card'), 'a12', { open: ['a12'] }), go(M('ep3_tom_click') + .12, answered('a12'), tomEnd)];
     const cks = [[M('ep3_hb1_click'), sel('a5')], [M('ep3_hb2_click'), sel('a7')], [M('ep3_hb3_click'), sel('a9')], [M('ep3_fuse_click'), sel('a11')], [M('ep3_tom_click'), sel('a12')]];
-    const cutOf = { 10: M('ep3_cut2'), 11: M('ep3_cut3') };   // a press off screen: the button shows held from the cut in
-    const fuseHover = on(13) + NEAR;                    // "Can you?": his hand sets off as he says it, and rests on the yes
+    const cutOf = { [L('ep3_kwame')]: M('ep3_cut2'), [L('ep3_jana')]: M('ep3_cut3') };   // a press off screen: the button shows held from the cut in
+    const fuseHover = M('ep3_reach') + NEAR;            // "Can you?": his hand reaches for the card as he says it, and rests on the yes
     const leave = c => c - .15 - NEAR;                  // the hand leaves Hold to talk for a card above it
     T.compose = { ...base, ...present('light', 3), clock: ['14:20', D_STAMPS],
       boxes: { ...KEPT, chip1: '.card.choice .chain .node:nth-child(1)', chip2: '.card.choice .chain .node:nth-child(2)', chip3: '.card.choice .chain .node:nth-child(3)', chain: '.card.choice .chain' },
-      ...info('Mon 23 Nov', '10:41, 11:58, 13:30, 14:20', 3, 'd7_fusion: the shortcut card at 1.72 with its three steps (chip1-chip3); a card read at about 2', [9, 10, 11, 14]),
-      about: 'Monday, three hand-backs as a montage: 10:41, Hold to talk hovered and held for "Barnaby - Sofia\'s bike\'s done.", his bubble, Thinking; her text card (the keys given above it) at ep3_hb1_card, "Yes, send it" pressed at ep3_hb1_click, the text sent, the record answered at the last stop, the turn\'s end at READY; CUT to 11:58 (in at "Kwame\'s.", held): the same for Kwame; CUT to 13:30 (in at "And Jana\'s."): the same for Jana; "That\'s three bikes handed back..." whole at its onset; the shortcut card ("Hand back a bike in one step", its three steps) at ep3_offer_card, its yes hovered as he says "Can you?" and pressed at its end; Joining the steps into one on the run\'s clock; at HA! the join done (the run\'s 45 s); "Tom\'s Brompton." held, his bubble, his card (job 4481, the three steps) at ep3_tom_card, pressed at ep3_tom_click, the run on to the cut to the cafe',
+      ...info('Mon 23 Nov', '10:41, 11:58, 13:30, 14:20', 3, 'd7_fusion: the shortcut card at 1.72 with its three steps (chip1-chip3); a card read at about 2', [L('ep3_sofia'), L('ep3_kwame'), L('ep3_jana'), L('ep3_tom')]),
+      about: 'Monday, three hand-backs as a montage: 10:41, Hold to talk hovered and held for "Barnaby - Sofia\'s bike\'s done.", his bubble, Thinking; her text card (the keys given above it) at ep3_hb1_card, "Yes, send it" pressed at ep3_hb1_click, the text sent, the record answered at the last stop, the turn\'s end at READY; CUT to 11:58 (in at "Kwame\'s.", held): the same for Kwame; CUT to 13:30 (in at "And Jana\'s."): the same for Jana; "That\'s three bikes handed back..." whole at its onset; the shortcut card ("Hand back a bike in one step", its three steps) at ep3_offer_card, open with its three steps through FU and SION, its yes hovered from ep3_reach + 0.7 (as he says "Can you?") and pressed on HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps into one on the run\'s clock; as the aura fades (ep3_fusion_out) the join done (the run\'s 45 s); "Tom\'s Brompton." held, his bubble, his card (job 4481, the three steps) at ep3_tom_card, pressed at ep3_tom_click, the run on to the cut to the cafe',
       ranges: [[M('ep3_desk') - .05, M('ep3_cut2') - FR], [M('ep3_cut2'), M('ep3_cut3') - FR], [M('ep3_cut3'), M('ep3_cafe') + .05]],
       state: t => ({ ...resolve(momentAt(moments, t), t),
-        ...talkAt(t, [talkOf(R, 9), talkOf(R, 10), talkOf(R, 11), talkOf(R, 14)].filter(b => !(b.press_offscreen && t < cutOf[b.line])),
+        ...talkAt(t, [TK('ep3_sofia'), TK('ep3_kwame'), TK('ep3_jana'), TK('ep3_tom')].filter(b => !(b.press_offscreen && t < cutOf[b.line])),
           [[M('talk9') - .3, leave(cks[0][0])], [M('talk10_up'), leave(cks[1][0])], [M('talk11_up'), leave(cks[2][0])], [M('talk14') - .3, leave(cks[4][0])]]),
         ...first(t >= fuseHover && t < cks[3][0] ? { hover: { box: 'primary', sel: cks[3][1] } } : null, ...cks.map(([c, s]) => click(t, c, 'primary', s))) }) };
   }
@@ -1316,10 +1320,14 @@ function dPlan(cues, cuesFile) {
   //    its onset, his turn's end; "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; six jump
   //    cuts on ep4_tick1-6, each a state of the plan's steps (the last event of each, its timer the run's own, on at 1x);
   //    the Build card and "Done..." at ep4_card, the eased scroll to its buttons on "Shall I add it?"; "Mm-hmm. Add it."
-  //    held, his bubble, the reminder at its onset; "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at
+  //    held: a spoken answer to the card, no bubble, no new request (barnaby/policy.py refuses a spoken yes on a
+  //    click-only card aloud); his words stay settled in the composer until the app's quiet (4 s after he lets go,
+  //    ui/app.js hear.stop), through the reply at its onset; "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at
   //    ep4_add_click; Adding it on the run's clock, the receipt's head in view, into the evolution ──
-  const q = R.ts(15), could = R.say(16), qEnd = after(could, 'turn.end'), cd = R.ts(17), B0 = R.first('growth.build.started');
-  const a13 = R.asked('a13'), add = R.ts(19), needs = R.say(20);
+  const q = R.ts(L('ep4_who')), could = R.say(L('ep4_could')), qEnd = after(could, 'turn.end'), cd = R.ts(L('ep4_can_do')), B0 = R.first('growth.build.started');
+  const a13 = R.asked('a13'), needs = R.say(L('ep4_needs'));
+  const QUIET = 4;                                      // ui/app.js hear.stop: heard words with nothing to land on go 4 s after the release
+  const answer = k => { const b = TK(k); return { ...b, bubble: b.release + QUIET }; };   // a card answer the app refuses: no landing
   // the plan's states, as the app ticks them (planBuildStep): 0 the copy made; 1 Theo's checks pass (reading); 2 writing;
   // 3 writing checks; 4 written (running every check); 5 every check passes; 6 the piece named and explained
   const phaseOf = e => {
@@ -1347,60 +1355,66 @@ function dPlan(cues, cuesFile) {
       return hold(tm, i, { run0: at - s });
     });
     const RECEIPT = { anchor: '.receipt.cat-build', keep: '.receipt.cat-build .head' };
-    const moments = [hold(-Infinity, tomEnd), hold(M('bubble15'), q), hold(on(16), could), hold(off(16), qEnd), hold(M('bubble17'), cd),
+    const moments = [hold(-Infinity, tomEnd), hold(M('bubble' + L('ep4_who')), q), hold(on(L('ep4_could')), could), hold(off(L('ep4_could')), qEnd), hold(M('bubble' + L('ep4_can_do')), cd),
       hold(M('ep4_offer'), B0), ...ticks,
       hold(M('ep4_card'), 'a13', { open: ['a13'], scrollTo: { to: 'foot:#card-a13', at: M('ep4_shall'), dur: .9 } }),
-      hold(M('bubble19'), add, { open: ['a13'], arriveTo: { near: 'bottom', keep: '.msg.user' } }),
-      hold(on(20), needs, { open: ['a13'], arriveTo: { near: 'bottom', keep: '.msg.barnaby:not(.pending):not(.intro)' } }),
+      hold(on(L('ep4_needs')), needs, { open: ['a13'], arriveTo: { near: 'bottom', keep: '.msg.barnaby:not(.pending):not(.intro)' } }),
       go(c0, answered('a13'), R.first('growth.build.done'), { arriveTo: RECEIPT })];
     T.build = { ...base, ...present('light', 3), clock: ['16:14', D_STAMPS], boxes: { ...KEPT, plan_doing: '.plan-build .ps.doing', plan_steps: '.plan-build .plan-steps' },
-      ...info('Mon 23 Nov', '16:14-16:16', 3, 'd8_activate: the Build card at 1.74 beside the spell card; the plan\'s ticks in jump cuts at about 2 to 2.5', [15, 17, 19]),
-      about: 'Monday 16:14: the 14:20 thread, Hold to talk hovered and held for "Okay, who\'s got too much on this week?", his bubble, "I could write it, if you like." whole at its onset, "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; ticks 1-6 (ep4_tick1-6) each a state of its steps (Theo\'s checks pass, writing, writing checks, running every check, 23 of 23, named), its timer the run\'s; the Build card and "Done. It only reads..." at ep4_card, the eased scroll to its buttons on "Shall I add it?" (0.9 s), "Mm-hmm. Add it." held, his bubble, "That one needs your click, Martin..." at its onset, "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at ep4_add_click ("fussy"), Adding it on the run\'s clock, the receipt\'s head in view',
+      ...info('Mon 23 Nov', '16:14-16:16', 3, 'd8_activate: the Build card at 1.74 beside the spell card; the plan\'s ticks in jump cuts at about 2 to 2.5', [L('ep4_who'), L('ep4_can_do'), L('ep4_add')]),
+      about: 'Monday 16:14: the 14:20 thread, Hold to talk hovered and held for "Okay, who\'s got too much on this week?", his bubble, "I could write it, if you like." whole at its onset, "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; ticks 1-6 (ep4_tick1-6) each a state of its steps (Theo\'s checks pass, writing, writing checks, running every check, 23 of 23, named), its timer the run\'s; the Build card and "Done. It only reads..." at ep4_card, the eased scroll to its buttons on "Shall I add it?" (0.9 s), "Mm-hmm. Add it." held as a spoken answer to the card (no bubble, the request unchanged; his words settled in the composer until 4 s after he lets go), "That one needs your click, Martin..." at its onset, "Yes, add it" hovered from ep4_cursor + 0.9 and pressed at ep4_add_click ("fussy"), Adding it on the run\'s clock, the receipt\'s head in view',
       ranges: [[M('ep4_desk') - .05, M('evo_in') + .8]],
       state: t => ({ ...resolve(momentAt(moments, t), t),
-        ...talkAt(t, [talkOf(R, 15), talkOf(R, 17), talkOf(R, 19)], [[M('talk15') - .3, M('ep4_soon_click') - .15 - FAR], [M('talk17') - .3, M('ep4_offer')], [M('talk19') - .3, M('ep4_cursor') + .9 - NEAR]]),
+        ...talkAt(t, [TK('ep4_who'), TK('ep4_can_do'), answer('ep4_add')], [[M('talk' + L('ep4_who')) - .3, M('ep4_soon_click') - .15 - FAR], [M('talk' + L('ep4_can_do')) - .3, M('ep4_offer')], [M('talk' + L('ep4_add')) - .3, M('ep4_cursor') + .9 - NEAR]]),
         ...first(t >= M('ep4_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
   }
-  // ── proof, 16:21: after the evolution (a cut): the workload's result (the hour bars) under the receipt, "Dev's carrying
-  //    thirty-one hours..." at its onset, the turn's end; "Good idea." held, his bubble; CUT (proof_reassign_yes: the run
-  //    goes on, the key and both records answered by click as it had them) to the reassign done, the run on ──
-  const bdone = R.first('growth.build.done'), wl = after(bdone, 'tool.call'), wlr = after(wl, 'tool.result'), dev = R.say(22), devEnd = after(dev, 'turn.end');
-  const gi = R.ts(23), moveEnd = after(gi, 'turn.end');
+  // ── proof, 16:21: after the evolution (a cut), the window short (1280x440 CSS) as A's proof frame has it, so that once
+  //    the bars are in his request has scrolled under the pin: the receipt; "So. Who's got too much on this week?" held,
+  //    his bubble at proof_pin (a new turn, the request pinned over the hour bars), the work line on the run's clock;
+  //    the hour bars and "Dev's carrying thirty-one hours..." at its onset (the app shows the result as his work line
+  //    closes, with his words), the request pinned above them; at the line's end the reassign's first change card (the
+  //    key given by click before it, as the run had it: the cut skips its card); "Good idea." held as a spoken answer
+  //    to that card: no bubble, his words land on it (approval.resolved by voice) at bubble24; the run on at 1x (the
+  //    second change by click, as the run had it) ──
+  const bdone = R.first('growth.build.done'), wl = after(bdone, 'tool.call'), ask2 = R.ts(L('proof_ask')), dev = R.say(L('proof_dev'));
+  const moveEnd = after(dev, 'turn.end');
+  if (ask2 > wl) throw new Error('the fixture asks again after the workload');
   {
-    const yes = M('proof_reassign_yes');
-    const moments = [hold(-Infinity, wlr, { from: M('proof_in') }), hold(on(22), dev), hold(off(22), devEnd), hold(M('bubble23'), gi),
-      go(yes, answered('a16'), moveEnd, { cut: true })];
-    T.proof = { ...base, ...present('light', 3), clock: ['16:21', D_STAMPS], boxes: { ...KEPT, bars: '.sticker' },
-      ...info('Mon 23 Nov', '16:21', 3, 'd4_proof: the hour bars and his words at 2.03', [23]),
-      about: 'Monday 16:21, after the evolution: the workload\'s result (Booked this week: Dev 31 h of 20, Ravi, Priya) under the build\'s receipt, the work line on the run\'s clock, "Dev\'s carrying thirty-one hours..." whole at its onset, the turn\'s end at the line\'s end, Hold to talk hovered and held for "Good idea.", his bubble at bubble23 (his request opens the reassign); CUT at proof_reassign_yes to the reassign done (the key and both records answered by click, as the run had them: You said yes, give job 4471 and 4472 to Priya), the run on',
-      ranges: [[M('proof_in') - .05, M('proof_reassign_yes') - FR], [M('proof_reassign_yes'), M('proof_out') + .05]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 23)], [[M('talk23') - .3, Infinity]]) }) };
+    const moments = [hold(-Infinity, ask2 - 1, { from: M('proof_in') }), go(M('bubble' + L('proof_ask')), ask2, dev - 1), hold(on(L('proof_dev')), dev),
+      hold(off(L('proof_dev')), 'a15', { open: ['a15'] }), go(M('bubble' + L('proof_idea')), answered('a15'), moveEnd)];
+    const H = 440;
+    T.proof = { ...base, ...present('light', 3), vp: { width: 1280, height: H, deviceScaleFactor: 3 }, clock: ['16:21', D_STAMPS], boxes: { ...KEPT, bars: '.sticker' },
+      ...info('Mon 23 Nov', '16:21', 3, `d4_proof: the hour bars and his words at 2.03 (A's frame, 1280x532); this window is ${H} high so the request is pinned over the bars, so the shot fills the 1920x1080 stage from ${(1080 / H).toFixed(2)} up`, [L('proof_ask'), L('proof_idea')]),
+      about: `Monday 16:21, after the evolution, in a window ${H} CSS high (so the request pins over the bars, as A's proof frame has it): the build's receipt, Hold to talk hovered and held for "So. Who's got too much on this week?", his bubble at proof_pin (a new turn), the work line on the run's clock, the hour bars (Booked this week: Dev 31 h of 20, Ravi, Priya) and "Dev's carrying thirty-one hours..." at its onset, the request pinned above them ("You asked: So. Who's got too much on this week?"); at the line's end the reassign's first change card (give job 4471 to Priya; the key given above it by click, as the run had it), "Good idea." held as a spoken answer to it (no bubble), his words landing on it at bubble24: You said yes (by voice); the second change by click, as the run had it, the run on`,
+      ranges: [[M('proof_in') - .05, M('proof_out') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('proof_ask'), TK('proof_idea')], [[M('talk' + L('proof_ask')) - .3, Infinity]]) }) };
+    T.proof.manifest.zoom.fill = +(1080 / H).toFixed(3);   // the camera scale at which this capture fills the stage's height
   }
   // ── tue, Tuesday 08:35: a new conversation (Monday's under Earlier conversations, "Yesterday, 16:23": the conversation
   //    was last used for the post-credits order), Priya's press, Listening, her words, her bubble, "Guilty." whole at its
   //    onset, the turn's end; held through the freeze ──
   {
-    const pr = R.ts(24), split = [{ at: { index: pr - 1 }, when: 'Yesterday, 16:23' }], gu = R.say(25);
-    const moments = [hold(-Infinity, pr - 1, { split }), hold(M('bubble24'), pr, { split }), hold(on(25), gu, { split }), hold(off(25), after(gu, 'turn.end'), { split })];
+    const pr = R.ts(L('tue_priya')), split = [{ at: { index: pr - 1 }, when: 'Yesterday, 16:23' }], gu = R.say(L('tue_guilty'));
+    const moments = [hold(-Infinity, pr - 1, { split }), hold(M('bubble' + L('tue_priya')), pr, { split }), hold(on(L('tue_guilty')), gu, { split }), hold(off(L('tue_guilty')), after(gu, 'turn.end'), { split })];
     T.tue = { ...base, ...present('light', 4), clock: ['08:35', D_STAMPS],
-      ...info('Tue 24 Nov', '08:35', 4, 'd5_to_be_continued: her line and "Guilty." filling the frame (about 2.4 across both; her bubble alone about 3.5 to 4)', [24]),
-      about: 'Tuesday 08:35: a new conversation (the welcome, Monday\'s thread under Earlier conversations, Yesterday, 16:23), Hold to talk hovered and held for "So you\'re why I\'ve got two wheel builds on my first day?" (Listening, the words), her bubble at bubble24, "Guilty." whole at its onset, the turn\'s end; held through the freeze (tue_freeze)',
+      ...info('Tue 24 Nov', '08:35', 4, 'd5_to_be_continued: her line and "Guilty." filling the frame (about 2.4 across both; her bubble alone about 3.5 to 4)', [L('tue_priya')]),
+      about: 'Tuesday 08:35: a new conversation (the welcome, Monday\'s thread under Earlier conversations, Yesterday, 16:23), Hold to talk hovered and held for "So you\'re why I\'ve got two wheel builds on my first day?" (Listening, the words), her bubble at bubble25, "Guilty." whole at its onset, the turn\'s end; held through the freeze (tue_freeze)',
       ranges: [[M('tue_in') - .05, M('tue_freeze_out') + .05]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...(t >= on(25) ? { noLeave: true } : {}), ...talkAt(t, [talkOf(R, 24)], [[M('talk24') - .3, Infinity]]) }) };
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...(t >= on(L('tue_guilty')) ? { noLeave: true } : {}), ...talkAt(t, [TK('tue_priya')], [[M('talk' + L('tue_priya')) - .3, Infinity]]) }) };
   }
   // ── post, later that Monday (16:23): the reassign's thread; "Barnaby. Order four hundred brake pads." held, his bubble;
   //    "Four hundred, Martin?" whole at its onset; the order card for 400 x Brake pads (2,600.00) at post_card; his hand
   //    drifts to Not now (post_pointer), hovers it, presses it at post_click; the card becomes its kept line ("Not now:
   //    ..."), the call's result is the refusal, Thinking on the run's clock (his reply is not in D) ──
   {
-    const po = R.ts(26), ns = sel('a17', 'secondary'), pc = M('post_click');
-    const moments = [hold(-Infinity, moveEnd), hold(M('bubble26'), po), hold(on(27), R.say(27)), hold(M('post_card'), 'a17', { open: ['a17'] }),
+    const po = R.ts(L('post_order')), ns = sel('a17', 'secondary'), pc = M('post_click');
+    const moments = [hold(-Infinity, moveEnd), hold(M('bubble' + L('post_order')), po), hold(on(L('post_four')), R.say(L('post_four'))), hold(M('post_card'), 'a17', { open: ['a17'] }),
       go(pc + .12, answered('a17'), after(answered('a17'), 'turn.end') - 1)];
     T.post = { ...base, ...present('light', 3), clock: ['16:23', D_STAMPS], boxes: { ...KEPT },
-      ...info('Mon 23 Nov', '16:23 (a little after the reassign, 16:21)', 3, 'the order card and Not now at about 2 (as d3, d7); "Four hundred, Martin?" larger', [26]),
-      about: 'Monday, later (16:23): the reassign\'s thread, Hold to talk hovered and held for "Barnaby. Order four hundred brake pads." (the words: spread until the take exists), his bubble at bubble26, "Four hundred, Martin?" whole at its onset, the order card (Order 400 x Brake pads (Shimano resin, pair)? From Madison, 2,600.00, 6.50 each) at post_card, Not now hovered from post_pointer + 0.7 and pressed at post_click; the card becomes its kept line (Not now: 400 x Brake pads... from Madison, 16:23), the call\'s result (the person declined), Thinking on the run\'s clock',
+      ...info('Mon 23 Nov', '16:23 (a little after the reassign, 16:21)', 3, 'the order card and Not now at about 2 (as d3, d7); "Four hundred, Martin?" larger', [L('post_order')]),
+      about: 'Monday, later (16:23): the reassign\'s thread, Hold to talk hovered and held for "Barnaby. Order four hundred brake pads." (the words: spread until the take exists), his bubble at bubble27, "Four hundred, Martin?" whole at its onset, the order card (Order 400 x Brake pads (Shimano resin, pair)? From Madison, 2,600.00, 6.50 each) at post_card, Not now hovered from post_pointer + 0.7 and pressed at post_click; the card becomes its kept line (Not now: 400 x Brake pads... from Madison, 16:23), the call\'s result (the person declined), Thinking on the run\'s clock',
       ranges: [[M('post_in') - .05, Math.min(M('post_out') + .05, cues.duration)]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [talkOf(R, 26)], [[M('talk26') - .3, M('post_pointer')]]),
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('post_order')], [[M('talk' + L('post_order')) - .3, M('post_pointer')]]),
         ...first(t >= M('post_pointer') + NEAR && t < pc ? { hover: { box: 'secondary', sel: ns } } : null, click(t, pc, 'secondary', ns)) }) };
   }
   // Theo's 2009 pages, where D shows them: the shop PC look page (the states rough cut 1's desk and the style frames

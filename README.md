@@ -13,14 +13,14 @@ the system's own tools. When the system can't do what you asked, Barnaby **grows
 | **Compose** | You keep asking for the same chain of steps | Fuses the chain into one skill from the system's own functions | `build --custom -q "…"` (hosted Custom mode) |
 | **Build** | Nothing in the code can do it | Writes the missing endpoint in a git worktree with tests, tells you in plain words what it does, and adds it when you click (the change is there to read) | `build --discover` picks up the new endpoint |
 
-Track 4 (Open innovation) · 2nd Brain Labs × Geek Room Vibe-a-thon · built on
+Track 4 (Open innovation), 2nd Brain Labs × Geek Room Vibe-a-thon. Built on
 [Synapse CLI](https://www.npmjs.com/package/@2ndbrainlabs-ai/synapse-cli) 0.1.9.
 
-**Videos.** The film, *Every system deserves a butler* (5:07): Blender dioramas, the real app's screens and the shop's
-2009 back office composited in code, a score and sound design from code, Martin, Theo and Priya voiced by real people
-and Barnaby by ElevenLabs (see [`video/v2/`](video/v2/); English captions in
-[`video/v2/film/barnaby_v2.en.srt`](video/v2/film/barnaby_v2.en.srt)). It is in the Demo Video folder linked from the
-submission form, with a live walkthrough of the real app to follow ([`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)).
+**The demo video.** *That Time I Got Summoned Into a Bike Shop's 2009 Back Office* (3:14), a product ad told as an
+anime parody: Barnaby is summoned into a 2009 back office and works through Theo's README in four episodes (Ask,
+Unlock, Compose, Build). Every screen of the app in it is **the real app**, captured frame by frame from a recorded
+real run; the anime and game interfaces around it are our own parody overlays. It's in the Demo Video folder linked
+from the submission form (see [`video/ad/d/`](video/ad/d/) for how it was made).
 
 ---
 
@@ -30,8 +30,8 @@ submission form, with a live walkthrough of the real app to follow ([`docs/WALKT
 |---|---|
 | **Originality and real-world value** | Every small business runs on a system nobody has time to rewrite, and the person who wrote it eventually leaves. Barnaby is a handover: point him at the repo, and the system gets a butler who can answer, act, and grow what's missing. Voice-first, bring-your-own-repo, and an agent that writes its own missing endpoint. See [`docs/WRITEUP.md`](docs/WRITEUP.md). |
 | **How central Synapse is** | Barnaby has **no tools of his own** except growth. Every system tool is a Synapse-generated MCP server. Connect, Unlock, Compose and Build each *are* a Synapse call (table above). Synapse's surface cache is his map of what the system *could* do. See [`docs/MCP_SETUP.md`](docs/MCP_SETUP.md). |
-| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass**. 28 fast unit tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards and the bring-your-own-model worker (`.venv/Scripts/python -m pytest tests`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
-| **Quality of the demo** | The film tells one family's story in five minutes; the walkthrough shows the same flow live in the real app. What's real and what's staged is in the table [below](#real-vs-staged). |
+| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass**. 48 fast unit tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards, conversations and the bring-your-own-model worker (`.venv/Scripts/python -m pytest tests`), and a headless UI suite checks the app's cards, live words, conversations and layout (`node tests/ui/check_app.js`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
+| **Quality of the demo** | The demo video shows all four tiers in 3:14 on the real app's own screens, with the proof landing in the shop's 2009 system each time. What's real and what's staged is in the table [below](#real-vs-staged). |
 
 ### The real run, end to end (`scripts/demo_check.py`, 26 Nov, 18:00 IST)
 
@@ -56,14 +56,14 @@ needs `SYNAPSE_API_KEY` for the Compose checks).
 ## How it works
 
 ```
- Listening (pluggable)   sherpa streaming ASR (own server) · faster-whisper (local) · Groq Whisper
- Voice (pluggable)       Kokoro (George 75% + Fable 25%, misaki G2P, British) · Qwen3-TTS
+ Listening (pluggable)   sherpa streaming ASR (own server), faster-whisper (local) or Groq Whisper
+ Voice (pluggable)       Kokoro (George 75% + Fable 25%, misaki G2P, British) or Qwen3-TTS
  Voice pipeline          Pipecat + SmallWebRTC (browser mic, hold-to-talk or hands-free), spoken "yes" for write cards
  ─────────────────────────────── core (the submission; works text-only) ───────────────────────────────
  Systems registry ─► Synapse driver ─► MCP servers (one per system + one per composed skill)
         │                                   │ stdio
         ▼                                   ▼
- Worker agent (Claude Agent SDK, or any model on Pydantic AI) ◄── growth tools: capabilities · unlock · compose · build · connect
+ Worker agent (Claude Agent SDK, or any model on Pydantic AI) ◄── growth tools: capabilities, unlock, compose, build, connect
         │  every tool call ─► can_use_tool ─► tier policy ─► approvals (cards on the display)
         ▼
  Event bus (SSE) ─► display (his work inline in plain words, approval cards, What he can do) and the voice bridge
@@ -120,23 +120,22 @@ if any slip through ([`barnaby/policy.py`](barnaby/policy.py), [`barnaby/toolkit
 
 ## Real vs staged
 
-The app is real, and the walkthrough is a live run of it with the requests read from a script. The film is a staged
-recreation of a real run, like most product films.
+The app is real. The demo video replays a real recorded run on the real app, with the story's words in the thread and
+parody overlays around it, like most product films.
 
 | Thing | Status |
 |---|---|
 | Synapse discovery, MCP servers, Unlock rebuilds, `--discover` after Build | **Real** (every run) |
 | Compose via hosted Synapse Custom mode | **Real** (needs a free `SYNAPSE_API_KEY`) |
-| Barnaby's answers, tool calls, approvals, the Build diff and its tests | **Real** (`demo_check` runs them; the film's diff and figures come from a recorded run, [`video/data.js`](video/data.js), and the demo shop's seed) |
+| Barnaby's answers, tool calls, approvals, the Build diff and its tests | **Real** (`demo_check` runs them; the video's cards, figures and diff come from the recorded run, [`ui/fixtures/demo-run.json`](ui/fixtures/demo-run.json)) |
 | Spokes & Sprockets, Theo, Martin, Priya | **Fiction.** The shop, its people and its data are made up: a purpose-built 2009-style app ([`systems/spokes-and-sprockets`](systems/spokes-and-sprockets)) with 29 invented customers, seeded jobs and backdated git history |
-| The film (v2, [`video/v2/`](video/v2/)) | **Rendered from code**: procedural Blender dioramas of the shop desk and a Lisbon desk, animated ([`desk.py`](video/v2/world/desk.py), [`lisbon.py`](video/v2/world/lisbon.py), [`anim.py`](video/v2/world/anim.py)), screens designed as HTML pages and composited live onto the monitors, and an HTML film engine in which every frame is a pure function of time, encoded with ffmpeg (1080p, 24 fps, 5:07). It's a staged recreation of the real run. Voices: Martin, Theo and Priya by real people; Barnaby by ElevenLabs. The file itself (gitignored, too large for the repo) is in the submission's Demo Video folder; the low-res animatic (960×540, 15 fps) is in [`video/v2/animatic/`](video/v2/animatic/) |
-| The film's voices | Martin, Theo and Priya: **real people**, recorded in DubMate against the picture; the film is re-timed around their reads (word timings by Whisper). Barnaby: **ElevenLabs v4** (voice "George"), performed scene by scene; free plan, non-commercial, credited on the end card |
-| The film's Lisbon scene (Quorum, ComfyUI) | **Staged** (an on-screen note says so). The endpoint counts are **real** Synapse scans (13 and 28) |
-| Brands | No real brand logos are used in the film |
-| Score and sound | Music composed in code and **played by real instrument plugins** (Ample Guitar M Lite II, MODO BASS 2, Valhalla VintageVerb) via DawDreamer. Sound effects from Ableton Live 12's Core Library samples, being finished for the final mix |
+| The demo video ([`video/ad/d/`](video/ad/d/)) | **The app's screens are real**: the app in its film mode replays the recorded run with the story's words ([`d_fixture.js`](video/ad/d/d_fixture.js)) and is captured frame by frame on the video's clock; an HTML film engine composites every frame as a pure function of time (1080p, 24 fps, 3:14). Around it, everything is a parody overlay of our own making: the anime and game interfaces (the isekai title, the System window, the scouter, the GBA text box and evolution, Fusion, the trading card, To Be Continued), the VFX layer, and two Blender shots (the summoning circle on the shop's desk, the brass bell). The file is in the submission's Demo Video folder (gitignored) |
+| The video's voices | Martin: **a real person** (the director, Tani), recorded in DubMate against the picture, with his own vocals for the song; Theo and Priya: **real people** (from the story film's recordings). Barnaby: **ElevenLabs v4** (voice "George"), free plan, credited on the end card |
+| Parody | The anime and game references are our own recreations: no art, sprites, fonts or logos from any show or game. The end card says they belong to their owners. The score quotes famous motifs (the Pokémon move and evolution jingles, the "Roundabout" intro) **played on our own instruments**; the video is shared privately for judging, not published |
+| Score and sound | An original J-rock bed and every effect **played by real instrument plugins** (SSD5 drums, Ample Metal Eclipse and Ample Guitar M Lite II, MODO BASS 2, Soundtoys, Valhalla) plus a synthesised GBA-style chip, from code |
 | Voice (the app) | **Real** (push-to-talk → sherpa ASR → Barnaby → Kokoro), verified by `scripts/smoke/voice_e2e.py`. The Haiku front desk is built for, and runs when an API key is present |
 | Bring-your-own-model worker | **Built and unit-tested** against a real stdio MCP server with a scripted model; not yet run against a live third-party model. Each provider needs its pydantic-ai extra |
-| Not done yet | The Tauri hotkey overlay (the compact display exists), a trained wake word, the v2 film's final render |
+| Not done yet | The Tauri hotkey overlay (the compact display exists), a trained wake word; the longer story film ([`video/v2/`](video/v2/)) is parked |
 
 ### Synapse 0.1.9: issues we hit, and the disclosed fix-up pass
 
@@ -183,7 +182,7 @@ so the core needs no API key. A step-by-step demo, with what to say and what app
   `.venv/Scripts/python -m barnaby ask "Which repairs are due tomorrow?"`. There's no display to click in a
   terminal, so a request that needs a card wants `--auto write,grow,build` (approve every card, as `demo_check` does).
   `demo_reset.py` stops the shop again.
-- **Tests:** `.venv/Scripts/python -m pytest tests` (28 unit tests, a few seconds) and
+- **Tests:** `.venv/Scripts/python -m pytest tests` (48 unit tests, about 25 seconds), `node tests/ui/check_app.js` (the UI suite) and
   `.venv/Scripts/python scripts/demo_check.py` (the whole story, about 4 minutes).
 - **Voice:** `(cd runtime/voice && uv sync)`, then `runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860`,
   then click an empty part of the app and hold Space. Listening defaults to a sherpa server (`SHERPA_WS_URL`); set
@@ -193,10 +192,10 @@ so the core needs no API key. A step-by-step demo, with what to say and what app
 - **Bring your own model:** `BARNABY_WORKER_BACKEND=byom` and `BARNABY_BYOM_MODEL=<provider>:<model>` in `.env`
   (that provider's pydantic-ai extra and key needed; only `anthropic` ships in `.venv`).
 - **Replay a recorded run** (no agent, no shop): `http://127.0.0.1:8700/?mock=1`.
-- **The film:** `node video/v2/film/render.js` renders the v2 film to `video/v2/film/out/barnaby_v2.mp4`, with the
-  soundtrack from `video/v2/audio/` muxed in (the engine is still being finished); `node video/v2/animatic/render.js`
-  renders the low-res animatic. Both need `npm ci` in `video/` first, and use the installed Chrome and `ffmpeg` on
-  PATH. The v1 film: [`video/FRAMEWORK.md`](video/FRAMEWORK.md), `node render.js` in `video/`.
+- **The demo video:** `node video/v2/film/render.js --cues=video/ad/d/cues.json --scenes=../../ad/d/scenes/manifest.js
+  --audio=video/ad/d/audio/soundtrack.wav --name=barnaby_d` renders it to `video/v2/film/out/` (needs `npm ci` in
+  `video/`, the installed Chrome and `ffmpeg` on PATH; the app captures and the score are regenerated by the scripts in
+  [`video/ad/d/`](video/ad/d/), see its `SCRIPT.md` and `audio/README.md`).
 
 ## Repo map
 

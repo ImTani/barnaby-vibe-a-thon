@@ -32,7 +32,7 @@ The person he works for runs the business, not the code, so every question and e
 "Let Barnaby order parts from your suppliers", not `POST /api/purchase-orders`. The technical record is kept, folded
 under each step and card, for whoever looks after the code.
 
-The film's story is a handover: Theo wrote his uncle's bike-shop back office in 2009 and leaves on Friday. He
+The demo's story is a handover: Theo wrote his uncle's bike-shop back office in 2009 and leaves on Friday. He
 introduces Barnaby to the system, and the knowledge in Theo's code and README stays with the shop.
 
 ## Why Synapse fits
@@ -72,20 +72,21 @@ repo, and the per-system work is zero.
   local Whisper), and Barnaby's voice (Kokoro, a George/Fable blend, with misaki phonemes and question intonation).
 - **The demo world** (`systems/spokes-and-sprockets/`): a purpose-built 2009-style back office with 23 endpoints,
   29 made-up customers and their jobs, 19 tests, a README full of Theo's notes, and git history going back to 2009.
-- **Proof** (`scripts/demo_check.py`): the whole story in the film's order, run against the real stack and checked
+- **Proof** (`scripts/demo_check.py`): the whole story in the demo's order, run against the real stack and checked
   against the shop's own API and git history, plus a check that nothing Barnaby said used the machine's words.
-  16 of 16 checks pass. There are also 27 unit tests.
-- **The film** (`video/v2/`, `video/v2/film/out/barnaby_v2_final_cast.mp4`, about five minutes), rendered from
-  code and directed from a written shot plan (`video/v2/SHOTLIST.md`). It uses a procedural Blender diorama of the
-  shop desk and a Lisbon desk (animated shots tied to the story's marks), screens designed as HTML and driven live,
-  real people voicing Martin, Theo and Priya (recorded in DubMate, the film re-timed around their reads by Whisper
-  word timings), and ElevenLabs v4 for Barnaby. The score is composed in code and played by real instrument plugins
-  through DawDreamer; the sound effects come from Ableton's Core Library samples. An HTML film engine draws every
-  frame as a pure function of time, and ffmpeg encodes them.
+  16 of 16 checks pass. There are also 48 unit tests and a headless UI suite (`tests/ui/check_app.js`).
+- **The demo video** (`video/ad/d/`, 3:14): *That Time I Got Summoned Into a Bike Shop's 2009 Back Office*, a
+  product ad told as an anime parody, rendered from code. Every app screen in it is the real app in its film mode,
+  replaying the recorded run with the story's words and captured frame by frame on the video's clock. Around it sit
+  our own parody overlays (an isekai title, a System window, a scouter, a GBA text box and evolution, Fusion, a trading
+  card, To Be Continued), a VFX layer keyed to the music's hits, and two Blender shots. The score is an original J-rock
+  bed played by real instrument plugins, with every effect a motif the band plays. Martin is voiced by a real person
+  (who also sings the crowd vocals), Theo and Priya by real people, Barnaby by ElevenLabs v4. An HTML film engine draws
+  every frame as a pure function of time, and ffmpeg encodes them. A longer story film (`video/v2/`) is parked.
 
 ## Results (one real run, 26 Nov, 18:00 IST)
 
-`demo_check`, in the film's order, every card approved automatically:
+`demo_check`, in the demo's order, every card approved automatically:
 
 | Beat | Time | Notes |
 |---|---|---|
@@ -115,11 +116,11 @@ router prefixes and `Literal` fields. Barnaby's fix-up pass keeps Synapse's orig
   model.
 - Synapse sends no auth headers in local Auto mode, so systems behind auth need a proxy or a token-aware fix-up.
 - Compose uses hosted Synapse (a free key); everything else runs locally.
-- The voice front desk on Claude Haiku is built for but was not used in the film. In the film, Martin, Theo and
-  Priya are voiced by real people (recorded in DubMate); Barnaby is ElevenLabs v4, credited on the end card.
-- The film is a staged recreation of a real run. Its Lisbon scene (Quorum and ComfyUI) is staged, though the endpoint
-  counts on screen (13 and 28) come from real Synapse scans. The shop, its people and its data are fictional, and no
-  real brand logos are used.
+- The voice front desk on Claude Haiku is built for but was not used in the demo video. In it, Martin, Theo and Priya
+  are voiced by real people (recorded in DubMate); Barnaby is ElevenLabs v4, credited on the end card.
+- The demo video replays a real recorded run with the story's words, like most product films; its anime and game
+  references are parodies of our own making (no art, fonts or logos from any show or game), and it is shared privately
+  for judging. The shop, its people and its data are fictional, and no real brand logos are used.
 - There's no way yet to take a key back from Barnaby in the app: once given, a key stays given (resetting the demo
   world clears them).
 

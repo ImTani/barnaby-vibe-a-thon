@@ -34,6 +34,8 @@
  *   DS.row(p)            the clock's row by prefix ('ep1'), id or row number: {id, row, prefix, start, end}
  *   DS.ov(id)            cues.json -> overlays entry {id, kind, text, brass, in, out, read}
  *   DS.line(k)           a voice entry by D's line number or key ('ep2_ahead')     DS.talk(n) the held talk (engine)
+ *   DS.n(key)            the line number of a voice key ('ep3_sofia' -> 9; throws on a missing key): key talk beats
+ *                        by line key, so a re-timed clock that renumbers its lines moves nothing (DS.talk(DS.n(k)))
  *   DS.beat, DS.bar      the grid (E minor, 168 BPM); DS.beatAt(t, k) the k-th grid beat at or after t
  *   DS.tick(hms, at)     t -> {time, secs}: a page's running clock that reads hms at film time `at`
  *   DS.warp(pairs)       t -> tau through [[t, tau], ...] (piecewise linear, slope 1 outside): drive a comp's own
@@ -128,6 +130,7 @@ DS.row = p => {
 DS.ov = id => { const o = (CUES.overlays || []).find(x => x.id === id); if (!o) throw new Error('concept D clock: no overlay ' + id); return o; };
 DS.line = k => (CUES.voice || []).find(v => v.key === k || +v.line === +k) || null;
 DS.talk = n => G.talkBeat(n);
+DS.n = k => { const v = (CUES.voice || []).find(x => x.key === k); if (!v) throw new Error('concept D clock: no voice key ' + k); return +v.line; };
 const GRID = CUES.grid || { beat: 60 / 168, bar: 240 / 168, t0: 0 };
 DS.beat = GRID.beat; DS.bar = GRID.bar; DS.grid0 = GRID.t0;
 DS.beatAt = (t, k = 0) => GRID.t0 + (Math.ceil((t - GRID.t0) / GRID.beat - 1e-6) + k) * GRID.beat;

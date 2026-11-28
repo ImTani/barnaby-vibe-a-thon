@@ -543,6 +543,28 @@
  },
  {
   "n": 22,
+  "key": "proof_ask",
+  "who": "Martin",
+  "text": "So. Who's got too much on this week?",
+  "pace": "neutral",
+  "source": "new",
+  "src": "slot",
+  "file": null,
+  "dur": 1.9,
+  "span": [
+   0.0,
+   1.9
+  ],
+  "slot": 1.9,
+  "t": 149.277,
+  "speech": [
+   149.277,
+   151.177
+  ],
+  "row": 13
+ },
+ {
+  "n": 23,
   "key": "proof_dev",
   "who": "Barnaby",
   "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow — shall I give her the two wheel builds?",
@@ -559,15 +581,15 @@
   ],
   "wpm": 180,
   "sps": 3.94,
-  "t": 149.107,
+  "t": 151.977,
   "speech": [
-   149.357,
-   155.697
+   152.227,
+   158.567
   ],
   "row": 13
  },
  {
-  "n": 23,
+  "n": 24,
   "key": "proof_idea",
   "who": "Martin",
   "text": "Good idea.",
@@ -584,15 +606,15 @@
   ],
   "wpm": 200,
   "sps": 5.0,
-  "t": 156.307,
+  "t": 159.177,
   "speech": [
-   156.767,
-   157.367
+   159.637,
+   160.237
   ],
   "row": 13
  },
  {
-  "n": 24,
+  "n": 25,
   "key": "tue_priya",
   "who": "Priya",
   "text": "So you're why I've got two wheel builds on my first day?",
@@ -609,15 +631,15 @@
   ],
   "wpm": 182,
   "sps": 3.03,
-  "t": 162.643,
+  "t": 165.5,
   "speech": [
-   162.863,
-   166.823
+   165.72,
+   169.68
   ],
   "row": 15
  },
  {
-  "n": 25,
+  "n": 26,
   "key": "tue_guilty",
   "who": "Barnaby",
   "text": "Guilty.",
@@ -634,15 +656,15 @@
   ],
   "wpm": 67,
   "sps": 2.22,
-  "t": 167.703,
+  "t": 170.56,
   "speech": [
-   167.873,
-   168.773
+   170.73,
+   171.63
   ],
   "row": 15
  },
  {
-  "n": 26,
+  "n": 27,
   "key": "post_order",
   "who": "Martin",
   "text": "Barnaby. Order four hundred brake pads.",
@@ -656,15 +678,15 @@
    2.4
   ],
   "slot": 2.4,
-  "t": 189.149,
+  "t": 192.006,
   "speech": [
-   189.149,
-   191.549
+   192.006,
+   194.406
   ],
   "row": 18
  },
  {
-  "n": 27,
+  "n": 28,
   "key": "post_four",
   "who": "Barnaby",
   "text": "Four hundred, Martin?",
@@ -683,15 +705,15 @@
   "wpm": 106,
   "sps": 2.94,
   "slot": 1.8,
-  "t": 192.559,
+  "t": 195.416,
   "speech": [
-   192.599,
-   194.299
+   195.456,
+   197.156
   ],
   "row": 18
  },
  {
-  "n": 28,
+  "n": 29,
   "key": "post_checking",
   "who": "Martin",
   "text": "...Just checking.",
@@ -705,10 +727,10 @@
    1.4
   ],
   "slot": 1.4,
-  "t": 195.299,
+  "t": 198.156,
   "speech": [
-   195.299,
-   196.699
+   198.156,
+   199.556
   ],
   "row": 18
  }

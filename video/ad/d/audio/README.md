@@ -46,6 +46,12 @@ The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
 - The System window opens just after Theo's bubble. Its figures count on through his next press and "Look after them
   for me.", over which the README and the quests come up.
 - The proof holds 2.5 s after "Good idea.". To Be Continued runs its phrase and about 1 s of the held note.
+- From the captures: EP. 3's fusion plays on the card before the click. "Can you?" is said aloud as his pointer
+  reaches for it (`ep3_reach`), and the click (`ep3_fuse_click`) lands on HA! (`ep3_ha`). "Mm-hmm. Add it." and
+  "Good idea." are spoken answers to a pending card: `cues.json -> talk` gives them kind `card_answer` (no turn, the
+  pin stays), every other held line kind `request`. The proof opens on Martin's new question, "So. Who's got too much
+  on this week?" (a fixed 1.9 s slot until `video/ad/d/takes/proof_ask_Martin.wav` exists). Its bubble (`proof_pin`)
+  is the request pinned over the hour bars.
 - Legibility first (the director's next pass): the title card, Next time and the evolution's second box hold their
   full reading times. The evolution grows after the reveal: the fanfare, then its last chord held (or repeated on the
   chip) from `evo_hold` to the cut. The scouter's chugs are 2 bars: quarters, then sixteenths into the squeal.
@@ -91,7 +97,7 @@ Every mark starts with its row's prefix:
   `ep3_fu`, `ep3_sion`, `ep3_ha`, `ep4_swell` (the stab sits on `ep4_add_click`), `tue_tbc`, `tue_freeze` (the
   harmonics), `next_chime`. `cues.json -> hits` lists each with its bar and beat.
 - **Helper names.** The film's machinery keeps its own names: `talk<n>` (the press), `talk<n>_up` (the release),
-  `bubble<n>`. Here n is D's line number (1-28, in script order; `cues.json -> voice` has each line's `key`, and the
+  `bubble<n>`. Here n is D's line number (1-29, in script order; `cues.json -> voice` has each line's `key`, and the
   ad or film line it comes from).
 
 ## The music grid

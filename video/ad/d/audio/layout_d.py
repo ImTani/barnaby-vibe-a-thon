@@ -18,7 +18,10 @@ and Jana's are cut in at their words (time passes across the cuts: their press a
 screen); each episode's title slams over its first silent moment (the cut to the desk, the press, Listening), held its
 reading time, the first words no sooner than its last second; the System window opens as Theo's bubble lands and its
 figures count on through his next press and "Look after them for me.", over which the README and the quests come up;
-the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the held note. Then legibility
+the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the held note. From the
+captures: EP. 3's fusion plays on the card before the click, the click landing on HA!; "Mm-hmm. Add it." is a spoken
+answer to the Build card (no turn, the pin stays); Martin asks again in the proof ("So. Who's got too much on this
+week?", a new held line with a fixed slot), and that request is the one pinned over the hour bars. Then legibility
 first (the director, 28 Nov): the title card, Next time and the evolution's second box hold their full reading times
 (the evolution grows after the reveal), and the scouter's chugs are 2 bars (quarters, then sixteenths).
 
@@ -138,7 +141,6 @@ SOON_HOLD = 1.7                # "Reports (coming soon!!)" opened and zoomed, th
 TICK = .45                     # the plan's six ticks on a copy, in jump cuts
 FUSSY_GAP = .6                 # rough cut 1's protected silence before "Ah... fussy."
 ORDER_CLICK = (.8, .5, .3)     # EP. 2's order card: read; the hand to "Order them"; the hover; the click (RC1)
-PROOF_LEAD = 1.2               # the question pinned over the hour bars, seen before Barnaby speaks
 TUE_LEAD = .6                  # Tuesday: Priya at the PC, then her first press
 POST_LEAD = .8                 # the app, later that day, then the press
 CHECK_GAP = .9                 # "Four hundred, Martin?" to "...Just checking." (the card read; the pointer to Not now)
@@ -170,6 +172,7 @@ LINES = [
     ("ep4_add", "Martin", ("ad", 25, None), None),
     ("ep4_needs", "Barnaby", ("ad", 26, None), None),
     ("ep4_fussy", "Martin", ("ad", 27, None), None),
+    ("proof_ask", "Martin", ("new", "proof_ask"), "So. Who's got too much on this week?"),
     ("proof_dev", "Barnaby", ("ad", 28, None), None),
     ("proof_idea", "Martin", ("ad", 29, None), None),
     ("tue_priya", "Priya", ("ad", 30, None), None),
@@ -179,9 +182,10 @@ LINES = [
     ("post_checking", "Martin", ("new", "post_checking"), "...Just checking."),
 ]
 N = {k: i for i, (k, *_r) in enumerate(LINES, 1)}
-# the fixed slots: Martin's ad line keeps rough cut 1's (the director's take is 2.75 s); the post-credits lines'
-# (Martin's two the script's placeholders; Barnaby's from the ElevenLabs take: 1.70 s of speech)
-SLOTS = {"ep1_fix": LA.AD_SLOT, "post_order": 2.4, "post_four": 1.8, "post_checking": 1.4}
+# the fixed slots: Martin's ad line keeps rough cut 1's (the director's take is 2.75 s); his new question in the proof
+# (placeholder 1.9 s, video/ad/d/takes/proof_ask_Martin.wav); the post-credits lines' (Martin's two the script's
+# placeholders; Barnaby's from the ElevenLabs take: 1.70 s of speech)
+SLOTS = {"ep1_fix": LA.AD_SLOT, "proof_ask": 1.9, "post_order": 2.4, "post_four": 1.8, "post_checking": 1.4}
 
 # ── the rows ──────────────────────────────────────────────────────────────────────────────────────────────────────
 ROWS = {  # row: (prefix, title, where, reference)
@@ -357,10 +361,12 @@ class DTimeline(LA.AdTimeline):
         self.last = n
         return onset
 
-    def held(self, n, how, at, word=None, kb="shop", beat=TALK_BEAT, shown=True):
+    def held(self, n, how, at, word=None, kb="shop", beat=TALK_BEAT, shown=True, answers=None):
         """layout.Timeline.held, with the release RELEASE after the line's slot when it has one (a take moves nothing).
         shown False: the line is cut in at its words, so its press and Listening sit across the cut, off screen (no
-        press sound; cues.json -> talk marks it press_offscreen)."""
+        press sound; cues.json -> talk marks it press_offscreen). answers: the pending card the words answer (the
+        app hears a spoken yes on an open card, barnaby/policy.py Approvals.resolve(via="voice"): it starts no turn and
+        the pinned request stays; cues.json -> talk kind "card_answer"); else kind "request" (a new turn, pinned)."""
         on = self.line(n, at=at)
         heard = on if word is None else self.word(n, word, on)
         press, release = heard - beat, self.end(n) + RELEASE
@@ -379,6 +385,7 @@ class DTimeline(LA.AdTimeline):
         self.talks.append({"line": n, "who": who, "how": how, "press": round(press, 3),
                            "listening": round(press + .05, 3), "heard": round(heard, 3), "speech": round(on, 3),
                            "release": round(release, 3), "bubble": round(bubble, 3), "heard_from": word,
+                           "kind": "card_answer" if answers else "request", **({"card": answers} if answers else {}),
                            **({} if shown else {"press_offscreen": True})})
         return on
 
@@ -643,13 +650,17 @@ def build(T: DTimeline) -> float:
     for k, w_ in enumerate(("four", "steps", "each", "time")):
         m(f"ep3_station{k + 1}", W("ep3_offer", w_, on("ep3_offer") + 2.6 + .4 * k))   # the four steps light
     m("ep3_offer_card", W("ep3_offer", "shall", on("ep3_offer") + 4.5))   # the card offering to fuse them pins
-    Ln("ep3_can", at=off("ep3_offer") + .4)                # MARTIN, aloud, the hand setting off: "Can you?"
-    click("ep3_fuse_click", off("ep3_can"), "the fuse card: yes, at the end of 'Can you?'")
+    Ln("ep3_can", at=off("ep3_offer") + .4)                # MARTIN, aloud (off the thread): "Can you?"
+    m("ep3_reach", on("ep3_can"))                          # his pointer reaches for the card as he says it
+    # the fusion happens ON the card, before the click: its three step chips line up on FU, swing in on SION, and the
+    # click lands on HA!: the card collapses into its kept line (the chips go on the click, as the real card does)
     fu = T.anchor("ep3_fu", off("ep3_can") + AFTER_LINE + NUDGE, off("ep3_can") + AFTER_LINE)
-    T.hit("ep3_fu", fu, "fusion", "beat", "FU: kick and a held low E (the three steps line up)")
-    T.hit("ep3_sion", fu + 2 * BEAT, "fusion", "beat", "SION: the chord (C5, the flat sixth); the steps swing in")
-    ha = T.hit("ep3_ha", fu + 4 * BEAT, "fusion", "beat", "HA!: the whole band on E5, two crashes, the slide down: "
-               "the flash, the aura, one card")
+    T.hit("ep3_fu", fu, "fusion", "beat", "FU: kick and a held low E (the card's three step chips line up)")
+    T.hit("ep3_sion", fu + 2 * BEAT, "fusion", "beat", "SION: the chord (C5, the flat sixth); the chips swing together")
+    ha = fu + 4 * BEAT
+    click("ep3_fuse_click", ha, "the fuse card: yes, on HA! (the card collapses into its kept line)")
+    T.hit("ep3_ha", ha, "fusion", "beat", "HA!: the whole band on E5, two crashes, the slide down, on the click: the "
+          "flash, the aura, the card collapsing into its kept line")   # mark ep3_ha, on ep3_fuse_click
     need = read(TEXT["ep3_fusion"])
     T.ov("ep3_fusion", "caption", TEXT["ep3_fusion"], fu, max(fu + need, ha + HA_RING), need)
     m("ep3_fused", ha)                                     # the fused card: "Hand back a bike" in one step
@@ -689,7 +700,11 @@ def build(T: DTimeline) -> float:
     m("ep4_card", W("ep4_done", "done", on("ep4_done")))   # the Build card, read whole under his line
     m("ep4_reads", W("ep4_done", "only", on("ep4_done") + 1.0))
     m("ep4_shall", W("ep4_done", "shall", on("ep4_done") + 4.4))
-    held("ep4_add", "mouse", at=off("ep4_done") + REACT + TALK_BEAT)   # "Mm-hmm. Add it." (his spoken yes does nothing)
+    # "Mm-hmm. Add it.": a spoken answer to the Build card, not a request: the app hears it, refuses it aloud (a
+    # click-only card) and starts no turn, so the pinned request stays "Okay, who's got too much on this week?"
+    held("ep4_add", "mouse", at=off("ep4_done") + REACT + TALK_BEAT,
+         answers="the Build card (click-only: refused aloud, no turn)")
+    m("ep4_add_heard", bub("ep4_add"))                     # his words land on the card, not in the thread
     Ln("ep4_needs", at=off("ep4_add") + REPLY)             # BARNABY: "That one needs your click, Martin..."
     m("ep4_cursor", W("ep4_needs", "click", on("ep4_needs") + 1.2))   # the arrow rises for "Yes, add it", hovers
     sp = off("ep4_needs") + .3                             # the Build card turns into the spell card; the caption
@@ -738,17 +753,20 @@ def build(T: DTimeline) -> float:
 
     # ── 13. The proof: his question pinned over the hour bars on Theo's own Reports page; the reassign ─────────────
     T.row(13, eo)
-    m("proof_in", eo)                                      # "You asked: who's got too much on this week?" over the bars
+    m("proof_in", eo)                                      # Theo's own Reports page: the hour bars, level and quiet
     fx("room", eo, level=.35, label="near silence: the back office's room tone (bed)")
-    Ln("proof_dev", at=eo + PROOF_LEAD)                    # BARNABY: "Dev's carrying thirty-one hours..."
+    held("proof_ask", "mouse", at=eo + PRESS_LEAD + TALK_BEAT)   # MARTIN (new, the slot): "So. Who's got too much on
+    pin = m("proof_pin", bub("proof_ask"))                 # this week?": his bubble, the request pinned over the bars
+    Ln("proof_dev", at=end("proof_ask") + REPLY)           # BARNABY, at his beat: "Dev's carrying thirty-one hours..."
     m("proof_dev", W("proof_dev", "dev's", on("proof_dev")))   # Dev's bar: 31 of 20
-    held("proof_idea", "mouse", at=off("proof_dev") + REACT + TALK_BEAT)   # MARTIN: "Good idea."
+    held("proof_idea", "mouse", at=off("proof_dev") + REACT + TALK_BEAT,   # MARTIN: "Good idea." (a spoken yes
+         answers="the reassign card (a write: the spoken yes approves it, no turn)")   # on the reassign card)
     ra = m("proof_reassign_yes", bub("proof_idea") + BEAT_B)   # the reassign answered by his yes: "You said yes"
     m("proof_reassign", ra + .4)                           # 4471 and 4472 slide Dev -> Priya; Dev's bar falls to 20
     fx("pop", mk["proof_reassign"] + .3, gain=.18, label="two rows change")
     m("proof_reports", mk["proof_reassign"] + .4)          # settled: Theo's own Reports page, the week level
     po = max(off("proof_idea") + PROOF_HOLD, mk["proof_reports"] + .6)   # held 2.5 s after his line
-    T.ov("proof_caption", "caption", TEXT["proof_caption"], eo + .5, po, read(TEXT["proof_caption"]))
+    T.ov("proof_caption", "caption", TEXT["proof_caption"], pin + .3, po, read(TEXT["proof_caption"]))
     m("proof_out", po)
 
     # ── 14. ALL QUESTS CLEARED ────────────────────────────────────────────────────────────────────────────────────
@@ -906,6 +924,8 @@ def main() -> int:
                 v[k] = e[k]
         if n in T.slots:
             v["slot_end"] = round(T.end(n), 3)
+        tk = next((x for x in T.talks if x["line"] == n), None)
+        v["held"] = tk["kind"] if tk else False            # "request", "card_answer", or said aloud (False)
         voice.append(v)
         e.update(t=T.t[n], speech=v["speech"], row=v["row"])
     # the ad's captions, keyed by D's line numbers (subtitles_ad reads the line number from ad_line)

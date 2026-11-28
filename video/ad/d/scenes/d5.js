@@ -26,10 +26,10 @@
  *       left, face down, the flip; whole on the free side) with I ACTIVATE IT... WITH A [CLICK] above the real
  *       card; the camera crashes out to the d8 framing to receive it: wider (z 1.55), the real card whole on the
  *       right with "Yes, add it" and the pointer, the frame past the capture's left and top edges (the app's own ground
- *       there: DS.cam's hang). "Ah... fussy." is said aloud (D's subtitle, under the spell
- *       card). The swell; the click (ep4_add_click): the meme beat, a crash zoom onto "Yes, add it" rolled -3 degrees,
- *       the spell card activating (its flash, pulse and rays), Adding it on the run's clock; the evolution two beats
- *       later. */
+ *       there: DS.cam's hang). "Ah... fussy." is said aloud (D's subtitle, under the spell card). The swell; the click
+ *       (ep4_add_click): the meme beat, a crash zoom onto "Yes, add it" rolled -3 degrees, then still: the pressed
+ *       button held (ep4_hold, 0.4 s: the capture held on its pressed frame, DS.retime; his button down); on ep4_activated the spell card activates (its flash, pulse
+ *       and rays) and the frame holds, Adding it on the run's clock, to the evolution (about 1.5 s and more). */
 (function () {
   'use strict';
   const M = DS.M;
@@ -41,6 +41,7 @@
       const B15 = DS.talk(DS.n('ep4_who')), B19 = DS.talk(DS.n('ep4_add'));
       const SOON = M('ep4_soon_click'), ZOOM = M('ep4_soon_zoom'), COULD_END = DS.line('ep4_could').speech[1];
       const OFFER = M('ep4_offer'), CARD = M('ep4_card'), CURSOR = M('ep4_cursor'), SPELL = M('ep4_spell_in'), CLICK = M('ep4_add_click');
+      const ACT = M('ep4_activated');          // the held beat on the pressed button (ep4_hold) ends; the card activates
       const TALK = DS.boxAt(S, 'talk'), PRIM = DS.boxAt(S, 'primary');
 
       // his hand in the app: right of the column at the cut; "Hold to talk" for lines 15, 17 and 19 (it rests there
@@ -53,7 +54,7 @@
       const hv = S.frames.find(f => f.t >= CURSOR && f.t <= CLICK && f.state && f.state.hover === 'primary');
       const up = hv ? hv.t - .01 : CURSOR + .9;
       P.to(up, PRIM, { d: Math.min(1, Math.max(.6, up - CURSOR)), name: 'Yes, add it' });
-      P.click(CLICK, PRIM, { name: 'Yes, add it' });
+      P.hold(CLICK, ACT, PRIM, { name: 'Yes, add it' });   // pressed, and held down through the held beat
 
       // the framings in the app
       const COMP = { x: 640, y: 512, z: 2.4, r: 0 };            // the composer and his bubble
@@ -73,6 +74,9 @@
       const camA = DS.cam(DS.whole(S), [{ at: B15.listening + .06, to: COMP, ease: 'move', d: 1.0 }]);
       const camC = DS.cam(COMP, [{ at: OFFER, to: PLAN, ease: 'move', d: 1.0 }]);
       const L19 = B19.listening + .06;
+      // the held beat (ep4_hold to ep4_activated): the capture held on its pressed "Yes, add it" frame, then running on
+      // (late by the hold: nothing after it in this row is timed to the app)
+      const HELD = CLICK + .05, SH = DS.retime(S, t => (t < HELD ? t : t < ACT ? HELD : t - (ACT - HELD)));
       const camD = DS.cam(CARDF, [{ at: L19, to: LOWER, ease: 'move', d: 1.0 }, { at: SPELL, to: D8, ease: 'crash' }, { at: CLICK, to: CLICKF, ease: 'crash' }]);
 
       // Theo's page: his arrow (the page draws it, in its logical px: the 1280x720 desktop), from where "Hold to talk"
@@ -97,7 +101,7 @@
         DS.shot(S, { at: a, cam: camA, pointer: P, label: 'the app (build): the question' }),
         DS.shot(DS.live('shop'), { at: B15.bubble, cam: camB, state: shop, proof: [[ZOOM + .15, COULD_END]], label: 'Theo\'s page: Reports (coming soon!!)' }),
         DS.shot(S, { at: COULD_END, cam: camC, pointer: P, proof: [[OFFER + 1.0, CARD]], label: 'the app (build): the plan' }),
-        DS.shot(S, { at: CARD, cam: camD, pointer: P, meme: true, proof: [[CARD, L19]], label: 'the app (build): the Build card, the click' }),
+        DS.shot(SH, { at: CARD, cam: camD, pointer: P, meme: true, proof: [[CARD, L19]], label: 'the app (build): the Build card, the click' }),
       ], e, { scene: this.id });
       this.title = DS.slam(root, 'ep4_title', { lite: true, anchor: 'tl', x: 70, y: 34, tilt: -2.2 });
 
@@ -108,7 +112,7 @@
       const CAP = M('ep4_caption_in');
       this.spell = DS.overlay(root, 'card', { z: 45 });
       this.SPELL = t => (t < SPELL - 1e-6 || t >= e - 1e-6 ? null
-        : { t: +(t - SPELL).toFixed(4), in: 0, activate: +(CLICK - SPELL).toFixed(4), capAt: +(CAP - SPELL).toFixed(4), x: 50, y: 190, rot: -5, capX: 780, capY: 24 });
+        : { t: +(t - SPELL).toFixed(4), in: 0, activate: +(ACT - SPELL).toFixed(4), capAt: +(CAP - SPELL).toFixed(4), x: 50, y: 190, rot: -5, capX: 780, capY: 24 });
       // "Ah... fussy." is said aloud: D's subtitle, low left, under the spell card
       this.subs = DS.subs(root, ['ep4_fussy'], { place: () => ({ cx: 380, bottom: 1072 }) });
     },

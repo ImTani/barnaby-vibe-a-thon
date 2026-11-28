@@ -46,6 +46,9 @@
  *   DS.page(name)        one of Theo's 2009 pages (assets/realapp/pages/pages.json: reports_soon, po, reports): ceil 2
  *   DS.live(name, o)     a live page as a picture: 'shop' (the shop PC look page, its state contract), or a D comp
  *                        by name ('readme', 'end', ...) or {url}; o.ceil (default 2), o.ground
+ *   DS.retime(S, f)      the capture S on another clock: f maps film time to the capture's (its frame, key, url, boxes
+ *                        and state go through f; its frames list and the rest are S's): a held frame (the pressed
+ *                        button through a held beat), the capture running late after it
  *   DS.whole(S)          the camera that shows the whole source, level
  * ---- the camera --------------------------------------------------------------------------------------------------
  *   DS.cam(first, moves) t -> {x, y, z, r}: holds `first`, then each move in turn: {at, to: {x?, y?, z?, r?}, d, ease}
@@ -208,6 +211,8 @@ DS.live = (name, o = {}) => {
   }
   return (SOURCES['live:' + name] = { kind: 'live', name, css: [W, H], dpr: 1, px: [W, H], ceil: o.ceil || 2, ground: o.ground || '#0d1a2e', key0: key, key: () => key });
 };
+DS.retime = (S, f) => Object.assign(Object.create(S), { at: t => S.at(f(t)), key: t => S.key(f(t)), url: t => S.url(f(t)),
+  box: (n, t) => S.box(n, f(t)), state: t => S.state(f(t)), retimed: f });
 DS.whole = S => ({ x: S.css[0] / 2, y: S.css[1] / 2, z: Math.max(W / S.css[0], H / S.css[1]), r: 0 });
 
 /* ================================================================================================ the camera ======= */

@@ -10,7 +10,8 @@
  * so either lane renders on its own.
  *   Lane 1, rows 1-8 (0 to 68.87): d1.js (the cold open, the summoning, the quest log, the title), d2.js (EP. 1 Ask and
  *        its QUEST CLEARED), d3.js (EP. 2 Unlock and its QUEST CLEARED).
- *   Lane 2, rows 9-18: d4.js ... d9.js (their own split; add a name here if it is another).
+ *   Lane 2, rows 9-17: d4.js ... d8.js (their own split; add a name here if it is another). Row 18, the post-credits,
+ *        is cut (SCRIPT.md, Revision 2): the ad ends on the end card.
  * The lint prints the engine's checks and D's own (d-ceiling, d-proof, d-crash, d-tilt, d-cover, d-stepped, d-moves:
  * d_lib.js). The engine's establish / pan / short / speed / moves / hold entries on the cold open's and the QUEST
  * CLEAREDs' live pages are their crash zooms (D's meme speed), on purpose. */
@@ -20,8 +21,8 @@
   const FILES = ['d_lib.js',
     // lane 1 (rows 1-8)
     'd1.js', 'd2.js', 'd3.js',
-    // lane 2 (rows 9-18)
-    'd4.js', 'd5.js', 'd6.js', 'd7.js', 'd8.js', 'd9.js',
+    // lane 2 (rows 9-17)
+    'd4.js', 'd5.js', 'd6.js', 'd7.js', 'd8.js',
     // the VFX layer (over every row; video/ad/d/vfx.json)
     'd_vfx.js'];
   const there = f => { try { const x = new XMLHttpRequest(); x.open('GET', HERE + f, false); x.send(); return (x.status === 0 || x.status === 200) && x.responseText.length > 0; } catch (e) { return false; } };

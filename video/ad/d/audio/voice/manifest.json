@@ -549,18 +549,21 @@
   "text": "Go on, then. Who's got too much this week?",
   "pace": "neutral",
   "source": "new",
-  "src": "slot",
-  "file": null,
-  "dur": 2.1,
+  "src": "take",
+  "take": "video/ad/d/takes/proof_ask_Martin.wav",
+  "file": "video/ad/d/audio/voice/22_Martin.wav",
+  "dur": 2.88,
   "span": [
-   0.0,
-   2.1
+   0.32,
+   2.27
   ],
+  "wpm": 277,
+  "sps": 4.62,
   "slot": 2.1,
-  "t": 151.777,
+  "t": 151.457,
   "speech": [
    151.777,
-   153.877
+   153.727
   ],
   "row": 13
  },

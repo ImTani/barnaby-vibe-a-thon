@@ -376,7 +376,7 @@ def compose() -> Score:
     tom_line = min(float(v["speech"][0]) for v in CUES["voice"] if float(v["speech"][0]) > ha)
     hk = bed_d.lay_hook(sc, cd3, [1, 2], BEAT, cut=tom_line - bed_d.LINE_PRE)
     sc.hooks.append(("Fusion's HA! (chorus)", hk))
-    sc.vox.append(("hey", ha, [ha]))
+    sc.vox.append(("haaah", ha, [ha]))                        # his long HAAAH, solo (the director's take)
     e4 = bar_no(H["ep4_slam"])
     sc.chords.update({e4 - 2: "C", e4 - 1: "D"})
     sc.build.update({e4 - 2, e4 - 1})
@@ -463,7 +463,6 @@ def compose() -> Score:
     gt.ks(rv, KS_SUS)
     gt.chord(rv, G5 + [59], 124, 1.0 * BEAT)
     bs.n(rv, 38, 122, .45 * BEAT)
-    sc.vox.append(("hey", rv, [rv]))
     lead = [(12, 83, 22), (36, 79, 22), (60, 74, 40), (108, 84, 4), (116, 84, 4), (124, 84, 4), (132, 81, 4),
             (140, 81, 4), (148, 84, 4), (156, 83, 48)]
     harm = [(12, 74, 22), (36, 71, 22), (60, 67, 16), (76, 62, 6), (84, 59, 6), (92, 67, 6), (100, 71, 6),
@@ -888,55 +887,226 @@ def room_beds() -> np.ndarray:
     return amb
 
 
-VOX_LUFS = -19.0           # each take's loudness before the stack
+VOX_REL = {"hey": 1.0, "chant": 1.0, "whoa": -2.0, "haaah": 2.5}   # dB over the band's own loudness at each place
+HIGH_DB = -2.0             # a head-voice or falsetto take, under the others (and its whistle band EQ'd down)
+VOX_UNDER, VOX_CREST = 1.0, 9.0   # the vocal bus's peaks: no higher than the band's own (dB under), unless that is
+                                  # less than VOX_CREST dB over the vocals' own level (the crowd's stacked onsets)
 
 
-def _onset(y: np.ndarray, rel_db: float = -30.0) -> float:
-    """A take's first 5 ms frame within rel_db of its loudest (s)."""
-    hop = int(.005 * SR)
-    m = len(y) // hop
-    if m == 0:
-        return 0.0
-    e = 20 * np.log10(np.abs(y[: m * hop]).reshape(m, hop).max(1) + 1e-9)
-    return float(np.argmax(e > e.max() + rel_db) * hop / SR)
+def _bus_limit(v: np.ndarray, band: np.ndarray | None) -> np.ndarray:
+    """The vocal bus's peak limiter (a gain curve, 4 ms look-ahead, 60 ms release): a stack of shouts lines its onsets
+    up, so its peaks stand far over its level; left alone, the master's limiter would take the whole mix down at every
+    shout. Its ceiling: the band's peak around it (0.5 s) VOX_UNDER dB down, or the vocals' own level (200 ms) VOX_CREST
+    dB up, whichever is higher."""
+    from scipy.ndimage import maximum_filter1d, minimum_filter1d, uniform_filter1d
+    v = v.astype(np.float64)
+    bp = (maximum_filter1d(np.abs(band).max(0), int(.5 * SR)) * 10 ** (-VOX_UNDER / 20) if band is not None
+          else np.zeros(v.shape[1]))
+    ms = np.maximum(uniform_filter1d((v ** 2).mean(0), int(.2 * SR)), 0.0)
+    cr = np.sqrt(maximum_filter1d(ms, int(.4 * SR))) * 10 ** (VOX_CREST / 20)
+    req = np.minimum(1.0, np.maximum(np.maximum(bp, cr), 1e-4) / np.maximum(np.abs(v).max(0), 1e-9))
+    L, R = int(.004 * SR), int(.06 * SR)
+    return np.minimum(uniform_filter1d(minimum_filter1d(req, 2 * L + 1), L + 1),
+                      uniform_filter1d(minimum_filter1d(req, 2 * R + 1), R + 1)).astype(np.float32)
 
 
-def vox_stack(sc: Score) -> tuple[np.ndarray, dict]:
-    """The director's vocal takes (video/ad/d/takes/vox_<part>_<n>.wav: one shout, one chant or one whoa-oh phrase a
-    file), each levelled, aligned by its onset to every place of its part (sc.vox) and stacked into a crowd: two copies
-    a take, 3-9 cents either side, 10 ms of timing spread, panned across the field; a short room. Silence if none."""
-    import pyloudnorm as pyln
-    meter = pyln.Meter(SR)
+def _kdb(x: np.ndarray) -> float:
+    """K-weighted loudness of a (2, n) or (n,) span (dB, ungated): for setting a part against the band."""
+    x = x if x.ndim == 2 else x[None, :]
+    k = cq.k_weight(x.astype(np.float64))
+    return float(-0.691 + 10 * np.log10((k ** 2).sum(0).mean() + 1e-12))
+
+
+def _fade(y: np.ndarray, a: float = .004, b: float = .02) -> np.ndarray:
+    y = y.astype(np.float32).copy()
+    fa, fb = min(len(y), int(a * SR)), min(len(y), int(b * SR))
+    if fa:
+        y[:fa] *= np.linspace(0, 1, fa, dtype=np.float32)
+    if fb:
+        y[-fb:] *= np.linspace(1, 0, fb, dtype=np.float32)
+    return y
+
+
+def vox_stack(sc: Score, band: np.ndarray | None = None) -> tuple[np.ndarray, dict]:
+    """The director's vocal takes (video/ad/d/takes/vox_<part>_<n>.wav, one performance a file), analysed and placed
+    (vox_d.py):
+    - Hey!: every clean shout, its onset on the hit, at each place (sc.vox), a crowd (two copies a take, 3-9 cents
+      either side, 10 ms of timing spread, panned across the field).
+    - The HAAAH (vox_hey_4) at Fusion's HA!: solo, its onset on the click, a close double (7 cents, 14 ms, 7 dB down)
+      and a short big room, ringing over the fused hold.
+    - The chant: every take split into its three syllables, each syllable's onset on its beat (BAR, NA, BY!), its own
+      length kept (cut 10 ms before the next one starts), a crowd as Hey!'s.
+    - The whoa-ohs: each tracked take aligned note by note to the melody (each note on its beat, the held A on the
+      fifth), corrected toward it in its own octave, a held note of his own softened (vox_d.prepare_whoa), plus a light
+      double; the take that can't be tracked is left out.
+    Every take levelled (K-weighted) before the stack; a head-voice or falsetto take HIGH_DB under the rest with its
+    whistle band down (vox_d.high_eq). Each part is set VOX_REL dB against the band's own loudness at its places (band:
+    the song before the ducks), then a peak limiter on the bus (_bus_limit) and each part back up to its level. A short
+    room under all of it. Silence if there are no takes."""
+    import vox_d as V
     rng = np.random.default_rng(23)
     out = np.zeros((2, N), np.float32)
-    rep = {}
-    for part in ("hey", "chant", "whoa"):
-        takes = sorted((D / "takes").glob(f"vox_{part}_*.wav"))
+    rep: dict = {"takes": {}}
+    files = sorted((D / "takes").glob("vox_*.wav"))
+    if not files:
+        for part in ("hey", "chant", "whoa", "haaah"):
+            rep[part] = {"places": [round(x[1], 3) for x in sc.vox if x[0] == part], "used": []}
+        return out, rep
+    an = {a["file"]: a for a in V.analyse(D / "takes")}
+    pl = V.plan(list(an.values()))
+    for f, a in an.items():                                     # the chant's high takes YIN can't track
+        if a["part"] == "chant" and a.get("f0") is None and pl[f]["syllables"]:
+            y = V.read(D / "takes" / f)
+            s0, s1 = pl[f]["syllables"][0][0], pl[f]["syllables"][-1][1]
+            _, f0, _ = V.yin(y[int(s0 * SR): int(s1 * SR)], thr=.3)
+            ok = np.isfinite(f0)
+            if ok.any() and np.median(f0[ok]) > 450:
+                pl[f]["high"] = True
+                a["f0_relaxed"] = round(float(np.median(f0[ok])), 1)
+
+    def level(y, a_high):
+        y = cq.sos_filter(y, "highpass", 90).astype(np.float32)
+        act = np.abs(y) > np.abs(y).max() * .05
+        y = y * 10 ** ((-20.0 - _kdb(y[act])) / 20)
+        if a_high:
+            y = V.high_eq(y) * 10 ** (HIGH_DB / 20)
+        return y.astype(np.float32)
+
+    parts: dict[str, np.ndarray] = {p: np.zeros((2, N), np.float32) for p in ("hey", "chant", "whoa", "haaah")}
+    used: dict[str, list] = {p: [] for p in parts}
+    for f, a in an.items():
+        d = pl[f]
+        part = d["part"]
+        rep["takes"][f] = {"part": part, "register": a.get("register"), "f0": a.get("f0") or a.get("f0_relaxed"),
+                           "high": d["high"], "entry_dev_ms": a.get("dev_ms")}
         places = [x for x in sc.vox if x[0] == part]
-        rep[part] = {"takes": [f.name for f in takes], "places": [round(x[1], 3) for x in places]}
-        if not takes or not places:
+        y = V.read(D / "takes" / f)
+        if part == "whoa":
+            yy, wr = V.prepare_whoa(D / "takes" / f, a)
+            rep["takes"][f].update(wr)
+            rep["takes"][f]["octave"] = a.get("octave")
+            if yy is None:
+                continue
+            yy = level(yy, d["high"])
+            for _, t, _ in places:
+                for c, (cents, dt, gain) in enumerate(((0.0, 0.0, 1.0), (rng.uniform(4, 8), .012, .55))):
+                    r = 2 ** (cents / 1200)
+                    z = np.interp(np.arange(0, len(yy) - 1, r), np.arange(len(yy)), yy).astype(np.float32)
+                    cq.place(parts["whoa"], _fade(z), t - V.PRE + dt, gain, float(np.clip(rng.normal(0, .5), -.75, .75)))
+            used["whoa"].append(f)
             continue
-        clips = []
-        for f in takes:
-            y = cq.sos_filter(S._read_mono(f), "highpass", 90).astype(np.float32)
-            L = meter.integrated_loudness(y.astype(np.float64)) if len(y) > .5 * SR else -99.0
-            if not np.isfinite(L) or L < -70:
-                act = np.abs(y) > np.abs(y).max() * .05
-                L = -0.691 + 10 * np.log10((cq.k_weight(y[None, :].astype(np.float64))[0][act] ** 2).mean() + 1e-12)
-            y = (y * 10 ** ((VOX_LUFS - L) / 20)).astype(np.float32)
-            clips.append((y, _onset(y)))
-        g = 1 / np.sqrt(2 * len(clips))
-        for _, t, _ in places:
-            for y, on in clips:
+        if not d["use"]:
+            rep["takes"][f].update(used=False, why=d["why"])
+            continue
+        rep["takes"][f].update(used=True, why=d["why"])
+        if part == "chant":
+            syl = d["syllables"]
+            pieces = []
+            for k, (s0, s1) in enumerate(syl):
+                stop = syl[k + 1][0] - .01 if k + 1 < len(syl) else s1 + .08
+                pieces.append(_fade(y[int((s0 - .006) * SR): int(min(s1 + .08, stop) * SR)]))
+            cat = np.concatenate(pieces)                          # one gain for the take's three syllables
+            gk = 10 ** ((-20.0 - _kdb(cat[np.abs(cat) > np.abs(cat).max() * .05])) / 20)
+            pieces = [cq.sos_filter(pc, "highpass", 90).astype(np.float32) * gk for pc in pieces]
+            if d["high"]:
+                pieces = [V.high_eq(pc) * 10 ** (HIGH_DB / 20) for pc in pieces]
+            for _, t, entries in places:
                 for side in (-1, 1):
                     r = 2 ** (side * rng.uniform(3, 9) / 1200)
-                    yy = np.interp(np.arange(0, len(y) - 1, r), np.arange(len(y)), y).astype(np.float32)
-                    cq.place(out, yy, t - on / r + rng.normal(0, .010), g, float(np.clip(rng.normal(0, .45), -.8, .8)))
+                    pan = float(np.clip(rng.normal(0, .45), -.8, .8))
+                    for k, pc_ in enumerate(pieces):
+                        z = np.interp(np.arange(0, len(pc_) - 1, r), np.arange(len(pc_)), pc_).astype(np.float32)
+                        cq.place(parts["chant"], z, entries[k] - .006 + rng.normal(0, .006), 1.0, pan)
+            used["chant"].append(f)
+        elif part == "hey":
+            on = a["onset"]
+            clip = level(_fade(y[int((on - .01) * SR): int((on + a["length"] + .15) * SR)]), d["high"])
+            for _, t, _ in places:
+                for side in (-1, 1):
+                    r = 2 ** (side * rng.uniform(3, 9) / 1200)
+                    z = np.interp(np.arange(0, len(clip) - 1, r), np.arange(len(clip)), clip).astype(np.float32)
+                    cq.place(parts["hey"], z, t - .01 + rng.normal(0, .010), 1.0, float(np.clip(rng.normal(0, .45), -.8, .8)))
+            used["hey"].append(f)
+        elif part == "haaah":
+            on = a["onset"]
+            clip = level(_fade(y[int((on - .01) * SR): int((on + a["length"] + .2) * SR)], b=.12), False)
+            r = 2 ** (7 / 1200)
+            dbl = np.interp(np.arange(0, len(clip) - 1, r), np.arange(len(clip)), clip).astype(np.float32)
+            for _, t, _ in places:
+                cq.place(parts["haaah"], clip, t - .01, 1.0, 0.0)
+                cq.place(parts["haaah"], dbl, t - .01 + .014, 10 ** (-7 / 20), .2)
+            used["haaah"].append(f)
+    # crowds: a copy count's worth down; each part against the band's loudness at its places
+    level_at: dict = {}
+    for part, x in parts.items():
+        places = [p for p in sc.vox if p[0] == part]
+        if not used[part] or not places:
+            rep[part] = {"places": [round(p[1], 3) for p in places], "used": used[part]}
+            continue
+        spans = [(p[2][0] - .02, (p[2][-1] if part != "whoa" else p[2][-1] + 1.0) + .45) for p in places]
+        vx = np.concatenate([x[:, int(a_ * SR): int(b_ * SR)] for a_, b_ in spans], 1)
+        bd = (np.concatenate([band[:, int(a_ * SR): int(b_ * SR)] for a_, b_ in spans], 1)
+              if band is not None else None)
+        target = (_kdb(bd) if bd is not None else -20.0) + VOX_REL[part]
+        g = 10 ** ((target - _kdb(vx)) / 20)
+        parts[part] = (x * g).astype(np.float32)
+        rep[part] = {"places": [round(p[1], 3) for p in places], "used": used[part],
+                     "gain_db": round(20 * np.log10(g), 1), "over_band_db": VOX_REL[part]}
+        level_at[part] = (spans, target)
+    # the bus limiter (_bus_limit), then each part back up to its level (twice: the limiter takes a little of it)
+    span_x = lambda x, spans: np.concatenate([x[:, int(a_ * SR): int(b_ * SR)] for a_, b_ in spans], 1)
+    for _ in range(2):
+        g = _bus_limit(sum(parts.values()), band)
+        for part, (spans, target) in level_at.items():
+            up = float(np.clip(target - _kdb(span_x(parts[part] * g, spans)), 0.0, 3.0))
+            parts[part] = (parts[part] * 10 ** (up / 20)).astype(np.float32)
+            rep[part]["gain_db"] = round(rep[part]["gain_db"] + up, 1)
+    g = _bus_limit(sum(parts.values()), band)
+    parts = {part: (x * g).astype(np.float32) for part, x in parts.items()}
+    for part, (spans, target) in level_at.items():
+        rep[part]["bus_limit_db"] = round(-20 * np.log10(max(float(span_x(g[None, :], spans).min()), 1e-6)), 1)
+    out = sum(parts.values()).astype(np.float32)
     if np.abs(out).max() > 0:
-        room = cq.convolve(cq.sos_filter(out, "highpass", 200).astype(np.float32),
+        room = cq.convolve(cq.sos_filter(out - parts["haaah"], "highpass", 200).astype(np.float32),
                            cq.make_ir(.7, 1.4, "vox", lp=7000, predelay=.012))
-        out = (out + .3 * room).astype(np.float32)
+        big = cq.convolve(cq.sos_filter(parts["haaah"], "highpass", 150).astype(np.float32),
+                          cq.make_ir(1.1, 2.0, "haaah", lp=6500, predelay=.02))
+        out = (out + .28 * room + .35 * big).astype(np.float32)
+        t = np.arange(N) / SR                                    # the HAAAH's room is gone before Tom's press
+        for _, ha, _ in [p for p in sc.vox if p[0] == "haaah"]:
+            nxt = min((float(v["press"]) for v in CUES.get("talk", []) if float(v["press"]) > ha), default=ha + 3)
+            fo = (t > nxt - .35) & (t < nxt)
+            g = np.ones(N, np.float32)
+            g[fo] = np.linspace(1, 0, fo.sum())
+            g[t >= nxt] = 0.0
+            seg = (t > ha) & (t < nxt + 1.0)
+            out[:, seg] = out[:, seg] * g[seg]
     return out, rep
+
+
+def write_vocals_preview(sc: Score, vocals: np.ndarray, music: np.ndarray) -> Path | None:
+    """For the director: every vocal place, with a second of the band around it (the mastered vocals and music),
+    back to back with half a second of silence: .demo/review/ad/d_audio/vocals_preview.wav and .mp3."""
+    import subprocess
+    if np.abs(vocals).max() < 1e-6:
+        return None
+    segs = []
+    for part, place, entries in sorted(sc.vox, key=lambda x: x[1]):
+        a = entries[0] - 1.0
+        b = {"whoa": MARK["tue_freeze"] + 1.0, "haaah": entries[-1] + 2.4}.get(part, entries[-1] + 1.4)
+        x = (vocals + music)[:, int(a * SR): int(b * SR)].astype(np.float32).copy()
+        f = int(.02 * SR)
+        x[:, :f] *= np.linspace(0, 1, f, dtype=np.float32)
+        x[:, -f:] *= np.linspace(1, 0, f, dtype=np.float32)
+        segs += [x, np.zeros((2, int(.5 * SR)), np.float32)]
+    y = np.concatenate(segs, 1)
+    d = ROOT / ".demo" / "review" / "ad" / "d_audio"
+    d.mkdir(parents=True, exist_ok=True)
+    wav = d / "vocals_preview.wav"
+    cq.write_wav(str(wav), y)
+    subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav), "-codec:a", "libmp3lame",
+                    "-b:a", "192k", str(wav.with_suffix(".mp3"))], check=True)
+    return wav
 
 
 def write_vocals_md(sc: Score) -> Path:
@@ -948,6 +1118,7 @@ def write_vocals_md(sc: Score) -> Path:
              H.get("ep3_slam"): "EP. 3's title slam", H.get("ep3_ha"): "Fusion's HA! (the click on the card)",
              H.get("ep4_slam"): "EP. 4's title slam", H.get("evo_reveal"): "the evolution's reveal"}
     hey = sorted(x[1] for x in sc.vox if x[0] == "hey")
+    haaah = sorted(x[1] for x in sc.vox if x[0] == "haaah")
     chant = [x for x in sc.vox if x[0] == "chant"]
     whoa = sc.whoa
     sylls = ["Whoa", "oh", "oh", "whoa", "oh", "oh", "oh", "oh", "whoa..."]
@@ -982,6 +1153,12 @@ def write_vocals_md(sc: Score) -> Path:
         "- **Takes to stack:** 6 to 8.",
         f"- **Where it plays:** {len(hey)} places, the same stack each time.", "",
         "| Time | Where |", "|---|---|"] + [f"| {mmss(t)} | {where.get(t, 'a hit')} |" for t in hey] + [
+        "", "The evolution's reveal has no shout (your call: it doesn't suit the moment).", "",
+        "## 1b. HAAAH (Fusion's HA!)",
+        '- **Words:** "HAAAH": one long scream, the super saiyan kind but shorter (about 1.2 s).',
+        "- **Rhythm:** it starts on the click and rings over the fused card's hold.",
+        "- **Takes:** one, used solo (your performance is the moment), with a close double and a short big room.", ""] + [
+        f"- **Where:** {mmss(t)}, Fusion's HA! (the click on the card)." for t in haaah] + [
         "", "## 2. The name chant (part `chant`)",
         '- **Words:** "BAR - NA - BY!"',
         "- **Rhythm:** three syllables, one on each of three beats in a row (0.357 s apart). Each is short and punched, "
@@ -1004,11 +1181,17 @@ def write_vocals_md(sc: Score) -> Path:
         for i, (t, m, d) in enumerate(whoa)] + [
         "", "- **Takes to stack:** 4 to 6. A take or two an octave up (falsetto) thickens it, if it's comfortable.", "",
         "## What the score does with them",
-        "`score_d.py` (`vox_stack()`) does the following:",
-        "- levels every take;",
-        "- finds where each one starts and puts that on the part's time;",
+        "`score_d.py` (`vox_stack()`, with `vox_d.py`) does the following:",
+        "- analyses every take: where it starts, its pitch and register (chest, or head voice and falsetto);",
+        "- levels every take; a head-voice or falsetto take sits a little under the rest, its whistle band down;",
+        "- Hey!: puts each shout's start on the hit;",
+        "- HAAAH: solo, its start on the click, a close double and a short big room, gone before Tom's line;",
+        "- the chant: splits each take into its three syllables and puts each one on its beat, keeping its length;",
+        "- the whoa-ohs: keeps each take's own octave, lines its notes up with the melody's (each note on its beat), "
+        "pulls notes more than 40 cents off to the melody, and leaves out a take whose pitch can't be followed;",
         "- stacks two copies of every take at every place: 3 to 9 cents apart, about 10 ms of timing spread, panned "
-        "wide;",
+        "wide (the HAAAH excepted);",
+        "- keeps the stack's peaks in check (a crowd lines its onsets up), each part back up to its level;",
         "- adds a short room;",
         "- record-stops the whoa-ohs with the band on the freeze.", "",
         "The result is the `vocals.wav` stem next to the soundtrack.", ""]
@@ -1070,9 +1253,15 @@ def main() -> int:
     look = int(.06 * SR)
     venv = np.concatenate([venv[look:], np.repeat(venv[-1:], look)])
     bed_pre = mus.copy()                                        # the song before the ducks (for the guide)
-    vocals, vrep = vox_stack(sc)
+    vocals, vrep = vox_stack(sc, bed_pre)
     vocals = bed_d.tape_stop(vocals, MARK["tue_freeze"], until=(sc.bookend_from or MARK["end_in"]) - .05)
-    print("  vocals: " + "; ".join(f"{k} {len(v['takes'])} takes at {len(v['places'])} places" for k, v in vrep.items()))
+    print("  vocals: " + "; ".join(f"{k} {len(v['used'])} takes at {len(v['places'])} places"
+                                   + (f" ({v['gain_db']:+.1f} dB, bus limiter {v['bus_limit_db']:.1f} dB)"
+                                      if "bus_limit_db" in v else "")
+                                   for k, v in vrep.items() if k != "takes"))
+    for f, r in vrep.get("takes", {}).items():
+        print(f"    {f}: {r['part']}, {r.get('register')}{' (high: EQ, -2 dB)' if r.get('high') else ''}, "
+              f"{'used' if r.get('used') else 'NOT used'}: {r.get('why')}")
     # the bed under the lines (the slots too): the duck and the voice-band carve, then the voice-band guard
     duck = bed_d.duck_curve(lines, N)
     mus = bed_d.duck_and_carve(mus, duck, foley.peq)
@@ -1120,6 +1309,9 @@ def main() -> int:
                                                                      for r in vrows})}, indent=1), encoding="utf-8")
     if a.guide:
         print(f"wrote the vocal guide: {write_guide(sc, bed_pre)}; the part list: {write_vocals_md(sc)}")
+    pv = write_vocals_preview(sc, st["vocals"], st["music"])
+    if pv:
+        print(f"wrote the vocals preview: {pv}")
     print(f"wrote {HERE / 'soundtrack.wav'} + stems ({DUR:.2f} s) in {time.time() - t0:.0f}s")
     return 0
 

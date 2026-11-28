@@ -19,16 +19,23 @@ The times are on the clock of 3:14.06 (`video/ad/d/cues.json`; this file is writ
 - **Rhythm:** one short shout, right on the hit (the beat the band lands on).
 - **Melody:** none; shouted.
 - **Takes to stack:** 6 to 8.
-- **Where it plays:** 6 places, the same stack each time.
+- **Where it plays:** 4 places, the same stack each time.
 
 | Time | Where |
 |---|---|
 | 0:22.80 | EP. 1's title slam |
 | 0:49.23 | EP. 2's title slam |
 | 1:12.80 | EP. 3's title slam |
-| 1:32.80 | Fusion's HA! (the click on the card) |
 | 1:44.94 | EP. 4's title slam |
-| 2:26.01 | the evolution's reveal |
+
+The evolution's reveal has no shout (your call: it doesn't suit the moment).
+
+## 1b. HAAAH (Fusion's HA!)
+- **Words:** "HAAAH": one long scream, the super saiyan kind but shorter (about 1.2 s).
+- **Rhythm:** it starts on the click and rings over the fused card's hold.
+- **Takes:** one, used solo (your performance is the moment), with a close double and a short big room.
+
+- **Where:** 1:32.80, Fusion's HA! (the click on the card).
 
 ## 2. The name chant (part `chant`)
 - **Words:** "BAR - NA - BY!"
@@ -62,10 +69,15 @@ The times are on the clock of 3:14.06 (`video/ad/d/cues.json`; this file is writ
 - **Takes to stack:** 4 to 6. A take or two an octave up (falsetto) thickens it, if it's comfortable.
 
 ## What the score does with them
-`score_d.py` (`vox_stack()`) does the following:
-- levels every take;
-- finds where each one starts and puts that on the part's time;
-- stacks two copies of every take at every place: 3 to 9 cents apart, about 10 ms of timing spread, panned wide;
+`score_d.py` (`vox_stack()`, with `vox_d.py`) does the following:
+- analyses every take: where it starts, its pitch and register (chest, or head voice and falsetto);
+- levels every take; a head-voice or falsetto take sits a little under the rest, its whistle band down;
+- Hey!: puts each shout's start on the hit;
+- HAAAH: solo, its start on the click, a close double and a short big room, gone before Tom's line;
+- the chant: splits each take into its three syllables and puts each one on its beat, keeping its length;
+- the whoa-ohs: keeps each take's own octave, lines its notes up with the melody's (each note on its beat), pulls notes more than 40 cents off to the melody, and leaves out a take whose pitch can't be followed;
+- stacks two copies of every take at every place: 3 to 9 cents apart, about 10 ms of timing spread, panned wide (the HAAAH excepted);
+- keeps the stack's peaks in check (a crowd lines its onsets up), each part back up to its level;
 - adds a short room;
 - record-stops the whoa-ohs with the band on the freeze.
 

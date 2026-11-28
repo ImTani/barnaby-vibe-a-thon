@@ -92,12 +92,16 @@ needs `SYNAPSE_API_KEY` for the Compose checks).
   happened. His work shows inline and collapsed, as one grey line in plain words ("Looked at repair jobs due on Tue 24
   Nov, … 7s ›"), with a live line (his mark at work, what he's doing now, a timer) while he works; each step opens to
   its technical record. His words are set in an upright serif; brass is the one brand colour; his mark is a counter
-  bell wearing a bow tie. A side panel shows what he's connected to, the keys you gave him and what he made with your
-  say-so; "What he can do" lists every ability in plain words with its state, and holds the "Connect a system" form.
+  bell wearing a bow tie. You hold "Hold to talk" (or Space) and the words he hears appear live in the composer. Above
+  each answer the request stays pinned ("You asked"), waits are labelled, a Build shows a live checklist, and every
+  yes leaves a receipt. A side panel keeps one "Changes" list (what changed, when, and whose yes) and the "Earlier
+  conversations" ("New conversation" starts a fresh one; his context for each is kept and restored). "What he can
+  do" opens on a floor plan of the system (each area a room with how much of it is open, keys at the doors, the new
+  piece marked), lists every ability in plain words with its state, and holds the "Connect a system" form.
   The design is written up in [`DESIGN.md`](DESIGN.md) and [`PRODUCT.md`](PRODUCT.md); the look is
   [`ui/skins/app3.css`](ui/skins/app3.css). `?skin=classic` keeps the old developer look (live trace and capability
   map), `?theme=dark` gives dark, `?overlay=1` the compact window, and `?mock=1` replays the 26 Nov run in the table
-  below (`ui/fixtures/demo-run.json`). `?present` and `?film` are the presentation and capture modes (`DESIGN.md`).
+  above (`ui/fixtures/demo-run.json`). `?present` and `?film` are the presentation and capture modes (`DESIGN.md`).
 - **Voice** ([`voice/`](voice/)): a separate Pipecat process. Without an LLM key, a small bridge acknowledges
   requests, narrates growth steps, and speaks Barnaby's replies; a spoken "yes" resolves write cards. The Claude Haiku
   front desk slots in when a key is present.
@@ -113,9 +117,9 @@ if any slip through ([`barnaby/policy.py`](barnaby/policy.py), [`barnaby/toolkit
 | Action | Gate |
 |---|---|
 | Read-only tool call | none |
-| Data write (POST/PUT/PATCH, composed skills) | a card ("A change to your records"): click "Approve", or just say "yes" |
-| Unlock / Compose | one click ("A new key", "A shortcut"); a spoken yes doesn't count |
-| Build (writes code) | Barnaby says what he made, what it reads and changes, that the checks pass and that it can be undone; the card says the same. Approve with a click on "Yes, add it". **Never by voice alone** ("That one needs a look and a click on the display, I'm afraid."). Worktree; tests must pass; revertable |
+| Data write (POST/PUT/PATCH, composed skills) | a card that names the action ("Yes, order them", "Yes, send it", "Yes, mark it ready"; always "Not now" beside it): click it, or just say "yes" |
+| Unlock / Compose | one click ("Give him the key", "Yes, make it"); a spoken yes doesn't count |
+| Build (writes code) | Barnaby says what he made, what it reads and changes, that the checks pass and that it can be undone; the card says the same. Approve with a click on "Yes, add it". **Never by voice alone**: a spoken yes is refused ("That one needs a look and a click on the display, I'm afraid." in the thread). Worktree; tests must pass; revertable |
 | Deny-list | endpoints that can never be exposed (e.g. `DELETE /api/jobs/{job_id}`) |
 
 ---
@@ -132,8 +136,9 @@ parody overlays around it, like most product films.
 | Barnaby's answers, tool calls, approvals, the Build diff and its tests | **Real** (`demo_check` runs them; the video's cards, figures and diff come from the recorded run, [`ui/fixtures/demo-run.json`](ui/fixtures/demo-run.json)) |
 | Spokes & Sprockets, Theo, Martin, Priya | **Fiction.** The shop, its people and its data are made up: a purpose-built 2009-style app ([`systems/spokes-and-sprockets`](systems/spokes-and-sprockets)) with 29 invented customers, seeded jobs and backdated git history |
 | The demo video ([`video/ad/d/`](video/ad/d/)) | **The app's screens are real**: the app in its film mode replays the recorded run with the story's words ([`d_fixture.js`](video/ad/d/d_fixture.js)) and is captured frame by frame on the video's clock; an HTML film engine composites every frame as a pure function of time (1080p, 24 fps, 3:14). Around it, everything is a parody overlay of our own making: the anime and game interfaces (the isekai title, the System window, the scouter, the GBA text box and evolution, Fusion, the trading card, To Be Continued), the VFX layer, and two Blender shots (the summoning circle on the shop's desk, the brass bell). The file is in the submission's Demo Video folder (gitignored) |
+| Theo's 2009 pages in the video | An HTML recreation of the demo shop's pages on a recreated Windows 7 desktop, with the shop's data. **One shot is staged**: the Reports page with the workload table. The real Build adds the report as an endpoint (`GET /api/reports/workload/{day}`, which `demo_check` reads and Barnaby answers from); the shop's own HTML Reports page still says "Coming soon!!" |
 | The video's voices | Martin: **a real person** (the director, Tani), recorded in DubMate against the picture, with his own vocals for the song; Theo and Priya: **real people** (from the story film's recordings). Barnaby: **ElevenLabs v4** (voice "George"), free plan, credited on the end card |
-| Parody | The anime and game references are our own recreations: no art, sprites, fonts or logos from any show or game. The end card says they belong to their owners. The score quotes famous motifs (the Pokémon move and evolution jingles, the "Roundabout" intro) **played on our own instruments**; the video is shared privately for judging, not published |
+| Parody | The anime and game references are our own recreations: no art, sprites, fonts or logos from any show or game. The end card says they belong to their owners. The score quotes famous motifs (the Pokémon move and evolution jingles, the "Roundabout" intro) **played on our own instruments** |
 | Score and sound | An original J-rock bed and every effect **played by real instrument plugins** (SSD5 drums, Ample Metal Eclipse and Ample Guitar M Lite II, MODO BASS 2, Soundtoys, Valhalla) plus a synthesised GBA-style chip, from code |
 | Voice (the app) | **Real** (push-to-talk → sherpa ASR → Barnaby → Kokoro), verified by `scripts/smoke/voice_e2e.py`. The Haiku front desk is built for, and runs when an API key is present |
 | Bring-your-own-model worker | **Built and unit-tested** against a real stdio MCP server with a scripted model; not yet run against a live third-party model. Each provider needs its pydantic-ai extra |
@@ -169,7 +174,7 @@ uv sync                                       # core (.venv)
 (cd runtime/mcp-servers && uv sync)           # mcp==1.30 for Synapse's generated servers
 uv venv runtime/legacy/.venv --python 3.12    # the 2009 shop app (it has a requirements.txt, not a pyproject)
 uv pip install --python runtime/legacy/.venv/Scripts/python.exe -r systems/spokes-and-sprockets/requirements.txt
-cp .env.example .env                          # optional; add SYNAPSE_API_KEY=... for Compose (not in the example)
+cp .env.example .env                          # optional; fill in SYNAPSE_API_KEY= for Compose
 
 .venv/Scripts/python scripts/demo_reset.py    # a fresh copy of the shop in .demo/, with Theo's git history
 .venv/Scripts/python -m barnaby serve         # the app + API on http://127.0.0.1:8700
@@ -204,13 +209,13 @@ so the core needs no API key. A step-by-step demo, with what to say and what app
 | Path | What |
 |---|---|
 | `barnaby/` | the core: Synapse driver, systems registry, workers (Claude Agent SDK and bring-your-own-model, sharing `toolkit.py`), Build tier, policy, events, API server |
-| `ui/` | the app (plain HTML/CSS/JS, SSE); round 3 is `ui/skins/app3.css`, the mark is in `ui/assets/` |
+| `ui/` | the app (plain HTML/CSS/JS, SSE): the look is `ui/skins/app3.css`, the floor plan `ui/plans.js`, the mark `ui/assets/`, the replay `ui/fixtures/demo-run.json` |
 | `DESIGN.md`, `PRODUCT.md` | the app's design system and who it's for |
-| `tests/` | unit tests (core and the bring-your-own-model worker) |
 | `voice/` | the voice layer (Pipecat bot, sherpa STT service, Kokoro voice, bridge) |
 | `systems/spokes-and-sprockets/` | the demo world: Theo's 2009 back office (FastAPI, SQLite, Jinja, 19 tests) |
-| `scripts/` | `demo_reset.py`, `demo_check.py`, smoke tests, dev helpers |
+| `tests/` | unit tests (core, display, bring-your-own-model), the headless UI suite (`tests/ui/`), the live-words voice test (`tests/voice/`) |
+| `scripts/` | `demo_reset.py`, `demo_check.py`, smoke tests, dev helpers (the replay export, screenshots) |
+| `sandbox/smoke_app/` | a small FastAPI app that probes Synapse 0.1.9's pitfalls (the table above) |
 | `runtime/` | separate pinned runtimes: MCP servers, the legacy app, voice, audio |
-| `video/v2/` | the v2 film: world bible ([`WORLD.md`](video/v2/WORLD.md)), speech pacing ([`SPEECH.md`](video/v2/SPEECH.md)), the Blender diorama (`world/`), look-dev pages and review stills (`look/`), cue sheet, animatic, soundtrack |
-| `video/` | the v1 film (scenes, components, cue sheet, score, voice lines) and the shared voice renderer |
-| `docs/` | [`WRITEUP.md`](docs/WRITEUP.md), [`WALKTHROUGH.md`](docs/WALKTHROUGH.md), [`MCP_SETUP.md`](docs/MCP_SETUP.md), the v2 script (`script.html`), the plan and the v1 storyboard |
+| `video/` | how the demo video is made, from code: see [`video/README.md`](video/README.md) |
+| `docs/` | [`WRITEUP.md`](docs/WRITEUP.md), [`WALKTHROUGH.md`](docs/WALKTHROUGH.md) (a guided run, and what's in it for developers), [`MCP_SETUP.md`](docs/MCP_SETUP.md) |

@@ -12,7 +12,7 @@ runtime/voice/.venv/Scripts/python video/ad/d/dubmate/make_pack_d.py
 It reads the rough cut's silent copy (`video/v2/film/out/barnaby_d_r2-silent.mp4`, revision 2), D's clock (`video/ad/d/cues.json`),
 D's stems (`video/ad/d/audio/`), and the vocal guide and the parts' places (`score_d.py --guide`). It writes
 `.demo/dubmate/Barnaby_D/`, and `Barnaby_D.zip` beside it for DubMate's Import .ZIP. It also copies the folder to
-`X:/DevProjects/Dubmate/Packs/Barnaby_D`. The script's docstring describes each file. The pack's `_TIMESTAMPS.txt`
+DubMate's `Packs/Barnaby_D` folder. The script's docstring describes each file. The pack's `_TIMESTAMPS.txt`
 lists every clip with its film time and the file its take goes to.
 
 If the clock moves, run `score_d.py --guide`, then rebuild the pack before the next session.
@@ -30,7 +30,7 @@ Run these from the repo root, in this order:
 ```
 runtime/voice/.venv/Scripts/python video/ad/d/dubmate/import_takes_d.py <the export .zip>
 runtime/voice/.venv/Scripts/python video/ad/d/audio/layout_d.py --brief
-PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/python.exe" video/ad/d/dubmate/import_takes_d.py --words
+PYTHONDONTWRITEBYTECODE=1 "<DubMate Studio>/resources/python-runtime/python.exe" video/ad/d/dubmate/import_takes_d.py --words
 runtime/audio/.venv/Scripts/python video/ad/d/audio/score_d.py --guide
 node video/v2/film/capture_app.js --track=proof --cues=video/ad/d/cues.json
 node video/v2/film/render.js --cues=video/ad/d/cues.json --scenes=../../ad/d/scenes/manifest.js --name=barnaby_d_r2 --audio=video/ad/d/audio/soundtrack.wav

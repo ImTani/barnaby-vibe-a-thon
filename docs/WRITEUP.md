@@ -119,8 +119,9 @@ router prefixes and `Literal` fields. Barnaby's fix-up pass keeps Synapse's orig
 - The voice front desk on Claude Haiku is built for but was not used in the demo video. In it, Martin, Theo and Priya
   are voiced by real people (recorded in DubMate); Barnaby is ElevenLabs v4, credited on the end card.
 - The demo video replays a real recorded run with the story's words, like most product films; its anime and game
-  references are parodies of our own making (no art, fonts or logos from any show or game), and it is shared privately
-  for judging. The shop, its people and its data are fictional, and no real brand logos are used.
+  references are parodies of our own making (no art, fonts or logos from any show or game). One shot is staged: Theo's
+  Reports page with the workload table (the real Build adds the report as an endpoint, not an HTML page). The shop, its
+  people and its data are fictional, and no real brand logos are used.
 - There's no way yet to take a key back from Barnaby in the app: once given, a key stays given (resetting the demo
   world clears them).
 

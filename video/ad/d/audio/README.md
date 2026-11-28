@@ -22,7 +22,7 @@ and record remain, unused:
 
 ```
 runtime/voice/.venv/Scripts/python video/ad/d/audio/eleven_d.py render     # ~42 credits; takes on disk are skipped
-PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/python.exe" video/ad/d/audio/eleven_d.py choose
+PYTHONDONTWRITEBYTECODE=1 "<DubMate Studio>/resources/python-runtime/python.exe" video/ad/d/audio/eleven_d.py choose
 ```
 
 ## What it reads and writes

@@ -2,7 +2,7 @@
  * film's editor (video/v2/film/film_fixture.js) as rough cut 1's is (video/ad/ad_fixture.js). The thread shows only what
  * D says; every card, fact, figure, plan step, receipt, sticker and timestamp of the run stays as recorded (the canon
  * days and times are the capture's clock: video/v2/film/capture_app.js, dPlan). The words are D's clock's
- * (video/ad/d/cues.json -> voice, by speaker and first words; data.d_line is D's line number, 1-29), line for line. A
+ * (video/ad/d/cues.json -> voice, by speaker and first words; data.d_line is D's line number, 1-26), line for line. A
  * held line of kind "request" (cues.json -> talk) is a bubble, a turn; one of kind "card_answer" is a spoken answer to
  * the pending card, no turn (barnaby/policy.py, Approvals.resolve via voice), so the pinned request stays:
  *   - Thursday 21:47: Theo's two held lines ("Barnaby — this is the shop's system. I wrote it when I was fourteen, so be kind." and "Look after them for
@@ -33,15 +33,9 @@
  *     folds into his question's turn), and his spoken yes approves the first change it asks for (a15, give job 4471 to
  *     Priya, a write: the run's click becomes his voice, as the film's fixture does for the order); the key (a14) and
  *     the second change (a16) by click, as the run had them; Barnaby's words there are dropped (none are in D).
- *   - Post-credits, later that Monday (16:23): "Barnaby. Order four hundred brake pads." (27, his bubble), "Four
- *     hundred, Martin?" (28) and the order card the toolkit makes for that call: the run's own order card (a2) with
- *     quantity 400, so 400 x Brake pads (Shimano resin, pair) from Madison, 2,600.00 at 6.50 each (a17; its detail is
- *     his words that make the call, as toolkit.asked() gives it). Martin clicks Not now: approval.resolved
- *     {approved: false, via: click}, and the call's result is the gate's refusal as the worker reports it
- *     (tool.result ok false, "The person declined. Don't retry.": toolkit.DECLINED). Nothing after: his reply is not
- *     in D, and the turn ends unseen. "...Just checking." (29) is said while clicking.
  *   - Tuesday 08:35: a new conversation (the capture's split); Priya's held line (25) and "Guilty." (26), nothing more.
- * Lines spoken while clicking stay off the thread: "Go right ahead.", "Can you?", "Ah... fussy.", "...Just checking.".
+ *   - D's revision 2 cut the post-credits scene, so the run ends on Monday at the reassign (16:21), and Tuesday follows.
+ * Lines spoken while clicking stay off the thread: "Go right ahead.", "Can you?", "Ah... fussy.".
  * Added events take the time of the real event they follow (or a moment between two); turns and event ids are
  * renumbered; every changed or added event carries data.d_line.
  *
@@ -53,8 +47,7 @@ const HERE = __dirname;
 const CUES = path.join(HERE, 'cues.json');
 const OUT = path.join(HERE, 'assets', 'd-run.json');
 const fail = m => { console.error('d_fixture: ' + m); process.exit(1); };
-const POST_AFTER = 120;                     // s: the post-credits press after the reassign's end (16:21 -> 16:23)
-const OVERNIGHT = (24 * 60 + 8 * 60 + 35) * 60 - (16 * 60 + 23) * 60;   // 16:23 Monday to 08:35 Tuesday, in s
+const OVERNIGHT = (24 * 60 + 8 * 60 + 35) * 60 - (16 * 60 + 21) * 60;   // 16:21 Monday (the reassign) to 08:35 Tuesday, in s
 
 function build() {
   const cues = JSON.parse(fs.readFileSync(CUES, 'utf8'));
@@ -141,39 +134,15 @@ function build() {
       [idea.n, 'Martin', `${rec1.data.id} (${rec1.data.ask}) answered by ${'click'}`, 'by voice ("Good idea.")']);
   }
 
-  // post-credits, later that Monday: his order for 400, "Four hundred, Martin?", the order card for that call, Not now
+  // Tuesday 08:35: Priya's held line, "Guilty.", nothing more
   const last = E[E.length - 1];
   if (last.type !== 'turn.end') fail('the run no longer ends on the reassign\'s turn.end');
-  const p0 = +(last.ts + POST_AFTER).toFixed(3), call0 = before(order, e => e.type === 'tool.call');
-  const q = 400, a2 = order.data, each = +(/£([\d.]+) each/.exec(a2.facts.find(f => f[0] === 'Cost')[1]) || [])[1];
-  if (!each || !/^10 × /.test(a2.facts[0][1]) || !/"quantity": 10\b/.test(a2.technical)) fail('the order card is not the run\'s 10 x part at a price each');
-  const money = v => '£' + v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const item = a2.facts[0][1].replace(/^10 × /, `${q} × `), ids = E.filter(e => e.type === 'approval.requested').map(e => +e.data.id.slice(1));
-  const aid = 'a' + (Math.max(...ids) + 1), callId = 'toolu_d_post_order';
-  const four = line('Barnaby', 'Four hundred, Martin?');
-  const { film_card, ...card } = a2;
-  const asked = ev('approval.requested', +(p0 + .91).toFixed(3), { ...card, id: aid, title: a2.title.replace(/10 × /, `${q} × `), detail: four.text,
-    technical: a2.technical.replace(/"quantity": 10\b/, `"quantity": ${q}`), ask: a2.ask.replace(/^Order 10 × /, `Order ${q} × `),
-    thing: a2.thing.replace(/^10 × /, `${q} × `), facts: [['Item', item], ['From', a2.facts[1][1]], ['Cost', `${money(q * each)} (${money(each)} each)`]],
-    d_card: `the run's order card (${a2.id}) for the same call with quantity ${q}, as toolkit._order_card names it`, d_line: four.n });
-  const said = turnStart(p0, 'Martin', line('Martin', 'Barnaby. Order four hundred brake pads.'));
-  E.push(said, sayEv(+(p0 + .85).toFixed(3), four),
-    ev('tool.call', +(p0 + .9).toFixed(3), { turn: 0, id: callId, system: call0.data.system, tool: call0.data.tool, input: { ...call0.data.input, quantity: q }, tier: call0.data.tier, d_line: four.n }),
-    asked,
-    ev('approval.resolved', +(p0 + 5.05).toFixed(3), { id: aid, approved: false, via: 'click', d_line: four.n }),
-    ev('tool.result', +(p0 + 5.06).toFixed(3), { turn: 0, id: callId, ok: false, preview: "The person declined. Don't retry.", d_line: four.n }),
-    endEv(+(p0 + 9).toFixed(3)));
-  changes.push([said.data.d_line, 'Martin', '(added: post-credits)', said.data.text], [four.n, 'Barnaby', '(added: post-credits)', four.text],
-    ['+', 'card', `${aid}: (added: the toolkit's card for the call)`, `${asked.data.ask} ${asked.data.facts.map(f => f[1]).join(', ')}`],
-    ['+', 'Martin', `${aid} (added)`, 'Not now (by click); the call\'s result: the gate\'s refusal']);
-
-  // Tuesday 08:35: Priya's held line, "Guilty.", nothing more
-  const tue = +(E[E.length - 1].ts - 9 + OVERNIGHT).toFixed(3);
+  const tue = +(last.ts + OVERNIGHT).toFixed(3);
   E.push(turnStart(tue, 'Priya', line('Priya', "So you're why")), sayEv(+(tue + .85).toFixed(3), line('Barnaby', 'Guilty.')), endEv(+(tue + 2.6).toFixed(3)));
   for (const e of E.slice(-3)) if (e.data.d_line) changes.push([e.data.d_line, e.data.who || 'Barnaby', '(added: Tuesday)', e.data.text]);
 
   return X.finish('d', { source: 'ui/fixtures/demo-run.json', words: 'video/ad/d/cues.json', script: 'video/ad/d/d_fixture.js',
-    note: 'The real run with concept D\'s words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s, the order card named as Martin\'s plan does (video/v2/look/synapse/data/run.js). "Can you?" is said as he clicks, so the run\'s "Can you?" turn is folded into Jana\'s. Added after the run: the post-credits order for 400 (the run\'s order card for that quantity, declined by click; the result is the gate\'s refusal) and Tuesday\'s first line. data.d_line is D\'s line number.' });
+    note: 'The real run with concept D\'s words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run\'s, the order card named as Martin\'s plan does (video/v2/look/synapse/data/run.js). "Can you?" is said as he clicks, so the run\'s "Can you?" turn is folded into Jana\'s. "Mm-hmm. Add it." and "Good idea." are spoken answers to a card (no turn); "Good idea." approves the reassign\'s first change by voice. Added after the run: Tuesday\'s first line (D\'s revision 2 cut the post-credits). data.d_line is D\'s line number.' });
 }
 
 writeOut(OUT, build(), 'video/ad/d/cues.json', 'd_fixture', 'video/ad/d/d_fixture.js');

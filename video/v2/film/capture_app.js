@@ -1160,9 +1160,9 @@ function adPlan(cues, cuesFile) {
 const D_FIXTURE = '/capture/d-run.json';
 // the canon times printed on receipts and kept lines (by card): Monday 08:55-08:56, the hand-backs at 10:41 (Sofia),
 // 11:58 (Kwame) and 13:30 (Jana, and the shortcut offered after hers), Tom at 14:20, the Build at 16:16 (asked 16:14),
-// the reassign at 16:21, the post-credits order a little after, 16:23
+// the reassign at 16:21
 const D_STAMPS = { a1: '08:55', a2: '08:56', a3: '10:41', a4: '10:41', a5: '10:41', a6: '10:41', a7: '11:58', a8: '11:58', a9: '13:30',
-  a10: '13:30', a11: '13:30', a12: '14:20', a13: '16:16', a14: '16:21', a15: '16:21', a16: '16:21', a17: '16:23' };
+  a10: '13:30', a11: '13:30', a12: '14:20', a13: '16:16', a14: '16:21', a15: '16:21', a16: '16:21' };
 // the start (run seconds) of what the app shows live after each event, as ui/app.js (APP3) keeps it: a work line (a
 // step opens one: a call to the system, Barnaby's capabilities or connect, a key or a shortcut proposed, Synapse joining
 // steps, a restart outside a build; words, a card, a plan and the turn's end close it), else a live plan (the
@@ -1279,42 +1279,58 @@ function dPlan(cues, cuesFile) {
         ...first(t >= hes && t < ck ? { hover: { box: 'primary', sel: k1 } } : null, click(t, ck, 'primary', k1),
           t >= M('ep2_order_hover') && t < oc ? { hover: { box: 'primary', sel: k2 } } : null, click(t, oc, 'primary', k2)) }) };
   }
-  // ── compose, 10:41 / 11:58 / 13:30 / 14:20 (EP. 3): three hand-backs, each its text card clicked (Sofia's held in full;
-  //    Kwame's and Jana's cut in at their words, time passing across each cut, so each range opens settled); the record
-  //    answered on the montage's last stop, READY the turn's end; the offer whole at its onset; the shortcut card (its
-  //    three steps) at ep3_offer_card, open through FU and SION; his hand reaches for its yes as he says "Can you?"
-  //    (ep3_reach) and rests there; the click on HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps
-  //    into one on the run's clock under the aura; as it fades (ep3_fusion_out) the join is done (the run's 45 s);
-  //    "Tom's Brompton." held, his bubble, his card (the new shortcut, for job 4481), its yes at ep3_tom_click, the run on
-  //    to the cut to the cafe ──
+  // ── hb1, hb2, hb3 (EP. 3, revision 2): the three hand-backs as manga panels running at once, each the app at its own
+  //    time (Sofia's 10:41, Kwame's 11:58, Jana's 13:30), so each is a set of its own on the clock's times for its panel
+  //    (ep3_panel<k>_in to ep3_panels_out): the morning's thread up to it, his words arriving (Sofia's press on screen;
+  //    Kwame's and Jana's pressed before their panels open, so held from the first frame), his bubble, the text card
+  //    (her keys given above it in Sofia's), "Yes, send it" hovered and pressed at ep3_hb<k>_click, the text sent, the
+  //    record answered on the last stop, the turn's end at READY. A panel is about a third of the frame, tall, so the
+  //    window is the app's compact one (?present=compact, 460 CSS wide) at the panel's shape: 460x776 (0.59, a 640x1080
+  //    third of the stage at 1.39), at 3x ──
   const so = R.ts(L('ep3_sofia')), kw = R.ts(L('ep3_kwame')), ja = R.ts(L('ep3_jana')), tom = R.ts(L('ep3_tom'));
   const soEnd = after(so, 'turn.end'), kwEnd = after(kw, 'turn.end'), offer = R.say(L('ep3_offer')), a11 = R.asked('a11');
   const cdone = R.first('growth.compose.done'), tomEnd = after(tom, 'turn.end');
+  const leave = c => c - .15 - NEAR;                    // the hand leaves Hold to talk for a card above it
+  // one hand-back: its text card, the click, the record answered on the last stop, READY the turn's end
+  const hb = (k, msg, rec, end) => {
+    const c = M(`ep3_hb${k}_click`);
+    return [hold(M(`ep3_hb${k}_card`), msg, { open: [msg] }), go(c + .12, answered(msg), R.asked(rec) - 1),
+      go(M(`ep3_hb${k}_stop4`), answered(rec), end), hold(M(`ep3_hb${k}_ready`), end)];
+  };
+  const PANEL = { width: 460, height: 776, deviceScaleFactor: 3 }, STAMP = { 1: '10:41', 2: '11:58', 3: '13:30' };
+  [[1, 'ep3_sofia', ordEnd, so, 'a5', 'a6', soEnd, 'Sofia', 'her'], [2, 'ep3_kwame', soEnd, kw, 'a7', 'a8', kwEnd, 'Kwame', 'his'],
+    [3, 'ep3_jana', kwEnd, ja, 'a9', 'a10', offer - 1, 'Jana', 'her']].forEach(([k, key, before, ts, msg, rec, end, who, pr]) => {
+    const n = L(key), b = TK(key), c = M(`ep3_hb${k}_click`);
+    const moments = [hold(-Infinity, before), hold(M('bubble' + n), ts), ...hb(k, msg, rec, end)];
+    const p0 = M(`ep3_panel${k}_in`), p1 = M('ep3_panels_out');
+    T['hb' + k] = { ...base, size: 'compact', theme: 'light', query: 'present=compact&theme=light', vp: PANEL, clock: [STAMP[k], D_STAMPS],
+      ...info('Mon 23 Nov', STAMP[k], PANEL.deviceScaleFactor, `a manga panel, about a third of the frame (640x1080: the window at ${(1080 / PANEL.height).toFixed(2)}), about 1:1 inside it`, [n]),
+      about: `Monday ${STAMP[k]}, panel ${k} of EP. 3's three (${who}'s hand-back), the app's compact window at a panel's shape (${PANEL.width}x${PANEL.height} CSS): the thread before it, Hold to talk ${b.press < p0 ? 'held from the panel\'s first frame (pressed just before it opens)' : 'hovered and held'} for "${b.text}" (Listening, the words), his bubble at bubble${n}, ${pr} text card at ep3_hb${k}_card${k === 1 ? ' (her two keys given above it)' : ''}, "Yes, send it" hovered and pressed at ep3_hb${k}_click, the text sent, the record answered on the last stop (ep3_hb${k}_stop4), the turn's end at READY, until the panels close (ep3_panels_out)`,
+      ranges: [[p0 - .05, p1 + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [b], [[b.press - .3, leave(c)]]), ...first(click(t, c, 'primary', sel(msg))) }) };
+    T['hb' + k].manifest.zoom.fill = +(1080 / PANEL.height).toFixed(3);   // the camera scale at which it fills the stage's height
+  });
+  // ── compose (EP. 3 after the panels): CUT in as they close (ep3_panels_out: Jana's text sent, her record answered on
+  //    the last stop, READY); the offer whole at its onset; the shortcut card (its three steps) at ep3_offer_card, open
+  //    through FU and SION; his hand reaches for its yes as he says "Can you?" (ep3_reach) and rests there; the click on
+  //    HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps into one on the run's clock through the
+  //    fused hold; as the aura fades (ep3_fusion_out) the join is done (the run's 45 s); "Tom's Brompton." held, his
+  //    bubble, his card (the new shortcut, for job 4481), its yes at ep3_tom_click, the run on to the cut to the cafe ──
   {
-    const hb = (k, msg, rec, end) => {           // one hand-back: its text card, the click, the record on the last stop, READY
-      const c = M(`ep3_hb${k}_click`);
-      return [hold(M(`ep3_hb${k}_card`), msg, { open: [msg] }), go(c + .12, answered(msg), R.asked(rec) - 1),
-        go(M(`ep3_hb${k}_stop4`), answered(rec), end), hold(M(`ep3_hb${k}_ready`), end)];
-    };
-    const moments = [hold(-Infinity, ordEnd), hold(M('bubble9'), so), ...hb(1, 'a5', 'a6', soEnd),
-      hold(M('ep3_cut2'), soEnd), hold(M('bubble10'), kw), ...hb(2, 'a7', 'a8', kwEnd),
-      hold(M('ep3_cut3'), kwEnd), hold(M('bubble11'), ja), ...hb(3, 'a9', 'a10', offer - 1),
-      hold(on(L('ep3_offer')), offer), hold(M('ep3_offer_card'), 'a11', { open: ['a11'] }),
+    const c3 = M('ep3_hb3_click');
+    const moments = [go(-Infinity, answered('a9'), R.asked('a10') - 1, { from: c3 + .12 }), go(M('ep3_hb3_stop4'), answered('a10'), offer - 1),
+      hold(M('ep3_hb3_ready'), offer - 1), hold(on(L('ep3_offer')), offer), hold(M('ep3_offer_card'), 'a11', { open: ['a11'] }),
       go(M('ep3_fuse_click') + .12, answered('a11'), cdone - 1), go(M('ep3_fusion_out'), cdone, tom - 1),
-      hold(M('bubble14'), tom), hold(M('ep3_tom_card'), 'a12', { open: ['a12'] }), go(M('ep3_tom_click') + .12, answered('a12'), tomEnd)];
-    const cks = [[M('ep3_hb1_click'), sel('a5')], [M('ep3_hb2_click'), sel('a7')], [M('ep3_hb3_click'), sel('a9')], [M('ep3_fuse_click'), sel('a11')], [M('ep3_tom_click'), sel('a12')]];
-    const cutOf = { [L('ep3_kwame')]: M('ep3_cut2'), [L('ep3_jana')]: M('ep3_cut3') };   // a press off screen: the button shows held from the cut in
+      hold(M('bubble' + L('ep3_tom')), tom), hold(M('ep3_tom_card'), 'a12', { open: ['a12'] }), go(M('ep3_tom_click') + .12, answered('a12'), tomEnd)];
+    const cks = [[M('ep3_fuse_click'), sel('a11')], [M('ep3_tom_click'), sel('a12')]];
     const fuseHover = M('ep3_reach') + NEAR;            // "Can you?": his hand reaches for the card as he says it, and rests on the yes
-    const leave = c => c - .15 - NEAR;                  // the hand leaves Hold to talk for a card above it
     T.compose = { ...base, ...present('light', 3), clock: ['14:20', D_STAMPS],
       boxes: { ...KEPT, chip1: '.card.choice .chain .node:nth-child(1)', chip2: '.card.choice .chain .node:nth-child(2)', chip3: '.card.choice .chain .node:nth-child(3)', chain: '.card.choice .chain' },
-      ...info('Mon 23 Nov', '10:41, 11:58, 13:30, 14:20', 3, 'd7_fusion: the shortcut card at 1.72 with its three steps (chip1-chip3); a card read at about 2', [L('ep3_sofia'), L('ep3_kwame'), L('ep3_jana'), L('ep3_tom')]),
-      about: 'Monday, three hand-backs as a montage: 10:41, Hold to talk hovered and held for "Barnaby - Sofia\'s bike\'s done.", his bubble, Thinking; her text card (the keys given above it) at ep3_hb1_card, "Yes, send it" pressed at ep3_hb1_click, the text sent, the record answered at the last stop, the turn\'s end at READY; CUT to 11:58 (in at "Kwame\'s.", held): the same for Kwame; CUT to 13:30 (in at "And Jana\'s."): the same for Jana; "That\'s three bikes handed back..." whole at its onset; the shortcut card ("Hand back a bike in one step", its three steps) at ep3_offer_card, open with its three steps through FU and SION, its yes hovered from ep3_reach + 0.7 (as he says "Can you?") and pressed on HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps into one on the run\'s clock; as the aura fades (ep3_fusion_out) the join done (the run\'s 45 s); "Tom\'s Brompton." held, his bubble, his card (job 4481, the three steps) at ep3_tom_card, pressed at ep3_tom_click, the run on to the cut to the cafe',
-      ranges: [[M('ep3_desk') - .05, M('ep3_cut2') - FR], [M('ep3_cut2'), M('ep3_cut3') - FR], [M('ep3_cut3'), M('ep3_cafe') + .05]],
-      state: t => ({ ...resolve(momentAt(moments, t), t),
-        ...talkAt(t, [TK('ep3_sofia'), TK('ep3_kwame'), TK('ep3_jana'), TK('ep3_tom')].filter(b => !(b.press_offscreen && t < cutOf[b.line])),
-          [[M('talk9') - .3, leave(cks[0][0])], [M('talk10_up'), leave(cks[1][0])], [M('talk11_up'), leave(cks[2][0])], [M('talk14') - .3, leave(cks[4][0])]]),
-        ...first(t >= fuseHover && t < cks[3][0] ? { hover: { box: 'primary', sel: cks[3][1] } } : null, ...cks.map(([c, s]) => click(t, c, 'primary', s))) }) };
+      ...info('Mon 23 Nov', '13:30, 14:20', 3, 'd7_fusion: the shortcut card at 1.72 with its three steps (chip1-chip3); a card read at about 2', [L('ep3_tom')]),
+      about: 'Monday 13:30, as the panels close (ep3_panels_out): Jana\'s text sent, her record answered on the last stop, READY; "That\'s three bikes handed back, the same steps each time. Shall I make it one?" whole at its onset; the shortcut card ("Hand back a bike in one step", its three steps) at ep3_offer_card, open with its three steps through FU and SION, its yes hovered from ep3_reach + 0.7 (as he says "Can you?") and pressed on HA! (ep3_fuse_click): the card becomes its kept line, Joining the steps into one on the run\'s clock through the fused hold; as the aura fades (ep3_fusion_out) the join done (the run\'s 45 s); 14:20: "Tom\'s Brompton." held, his bubble, his card (job 4481, the three steps) at ep3_tom_card, pressed at ep3_tom_click, the run on to the cut to the cafe',
+      ranges: [[M('ep3_panels_out') - .05, M('ep3_cafe') + .05]],
+      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('ep3_tom')], [[M('talk' + L('ep3_tom')) - .3, leave(cks[1][0])]]),
+        ...first(t >= fuseHover && t < cks[0][0] ? { hover: { box: 'primary', sel: cks[0][1] } } : null, ...cks.map(([c, s]) => click(t, c, 'primary', s))) }) };
   }
   // ── build, 16:14-16:16 (EP. 4): the 14:20 thread; his question held, his bubble; "I could write it, if you like." whole at
   //    its onset, his turn's end; "You can do that?" held, his bubble, Thinking; the plan on a copy at ep4_offer; six jump
@@ -1390,32 +1406,17 @@ function dPlan(cues, cuesFile) {
       state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('proof_ask'), TK('proof_idea')], [[M('talk' + L('proof_ask')) - .3, Infinity]]) }) };
     T.proof.manifest.zoom.fill = +(1080 / H).toFixed(3);   // the camera scale at which this capture fills the stage's height
   }
-  // ── tue, Tuesday 08:35: a new conversation (Monday's under Earlier conversations, "Yesterday, 16:23": the conversation
-  //    was last used for the post-credits order), Priya's press, Listening, her words, her bubble, "Guilty." whole at its
+  // ── tue, Tuesday 08:35: a new conversation (Monday's under Earlier conversations, "Yesterday, 16:21": the conversation
+  //    was last used for the reassign), Priya's press, Listening, her words, her bubble, "Guilty." whole at its
   //    onset, the turn's end; held through the freeze ──
   {
-    const pr = R.ts(L('tue_priya')), split = [{ at: { index: pr - 1 }, when: 'Yesterday, 16:23' }], gu = R.say(L('tue_guilty'));
+    const pr = R.ts(L('tue_priya')), split = [{ at: { index: pr - 1 }, when: 'Yesterday, 16:21' }], gu = R.say(L('tue_guilty'));
     const moments = [hold(-Infinity, pr - 1, { split }), hold(M('bubble' + L('tue_priya')), pr, { split }), hold(on(L('tue_guilty')), gu, { split }), hold(off(L('tue_guilty')), after(gu, 'turn.end'), { split })];
     T.tue = { ...base, ...present('light', 4), clock: ['08:35', D_STAMPS],
       ...info('Tue 24 Nov', '08:35', 4, 'd5_to_be_continued: her line and "Guilty." filling the frame (about 2.4 across both; her bubble alone about 3.5 to 4)', [L('tue_priya')]),
-      about: 'Tuesday 08:35: a new conversation (the welcome, Monday\'s thread under Earlier conversations, Yesterday, 16:23), Hold to talk hovered and held for "So you\'re why I\'ve got two wheel builds on my first day?" (Listening, the words), her bubble at bubble25, "Guilty." whole at its onset, the turn\'s end; held through the freeze (tue_freeze)',
+      about: 'Tuesday 08:35: a new conversation (the welcome, Monday\'s thread under Earlier conversations, Yesterday, 16:21), Hold to talk hovered and held for "So you\'re why I\'ve got two wheel builds on my first day?" (Listening, the words), her bubble at bubble25, "Guilty." whole at its onset, the turn\'s end; held through the freeze (tue_freeze)',
       ranges: [[M('tue_in') - .05, M('tue_freeze_out') + .05]],
       state: t => ({ ...resolve(momentAt(moments, t), t), ...(t >= on(L('tue_guilty')) ? { noLeave: true } : {}), ...talkAt(t, [TK('tue_priya')], [[M('talk' + L('tue_priya')) - .3, Infinity]]) }) };
-  }
-  // ── post, later that Monday (16:23): the reassign's thread; "Barnaby. Order four hundred brake pads." held, his bubble;
-  //    "Four hundred, Martin?" whole at its onset; the order card for 400 x Brake pads (2,600.00) at post_card; his hand
-  //    drifts to Not now (post_pointer), hovers it, presses it at post_click; the card becomes its kept line ("Not now:
-  //    ..."), the call's result is the refusal, Thinking on the run's clock (his reply is not in D) ──
-  {
-    const po = R.ts(L('post_order')), ns = sel('a17', 'secondary'), pc = M('post_click');
-    const moments = [hold(-Infinity, moveEnd), hold(M('bubble' + L('post_order')), po), hold(on(L('post_four')), R.say(L('post_four'))), hold(M('post_card'), 'a17', { open: ['a17'] }),
-      go(pc + .12, answered('a17'), after(answered('a17'), 'turn.end') - 1)];
-    T.post = { ...base, ...present('light', 3), clock: ['16:23', D_STAMPS], boxes: { ...KEPT },
-      ...info('Mon 23 Nov', '16:23 (a little after the reassign, 16:21)', 3, 'the order card and Not now at about 2 (as d3, d7); "Four hundred, Martin?" larger', [L('post_order')]),
-      about: 'Monday, later (16:23): the reassign\'s thread, Hold to talk hovered and held for "Barnaby. Order four hundred brake pads." (the words: spread until the take exists), his bubble at bubble27, "Four hundred, Martin?" whole at its onset, the order card (Order 400 x Brake pads (Shimano resin, pair)? From Madison, 2,600.00, 6.50 each) at post_card, Not now hovered from post_pointer + 0.7 and pressed at post_click; the card becomes its kept line (Not now: 400 x Brake pads... from Madison, 16:23), the call\'s result (the person declined), Thinking on the run\'s clock',
-      ranges: [[M('post_in') - .05, Math.min(M('post_out') + .05, cues.duration)]],
-      state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('post_order')], [[M('talk' + L('post_order')) - .3, M('post_pointer')]]),
-        ...first(t >= M('post_pointer') + NEAR && t < pc ? { hover: { box: 'secondary', sel: ns } } : null, click(t, pc, 'secondary', ns)) }) };
   }
   // Theo's 2009 pages, where D shows them: the shop PC look page (the states rough cut 1's desk and the style frames
   // use), 1920x1080 CSS (the 1280x720 desktop at 1.5) at 2x, so a push-in to 2x on the 1920 stage stays 1:1

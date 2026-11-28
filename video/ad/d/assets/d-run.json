@@ -3470,144 +3470,38 @@
    "type": "turn.start",
    "data": {
     "turn": 13,
-    "text": "Barnaby. Order four hundred brake pads.",
-    "via": "voice",
-    "who": "Martin",
-    "d_line": 27
-   },
-   "ts": 1795696488.432,
-   "id": 190
-  },
-  {
-   "type": "say",
-   "data": {
-    "turn": 13,
-    "text": "Four hundred, Martin?",
-    "final": true,
-    "d_line": 28
-   },
-   "ts": 1795696489.282,
-   "id": 191
-  },
-  {
-   "type": "tool.call",
-   "data": {
-    "turn": 13,
-    "id": "toolu_d_post_order",
-    "system": "shop",
-    "tool": "create_purchase_order",
-    "input": {
-     "part_id": 1,
-     "quantity": 400
-    },
-    "tier": "write",
-    "d_line": 28
-   },
-   "ts": 1795696489.332,
-   "id": 192
-  },
-  {
-   "type": "approval.requested",
-   "data": {
-    "id": "a17",
-    "tier": "write",
-    "kind": "call",
-    "title": "Order more of a part from a supplier: 400 \u00d7 Brake pads (Shimano resin, pair)",
-    "detail": "Four hundred, Martin?",
-    "technical": "POST /api/purchase-orders (tool create_purchase_order)\n{\n \"part_id\": 1,\n \"quantity\": 400\n}",
-    "diff": null,
-    "facts": [
-     [
-      "Item",
-      "400 \u00d7 Brake pads (Shimano resin, pair)"
-     ],
-     [
-      "From",
-      "Madison"
-     ],
-     [
-      "Cost",
-      "\u00a32,600.00 (\u00a36.50 each)"
-     ]
-    ],
-    "voice_ok": true,
-    "ask": "Order 400 \u00d7 Brake pads (Shimano resin, pair)?",
-    "thing": "400 \u00d7 Brake pads (Shimano resin, pair) from Madison",
-    "verb": "order them",
-    "category": "order",
-    "d_card": "the run's order card (a2) for the same call with quantity 400, as toolkit._order_card names it",
-    "d_line": 28
-   },
-   "ts": 1795696489.342,
-   "id": 193
-  },
-  {
-   "type": "approval.resolved",
-   "data": {
-    "id": "a17",
-    "approved": false,
-    "via": "click",
-    "d_line": 28
-   },
-   "ts": 1795696493.482,
-   "id": 194
-  },
-  {
-   "type": "tool.result",
-   "data": {
-    "turn": 13,
-    "id": "toolu_d_post_order",
-    "ok": false,
-    "preview": "The person declined. Don't retry.",
-    "d_line": 28
-   },
-   "ts": 1795696493.492,
-   "id": 195
-  },
-  {
-   "type": "turn.end",
-   "data": {
-    "turn": 13
-   },
-   "ts": 1795696497.432,
-   "id": 196
-  },
-  {
-   "type": "turn.start",
-   "data": {
-    "turn": 14,
     "text": "So you're why I've got two wheel builds on my first day?",
     "via": "voice",
     "who": "Priya",
     "d_line": 25
    },
    "ts": 1795754808.432,
-   "id": 197
+   "id": 190
   },
   {
    "type": "say",
    "data": {
-    "turn": 14,
+    "turn": 13,
     "text": "Guilty.",
     "final": true,
     "d_line": 26
    },
    "ts": 1795754809.282,
-   "id": 198
+   "id": 191
   },
   {
    "type": "turn.end",
    "data": {
-    "turn": 14
+    "turn": 13
    },
    "ts": 1795754811.032,
-   "id": 199
+   "id": 192
   }
  ],
  "d": {
   "source": "ui/fixtures/demo-run.json",
   "words": "video/ad/d/cues.json",
   "script": "video/ad/d/d_fixture.js",
-  "note": "The real run with concept D's words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run's, the order card named as Martin's plan does (video/v2/look/synapse/data/run.js). \"Can you?\" is said as he clicks, so the run's \"Can you?\" turn is folded into Jana's. Added after the run: the post-credits order for 400 (the run's order card for that quantity, declined by click; the result is the gate's refusal) and Tuesday's first line. data.d_line is D's line number."
+  "note": "The real run with concept D's words in the thread; every card, fact, figure, plan step, receipt, sticker and timestamp is the run's, the order card named as Martin's plan does (video/v2/look/synapse/data/run.js). \"Can you?\" is said as he clicks, so the run's \"Can you?\" turn is folded into Jana's. \"Mm-hmm. Add it.\" and \"Good idea.\" are spoken answers to a card (no turn); \"Good idea.\" approves the reassign's first change by voice. Added after the run: Tuesday's first line (D's revision 2 cut the post-credits). data.d_line is D's line number."
  }
 }

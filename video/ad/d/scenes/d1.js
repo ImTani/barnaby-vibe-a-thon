@@ -23,10 +23,12 @@
  *    desktop.
  *  4 The title (title_in to title_out). Barnaby's mark: the lockup (rough cut 1's title comp, dark) on the charcoal,
  *    rising on the resolving hit (title_slam), the mark ringing.
- *    THE 3D BELL (video/ad/d/world/bell.py) stands in for the flat mark: a brass bell with its bow tie, rendered RGBA
- *    where the lockup draws the mark (same place, same size), spinning in on BAR (title_slam), hopping on NA (+1 beat),
- *    landing on BY! (+2 beats) with a glint, then at rest; the lockup's own mark is hidden (the text unchanged, not
- *    moved). Without its frames the flat mark rings as before.
+ *    THE 3D BELL (video/ad/d/world/bell.py) is a reveal that ends as the mark: a brass bell with its bow tie (RGBA)
+ *    tumbles in big, centred where the lockup will be, on BAR (title_slam), hops and turns to face us on NA (+1 beat),
+ *    lands square with the plunger's dip, the light's sweep and the star glint on BY! (+2 beats), then flies and
+ *    shrinks into the lockup's mark (same place, same size) and rests there to the cut. The lockup's own mark is
+ *    hidden (its place kept, the text unchanged), and its words come up only as the bell settles (shots.json -> bell
+ *    -> keys.text after the slam). Without its frames the flat mark rings as before.
  *
  * The 3D shots (video/ad/d/world/shots.json: id, dir, frames, fps, ext) play as screen-space frame sequences:
  * frame n = floor((t - at) * fps) + 1 from their mark, held on the last; 1920x1080 PNG (the bell's with alpha). */
@@ -150,13 +152,22 @@
       const a = this.start, e = this.end;
       // with the 3D bell, the lockup is drawn with its flat mark hidden (its place kept: the text doesn't move)
       const bell = done('bell');
-      if (bell && !G.LIVE['d-brand3d']) G.LIVE['d-brand3d'] = { url: DS.BRAND, apply: (w, s) => { w.COMP.render(s); const mk = w.document.getElementById('mark'); if (mk && mk.style.visibility !== 'hidden') mk.style.visibility = 'hidden'; } };
+      // (its charcoal veil keeps the slam's timing, veilT, while the words wait for the bell: the ground never shifts)
+      if (bell && !G.LIVE['d-brand3d']) G.LIVE['d-brand3d'] = { url: DS.BRAND, apply: (w, s) => {
+        w.COMP.render(s);
+        const d = w.document, mk = d.getElementById('mark'), vl = d.getElementById('veil');
+        if (mk && mk.style.visibility !== 'hidden') mk.style.visibility = 'hidden';
+        if (vl && s.veilT != null) { const k = w.AD.easeInOutSine(w.AD.clamp(s.veilT / .5)); vl.style.opacity = k.toFixed(4); vl.style.display = k > .001 ? 'block' : 'none'; }
+      } };
       const S = DS.live(bell ? 'brand3d' : 'brand', { url: DS.BRAND, ground: '#1F1E1C' });
-      // the lockup rises on the resolving hit (the comp's own lockIn starts at .2 s) and the mark rings just after
+      // the lockup rises on the resolving hit (the comp's own lockIn starts at .2 s) and the mark rings just after;
+      // with the bell, the words rise only as it settles into the mark (bell.py's keys.text, seconds after the slam)
       const hit = M('title_slam');
-      const state = t => ({ t: +(t - hit + .2).toFixed(4), dur: 60, tone: 'dark', veil: 1, ring: .45 });
+      const typeAt = bell && bell.keys && bell.keys.text != null ? hit + bell.keys.text : hit;
+      const state = t => Object.assign({ t: +(t - typeAt + .2).toFixed(4), dur: 60, tone: 'dark', veil: 1, ring: .45 },
+        bell ? { veilT: +(t - hit + .2).toFixed(4) } : {});
       this.run = DS.run(root, [DS.shot(S, { at: a, cam: DS.whole(S), state, label: 'the title' })], e, { scene: this.id });
-      // the bell, where the mark was: BAR on title_slam, NA and BY! on the next two beats (bell.py's own timing)
+      // the bell: BAR on title_slam, NA and BY! on the next two beats, then into the mark (bell.py's own timing)
       this.bell = frames(root, 'bell', { at: hit, until: e, z: 30 });
     },
     render(t) { this.run.render(t); this.bell.render(t); },

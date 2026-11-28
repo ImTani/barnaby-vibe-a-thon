@@ -2,25 +2,31 @@
 (ui/assets/barnaby-mark.svg, the 64-unit master: a ball knob, a half-dome, a rounded base, the bow tie cut out of the
 brass) as a real brass service bell, modelled on the mark's own silhouette: the dome is the master's semicircle turned
 round, the base its rounded bar turned into a puck, the knob its circle as a ball on a steel plunger, and the bow tie a
-black silk tie sewn onto the dome in the cut-out's exact shape. It spins in on BAR, hops on NA and lands facing front on
-BY! (the chant on consecutive beats from title_slam), the plunger dips, a highlight sweeps the dome and a star sparkle
-crosses its rim; then it breathes (a slow turn, a float) and settles.
+black satin tie on the dome in the cut-out's exact shape.
 
-Rendered on a transparent background (RGBA) through a lens shifted so that at rest the bell stands exactly where the
-title lockup draws its flat mark (out/mark_rect.json from measure_mark.js: 80x80 frame px, 1.25 px per mark unit), so
-d1.js lays the frames over the lockup in place of its mark (the text unchanged).
+A reveal that ends in the lockup, keyed to the chant on consecutive beats from title_slam:
+  BAR (+0)        it tumbles in big (400 px tall), centred where the lockup will be, the words not up yet;
+  NA (+1 beat)    it hops and turns to face us;
+  BY! (+2 beats)  it lands square, the plunger dips, a light sweeps the dome and a star glint crosses the rim (the
+                  hero frame, held FLY0 - BY);
+  FLY0 to FLY1    it flies, turning once, and shrinks into the lockup's mark (out/mark_rect.json from measure_mark.js:
+                  80x80 frame px, 1.25 px per mark unit) as d1.js brings "Barnaby." and the line up (from TEXT);
+  then            at rest in the mark's exact box, a slow breath, square again, holding to the cut.
+The camera never moves: the reveal is its focal length and lens shift (the lights and the perspective stay as they
+are), so at rest the frame is exactly the old one. Rendered on a transparent background (RGBA): d1.js lays the frames
+over the lockup in place of its flat mark.
 
 Run from the repo root (Git Bash), one Blender at a time:
     node video/ad/d/world/measure_mark.js                (the mark's box in the lockup -> out/mark_rect.json)
     "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup \\
-        --python video/ad/d/world/bell.py -- [--test 1,10,18,22,40,95] [--samples 64]
+        --python video/ad/d/world/bell.py -- [--test 1,9,18,19,26,34,44,95] [--samples 64]
 
 Output: video/ad/d/world/out/bell/0001.png ... (1920x1080 RGBA PNG, 24 fps; gitignored); frame 0001 = title_slam. Timed
-relative to title_slam only (BAR +0, NA +1 beat, BY! +2 beats; the beat from cues.json -> grid), so the frames follow
-the clock wherever the title lands. 120 frames (5 s): past the title's 3.93 s; it ends at rest, so holding the last
-frame is safe. Frames render into out/_tmp_bell/ and swap into place when done (the old ones move to
-out/_old_bell_<stamp>/). --test renders single frames to out/_test/ (with --inspect K: the lens K times longer, the
-bell centred, for a close look). Registered in video/ad/d/world/shots.json.
+relative to title_slam only (the beat from cues.json -> grid), so the frames follow the clock wherever the title lands.
+120 frames (5 s): past the title's 3.93 s; it ends at rest, so holding the last frame is safe. shots.json -> bell ->
+keys carries the beats, the flight and TEXT for d1.js. Frames render into out/_tmp_bell/ and swap into place when done
+(the old ones move to out/_old_bell_<stamp>/). --test renders single frames to out/_test/ (with --inspect K: the lens
+K times longer, the bell centred and still, for a close look). Registered in video/ad/d/world/shots.json.
 """
 import json
 import math
@@ -47,10 +53,18 @@ U = 0.002                                  # metres per mark unit (the dome 86 m
 _cues = json.load(open(CUES, encoding="utf-8"))
 BEAT = _cues["grid"]["beat"]
 BAR, NA, BY = 0.0, BEAT, 2 * BEAT          # relative to title_slam (frame 0001)
+FLY0 = BY + 0.35                           # the hero frame held, then the flight into the lockup's mark
+FLY1 = FLY0 + 0.75                         # at rest in the mark's box from here
+TEXT = FLY1 - 0.3                          # d1.js brings the lockup's words up from here (they rise as it lands)
+LENS = 100.0                               # mm at rest (zoom 1)
 
 _rect = os.path.join(OUT, "mark_rect.json")
 MARK = json.load(open(_rect)) if os.path.exists(_rect) else {"x": 730.125, "y": 441, "w": 80, "h": 80}
 PX_PER_UNIT = MARK["w"] / 64.0
+REST_AT = (MARK["x"] + 32 * PX_PER_UNIT, MARK["y"] + 32 * PX_PER_UNIT)   # the pivot (the mark's centre) at rest
+BIG_PX = 400.0                             # the bell's height (knob to base, 46.3 units) in the reveal
+Z_BIG = BIG_PX / (46.3 * PX_PER_UNIT)      # the camera's magnification then
+BIG_AT = (960.0, 505.0)                    # centred where the lockup will be
 
 
 def parse():
@@ -346,7 +360,7 @@ def star_material(name):
         # bright along u = 0 for |v| < length: exp(-|u| / width) * (1 - |v| / length) ^ 2
         fall = mth("POWER", mth("SUBTRACT", 1.0, mth("DIVIDE", v, length), clamp=True), 2.2)
         return mth("MULTIPLY", mth("EXPONENT", mth("DIVIDE", u, -width)), fall)
-    cross = mth("ADD", arm(ax, ay, 1.0, 0.022), arm(ay, ax, 1.0, 0.022))
+    cross = mth("ADD", arm(ax, ay, 1.0, 0.03), arm(ay, ax, 1.0, 0.03))
     d1 = mth("ABSOLUTE", mth("MULTIPLY", mth("ADD", x, y), 0.7071))
     d2 = mth("ABSOLUTE", mth("MULTIPLY", mth("SUBTRACT", x, y), 0.7071))
     diag = mth("MULTIPLY", mth("ADD", arm(d1, d2, 0.42, 0.014), arm(d2, d1, 0.42, 0.014)), 0.6)
@@ -471,7 +485,7 @@ def build(inspect=0.0):
 
     # the camera: on the axis through the mark's centre, 3 degrees above level, a long lens; shifted so the bell sits
     # where the lockup's mark is (1.25 px per unit at rest)
-    lens = 100.0
+    lens = LENS
     dist = 1920 * lens / (36.0 * PX_PER_UNIT / U)               # metres from the pivot for that scale
     el = radians(3.0)
     cd = bpy.data.cameras.new("cam")
@@ -498,6 +512,14 @@ def build(inspect=0.0):
     area("rim_r", c + Vector((0.34, 0.24, 0.14)), c, 0.05, 16.0, (1.0, 0.9, 0.78), size_y=0.45)
     area("top", c + Vector((0.0, 0.04, 0.5)), c, 0.35, 10.0, (1.0, 0.97, 0.92))
     sweep = area("sweep", c + Vector((-0.4, -0.35, 0.05)), c, 0.018, 0.0, (1.0, 0.97, 0.9), size_y=0.5)
+    recv = bpy.data.collections.new("sweep_receivers")      # the sweep lights the brass, not the satin tie
+    for ob in body.children_recursive:
+        if ob.type == "MESH" and ob.name != "tie":
+            recv.objects.link(ob)
+    try:
+        sweep.light_linking.receiver_collection = recv
+    except AttributeError as e:
+        print("light linking:", e)
 
     # the glints: a big star across the rim on BY!, a small one on the knob just after
     star_m, star_amt = star_material("star")
@@ -514,45 +536,67 @@ def build(inspect=0.0):
         ob.visible_shadow = False
         ob.rotation_euler = cam.rotation_euler.copy()         # facing the lens
         return ob
-    star = plane("star", 52 * U, star_m)
-    star2 = plane("star2", 24 * U, star2_m)
+    star = plane("star", 34 * U, star_m)                       # sized for the big bell (it crosses on BY!)
+    star2 = plane("star2", 12 * U, star2_m)
     return dict(root=root, knob=knob_g, cam=cam, sweep=sweep, star=star, star_amt=star_amt, star2=star2,
-                star2_amt=star2_amt, piv=piv, el=el)
+                star2_amt=star2_amt, piv=piv, el=el, inspect=inspect)
+
+
+def view(t):
+    """The camera's magnification and where the pivot (the mark's centre) sits in the frame, at t: big and centred
+    where the lockup will be until the hero frame, then the flight into the mark's own box (zoom 1: 1.25 px a unit)."""
+    drop = 1 - ease_out(P(t, BAR, 0.2), 3)                              # BAR: it tumbles in from above, a little big
+    z_in = Z_BIG * (1 + 0.3 * drop)
+    bx, by = BIG_AT[0] - 70 * drop, BIG_AT[1] - 120 * drop
+    u = P(t, FLY0, FLY1 - FLY0)
+    u = u * u * u * (u * (6 * u - 15) + 10)                             # smootherstep: a lift, a swoop, a soft landing
+    z = math.exp(lerp(math.log(z_in), 0.0, u))
+    x = lerp(bx, REST_AT[0], u)
+    y = lerp(by, REST_AT[1], u) - 46 * sin(pi * u)                      # a slight arc up and over into its place
+    return z, x, y
 
 
 def animate(S):
-    """Every frame keyed from the chant: BAR (+0) it bursts in spinning, NA (+1 beat) it hops, BY! (+2 beats) it lands
-    facing front, the plunger dips, the glint crosses; then it breathes and settles to rest."""
+    """Every frame keyed from the chant (relative to title_slam): BAR it tumbles in big, centred where the lockup will
+    be; NA it hops and turns to face us; BY! it lands square, the plunger dips, the light sweeps the dome and the star
+    crosses the rim (the hero frame); then it flies, turning once, and shrinks into the lockup's mark, and rests there."""
     root, knob, cam = S["root"], S["knob"], S["cam"]
+    cd = cam.data
+    bpy.context.view_layer.update()                                     # (matrix_world is stale until the depsgraph runs)
     view_r = cam.matrix_world.to_3x3()
     vx, vz = view_r @ Vector((1, 0, 0)), view_r @ Vector((0, 1, 0))     # the frame's right and up, in the world
     piv = S["piv"]
-    dome_c = Vector((0, 0, 0))                                          # the dome's centre (the rim's middle), world
     root.rotation_mode = "XYZ"
     for f in range(1, FRAMES + 1):
         t = (f - 1) / FPS
-        # spin: two and a half turns, fast off the burst, landing square on BY!
-        u = P(t, BAR, BY - BAR)
-        spin = -900.0 * (1 - ease_out(u, 2.4))
-        spin += 7.0 * damped(t, BY, 2.6, 5.0)                           # the landing's overshoot, settling
-        # breathe: one slow turn and back, easing to rest at the end of the run
-        idle = P(t, BY + 0.5, 4.2 - BY)
-        spin += 9.0 * sin(pi * smooth(idle)) * sin(2 * pi * smooth(idle) * 0.5) * (1 - P(t, 4.3, 0.6))
-        # tumble: in tilted toward the lens, level by BY!
-        tilt = 26.0 * (1 - ease_out(P(t, BAR, BY - BAR + 0.05), 2.0))
-        roll = -12.0 * (1 - ease_out(P(t, BAR, BY - BAR), 2.0))
-        rock = 3.5 * damped(t, BY, 3.2, 4.0)                            # struck: it rocks once or twice
-        roll += rock
-        # scale: the burst (back-out overshoot), a punch on NA and on BY!
-        s = lerp(0.25, 1.0, back_out(P(t, BAR, 0.2), 2.6))
-        s *= 1 + 0.07 * damped(t, NA, 4.0, 9.0) + 0.1 * max(0.0, damped(t, BY, 3.0, 8.0))
-        # height: up out of the lockup on BAR, a hop on NA (up and back down, landing on BY!), a float later
-        hop = sin(pi * P(t, NA, BY - NA)) * 9.0 if NA <= t <= BY else 0.0
-        rise = -10.0 * (1 - ease_out(P(t, BAR, 0.3), 3))
-        float_ = 0.7 * sin(2 * pi * (t - BY) / 2.6) * P(t, BY + 0.4, 0.8) * (1 - P(t, 4.2, 0.7)) if t > BY else 0.0
-        root.location = piv + Vector((0, 0, (hop + rise + float_) * U))
+        # ---- the camera: zoom (focal length) and shift (where the pivot lands): the lights and perspective stay put
+        if not S["inspect"]:
+            z, x, y = view(t)
+            cd.lens = LENS * z
+            cd.shift_x = (960.0 - x) / 1920.0
+            cd.shift_y = (y - 540.0) / 1920.0
+            for p in ("lens", "shift_x", "shift_y"):
+                cd.keyframe_insert(p, frame=f)
+        # ---- the bell
+        # spin: one and three quarter turns off the burst, the last of it in the hop (it turns to face us by BY!)
+        spin = -630.0 * (1 - ease_out(P(t, BAR, BY - BAR - 0.06), 2.2))
+        spin += 360.0 * smooth(P(t, FLY0, FLY1 - FLY0))                 # one turn in the flight, square again on landing
+        spin += 4.0 * damped(t, BY, 2.6, 6.0)                           # the landing's overshoot
+        idle = P(t, FLY1 + 0.45, 4.6 - FLY1 - 0.45)                     # then a slow breath, back to square
+        spin += 5.0 * sin(pi * smooth(idle)) ** 2
+        tilt = 38.0 * (1 - ease_out(P(t, BAR, NA - BAR + 0.18), 2.0))   # in tilted toward us, level in the hop
+        roll = -24.0 * (1 - ease_out(P(t, BAR, NA - BAR + 0.12), 2.0))
+        roll += 3.5 * damped(t, BY, 3.2, 5.0)                           # struck: it rocks
+        hop = sin(pi * P(t, NA, BY - NA)) * 11.0 if NA <= t <= BY else 0.0
+        # squash on the landing (BY!) and a small one on the mark
+        k = cos(2 * pi * 4.0 * (t - BY)) * exp(-11.0 * (t - BY)) if t >= BY else 0.0
+        k2 = cos(2 * pi * 4.5 * (t - FLY1)) * exp(-12.0 * (t - FLY1)) * 0.5 if t >= FLY1 else 0.0
+        pop = back_out(P(t, BAR, 0.16), 2.4)
+        sxy = (0.55 + 0.45 * pop) * (1 + 0.06 * k + 0.05 * k2)
+        sz = (0.55 + 0.45 * pop) * (1 - 0.09 * k - 0.07 * k2)
+        root.location = piv + Vector((0, 0, hop * U))
         root.rotation_euler = (radians(-tilt), radians(roll), radians(spin))
-        root.scale = (s, s, s)
+        root.scale = (sxy, sxy, sz)
         for p in ("location", "rotation_euler", "scale"):
             root.keyframe_insert(p, frame=f)
         # the plunger: pressed on BY! (the ding), back up
@@ -562,7 +606,7 @@ def animate(S):
             press = smooth(d / 0.05) if d < 0.05 else 1 - smooth((d - 0.05) / 0.22)
         knob.location = (0, 0, -2.6 * press * U)
         knob.keyframe_insert("location", frame=f)
-        # the sweep: a thin light passes in front left to right as the glint crosses
+        # the sweep: a thin light passes in front, left to right, as the glint crosses
         g = P(t, BY - 0.04, 0.42)
         sw = S["sweep"]
         sw.location = piv + Vector((lerp(-0.42, 0.42, smooth(g)), -0.34, 0.06))
@@ -571,26 +615,25 @@ def animate(S):
         sw.keyframe_insert("location", frame=f)
         sw.keyframe_insert("rotation_euler", frame=f)
         sw.data.keyframe_insert("energy", frame=f)
-        # the star: along the dome's silhouette from ten o'clock to two, flaring and turning
-        gs = P(t, BY - 0.02, 0.34)
-        th = radians(lerp(158.0, 30.0, smooth(gs)))
-        R = 21.9 * U * s
-        base = piv + Vector((0, 0, (hop + rise + float_) * U)) + Vector((0, 0, -pivot_offset() * U * s))
-        pos = base + (vx * cos(th) + vz * sin(th)) * R + (cam.location - base).normalized() * 0.03
+        # the star: along the dome's silhouette from ten o'clock to two, flaring and turning (sized for the big bell)
+        gs = P(t, BY - 0.02, 0.36)
+        th = radians(lerp(150.0, 30.0, lerp(gs, smooth(gs), 0.5)))
+        base = piv + Vector((0, 0, hop * U)) + Vector((0, 0, -pivot_offset() * U))
+        pos = base + (vx * cos(th) + vz * sin(th)) * (21.9 * U) + (cam.location - base).normalized() * 0.03
         star = S["star"]
         star.location = pos
         amt = sin(pi * gs) ** 0.8 if 0 < gs < 1 else 0.0
-        star.scale = [lerp(0.4, 1.25, amt)] * 3
+        star.scale = [lerp(0.45, 1.15, amt)] * 3
         star.rotation_euler = cam.rotation_euler.copy()
         star.rotation_euler.rotate_axis("Z", radians(lerp(-20, 35, gs)))
-        S["star_amt"].default_value = amt * 2.2
+        S["star_amt"].default_value = amt * 3.0
         star.keyframe_insert("location", frame=f)
         star.keyframe_insert("scale", frame=f)
         star.keyframe_insert("rotation_euler", frame=f)
         S["star_amt"].keyframe_insert("default_value", frame=f)
         # the small one, on the knob's upper left, a beat of light after
         g2 = P(t, BY + 0.12, 0.24)
-        kpos = base + vz * ((mz(14.5) + 3.6) * U * s) + vx * (-3.2 * U * s) + (cam.location - base).normalized() * 0.03
+        kpos = base + vz * ((mz(14.5) + 3.6) * U) + vx * (-3.2 * U) + (cam.location - base).normalized() * 0.03
         star2 = S["star2"]
         star2.location = kpos
         a2 = sin(pi * g2) if 0 < g2 < 1 else 0.0
@@ -603,7 +646,7 @@ def animate(S):
         star2.keyframe_insert("rotation_euler", frame=f)
         S["star2_amt"].keyframe_insert("default_value", frame=f)
     # linear between the per-frame keys (motion blur reads between them)
-    for idb in list(bpy.data.objects) + list(bpy.data.lights) + list(bpy.data.materials):
+    for idb in list(bpy.data.objects) + list(bpy.data.lights) + list(bpy.data.materials) + list(bpy.data.cameras):
         ad = getattr(idb, "animation_data", None)
         nts = [getattr(idb, "node_tree", None)]
         for a in [ad] + [n.animation_data for n in nts if n is not None]:
@@ -640,7 +683,7 @@ def setup_render(args):
     sc.render.threads = args.threads
     # only the corner of the frame the bell (and its spin-in, its glints) can reach: the rest stays transparent
     cx, cy = MARK["x"] + 32 * PX_PER_UNIT, MARK["y"] + 32 * PX_PER_UNIT
-    x0, x1, y0, y1 = cx - 190, cx + 190, cy - 180, cy + 170
+    x0, x1, y0, y1 = 380, 1540, 30, 930                       # the reveal is big and centred, the rest in the mark
     sc.render.use_border = True
     sc.render.use_crop_to_border = False
     sc.render.border_min_x, sc.render.border_max_x = max(0, x0) / 1920, min(1920, x1) / 1920
@@ -667,8 +710,11 @@ def manifest_update(frames, secs):
         "size": [1920, 1080], "at": "title_slam", "until": "title_out", "status": "done",
         "script": "bell.py", "rendered": time.strftime("%Y-%m-%d %H:%M"), "secs": round(secs, 1),
         "mark": {"x": MARK["x"], "y": MARK["y"], "w": MARK["w"], "h": MARK["h"]},
-        "notes": "the title's 3D bell over the lockup, in place of its flat mark (frame 0001 = title_slam; BAR +0, NA "
-                 "+1 beat, BY! +2 beats: the glint); 5 s, ending at rest (hold the last frame past it)"})
+        "keys": {"bar": BAR, "na": round(NA, 4), "by": round(BY, 4), "fly": round(FLY0, 4), "rest": round(FLY1, 4),
+                 "text": round(TEXT, 4), "about": "seconds after title_slam: the chant, the flight into the mark, the lockup's words (d1.js)"},
+        "notes": "the title's 3D bell: a 400 px reveal centred where the lockup will be (BAR tumbles in, NA hops and "
+                 "turns, BY! lands with the glint), then the flight into the lockup's mark, at rest in its box from "
+                 "keys.rest; frame 0001 = title_slam; 5 s (hold the last frame past it)"})
     m["shots"].sort(key=lambda s: s["id"])
     with open(MANIFEST, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(m, fh, indent=1)

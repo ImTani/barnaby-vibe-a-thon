@@ -5,7 +5,7 @@ const puppeteer = require(path.join(ROOT, 'video/node_modules/puppeteer-core'));
 const fixture = {
  ready:false, brain:{mode:'provider',provider:{id:'openrouter',model:'test-model'},providers:[{id:'openrouter',label:'OpenRouter',needs_key:true,key_name:'OPENROUTER_API_KEY',installed:true,default_model:'test-model'}]},
  voice:{listen:'whisper',whisper_device:'auto',whisper_model:'large-v3-turbo',whisper_language:'en',kokoro_voice:'bm_george:75,bm_fable:25',speed:1.06,wake:false,bot:{running:false}},
- synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
+ locked:['OPENAI_API_KEY'], synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
 };
 (async()=>{
  const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost').pathname;
@@ -32,6 +32,8 @@ const fixture = {
  await p.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'networkidle0'});
  await p.waitForSelector('dialog.settings[open]');
  assert.equal(await p.$eval('.set-h',n=>n.textContent),'Brain');
+ const introGap=await p.evaluate(()=>document.querySelector('.set-intro').getBoundingClientRect().top-document.querySelector('.set-body > .set-note').getBoundingClientRect().bottom);
+ assert(introGap>=24,`Environment note crowds setup introduction: ${introGap}px`);
  assert.equal(await p.$eval('.set-key input',n=>n.type),'password');
  await p.type('.set-key input','test-secret-123456789');
  await p.click('.set-key .primary');
@@ -85,6 +87,13 @@ const fixture = {
     await p.click(`[data-s="${section}"]`);
     const rendered=await p.$eval('dialog.settings',n=>n.textContent);
     assert(!/\[object |couldn’t be shown/.test(rendered),`${section} renders all elements`);
+    const gap=await p.evaluate(()=>{
+      const note=document.querySelector('.set-body > .set-note');
+      const next=note.nextElementSibling;
+      return next.getBoundingClientRect().top-note.getBoundingClientRect().bottom;
+    });
+    assert(gap>=24,`${section} note needs section spacing at ${width} ${theme}: ${gap}px`);
+    if(['brain','voice','synapse'].includes(section))await p.screenshot({path:path.join(ROOT,`.cache/gaps-${section}-${width}-${theme}.png`)});
     assert(await p.$eval('.set-main',n=>n.scrollWidth<=n.clientWidth+1),`${section} overflows at ${width} ${theme}`);
     if(section==='can') {
      assert.equal(await p.$$eval('.set-can .set-row.thing',n=>n.length),2,'Key and shortcut are rendered as real rows');

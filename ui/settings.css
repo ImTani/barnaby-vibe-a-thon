@@ -16,6 +16,8 @@ dialog.settings::backdrop { background:rgba(20,18,14,.42); backdrop-filter:blur(
 .set-h { margin:0; font:600 22px/1.4 var(--ui); }
 .set-close { position:absolute; top:18px; right:18px; }
 .set-lede { color:var(--ink-3); margin:6px 0 24px; }
+/* The environment notice is a separate block, with the same gap as the section introduction. */
+.set-body > .set-note { margin:0 0 24px; }
 .set-group { margin:0 0 28px; }
 .set-gh { margin:0 0 10px; font:600 14px/1.4 var(--ui); color:var(--ink-3); }
 .set-ghrow,.set-toprow { display:flex; align-items:center; justify-content:space-between; gap:12px; }

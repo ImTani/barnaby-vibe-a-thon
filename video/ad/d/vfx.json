@@ -111,14 +111,15 @@
    "a": 11.373,
    "b": 13.303,
    "who": "THEO",
-   "line": "Wrote the shop's system at 14.|Leaving for Lisbon.",
+   "line": "Wrote it at 14.|Off to Lisbon.",
    "slots": [
     "bs",
     "bb",
     "bl",
     "ml"
    ],
-   "read": 3.1,
+   "read": 2.6,
+   "aside": 12.443,
    "from": "marks.summon_card_theo"
   },
   {
@@ -529,24 +530,6 @@
    "d": 0.42,
    "amp": 14,
    "from": "hits.ep3_slam"
-  },
-  {
-   "id": "ep3_panel2_slash",
-   "fx": "slash",
-   "t": 78.82,
-   "d": 0.34,
-   "at": "el:[data-panel=\"2\"]",
-   "tone": "light",
-   "from": "marks.ep3_panel2_in"
-  },
-  {
-   "id": "ep3_panel3_slash",
-   "fx": "slash",
-   "t": 79.78,
-   "d": 0.34,
-   "at": "el:[data-panel=\"3\"]",
-   "tone": "light",
-   "from": "marks.ep3_panel3_in"
   },
   {
    "id": "ep3_fu.ca",

@@ -765,8 +765,12 @@ function renderCards(t) {
     const u = t - e.a, o = e.b - t, dir = c.right ? -1 : 1;
     const kin = eOut(u / .18), kout = eIn(1 - o / .18);
     setS(c.el, 'display', 'block');
-    setS(c.el, 'transform', `translate(${f1(c.x - dir * 90 * kout)}px,${f1(c.y)}px)`);
-    setS(c.el, 'opacity', f3(1 - kout));
+    // aside: from e.aside the card yields the frame (to the System window): 0.3 s down into its corner, at 0.72
+    const ka = e.aside != null ? eIO((t - e.aside) / .3) : 0, sa = 1 - .28 * ka;
+    const ax = (c.right ? W - 20 - c.w * sa : 20) - c.x, ay = H - 20 - c.h * sa - c.y;
+    setS(c.el, 'transformOrigin', '0 0');
+    setS(c.el, 'transform', `translate(${f1(c.x - dir * 90 * kout + ax * ka)}px,${f1(c.y + ay * ka)}px) scale(${f4(sa)})`);
+    setS(c.el, 'opacity', f3((1 - kout) * (1 - .15 * ka)));
     // the plate wipes in from its side; the name slides in after it; the brass block pops
     const ins = (1 - kin) * 100;
     setS(c.pl, 'clipPath', c.right ? `inset(0 0 0 ${f1(ins)}%)` : `inset(0 ${f1(ins)}% 0 0)`);

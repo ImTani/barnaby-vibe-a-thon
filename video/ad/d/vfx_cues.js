@@ -30,7 +30,8 @@
  *     ring      t, d, at, color: a shockwave ring (two rings and a flash) out of the anchor
  *     card      a, b, who, line ('|' starts a second brass block), slots [slot names, in order of preference: tl tr ml mr
  *               bl br (above the subtitles) bb rb (low) and bl2 br2 bb2 rb2 (stacked over the card in bl, br, bb, rb)],
- *               enter ('left' | 'right': the side it slides in from; default its own side of the frame)
+ *               enter ('left' | 'right': the side it slides in from; default its own side of the frame), aside (from
+ *               then the card steps aside: smaller, into its corner, dimmed, for what opens next)
  *     cutin     a, b, t (the click), hold (the held beat on the pressed frame after t), box (the capture box clicked):
  *               the fighting-game cut-in panel
  *     menacing  a, b, box (the capture box it floats around), seed: the ゴゴゴ
@@ -163,11 +164,11 @@ slam('ep2_slam', hit('ep2_slam'), 'hits.ep2_slam');
   split('ep2_key_click', c, 'marks.ep2_key_click', 4, .16);
 }
 
-/* ---- 9 EP. 3: the slam; the hand-backs' manga panels slashing in (speed lines on each); FU... SION... HA!, the
+/* ---- 9 EP. 3: the slam; the hand-backs' manga panels (their slash-ins are the scene's); FU... SION... HA!, the
  * fused card held (the aura and the sparks settle over it) --------------------------------------------------------- */
 slam('ep3_slam', hit('ep3_slam'), 'hits.ep3_slam');
 for (const m of ['ep3_cut2', 'ep3_cut3']) if (has(m)) inst(m + '_smear', 'smear', M(m), 'marks.' + m, { d: .21, din: r3(2 / 24) });
-for (const k of [2, 3]) if (has(`ep3_panel${k}_in`)) inst(`ep3_panel${k}_slash`, 'slash', M(`ep3_panel${k}_in`), `marks.ep3_panel${k}_in`, { d: .34, at: `el:[data-panel="${k}"]`, tone: 'light' });
+// (the panels' slash-ins carry their own burst of focus lines in the scene (d4.js mangaPage): no second burst here)
 {
   const fu = hit('ep3_fu'), sion = hit('ep3_sion'), ha = hit('ep3_ha'), out = M('ep3_fusion_out'), held = has('ep3_fused_hold') ? M('ep3_fused_hold') : ha;
   kick('ep3_fu', fu, 'hits.ep3_fu', 6, .26, 5);
@@ -219,8 +220,11 @@ slam('next', hit('next_chime'), 'hits.next_chime');
   const cards = [];
   const card = (who, line, a, from, slots, x = {}) => cards.push(Object.assign({ who, line, a, from, slots, want: read(who, line) }, x));
   const theo = firstOf('Theo'), martin = firstOf('Martin'), priya = firstOf('Priya');
-  card('THEO', "Wrote the shop's system at 14.|Leaving for Lisbon.", has('summon_card_theo') ? M('summon_card_theo') : talkOf(theo).bubble,
-    has('summon_card_theo') ? 'marks.summon_card_theo' : `talk.${theo.key}.bubble (his first bubble)`, ['bs', 'bb', 'bl', 'ml']);
+  // the opening, one thing at a time: Theo's card has the frame to itself until the System window opens; then it
+  // slides aside (smaller, into the corner, dimmed) and stays readable until Barnaby's card comes in
+  card('THEO', 'Wrote it at 14.|Off to Lisbon.', has('summon_card_theo') ? M('summon_card_theo') : talkOf(theo).bubble,
+    has('summon_card_theo') ? 'marks.summon_card_theo' : `talk.${theo.key}.bubble (his first bubble)`, ['bs', 'bb', 'bl', 'ml'],
+    has('summon_system_in') ? { aside: r3(M('summon_system_in')) } : {});
   // Barnaby's card slides out from the System window's side: the window is what announces him
   card('BARNABY', 'Butler. Just summoned.', has('summon_card_barnaby') ? M('summon_card_barnaby') : M('summon_summoned'),
     has('summon_card_barnaby') ? 'marks.summon_card_barnaby' : 'marks.summon_summoned (the summoning)', ['bs', 'bb', 'bl', 'tl'], { enter: 'right' });
@@ -229,7 +233,7 @@ slam('next', hit('next_chime'), 'hits.next_chime');
   cards.sort((p, q) => p.a - q.a).forEach((k, i) => {
     const nx = cards[i + 1], b = Math.min(k.a + k.want, nx ? nx.a - .04 : Infinity, C.duration);
     if (b - k.a < k.want - .01) console.warn(`  note: ${k.who}'s card has ${(b - k.a).toFixed(2)} s before the next card, under its reading time ${k.want.toFixed(2)} s (${words(k.who, k.line)} words)`);
-    const x = { who: k.who, line: k.line, slots: k.slots, read: r3(k.want) }; if (k.enter) x.enter = k.enter;
+    const x = { who: k.who, line: k.line, slots: k.slots, read: r3(k.want) }; if (k.enter) x.enter = k.enter; if (k.aside != null) x.aside = k.aside;
     span('card_' + k.who.toLowerCase(), 'card', k.a, b, k.from, x);
   });
 }
@@ -294,7 +298,8 @@ if (process.argv.includes('--stills')) {
     if (e.fx === 'impact') { at(e.id + '_neg', first); at(e.id + '_pos', first + 1 / 24); }
     else if (e.fx === 'focus' || e.fx === 'ca' || e.fx === 'shake') at(e.id, first + 1 / 24);
     else if (e.fx === 'smear') { at(e.id + '_out', e.t - .05); at(e.id + '_land', e.t + .01); }
-    else if (e.fx === 'cutin') { at(e.id + '_in', e.a + .06); at(e.id + '_click', e.t + .03); at(e.id + '_out', e.b - .05); }
+    else if (e.fx === 'cutin') { at(e.id + '_in', e.a + .06); at(e.id + '_click', e.t + .03); if (e.hold) at(e.id + '_hold', e.t + e.hold * .6); at(e.id + '_out', e.b - .05); }
+    else if (e.fx === 'slash') { at(e.id, e.t + .05); at(e.id + '_b', e.t + .16); }
     else if (e.fx === 'card') { at(e.id + '_in', e.a + .1); at(e.id, e.a + .8); }
     else if (e.fx === 'spin') { at(e.id, e.t + .12); }
     else if (e.fx === 'starwipe') { at(e.id + '_a', e.a + .15); at(e.id + '_b', e.b - .06); }

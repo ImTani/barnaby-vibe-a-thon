@@ -178,8 +178,10 @@ def compose() -> Score:
     bed_inst = ["drums", "bass", "rhythm", "arp"]
     sc.arp.ks(.1, KS_SUS)
 
-    def bar_no(t):
-        return int(round((t - T0) / BAR))
+    def bar_no(t):                                             # the bar a time falls in (the cue sheet's times are
+        return int(np.floor((t - T0) / BAR + .002))           # rounded to the ms: a hit on a bar line may read early)
+
+    sc.sections = bed_d.section_map(MARK, H)
 
     # the intro hook (the cold open): the fill, the slam on C (the last word lands), two stabs; the hook on the lead
     # over C-D-Bm from the slam to the cut
@@ -217,7 +219,8 @@ def compose() -> Score:
     t = H["quest_chime"]
     sc.chime(t, dur=4.0)
     sc.w(["clean"], t - .05, H["title_slam"] + .1, 1.0)
-    tt = bar_no(H["title_slam"])
+    cb = bar_line_after(H["title_slam"] - 1e-3)               # the chorus's downbeat: the slam's bar line, or the
+    tt = bar_no(cb + 1e-3)                                     # next one when the slam lands on a beat (a push)
     sc.chords.update({tt - 2: "C", tt - 1: "D"})
     sc.build.update({tt - 2, tt - 1})
     sc.rev.append(("crash", 2 * BEAT, H["title_slam"]))
@@ -225,39 +228,32 @@ def compose() -> Score:
     sc.played += [(H["summon_chime"], "the System chime over the quiet verse"), (t, "the quests' chime"),
                   (H["title_slam"] - 2 * BAR, "the build (C-D) into the title, a reversed crash")]
 
-    # the title: the first chorus. The band arrives on C (one crash, the harmonics E5 and B5 together in the shimmer),
-    # BAR-NA-BY!, the hook over C-D-Bm-Em; EP. 1's slam lands on the third bar's last beat
+    # the title: the first chorus. The band arrives on C (one crash, the harmonics E5 and B5 together in the shimmer)
+    # and BAR-NA-BY! starts on the hit; when the slam lands on a beat it is a push: the hit anticipates the chorus,
+    # whose downbeat (the next bar line) the hook starts on
     t, nxt = H["title_slam"], H["ep1_slam"]
-    sc.hit(t, P9["C"] + [64], BAR, crashes=(CR1,), snare=None, bass=36)
-    sc.reserve(bed_inst, t, t + BEAT)
+    sc.hit(t, P9["C"] + [64], max(BAR, cb - t + BAR), crashes=(CR1,), snare=None, bass=36)
+    sc.reserve(bed_inst, t, max(t + BEAT, cb))
     cl.n(t, 64, 108, nxt - t - .3, hum=0)
     cl.n(t + .02, 71, 110, nxt - t - .3, hum=0)
     sc.w(["clean"], t - .05, nxt, .5)
     sc.chords.update({tt: "C", tt + 1: "D", tt + 2: "Bm", tt + 3: "Em"})
     sc.chorus.update({tt, tt + 1, tt + 2, tt + 3})
-    hk = bed_d.lay_hook(sc, t, [1, 2, 3, 4], BEAT)
+    hk = bed_d.lay_hook(sc, cb, [1, 2, 3, 4], BEAT)
     sc.hooks.append(("first chorus", hk))
     sc.vox.append(("chant", t, [t, t + BEAT, t + 2 * BEAT]))
-    sc.played.append((t, "the first chorus: C-D-Bm-Em, the hook, BAR-NA-BY!"))
+    sc.played.append((t, "the first chorus: C-D-Bm-Em, the hook, BAR-NA-BY!"
+                      + (f" (the hit a {round((cb - t) / BEAT)}-beat push before its downbeat)" if cb - t > .01 else "")))
 
-    # EP. 1-4 slams: the power-chord hit out of a fill, the groove going on after it; "Hey!"; QUEST CLEARED: the chime
-    # over the groove, a one-beat fill into the next slam
-    for k in (1, 2, 3, 4):
-        t = H[f"ep{k}_slam"]
-        sc.hit(t, P9["Em"] + [52])
-        sc.reserve(bed_inst, t, t + BEAT)
-        if k == 1:
-            sc.fill_beat(t)
-        sc.vox.append(("hey", t, [t]))
-        sc.played.append((t, f"EP. {k} slam out of a fill, Hey!"))
+    # QUEST CLEARED: the chime over the groove, a one-beat fill into the next slam (the slams: after the card, below)
     for k in (1, 2, 3):
         t, slam = H[f"qc{k}_chime"], H[f"ep{k + 1}_slam"]
         sc.chime(t, dur=2.5)
         sc.fill_beat(slam)
         sc.w(["clean"], t - .05, slam + .6, .5)
         sc.played.append((t, f"QUEST CLEARED {k}: the chime over the groove, a fill into EP. {k + 1}"))
-    q1 = bar_no(H["qc1_chime"] - BEAT * 3)
-    sc.chords.update({q1: "D", q1 + 1: "D"})
+    for b in range(bar_no(H["qc1_chime"]), bar_no(H["ep2_slam"] - .05) + 1):
+        sc.chords[b] = "D"                                     # the restart under QUEST CLEARED 1: V into EP. 2
 
     # the scouter: the palm-mutes accelerate (quarters, then sixteenths climbing E to B) into the squeal; the stop
     q, s16, sq = H["ep1_scouter"], H["ep1_scouter_16ths"], H["ep1_squeal"]
@@ -303,8 +299,8 @@ def compose() -> Score:
     # EP. 2: an Am-D build into the fanfare (G); the A-button blip; the move-learned fanfare over the groove's kick and
     # hats, its own guitar (octaves) and bass
     blip = H["ep2_blip"]
-    fb2 = bar_no(blip)
-    sc.chords.update({fb2 - 2: "Am", fb2 - 1: "D", fb2: "G", fb2 + 1: "G", fb2 + 2: "D"})
+    fb2 = bar_no(H["ep2_fanfare"])                            # the fanfare's bar
+    sc.chords.update({fb2 - 2: "Am", fb2 - 1: "D", fb2: "G", fb2 + 1: "G"})
     sc.build.update({fb2 - 2, fb2 - 1})
     sc_blip(sc, blip)
     f1 = H["ep2_fanfare"] - 8 * TICK
@@ -384,6 +380,18 @@ def compose() -> Score:
         dr.n(ck + b * BEAT, SN, 114, .1)
     dr.n(ck + 1.5 * BEAT, CR2, 110, .3)
     sc.played += [(sw, "the card's swell over the groove"), (ck, "the stab on the click: the groove's accent, C5, D5")]
+
+    # EP. 1-4 slams: the power-chord hit (on the chord of the bar it lands in: E unless a chorus or a build holds it)
+    # out of a fill, the groove going on after it; "Hey!"
+    for k in (1, 2, 3, 4):
+        t = H[f"ep{k}_slam"]
+        ch = bed_d.chord_for_bar(sc, sc.sections, bar_no(t), T0, BEAT)
+        sc.hit(t, P9[ch] + [P9[ch][0] + 12], bass=bed_d.ROOT[ch])
+        sc.reserve(bed_inst, t, t + BEAT)
+        if k == 1:
+            sc.fill_beat(t)
+        sc.vox.append(("hey", t, [t]))
+        sc.played.append((t, f"EP. {k} slam out of a fill on {ch}, Hey!"))
 
     # the evolution (Gen 3 MUS_EVOLUTION_INTRO, MUS_EVOLUTION, MUS_EVOLVED; in G): the chip takes over; the band on the
     # reveal (Hey!); the fanfare; on the hold the chip re-strikes the last chord and the lead sings the hook's bright
@@ -524,7 +532,7 @@ def compose() -> Score:
     sc.chime(t)
     sc.w(["clean"], t - .05, t + 3 * BEAT, .5)
     endc = MARK["end_in"]
-    fb = bar_line_after(max(t + 1.9, silent + .05))
+    fb = bar_line_after(t + 1.2)                              # the fill may start under the A4's last fade
     hb = fb + BAR
     sc.bookend_from = fb if hb + 3 * BEAT + .15 < endc else endc
     if hb + 3 * BEAT + .15 < endc:
@@ -575,7 +583,6 @@ def compose() -> Score:
     sc.played.append((a0, "post-credits: a tiny chip loop (the royal road) under the room tone"))
 
     # the bed, around the figures (bed_d.py); every crash's onset tagged for check_d.py
-    sc.sections = bed_d.section_map(MARK, H)
     bed_d.lay_bed(sc, sc.sections, CUES["voice"], T0, BEAT)
     for t, note, _, _ in sc.dr.notes:
         if note in (CR1, CR2):
@@ -890,6 +897,84 @@ def vox_stack(sc: Score) -> tuple[np.ndarray, dict]:
     return out, rep
 
 
+def write_vocals_md(sc: Score) -> Path:
+    """VOCALS.md, the director's part list, with the times of this clock (the parts' places, the whoa-ohs' notes)."""
+    names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    note = lambda m: names[m % 12] + str(m // 12 - 1)
+    mmss = lambda t: f"{int(t // 60)}:{t % 60:05.2f}"
+    where = {H.get("ep1_slam"): "EP. 1's title slam", H.get("ep2_slam"): "EP. 2's title slam",
+             H.get("ep3_slam"): "EP. 3's title slam", H.get("ep3_ha"): "Fusion's HA! (the click on the card)",
+             H.get("ep4_slam"): "EP. 4's title slam", H.get("evo_reveal"): "the evolution's reveal"}
+    hey = sorted(x[1] for x in sc.vox if x[0] == "hey")
+    chant = [x for x in sc.vox if x[0] == "chant"]
+    whoa = sc.whoa
+    sylls = ["Whoa", "oh", "oh", "whoa", "oh", "oh", "oh", "oh", "whoa..."]
+    eighth = BEAT / 2
+    length = lambda d: ("held to the stop (about %.1f s)" % d if d > 4 * eighth else
+                        ("a quarter" if d > 1.5 * eighth else "an eighth"))
+    version = CUES.get("version", "")
+    lines = [
+        "# Concept D: the director's vocal parts", "",
+        "Three short parts for the ad's song, shouted or sung by you, several times each. The score stacks your takes "
+        "into a crowd: each take twice, a few cents apart, a little timing spread, panned across the field. Nothing is "
+        "used until a take exists, so record as few or as many as you like and re-run `score_d.py`.", "",
+        f"The times are on the clock of {DUR // 60:.0f}:{DUR % 60:05.2f} (`video/ad/d/cues.json`; this file is written "
+        "by `score_d.py --guide`). The song is in E minor at 168 BPM, so a beat is 0.357 s and a bar is 1.429 s. The "
+        "final chorus is a whole step up, in A major.", "",
+        "## How to record",
+        "- Play the guide in headphones: `.demo/review/ad/d_audio/vocal_guide.wav` (or the `.mp3`). It's the song with:",
+        "  - four clicks before every part (a one-bar count-in);",
+        "  - a short high ping on every entry;",
+        "  - the whoa-oh melody played loud.",
+        "- One performance per file. Leave a little silence before the sound; the score finds where it starts and "
+        "lines it up on the beat.",
+        "- Mono is fine, any sample rate.",
+        "- Vary each take: step back or to the side, change the pitch of your voice, be a different person in the "
+        "crowd.",
+        "- Save the takes as `video/ad/d/takes/vox_<part>_<n>.wav`: `vox_hey_1.wav`, `vox_hey_2.wav`, ... Then re-run "
+        "`score_d.py`.", "",
+        "## 1. Hey! (part `hey`)",
+        '- **Words:** "Hey!"',
+        "- **Rhythm:** one short shout, right on the hit (the beat the band lands on).",
+        "- **Melody:** none; shouted.",
+        "- **Takes to stack:** 6 to 8.",
+        f"- **Where it plays:** {len(hey)} places, the same stack each time.", "",
+        "| Time | Where |", "|---|---|"] + [f"| {mmss(t)} | {where.get(t, 'a hit')} |" for t in hey] + [
+        "", "## 2. The name chant (part `chant`)",
+        '- **Words:** "BAR - NA - BY!"',
+        "- **Rhythm:** three syllables, one on each of three beats in a row (0.357 s apart). Each is short and punched, "
+        "about half a beat; BY! is the loudest.",
+        "- **Melody:** none; shouted, anime-opening style.",
+        "- **Takes to stack:** 6 to 8.",
+        f"- **Where it plays:** {len(chant)} times.", "",
+        "| BAR | NA | BY! | Where |", "|---|---|---|---|"] + [
+        f"| {mmss(e[0])} | {mmss(e[1])} | {mmss(e[2])} | "
+        + ("the title card: the first chorus hits" if i == 0 else "ALL QUESTS CLEARED: the final chorus, on the key "
+           "change") + " |" for i, (_, _, e) in enumerate(chant)] + [
+        "", "## 3. Whoa-ohs (part `whoa`)",
+        '- **Words:** "Whoa - oh - oh - whoa - oh - oh / oh - oh - whoa..."',
+        f"- **Where:** the final chorus's last two bars, from {mmss(whoa[0][0])}, right after Barnaby's \"Guilty.\". "
+        f"The last \"whoa\" is held until the band stops dead on the freeze at {mmss(MARK['tue_freeze'])}.",
+        "- **Melody:** it doubles the lead guitar's hook an octave lower, in A major. Sing one take per file, the whole "
+        "phrase.", "",
+        "| Time | Note | Length | Syllable |", "|---|---|---|---|"] + [
+        f"| {mmss(t)} | {note(m)} | {length(d)} | {sylls[i] if i < len(sylls) else 'oh'} |"
+        for i, (t, m, d) in enumerate(whoa)] + [
+        "", "- **Takes to stack:** 4 to 6. A take or two an octave up (falsetto) thickens it, if it's comfortable.", "",
+        "## What the score does with them",
+        "`score_d.py` (`vox_stack()`) does the following:",
+        "- levels every take;",
+        "- finds where each one starts and puts that on the part's time;",
+        "- stacks two copies of every take at every place: 3 to 9 cents apart, about 10 ms of timing spread, panned "
+        "wide;",
+        "- adds a short room;",
+        "- record-stops the whoa-ohs with the band on the freeze.", "",
+        "The result is the `vocals.wav` stem next to the soundtrack.", ""]
+    out = HERE / "VOCALS.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return out
+
+
 def write_guide(sc: Score, bed: np.ndarray) -> Path:
     """The recording guide: the song (before the ducks), the whoa-ohs' melody loud (the notes to sing, an octave below
     the lead), a one-bar count-in click before every part, a cue tone on every entry (each shout, each syllable of the
@@ -992,7 +1077,7 @@ def main() -> int:
                         | {round(float(r["t"]), 3) for r in vrows} | {round(float(r["t"]) + float(r["dur"]), 3)
                                                                      for r in vrows})}, indent=1), encoding="utf-8")
     if a.guide:
-        print(f"wrote the vocal guide: {write_guide(sc, bed_pre)}")
+        print(f"wrote the vocal guide: {write_guide(sc, bed_pre)}; the part list: {write_vocals_md(sc)}")
     print(f"wrote {HERE / 'soundtrack.wav'} + stems ({DUR:.2f} s) in {time.time() - t0:.0f}s")
     return 0
 

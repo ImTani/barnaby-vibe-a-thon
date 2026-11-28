@@ -125,22 +125,27 @@ def render_part(plugin: Path, part: Part, rdur: float, cache: Path, setup=None, 
     else:
         import dawdreamer as daw
         t = time.time()
-        eng = daw.RenderEngine(SR, BLOCK)
-        p = eng.make_plugin_processor("inst", str(plugin))
-        if state:
-            p.load_state(str(state))
-        if setup:
-            setup(p)
-        p.load_midi(str(mid), clear_previous=True, beats=False, all_events=True)
-        eng.load_graph([(p, [])])
-        time.sleep(wait)                              # the sampler loads its samples
-        eng.render(rdur)
-        a = eng.get_audio().astype(np.float32)
-        out = np.zeros((2, rn), np.float32)
-        m = min(rn, a.shape[1])
-        out[:, :m] = a[:2, :m]
-        cache.mkdir(parents=True, exist_ok=True)
-        np.save(c, out)
+        for attempt in range(2):                      # a busy machine can leave a sampler's samples unloaded: a
+            eng = daw.RenderEngine(SR, BLOCK)         # silent render with notes in it is retried once, waiting longer
+            p = eng.make_plugin_processor("inst", str(plugin))
+            if state:
+                p.load_state(str(state))
+            if setup:
+                setup(p)
+            p.load_midi(str(mid), clear_previous=True, beats=False, all_events=True)
+            eng.load_graph([(p, [])])
+            time.sleep(wait * (1 + 2 * attempt))      # the sampler loads its samples
+            eng.render(rdur)
+            a = eng.get_audio().astype(np.float32)
+            out = np.zeros((2, rn), np.float32)
+            m = min(rn, a.shape[1])
+            out[:, :m] = a[:2, :m]
+            if np.abs(out).max() > 1e-5 or not part.notes:
+                break
+            print(f"  {part.name}: {plugin.name} rendered silent; retrying with a longer load")
+        if np.abs(out).max() > 1e-5 or not part.notes:
+            cache.mkdir(parents=True, exist_ok=True)
+            np.save(c, out)                           # never cache a silent render
         print(f"  {part.name}: rendered {plugin.name} in {time.time() - t:.0f}s")
     if report is not None:
         report[part.name] = {"plugin": plugin.name, "notes": len(part.notes), "peak_dbfs": round(db_(np.abs(out).max()), 1)}

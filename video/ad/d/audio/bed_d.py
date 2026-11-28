@@ -65,6 +65,19 @@ def chord_of(sc, bar: int, style: str, anchor: int) -> str:
     return prog[(bar - anchor) % len(prog)]
 
 
+def chord_for_bar(sc, sections, bar: int, t0: float, beat: float) -> str:
+    """One chord a bar: the figures' (sc.chords), else the loop of the section that holds the bar's downbeat (from its
+    first bar line), so a section starting mid-bar (a slam on a beat) never changes chord inside the bar."""
+    if bar in sc.chords:
+        return sc.chords[bar]
+    t = t0 + bar * 4 * beat + 1e-6
+    sec = next((x for x in sections if x["from"] <= t < x["to"]), None)
+    if sec is None or sec["style"] is None:
+        return "Em"
+    anchor = int(np.ceil((sec["from"] - t0) / (4 * beat) - 1e-6))
+    return chord_of(sc, bar, sec["style"], anchor)
+
+
 # ── the groove: 16 steps a bar; full (between lines) and talk (under them) ───────────────────────────────────────────
 def _eighths(note, hi, lo):
     return [(s, note, hi if s % 4 == 0 else lo) for s in range(0, 16, 2)]
@@ -182,7 +195,7 @@ def lay_bed(sc, sections, voice, t0: float, beat: float) -> None:
             chorus = bar in sc.chorus
             if i % 4 == 0:
                 sc.modes.append((round(t, 3), mode, st))
-            chord = chord_of(sc, bar, st, anchor)
+            chord = chord_for_bar(sc, sections, bar, t0, beat)
             root = ROOT[chord]
             v = lambda x: int(np.clip(x * en, 1, 127))
             dst = "theme" if chorus else st

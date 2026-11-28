@@ -54,6 +54,7 @@ const BLENDER_JSON = path.resolve(HERE, '../world/anim/shots.json');
 // the world stills on disk, with their pixel sizes (PNG header), so new Blender stills swap in when they land
 function worldFiles() {
   const dir = path.resolve(HERE, '../world/out'), out = {};
+  if (!fs.existsSync(dir)) return out;                       // a fresh clone has no Blender renders yet
   for (const f of fs.readdirSync(dir)) {
     if (!/[.]png$/i.test(f)) continue;
     try { const b = Buffer.alloc(24), fd = fs.openSync(path.join(dir, f), 'r'); fs.readSync(fd, b, 0, 24, 0); fs.closeSync(fd); out[f] = [b.readUInt32BE(16), b.readUInt32BE(20)]; } catch (e) { }

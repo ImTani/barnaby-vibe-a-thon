@@ -7,9 +7,9 @@
  *    (title.html, 'open') slams in word by word, each word on its mark (cold_word1-9), the brass block on cold_slam;
  *    the d1 fall-off under it; Barnaby's summoning ring lands on the first stab (cold_stab1) and glows on the second.
  *  2 The summoning (summon_in to quest_readme_in). The real app, dark, the whole frame, level: the connect card at work.
- *    Theo holds Space (talk1); as Listening shows, one move in on the composer and the thread (z 2), so "I wrote it
- *    when I was fourteen, so be kind." arrives legibly and his bubble lands in frame as the plan finishes. On the
- *    System chime (summon_chime) the meme beat: a crash zoom onto the connected card (z 2.4), rolled -2.5 degrees,
+ *    Theo holds Space (talk1); as Listening shows, one move in on the composer and the thread (z 2), so "Barnaby, this
+ *    is the shop's system. I wrote it when I was fourteen, so be kind." arrives legibly and his bubble lands in frame as the plan finishes. On the
+ *    System chime (summon_chime) the meme beat: a crash zoom onto the connected card (z 2.2), rolled -2.5 degrees,
  *    with its after-image and a flash, and the System window (system.html, status) opens bottom right, its rows and
  *    figures landing on summon_summoned and summon_stat1-5. Theo presses Space again (talk2) as the card holds.
  *  3 The quest log (quest_readme_in to quest_readme_out). A cut to Theo's README.txt in Notepad on his desktop at night
@@ -53,7 +53,7 @@
 
   /* ---- 2 the summoning ------------------------------------------------------------------------------------------ */
   // the System status window: one state for rows 2 and 3 (it stays up across the cut, where it was)
-  const STATUS = DS.systemStatus('summon');
+  const STATUS = DS.systemStatus('summon', { geo: { x: 900, y: 486, w: 960 } });
   DS.scene('summon', {
     build(root) {
       const a = this.start, e = this.end, chime = M('summon_chime');
@@ -64,7 +64,8 @@
       // the whole app, level (the real app at work); as Listening shows, one move in on the composer and the thread
       // (his words arrive legibly, his bubble lands in frame); then the meme beat on the chime: a crash zoom onto the
       // connected card, rolled (the System window opens beside it)
-      const words = { x: 640, y: 432, z: 2.0, r: 0 }, card = { x: 660, y: 270, z: 2.4, r: -2.5 };
+      // (the card and Theo's two-line bubble above the System window, which sits 16 px lower than d2's for it)
+      const words = { x: 640, y: 432, z: 2.0, r: 0 }, card = { x: 700, y: 286, z: 2.2, r: -2.5 };
       this.cam = DS.cam(DS.whole(S), [
         { at: DS.talk(1).listening + .06, to: words, ease: 'move', d: 1.0 },
         { at: chime, to: card, ease: 'crash' },

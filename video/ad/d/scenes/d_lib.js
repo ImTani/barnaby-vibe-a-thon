@@ -34,8 +34,6 @@
  *   DS.row(p)            the clock's row by prefix ('ep1'), id or row number: {id, row, prefix, start, end}
  *   DS.ov(id)            cues.json -> overlays entry {id, kind, text, brass, in, out, read}
  *   DS.line(k)           a voice entry by D's line number or key ('ep2_ahead')     DS.talk(n) the held talk (engine)
- *   DS.n(key)            the line number of a voice key ('ep3_sofia' -> 9; throws on a missing key): key talk beats
- *                        by line key, so a re-timed clock that renumbers its lines moves nothing (DS.talk(DS.n(k)))
  *   DS.beat, DS.bar      the grid (E minor, 168 BPM); DS.beatAt(t, k) the k-th grid beat at or after t
  *   DS.tick(hms, at)     t -> {time, secs}: a page's running clock that reads hms at film time `at`
  *   DS.warp(pairs)       t -> tau through [[t, tau], ...] (piecewise linear, slope 1 outside): drive a comp's own
@@ -71,11 +69,12 @@
  *                        render(state | null, transform?)}; laid out while hidden (its fonts load, it measures)
  *   DS.slam(root, id, o) the light-novel title (title.html) for an overlay (cold_title, ep1_title ... next): its
  *                        preset, in at its mark, the brass block landing on a grid beat (o.beats to choose), out at
- *                        its out mark (o.hold: to the cut); o.words [marks] + o.hit: each word on its mark (the cold
- *                        open) through DS.warp; o.lite, o.anchor, o.x, o.y, o.tilt. -> {ov, state(t), render(t), hit()}
- *   DS.systemStatus(p)   t -> system.html status state for row prefix p: opens at <p>_system_in, the 'into' row on
- *                        <p>_summoned, the figures on <p>_stat1..5 (the comp's own timeline warped onto the marks)
- *   DS.systemQuests(p)   t -> the quests window: <p>_window_in, rows on <p>_row1..4
+ *                        its out mark (o.hold: to the cut); o.words [marks] + o.hit: each word on its mark, the block
+ *                        landing on o.hit (the cold open; the comp's own per-token times); o.lite, o.anchor, o.x, o.y,
+ *                        o.tilt. -> {ov, state(t), render(t), hit()}
+ *   DS.systemStatus(p, o)  t -> system.html status state for row prefix p: opens at <p>_system_in, the 'into' row on
+ *                        <p>_summoned, the figures on <p>_stat1..5 (the comp's rowTimes); o.geo {x, y, w}
+ *   DS.systemQuests(p, o)  t -> the quests window: <p>_window_in, rows on <p>_row1..4 (rowTimes); o.geo, o.done
  *   DS.strikes(t)        the README lines struck by t: one state everywhere (qc1_strike line 2 ... qc4_strike line 5)
  *   DS.readme(t0, o)     t -> readme.html state (its comp clock from t0, the strikes so far, o.ground, o.caret)
  *   DS.qcScene(k, o)     a whole QUEST CLEARED row (qc<k>): README line k + 1 struck in brass under a crash zoom and
@@ -130,7 +129,6 @@ DS.row = p => {
 DS.ov = id => { const o = (CUES.overlays || []).find(x => x.id === id); if (!o) throw new Error('concept D clock: no overlay ' + id); return o; };
 DS.line = k => (CUES.voice || []).find(v => v.key === k || +v.line === +k) || null;
 DS.talk = n => G.talkBeat(n);
-DS.n = k => { const v = (CUES.voice || []).find(x => x.key === k); if (!v) throw new Error('concept D clock: no voice key ' + k); return +v.line; };
 const GRID = CUES.grid || { beat: 60 / 168, bar: 240 / 168, t0: 0 };
 DS.beat = GRID.beat; DS.bar = GRID.bar; DS.grid0 = GRID.t0;
 DS.beatAt = (t, k = 0) => GRID.t0 + (Math.ceil((t - GRID.t0) / GRID.beat - 1e-6) + k) * GRID.beat;
@@ -350,19 +348,19 @@ const PRESET = { cold_title: 'open', ep1_title: 'ep1', ep2_title: 'ep2', ep3_tit
 DS.slam = (root, id, o = {}) => {
   const ovc = DS.ov(id), preset = o.preset || PRESET[id] || 'open', a = ovc.in, b = ovc.out;
   const ov = DS.overlay(root, 'title', { z: o.z != null ? o.z : 50 });
-  let warp = null, step = null, at = .1, ready = false, hitT = null;
+  let warp = null, step = null, at = .1, ready = false, hitT = null, times = null;
   const base = { preset, lite: !!o.lite, anchor: o.anchor || 'bl', size: o.size || 't' };
   if (o.x != null) base.x = o.x; if (o.y != null) base.y = o.y; if (o.tilt != null) base.tilt = o.tilt; if (o.lines) base.lines = o.lines;
   const setup = () => {
     const win = ov.win(), DLw = win.DL, C = win.COMP, lines = o.lines || C.presets[preset];
     const plain = lines.reduce((n, l) => n + DLw.tokens(l).filter(w => !w.hl).length, 0);
     const SL = DLw.SLAM, HIT = SL.PRE + SL.HIT_D * .55;
-    if (o.words) {                       // each plain word on its mark, the block's hit on o.hit
-      step = SL.STEP; at = .1;
-      if (o.words.length < plain) err(`DS.slam ${id}: ${plain} words, ${o.words.length} marks`);
-      const pairs = o.words.slice(0, plain).map((k, i) => [DS.M(k), at + i * step]);
-      pairs.push([DS.M(o.hit), at + plain * step + HIT]);
-      warp = DS.warp(pairs); hitT = DS.M(o.hit);
+    if (o.words) {                       // each plain word on its mark, the block landing on o.hit: the comp's own
+      if (o.words.length < plain) err(`DS.slam ${id}: ${plain} words, ${o.words.length} marks`);   // per-token times
+      hitT = DS.M(o.hit); let wi = 0;
+      times = [];
+      for (const l of lines) for (const w of DLw.tokens(l)) times.push(+((w.hl ? hitT - SL.HIT_D * .55 : DS.M(o.words[Math.min(wi++, o.words.length - 1)])) - a).toFixed(4));
+      at = times[0]; step = SL.STEP; warp = t => t - a;
     } else {
       const nat = plain * SL.STEP + HIT, nb = o.beats || Math.max(1, Math.round(nat / GRID.beat));
       hitT = DS.beatAt(a, nb); at = 0; step = Math.max(.03, (hitT - a - HIT) / Math.max(1, plain));
@@ -374,30 +372,31 @@ DS.slam = (root, id, o = {}) => {
     if (t < a - 1e-6 || t >= b - 1e-6) return null;
     if (!ready) setup();
     const st = Object.assign({ t: +warp(t).toFixed(4), at, step: +step.toFixed(4) }, base);
+    if (times) st.times = times;
     st.out = o.hold ? null : +(warp(b) - .28).toFixed(4);
     return st;
   };
   return { ov, ovc, state, render(t) { ov.render(state(t)); }, hit: () => { if (!ready) setup(); return hitT; } };
 };
-/** The System status window for row prefix p: the comp's own timeline (open, header, rule, rows ticking in, figures
- * counting) warped so the 'into' row lands on <p>_summoned and the figures on <p>_stat1..5. */
+/** The System status window for row prefix p: it opens at <p>_system_in, the 'into' row lands on <p>_summoned and the
+ * figures on <p>_stat1..5 (the comp's own per-row times; its open, header and count-ups at their own pace). */
 DS.systemStatus = (p, o = {}) => {
-  const a = DS.M(p + '_system_in'), step = .3, r0 = .42;
-  const pairs = [[a, 0], [DS.M(p + '_summoned'), r0]];
-  for (let k = 1; k <= 5; k++) if (DS.has(`${p}_stat${k}`)) pairs.push([DS.M(`${p}_stat${k}`), r0 + k * step]);
-  const warp = DS.warp(pairs), out = DS.M(p + '_system_out');
-  const f = t => (t < a - 1e-6 || t >= out - 1e-6 ? null : Object.assign({ t: +warp(t).toFixed(4), mode: 'status', at: 0, rowStep: step }, o.geo || {}));
-  f.warp = warp; f.in = a; f.out = out;
+  const a = DS.M(p + '_system_in'), out = DS.M(p + '_system_out');
+  const rows = [DS.M(p + '_summoned')];
+  for (let k = 1; k <= 5; k++) if (DS.has(`${p}_stat${k}`)) rows.push(DS.M(`${p}_stat${k}`));
+  const rowTimes = rows.map(v => +(v - a).toFixed(4));
+  const f = t => (t < a - 1e-6 || t >= out - 1e-6 ? null : Object.assign({ t: +(t - a).toFixed(4), mode: 'status', at: 0, rowTimes }, o.geo || {}));
+  f.in = a; f.out = out; f.rowTimes = rowTimes;
   return f;
 };
-/** The quests window: opens at <p>_window_in, the 'from README.txt' row, then the quests on <p>_row1..4. */
+/** The quests window: opens at <p>_window_in, 'from README.txt' just before the first quest, the quests on
+ * <p>_row1..4 (the comp's own per-row times). */
 DS.systemQuests = (p, o = {}) => {
-  const a = DS.M(p + '_window_in'), step = .25, r0 = .42, out = DS.M(p + '_window_out');
-  const pairs = [[a, 0]];
-  for (let k = 1; k <= 4; k++) if (DS.has(`${p}_row${k}`)) pairs.push([DS.M(`${p}_row${k}`), r0 + k * step]);
-  const warp = DS.warp(pairs);
-  const f = t => (t < a - 1e-6 || t >= out - 1e-6 ? null : Object.assign({ t: +warp(t).toFixed(4), mode: 'quests', at: 0, rowStep: step, done: o.done || 0 }, o.geo || {}));
-  f.warp = warp; f.in = a; f.out = out;
+  const a = DS.M(p + '_window_in'), out = DS.M(p + '_window_out');
+  const q = []; for (let k = 1; k <= 4; k++) if (DS.has(`${p}_row${k}`)) q.push(+(DS.M(`${p}_row${k}`) - a).toFixed(4));
+  const rowTimes = [q.length ? +Math.max(.2, q[0] - .1).toFixed(4) : .42].concat(q);
+  const f = t => (t < a - 1e-6 || t >= out - 1e-6 ? null : Object.assign({ t: +(t - a).toFixed(4), mode: 'quests', at: 0, rowTimes, done: o.done || 0 }, o.geo || {}));
+  f.in = a; f.out = out; f.rowTimes = rowTimes;
   return f;
 };
 /** The README's struck lines by t (one state across every view): QUEST CLEARED k strikes line k + 1 at qc<k>_strike. */

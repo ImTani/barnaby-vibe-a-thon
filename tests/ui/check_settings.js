@@ -59,7 +59,7 @@ const fixture = {
  fixture.brain.providers.push(...['anthropic','openai','google','groq','ollama'].map(id=>({id,label:id,needs_key:id!=='ollama',key_name:id.toUpperCase()+'_API_KEY',installed:true,default_model:'test-model'})));
  liveState.systems=[{name:'shop',title:'The shop',running:true,exposed:['POST /api/jobs/{job_id}/status'],denied:[],
   endpoints:[{key:'POST /api/jobs/{job_id}/status',method:'POST',path:'/api/jobs/{job_id}/status',tool:'update_status',description:'Change a job status.',exposed:true,read_only:false}],
-  skills:[{tool:'hand_back',name:'Hand back a bike',chain:['notify','update_status']}]}];
+  skills:[{tool:'hand_back',name:'Hand back a bike in one step',chain:['notify','update_status']}]}];
  await p.evaluate(()=>window.Barnaby.refreshState());
  await p.click('#toggle-map'); await p.waitForSelector('#map .qa');
  for(const width of [1280,390]) {
@@ -69,12 +69,17 @@ const fixture = {
    const styles=await p.$$eval('#map .qa',nodes=>nodes.map(n=>{
     const s=getComputedStyle(n),r=n.getBoundingClientRect(),parent=n.parentElement.getBoundingClientRect();
     return {text:n.textContent,radius:s.borderRadius,border:s.borderTopStyle,column:s.gridColumnStart,
+      rightAligned:Math.abs(r.right-n.parentElement.querySelector('.state,.today').getBoundingClientRect().right)<1,
       fits:r.left>=parent.left && r.right<=parent.right};
    }));
    assert(styles.some(s=>s.text==='Take the key back') && styles.some(s=>s.text==='Remove'));
-   assert(styles.every(s=>s.radius==='8px' && s.border==='none' && s.column==='2' && s.fits),JSON.stringify(styles));
+   assert(styles.every(s=>s.radius==='8px' && s.border==='none' && s.column==='2' && s.fits && s.rightAligned),JSON.stringify(styles));
   }
  }
+ await p.click('.tech-toggle');
+ assert(await p.$$eval('#map .ab.has-qa',rows=>rows.every(row=>row.querySelector('.qa').getBoundingClientRect().top>=row.querySelector('.tech').getBoundingClientRect().bottom)),'Management actions stay below visible technical detail');
+ const shortcutRow=await p.$('#map .sys > .abilities:last-child > .ab');
+ await shortcutRow.screenshot({path:path.join(ROOT,'.cache/shortcut-action-aligned.png')});
  await p.click('#map .qa'); await p.waitForSelector('dialog.settings[open]');
  assert(!(await p.$eval('dialog.settings',n=>n.textContent)).includes('[object '),'Management lists must render elements, not object strings');
  await p.waitForSelector('.set-confirm');
@@ -119,6 +124,19 @@ const fixture = {
  const control=await p.$('[role="switch"]');await control.focus();await p.keyboard.press('Space');
  await p.waitForFunction(()=>window.BarnabySettings.data.approvals.voice_yes_for_writes===false);
  assert(await p.evaluate(()=>document.activeElement.getAttribute('role')==='switch'),'Saving a switch preserves keyboard focus');
+ for(const width of [1280,390]) {
+ await p.setViewport({width,height:800});
+ await p.click('[data-s="brain"]');
+ await p.$eval('.set-main',n=>{n.scrollTop=160;});
+ const closeLayout=await p.evaluate(()=>{
+  const close=document.querySelector('.set-close'),header=document.querySelector('.set-head'),main=document.querySelector('.set-main');
+  const c=close.getBoundingClientRect(),m=main.getBoundingClientRect();
+  return {inHeader:header.contains(close),aboveContent:c.bottom<=m.top,
+    headingVisible:header.getBoundingClientRect().top>=document.querySelector('dialog.settings').getBoundingClientRect().top};
+ });assert(closeLayout.inHeader && closeLayout.aboveContent && closeLayout.headingVisible,`Close button needs its own fixed header: ${JSON.stringify(closeLayout)}`);
+ await p.screenshot({path:path.join(ROOT,`.cache/settings-header-scrolled-${width}.png`)});
+ }
+ await p.click('.set-close');assert(!(await p.$eval('dialog.settings',n=>n.open)));
  assert.deepEqual(errors,[]); console.log('PASS Settings onboarding, masked keys, all sections, voice controls, saves, desktop/mobile layout, keyboard access and styled management controls');
  }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

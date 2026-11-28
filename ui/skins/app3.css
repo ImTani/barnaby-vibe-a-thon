@@ -857,7 +857,7 @@ body.overlay .input { margin-bottom: 10px; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 /* Management links share .imore, the existing inspector action. Only placement changes here. */
-.ab > .qa { grid-column: 2 / -1; justify-self: start; }
+.ab > .qa { grid-column: 2 / -1; justify-self: end; }
 .irow .has-qa > .qa { width: fit-content; }
 .qa.inline { display: inline-flex; margin-top: 0; vertical-align: baseline; }
 .err-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

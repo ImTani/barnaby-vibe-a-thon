@@ -11,10 +11,11 @@ dialog.settings::backdrop { background:rgba(20,18,14,.42); backdrop-filter:blur(
 .set-tab[aria-current] { color:var(--brass-strong); background:var(--brass-tint); font-weight:600; }
 .set-tab svg { width:18px; height:18px; flex-shrink:0; }
 .set-tab .set-flag { width:13px; height:13px; margin-left:auto; }
-.set-main { min-width:0; overflow:auto; padding:30px 36px 70px; scrollbar-gutter:stable; }
-.set-head { padding-right:24px; }
+.set-content { min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
+.set-main { min-width:0; overflow:auto; padding:0 36px 70px; scrollbar-gutter:stable; }
+.set-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:24px 36px 12px; border-bottom:1px solid var(--hair); }
 .set-h { margin:0; font:600 22px/1.4 var(--ui); }
-.set-close { position:absolute; top:18px; right:18px; }
+.set-close { flex:none; margin-left:auto; }
 .set-lede { color:var(--ink-3); margin:6px 0 24px; }
 /* The environment notice is a separate block, with the same gap as the section introduction. */
 .set-body > .set-note { margin:0 0 24px; }
@@ -101,7 +102,8 @@ select.set-in { text-overflow:ellipsis; }
  .set-tabs { flex-direction:row; overflow:auto; gap:3px; padding-bottom:3px; }
  .set-tab { padding:7px 10px; flex-shrink:0; font-size:14px; }
  .set-tab > svg { display:none; }
- .set-main { padding:22px 18px 70px; }
+ .set-head { padding:18px 18px 12px; }
+ .set-main { padding:0 18px 70px; }
  .set-row { align-items:flex-start; flex-direction:column; gap:10px; }
  .set-rc { width:100%; max-width:none; justify-content:flex-start; }
  .set-in { width:100%; }

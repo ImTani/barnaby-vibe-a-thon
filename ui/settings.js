@@ -122,10 +122,13 @@
   const main = el('div', 'set-main');
   const head = el('div', 'set-head'); const h = el('h2', 'set-h'); h.id = 'set-h'; head.append(h);
   const body = el('div', 'set-body');
-  main.append(head, body);
+  const content = el('div', 'set-content');
+  main.append(body);
+  content.append(head, main);
   const closeBtn = btn('icon-btn set-close', null, () => close(), 'no'); closeBtn.setAttribute('aria-label', 'Close settings'); closeBtn.title = 'Close';
   const savedEl = el('div', 'set-saved'); savedEl.setAttribute('role', 'status'); savedEl.setAttribute('aria-live', 'polite');
-  dlg.append(nav, main, savedEl, closeBtn);
+  head.append(closeBtn);
+  dlg.append(nav, content, savedEl);
   document.body.append(dlg);
 
   const isOpen = () => dlg.open;

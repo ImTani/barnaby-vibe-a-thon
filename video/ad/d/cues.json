@@ -1,6 +1,6 @@
 {
  "version": "d 1.1 (concept D's clock, the firm edit, 28 Nov 2026: video/ad/d/SCRIPT.md; timed from the voices by video/ad/d/audio/layout_d.py)",
- "duration": 203.2,
+ "duration": 194.06,
  "fps": 15,
  "voices": {
   "Barnaby": "bm_george+bm_fable (75/25)",
@@ -33,7 +33,7 @@
    "where": "Shop, Thu 19 Nov, night (dark mode)",
    "reference": "Solo Leveling's System window",
    "start": 4.943,
-   "end": 13.514
+   "end": 14.229
   },
   {
    "id": 3,
@@ -42,8 +42,8 @@
    "title": "The quest log",
    "where": "Theo's desktop: README.txt in Notepad",
    "reference": "Solo Leveling (quests)",
-   "start": 13.514,
-   "end": 18.157
+   "start": 14.229,
+   "end": 18.871
   },
   {
    "id": 4,
@@ -52,8 +52,8 @@
    "title": "Title",
    "where": "Barnaby's mark",
    "reference": "",
-   "start": 18.157,
-   "end": 22.086
+   "start": 18.871,
+   "end": 22.8
   },
   {
    "id": 5,
@@ -62,8 +62,8 @@
    "title": "EP. 1 Ask",
    "where": "Shop, Mon 23 Nov 08:52",
    "reference": "Dragon Ball's scouter",
-   "start": 22.086,
-   "end": 47.8
+   "start": 22.8,
+   "end": 47.086
   },
   {
    "id": 6,
@@ -72,8 +72,8 @@
    "title": "Quest cleared",
    "where": "README.txt, line 2 struck",
    "reference": "Solo Leveling",
-   "start": 47.8,
-   "end": 48.871
+   "start": 47.086,
+   "end": 49.229
   },
   {
    "id": 7,
@@ -82,8 +82,8 @@
    "title": "EP. 2 Unlock",
    "where": "Shop, Mon 23 Nov 08:55",
    "reference": "Pokemon's text box (GBA, pixel art)",
-   "start": 48.871,
-   "end": 69.943
+   "start": 49.229,
+   "end": 70.657
   },
   {
    "id": 8,
@@ -92,8 +92,8 @@
    "title": "Quest cleared",
    "where": "README.txt, line 3 struck",
    "reference": "",
-   "start": 69.943,
-   "end": 71.014
+   "start": 70.657,
+   "end": 72.8
   },
   {
    "id": 9,
@@ -102,8 +102,8 @@
    "title": "EP. 3 Compose",
    "where": "Shop, Mon 23 Nov 10:41-13:30 (and a cafe)",
    "reference": "Dragon Ball's Fusion",
-   "start": 71.014,
-   "end": 105.3
+   "start": 72.8,
+   "end": 102.8
   },
   {
    "id": 10,
@@ -112,8 +112,8 @@
    "title": "Quest cleared",
    "where": "README.txt, line 4 struck",
    "reference": "",
-   "start": 105.3,
-   "end": 106.371
+   "start": 102.8,
+   "end": 104.943
   },
   {
    "id": 11,
@@ -122,8 +122,8 @@
    "title": "EP. 4 Build",
    "where": "Shop, Mon 23 Nov 16:14",
    "reference": "Yu-Gi-Oh! spell card",
-   "start": 106.371,
-   "end": 140.3
+   "start": 104.943,
+   "end": 141.014
   },
   {
    "id": 12,
@@ -132,8 +132,8 @@
    "title": "The evolution",
    "where": "Pixel art, 240x160 scaled",
    "reference": "GBA (3rd gen) evolution",
-   "start": 140.3,
-   "end": 149.943
+   "start": 141.014,
+   "end": 150.657
   },
   {
    "id": 13,
@@ -142,8 +142,8 @@
    "title": "The proof",
    "where": "Shop, Mon 23 Nov 16:21",
    "reference": "none",
-   "start": 149.943,
-   "end": 164.723
+   "start": 150.657,
+   "end": 165.437
   },
   {
    "id": 14,
@@ -152,8 +152,8 @@
    "title": "All quests cleared",
    "where": "README.txt, line 5 struck",
    "reference": "",
-   "start": 164.723,
-   "end": 166.543
+   "start": 165.437,
+   "end": 168.057
   },
   {
    "id": 15,
@@ -162,8 +162,8 @@
    "title": "Tuesday",
    "where": "Shop, Tue 24 Nov 08:35",
    "reference": "JoJo's To Be Continued",
-   "start": 166.543,
-   "end": 181.729
+   "start": 168.057,
+   "end": 183.157
   },
   {
    "id": 16,
@@ -172,8 +172,8 @@
    "title": "Next time",
    "where": "The other systems (the any-system looks)",
    "reference": "anime next-episode card",
-   "start": 181.729,
-   "end": 186.629
+   "start": 183.157,
+   "end": 188.057
   },
   {
    "id": 17,
@@ -182,18 +182,8 @@
    "title": "End card",
    "where": "The end card, in silence",
    "reference": "",
-   "start": 186.629,
-   "end": 192.629
-  },
-  {
-   "id": 18,
-   "row": 18,
-   "prefix": "post",
-   "title": "Post-credits",
-   "where": "The app, later that day",
-   "reference": "",
-   "start": 192.629,
-   "end": 203.199
+   "start": 188.057,
+   "end": 194.057
   }
  ],
  "voice": [
@@ -223,7 +213,7 @@
    "held": "request"
   },
   {
-   "t": 13.424,
+   "t": 14.139,
    "scene": 3,
    "row": 3,
    "line": 2,
@@ -232,8 +222,8 @@
    "pace": "wistful",
    "text": "Look after them for me.",
    "speech": [
-    13.514,
-    14.894
+    14.229,
+    15.609
    ],
    "src": "take",
    "source": "film 5",
@@ -248,7 +238,7 @@
    "held": "request"
   },
   {
-   "t": 25.126,
+   "t": 25.84,
    "scene": 5,
    "row": 5,
    "line": 3,
@@ -257,19 +247,19 @@
    "pace": "dry",
    "text": "I fix bikes. I don't do computers.",
    "speech": [
-    25.386,
-    28.136
+    26.1,
+    28.85
    ],
    "src": "take",
    "source": "ad 2",
    "file": "video/ad/audio/voice/02_Martin.wav",
    "ad_line": 2,
    "slot": 3.0,
-   "slot_end": 28.386,
+   "slot_end": 29.1,
    "held": "request"
   },
   {
-   "t": 29.436,
+   "t": 30.15,
    "scene": 5,
    "row": 5,
    "line": 4,
@@ -278,8 +268,8 @@
    "pace": "brisk",
    "text": "Can you tell me what's due tomorrow — and are we short on anything?",
    "speech": [
-    29.676,
-    33.286
+    30.39,
+    34.0
    ],
    "src": "take",
    "source": "ad 5",
@@ -289,7 +279,7 @@
    "held": "request"
   },
   {
-   "t": 34.396,
+   "t": 35.11,
    "scene": 5,
    "row": 5,
    "line": 5,
@@ -298,8 +288,8 @@
    "pace": "explain",
    "text": "Five bikes due tomorrow. Only Anika's is a problem — her brakes need two pairs of pads, and we've one left.",
    "speech": [
-    34.536,
-    41.226
+    35.25,
+    41.94
    ],
    "src": "take",
    "source": "ad 6",
@@ -309,7 +299,7 @@
    "held": false
   },
   {
-   "t": 52.771,
+   "t": 53.129,
    "scene": 7,
    "row": 7,
    "line": 6,
@@ -318,8 +308,8 @@
    "pace": "brisk",
    "text": "Alright, order ten from Madison, then.",
    "speech": [
-    53.071,
-    55.131
+    53.429,
+    55.489
    ],
    "src": "take",
    "source": "ad 7",
@@ -329,7 +319,7 @@
    "held": "request"
   },
   {
-   "t": 56.161,
+   "t": 56.519,
    "scene": 7,
    "row": 7,
    "line": 7,
@@ -338,8 +328,8 @@
    "pace": "neutral",
    "text": "Theo built the system a way to order. I'd need the key. Shall I?",
    "speech": [
-    56.181,
-    60.741
+    56.539,
+    61.099
    ],
    "src": "take",
    "source": "ad 8",
@@ -348,7 +338,7 @@
    "held": false
   },
   {
-   "t": 61.551,
+   "t": 61.909,
    "scene": 7,
    "row": 7,
    "line": 8,
@@ -357,8 +347,8 @@
    "pace": "neutral",
    "text": "Go right ahead.",
    "speech": [
-    61.941,
-    62.811
+    62.299,
+    63.169
    ],
    "src": "take",
    "source": "ad 9",
@@ -368,7 +358,7 @@
    "held": false
   },
   {
-   "t": 74.904,
+   "t": 76.69,
    "scene": 9,
    "row": 9,
    "line": 9,
@@ -377,8 +367,8 @@
    "pace": "brisk",
    "text": "Barnaby — Sofia's bike's done.",
    "speech": [
-    75.214,
-    76.934
+    77.0,
+    78.72
    ],
    "src": "take",
    "source": "ad 12",
@@ -388,7 +378,7 @@
    "held": "request"
   },
   {
-   "t": 79.734,
+   "t": 78.9,
    "scene": 9,
    "row": 9,
    "line": 10,
@@ -397,8 +387,8 @@
    "pace": "brisk",
    "text": "Kwame's.",
    "speech": [
-    79.904,
-    80.514
+    79.07,
+    79.68
    ],
    "src": "take",
    "source": "ad 13",
@@ -408,7 +398,7 @@
    "held": "request"
   },
   {
-   "t": 83.334,
+   "t": 80.03,
    "scene": 9,
    "row": 9,
    "line": 11,
@@ -417,8 +407,8 @@
    "pace": "brisk",
    "text": "And Jana's.",
    "speech": [
-    83.334,
-    85.224
+    80.03,
+    81.92
    ],
    "src": "take",
    "source": "ad 14",
@@ -428,7 +418,7 @@
    "held": "request"
   },
   {
-   "t": 87.944,
+   "t": 84.24,
    "scene": 9,
    "row": 9,
    "line": 12,
@@ -437,8 +427,8 @@
    "pace": "neutral",
    "text": "That's three bikes handed back, the same steps each time. Shall I make it one?",
    "speech": [
-    87.994,
-    93.004
+    84.29,
+    89.3
    ],
    "src": "take",
    "source": "new (ElevenLabs)",
@@ -446,7 +436,7 @@
    "held": false
   },
   {
-   "t": 93.124,
+   "t": 89.42,
    "scene": 9,
    "row": 9,
    "line": 13,
@@ -455,8 +445,8 @@
    "pace": "surprised",
    "text": "Can you?",
    "speech": [
-    93.404,
-    94.684
+    89.7,
+    90.98
    ],
    "src": "take",
    "source": "ad 16",
@@ -466,7 +456,7 @@
    "held": false
   },
   {
-   "t": 97.701,
+   "t": 95.13,
    "scene": 9,
    "row": 9,
    "line": 14,
@@ -475,8 +465,8 @@
    "pace": "neutral",
    "text": "Tom's Brompton.",
    "speech": [
-    98.091,
-    99.421
+    95.52,
+    96.85
    ],
    "src": "take",
    "source": "ad 18",
@@ -486,7 +476,7 @@
    "held": "request"
   },
   {
-   "t": 110.201,
+   "t": 108.773,
    "scene": 11,
    "row": 11,
    "line": 15,
@@ -495,8 +485,8 @@
    "pace": "neutral",
    "text": "Okay, who's got too much on this week?",
    "speech": [
-    110.241,
-    112.921
+    108.813,
+    111.493
    ],
    "src": "take",
    "source": "ad 20",
@@ -506,7 +496,7 @@
    "held": "request"
   },
   {
-   "t": 115.451,
+   "t": 114.023,
    "scene": 11,
    "row": 11,
    "line": 16,
@@ -515,8 +505,8 @@
    "pace": "neutral",
    "text": "I could write it, if you like.",
    "speech": [
-    115.641,
-    117.471
+    114.213,
+    116.043
    ],
    "src": "take",
    "source": "ad 22",
@@ -526,7 +516,7 @@
    "held": false
   },
   {
-   "t": 118.471,
+   "t": 117.043,
    "scene": 11,
    "row": 11,
    "line": 17,
@@ -535,8 +525,8 @@
    "pace": "surprised",
    "text": "You can do that?",
    "speech": [
-    118.541,
-    119.561
+    117.113,
+    118.133
    ],
    "src": "take",
    "source": "film 31",
@@ -551,7 +541,7 @@
    "held": "request"
   },
   {
-   "t": 124.361,
+   "t": 122.933,
    "scene": 11,
    "row": 11,
    "line": 18,
@@ -560,8 +550,8 @@
    "pace": "explain",
    "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
    "speech": [
-    124.481,
-    129.481
+    123.053,
+    128.053
    ],
    "src": "take",
    "source": "ad 24",
@@ -571,7 +561,7 @@
    "held": false
   },
   {
-   "t": 130.421,
+   "t": 128.993,
    "scene": 11,
    "row": 11,
    "line": 19,
@@ -580,8 +570,8 @@
    "pace": "neutral",
    "text": "Mm-hmm. Add it.",
    "speech": [
-    130.551,
-    131.571
+    129.123,
+    130.143
    ],
    "src": "take",
    "source": "ad 25",
@@ -591,7 +581,7 @@
    "held": "card_answer"
   },
   {
-   "t": 132.411,
+   "t": 130.983,
    "scene": 11,
    "row": 11,
    "line": 20,
@@ -600,8 +590,8 @@
    "pace": "neutral",
    "text": "That one needs your click, Martin. I don't change the system on a word.",
    "speech": [
-    132.621,
-    136.981
+    131.193,
+    135.553
    ],
    "src": "take",
    "source": "ad 26",
@@ -611,7 +601,7 @@
    "held": false
   },
   {
-   "t": 137.251,
+   "t": 135.823,
    "scene": 11,
    "row": 11,
    "line": 21,
@@ -620,8 +610,8 @@
    "pace": "dry",
    "text": "Ah… fussy.",
    "speech": [
-    137.581,
-    138.551
+    136.153,
+    137.123
    ],
    "src": "take",
    "source": "ad 27",
@@ -631,7 +621,7 @@
    "held": false
   },
   {
-   "t": 151.063,
+   "t": 151.777,
    "scene": 13,
    "row": 13,
    "line": 22,
@@ -640,18 +630,18 @@
    "pace": "neutral",
    "text": "Go on, then. Who's got too much this week?",
    "speech": [
-    151.063,
-    153.163
+    151.777,
+    153.877
    ],
    "src": "slot",
    "source": "new",
    "file": null,
    "slot": 2.1,
-   "slot_end": 153.163,
+   "slot_end": 153.877,
    "held": "request"
   },
   {
-   "t": 153.963,
+   "t": 154.677,
    "scene": 13,
    "row": 13,
    "line": 23,
@@ -660,8 +650,8 @@
    "pace": "explain",
    "text": "Dev's carrying thirty-one hours against his twenty. Priya starts tomorrow — shall I give her the two wheel builds?",
    "speech": [
-    154.213,
-    160.553
+    154.927,
+    161.267
    ],
    "src": "take",
    "source": "ad 28",
@@ -671,7 +661,7 @@
    "held": false
   },
   {
-   "t": 161.163,
+   "t": 161.877,
    "scene": 13,
    "row": 13,
    "line": 24,
@@ -680,8 +670,8 @@
    "pace": "neutral",
    "text": "Good idea.",
    "speech": [
-    161.623,
-    162.223
+    162.337,
+    162.937
    ],
    "src": "take",
    "source": "ad 29",
@@ -691,7 +681,7 @@
    "held": "card_answer"
   },
   {
-   "t": 167.643,
+   "t": 169.157,
    "scene": 15,
    "row": 15,
    "line": 25,
@@ -700,8 +690,8 @@
    "pace": "dry",
    "text": "So you're why I've got two wheel builds on my first day?",
    "speech": [
-    167.863,
-    171.823
+    169.377,
+    173.337
    ],
    "src": "take",
    "source": "ad 30",
@@ -711,7 +701,7 @@
    "held": "request"
   },
   {
-   "t": 172.703,
+   "t": 174.217,
    "scene": 15,
    "row": 15,
    "line": 26,
@@ -720,74 +710,14 @@
    "pace": "dry",
    "text": "Guilty.",
    "speech": [
-    172.873,
-    173.773
+    174.387,
+    175.287
    ],
    "src": "take",
    "source": "ad 31",
    "file": "video/ad/audio/voice/31_Barnaby.wav",
    "ad_line": 31,
    "film_line": 40,
-   "held": false
-  },
-  {
-   "t": 194.149,
-   "scene": 18,
-   "row": 18,
-   "line": 27,
-   "key": "post_order",
-   "who": "Martin",
-   "pace": "neutral",
-   "text": "Barnaby. Order four hundred brake pads.",
-   "speech": [
-    194.149,
-    196.549
-   ],
-   "src": "slot",
-   "source": "new",
-   "file": null,
-   "slot": 2.4,
-   "slot_end": 196.549,
-   "held": "request"
-  },
-  {
-   "t": 197.559,
-   "scene": 18,
-   "row": 18,
-   "line": 28,
-   "key": "post_four",
-   "who": "Barnaby",
-   "pace": "neutral",
-   "text": "Four hundred, Martin?",
-   "speech": [
-    197.599,
-    199.299
-   ],
-   "src": "take",
-   "source": "new (ElevenLabs)",
-   "file": "video/ad/d/audio/voice/fourhundred_Barnaby.wav",
-   "slot": 1.8,
-   "slot_end": 199.399,
-   "held": false
-  },
-  {
-   "t": 200.299,
-   "scene": 18,
-   "row": 18,
-   "line": 29,
-   "key": "post_checking",
-   "who": "Martin",
-   "pace": "neutral",
-   "text": "...Just checking.",
-   "speech": [
-    200.299,
-    201.699
-   ],
-   "src": "slot",
-   "source": "new",
-   "file": null,
-   "slot": 1.4,
-   "slot_end": 201.699,
    "held": false
   }
  ],
@@ -797,14 +727,14 @@
    "type": "rain",
    "level": 1.0,
    "label": "rain on the window (bed)",
-   "until": 18.157
+   "until": 18.871
   },
   {
    "t": 4.743,
    "type": "office_night",
    "level": 1.0,
    "label": "the back office at night (bed)",
-   "until": 18.157
+   "until": 18.871
   },
   {
    "t": 5.343,
@@ -821,414 +751,389 @@
    "label": "Theo lets go of Space after line 1"
   },
   {
-   "t": 13.184,
+   "t": 13.899,
    "type": "space_press",
    "gain": 0.4,
    "kb": "shop",
    "label": "Theo holds Space for line 2"
   },
   {
-   "t": 15.014,
+   "t": 15.729,
    "type": "space_release",
    "gain": 0.4,
    "kb": "shop",
    "label": "Theo lets go of Space after line 2"
   },
   {
-   "t": 21.886,
+   "t": 22.6,
    "type": "workshop",
    "level": 1.0,
    "label": "workshop morning bed: room, radio, tools",
-   "until": 101.741
+   "until": 99.17
   },
   {
-   "t": 24.666,
+   "t": 25.38,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 3"
   },
   {
-   "t": 28.506,
+   "t": 29.22,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 3"
   },
   {
-   "t": 28.956,
+   "t": 29.67,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 4"
   },
   {
-   "t": 33.406,
+   "t": 34.12,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 4"
   },
   {
-   "t": 52.351,
+   "t": 52.709,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 6"
   },
   {
-   "t": 55.251,
+   "t": 55.609,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 6"
   },
   {
-   "t": 62.811,
+   "t": 63.169,
    "type": "mouse_click",
    "gain": 0.6,
    "label": "Give him the key"
   },
   {
-   "t": 63.261,
+   "t": 64.019,
    "type": "key_turn",
    "gain": 0.65,
    "label": "'Fitting the new key' (the run's 0.33 s): a real key turning in a lock"
   },
   {
-   "t": 65.361,
+   "t": 66.119,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "Martin clicks 'Order them' (a silent yes)"
   },
   {
-   "t": 65.611,
+   "t": 66.369,
    "type": "pop",
    "gain": 0.2,
    "label": "the receipt lands"
   },
   {
-   "t": 74.494,
+   "t": 76.28,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 9"
   },
   {
-   "t": 77.054,
+   "t": 78.84,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 9"
   },
   {
-   "t": 78.854,
-   "type": "mouse_click",
-   "gain": 0.5,
-   "label": "hand-back 1: yes"
-  },
-  {
-   "t": 79.004,
-   "type": "step",
-   "gain": 0.15,
-   "label": "hand-back 1, stop 1 of 4: the job"
-  },
-  {
-   "t": 79.154,
-   "type": "step",
-   "gain": 0.15,
-   "label": "hand-back 1, stop 2 of 4: the customer"
-  },
-  {
-   "t": 79.304,
-   "type": "step",
-   "gain": 0.15,
-   "label": "hand-back 1, stop 3 of 4: a text"
-  },
-  {
-   "t": 79.454,
-   "type": "step",
-   "gain": 0.15,
-   "label": "hand-back 1, stop 4 of 4: the status"
-  },
-  {
-   "t": 80.634,
+   "t": 79.8,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 10"
   },
   {
-   "t": 82.284,
+   "t": 80.64,
+   "type": "mouse_click",
+   "gain": 0.5,
+   "label": "hand-back 1: yes"
+  },
+  {
+   "t": 80.79,
+   "type": "step",
+   "gain": 0.15,
+   "label": "hand-back 1, stop 1 of 4: the job"
+  },
+  {
+   "t": 80.94,
+   "type": "step",
+   "gain": 0.15,
+   "label": "hand-back 1, stop 2 of 4: the customer"
+  },
+  {
+   "t": 81.09,
+   "type": "step",
+   "gain": 0.15,
+   "label": "hand-back 1, stop 3 of 4: a text"
+  },
+  {
+   "t": 81.24,
+   "type": "step",
+   "gain": 0.15,
+   "label": "hand-back 1, stop 4 of 4: the status"
+  },
+  {
+   "t": 81.45,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "hand-back 2: yes"
   },
   {
-   "t": 82.434,
+   "t": 81.6,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 1 of 4: the job"
   },
   {
-   "t": 82.584,
+   "t": 81.75,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 2 of 4: the customer"
   },
   {
-   "t": 82.734,
+   "t": 81.9,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 2, stop 3 of 4: a text"
   },
   {
-   "t": 82.884,
-   "type": "step",
-   "gain": 0.15,
-   "label": "hand-back 2, stop 4 of 4: the status"
-  },
-  {
-   "t": 85.344,
+   "t": 82.04,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 11"
   },
   {
-   "t": 86.894,
+   "t": 82.05,
+   "type": "step",
+   "gain": 0.15,
+   "label": "hand-back 2, stop 4 of 4: the status"
+  },
+  {
+   "t": 83.59,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "hand-back 3: yes"
   },
   {
-   "t": 87.044,
+   "t": 83.74,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 3, stop 1 of 4: the job"
   },
   {
-   "t": 87.194,
+   "t": 83.89,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 3, stop 2 of 4: the customer"
   },
   {
-   "t": 87.344,
+   "t": 84.04,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 3, stop 3 of 4: a text"
   },
   {
-   "t": 87.494,
+   "t": 84.19,
    "type": "step",
    "gain": 0.15,
    "label": "hand-back 3, stop 4 of 4: the status"
   },
   {
-   "t": 96.371,
+   "t": 92.8,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "the fuse card: yes, on HA! (the card collapses into its kept line)"
   },
   {
-   "t": 97.371,
+   "t": 94.8,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 14"
   },
   {
-   "t": 99.541,
+   "t": 96.97,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 14"
   },
   {
-   "t": 101.241,
+   "t": 98.67,
    "type": "mouse_click",
    "gain": 0.5,
    "label": "Tom's card: yes"
   },
   {
-   "t": 101.441,
+   "t": 98.87,
    "type": "street",
    "level": 0.55,
    "label": "a cafe table outdoors: the street (bed; leads the cut)",
-   "until": 105.6
+   "until": 103.1
   },
   {
-   "t": 102.341,
+   "t": 99.77,
    "type": "phone_buzz",
    "gain": 0.4,
    "label": "Tom's phone buzzes twice on the table"
   },
   {
-   "t": 106.171,
+   "t": 104.743,
    "type": "workshop",
    "level": 0.8,
    "label": "the workshop at dusk (bed)",
-   "until": 138.871
+   "until": 137.443
   },
   {
-   "t": 109.851,
+   "t": 108.423,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 15"
   },
   {
-   "t": 113.041,
+   "t": 111.613,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 15"
   },
   {
-   "t": 113.941,
+   "t": 112.513,
    "type": "mouse_click",
    "gain": 0.45,
    "label": "his arrow clicks Reports (coming soon!!): the page opens"
   },
   {
-   "t": 117.821,
+   "t": 116.393,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 17"
   },
   {
-   "t": 119.681,
+   "t": 118.253,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 17"
   },
   {
-   "t": 121.781,
+   "t": 120.353,
    "type": "tick",
    "k": 1,
    "gain": 0.14,
    "label": "build step 1 of 6"
   },
   {
-   "t": 122.231,
+   "t": 120.803,
    "type": "tick",
    "k": 2,
    "gain": 0.14,
    "label": "build step 2 of 6"
   },
   {
-   "t": 122.681,
+   "t": 121.253,
    "type": "tick",
    "k": 3,
    "gain": 0.14,
    "label": "build step 3 of 6"
   },
   {
-   "t": 123.131,
+   "t": 121.703,
    "type": "tick",
    "k": 4,
    "gain": 0.14,
    "label": "build step 4 of 6"
   },
   {
-   "t": 123.581,
+   "t": 122.153,
    "type": "tick",
    "k": 5,
    "gain": 0.14,
    "label": "build step 5 of 6"
   },
   {
-   "t": 124.031,
+   "t": 122.603,
    "type": "tick",
    "k": 6,
    "gain": 0.2,
    "label": "build step 6 of 6: waiting for Martin (the fullest)"
   },
   {
-   "t": 129.831,
+   "t": 128.403,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 19"
   },
   {
-   "t": 131.691,
+   "t": 130.263,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 19"
   },
   {
-   "t": 139.586,
+   "t": 138.157,
    "type": "mouse_click",
    "gain": 0.62,
    "label": "'Yes, add it': the spell card activates"
   },
   {
-   "t": 149.943,
+   "t": 150.657,
    "type": "room",
    "level": 0.35,
    "label": "near silence: the back office's room tone (bed)",
-   "until": 164.943
+   "until": 165.657
   },
   {
-   "t": 150.343,
+   "t": 151.057,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 22"
   },
   {
-   "t": 153.283,
+   "t": 153.997,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 22"
   },
   {
-   "t": 160.903,
+   "t": 161.617,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Martin presses and holds 'Hold to talk' for line 24"
   },
   {
-   "t": 162.343,
+   "t": 163.057,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Martin lets go after line 24"
   },
   {
-   "t": 163.943,
+   "t": 164.657,
    "type": "pop",
    "gain": 0.18,
    "label": "two rows change"
   },
   {
-   "t": 166.343,
+   "t": 167.857,
    "type": "bustle",
    "level": 1.0,
    "label": "Tuesday workshop bustle (bed)",
-   "until": 176.936
+   "until": 178.364
   },
   {
-   "t": 167.143,
+   "t": 168.657,
    "type": "talk_press",
    "gain": 0.4,
    "label": "Priya presses and holds 'Hold to talk' for line 25"
   },
   {
-   "t": 171.943,
+   "t": 173.457,
    "type": "talk_release",
    "gain": 0.4,
    "label": "Priya lets go after line 25"
-  },
-  {
-   "t": 192.529,
-   "type": "room",
-   "level": 0.6,
-   "label": "room tone (bed)",
-   "until": 203.199
-  },
-  {
-   "t": 193.429,
-   "type": "talk_press",
-   "gain": 0.4,
-   "label": "Martin presses and holds 'Hold to talk' for line 27"
-  },
-  {
-   "t": 196.669,
-   "type": "talk_release",
-   "gain": 0.4,
-   "label": "Martin lets go after line 27"
-  },
-  {
-   "t": 201.699,
-   "type": "mouse_click",
-   "gain": 0.5,
-   "label": "Not now"
   }
  ],
  "music": [
@@ -1240,129 +1145,129 @@
    "cue": "1a"
   },
   {
-   "t": 11.729,
+   "t": 12.443,
    "section": "summon",
    "mood": "the System chime, its B5 ringing a full bar before Theo's next line",
-   "end": 13.514,
+   "end": 14.229,
    "cue": "1b"
   },
   {
-   "t": 15.3,
+   "t": 16.014,
    "section": "quest",
    "mood": "the chime, ringing into the title's hit",
-   "end": 16.371,
+   "end": 17.086,
    "cue": "1b"
   },
   {
-   "t": 18.157,
+   "t": 18.871,
    "section": "title",
    "mood": "the resolving chord under the mark, ringing to the episode's slam",
-   "end": 22.086,
+   "end": 22.8,
    "cue": "1a"
   },
   {
-   "t": 22.086,
+   "t": 22.8,
    "section": "ep1_slam",
    "mood": "the title slam's hit, ringing a bar under the card",
-   "end": 23.514,
+   "end": 24.229,
    "cue": "1a"
   },
   {
-   "t": 41.729,
+   "t": 42.443,
    "section": "ep1_scouter",
    "mood": "the scouter: chugs racing up, the squeal",
-   "end": 45.306,
+   "end": 46.02,
    "cue": "2"
   },
   {
-   "t": 47.8,
+   "t": 47.086,
    "section": "qc1",
    "mood": "the chime, a one-beat fill into the slam",
-   "end": 48.871,
+   "end": 49.229,
    "cue": "1b"
   },
   {
-   "t": 48.871,
+   "t": 49.229,
    "section": "ep2_slam",
    "mood": "the title slam's hit, ringing a bar under the card",
-   "end": 50.3,
+   "end": 50.657,
    "cue": "1a"
   },
   {
-   "t": 67.086,
+   "t": 67.8,
    "section": "ep2_learned",
    "mood": "the blip, the move-learned fanfare on the chip",
-   "end": 68.514,
+   "end": 69.229,
    "cue": "4"
   },
   {
-   "t": 69.943,
+   "t": 70.657,
    "section": "qc2",
    "mood": "the chime, a one-beat fill into the slam",
-   "end": 71.014,
+   "end": 72.8,
    "cue": "1b"
   },
   {
-   "t": 71.014,
+   "t": 72.8,
    "section": "ep3_slam",
    "mood": "the title slam's hit, ringing a bar under the card",
-   "end": 72.443,
+   "end": 74.229,
    "cue": "1a"
   },
   {
-   "t": 94.943,
+   "t": 91.371,
    "section": "ep3_fusion",
    "mood": "Fusion: FU, SION, HA!",
-   "end": 97.051,
+   "end": 93.48,
    "cue": "6"
   },
   {
-   "t": 105.3,
+   "t": 102.8,
    "section": "qc3",
    "mood": "the chime, a one-beat fill into the slam",
-   "end": 106.371,
+   "end": 104.943,
    "cue": "1b"
   },
   {
-   "t": 106.371,
+   "t": 104.943,
    "section": "ep4_slam",
    "mood": "the title slam's hit, ringing a bar under the card",
-   "end": 107.8,
+   "end": 106.371,
    "cue": "1a"
   },
   {
-   "t": 138.871,
+   "t": 137.443,
    "section": "ep4_card",
    "mood": "the card: the swell, the stab on the click, into the evolution",
-   "end": 140.3,
+   "end": 141.014,
    "cue": "8"
   },
   {
-   "t": 140.3,
+   "t": 141.014,
    "section": "evolution",
    "mood": "the evolution on the chip, the band on the reveal, the fanfare, its last chord held (or repeated on the chip) to the cut",
-   "end": 149.943,
+   "end": 150.657,
    "cue": "9"
   },
   {
-   "t": 164.943,
+   "t": 165.657,
    "section": "qc4",
    "mood": "the chime, bigger",
-   "end": 166.543,
+   "end": 168.057,
    "cue": "1b"
   },
   {
-   "t": 174.229,
+   "t": 175.657,
    "section": "tbc",
    "mood": "To Be Continued: the Roundabout intro in free time (swell, harmonics, the phrase, A4 held, fading under the next card)",
-   "end": 183.629,
+   "end": 185.057,
    "cue": "11"
   },
   {
-   "t": 181.729,
+   "t": 183.157,
    "section": "next",
    "mood": "the chime",
-   "end": 182.8,
+   "end": 184.229,
    "cue": "1b"
   }
  ],
@@ -1404,250 +1309,250 @@
    "label": "a stab on beat 4"
   },
   {
-   "t": 11.729,
+   "t": 12.443,
    "hit": "summon_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 8 beat 1",
+   "pos": "bar 8 beat 3",
    "mark": "summon_chime",
    "label": "the System chime: E5, then B5 a beat later (clean harmonics, the shimmer)"
   },
   {
-   "t": 15.3,
+   "t": 16.014,
    "hit": "quest_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 10 beat 3",
+   "pos": "bar 11 beat 1",
    "mark": "quest_chime",
    "label": "the System chime: the quests accepted, after his line"
   },
   {
-   "t": 18.157,
+   "t": 18.871,
    "hit": "title_slam",
    "cue": "title",
-   "grid": "beat",
-   "pos": "bar 12 beat 3",
+   "grid": "bar",
+   "pos": "bar 13 beat 1",
    "mark": "title_slam",
    "label": "the hit resolves: the opening's power chord, resolved under the mark"
   },
   {
-   "t": 22.086,
+   "t": 22.8,
    "hit": "ep1_slam",
    "cue": "title",
    "grid": "beat",
-   "pos": "bar 15 beat 2",
+   "pos": "bar 15 beat 4",
    "mark": "ep1_slam",
    "label": "EP. 1's title slam: the power-chord hit, over the desk"
   },
   {
-   "t": 41.729,
+   "t": 42.443,
    "hit": "ep1_scouter",
    "cue": "scouter",
    "grid": "beat",
-   "pos": "bar 29 beat 1",
+   "pos": "bar 29 beat 3",
    "mark": "ep1_scouter",
    "label": "the scouter: palm-muted E5 chugs in quarters (kick on every chug)"
   },
   {
-   "t": 43.157,
+   "t": 43.871,
    "hit": "ep1_scouter_16ths",
    "cue": "scouter",
    "grid": "beat",
-   "pos": "bar 30 beat 1",
+   "pos": "bar 30 beat 3",
    "mark": "ep1_scouter_16ths",
    "label": "sixteenths, climbing a semitone every two (E to B), straight into the squeal"
   },
   {
-   "t": 44.586,
+   "t": 45.3,
    "hit": "ep1_squeal",
    "cue": "scouter",
    "grid": "beat",
-   "pos": "bar 31 beat 1",
+   "pos": "bar 31 beat 3",
    "mark": "ep1_squeal",
    "label": "the pinch-harmonic squeal (E6 bent up a tone, diving), crashes"
   },
   {
-   "t": 47.8,
+   "t": 47.086,
    "hit": "qc1_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 33 beat 2",
+   "pos": "bar 32 beat 4",
    "mark": "qc1_chime",
    "label": "QUEST CLEARED: the System chime"
   },
   {
-   "t": 48.871,
+   "t": 49.229,
    "hit": "ep2_slam",
    "cue": "title",
-   "grid": "bar",
-   "pos": "bar 34 beat 1",
+   "grid": "beat",
+   "pos": "bar 34 beat 2",
    "mark": "ep2_slam",
    "label": "EP. 2's title slam: the power-chord hit, over the desk"
   },
   {
-   "t": 67.086,
+   "t": 67.8,
    "hit": "ep2_blip",
    "cue": "learned",
    "grid": "beat",
-   "pos": "bar 46 beat 4",
+   "pos": "bar 47 beat 2",
    "mark": "ep2_blip",
    "label": "the text box's A-button blip (Gen 3 SE_SELECT)"
   },
   {
-   "t": 67.443,
+   "t": 68.157,
    "hit": "ep2_fanfare",
    "cue": "learned",
    "grid": "beat",
-   "pos": "bar 47 beat 1",
+   "pos": "bar 47 beat 3",
    "mark": "ep2_fanfare",
    "label": "the move-learned fanfare (MUS_LEVEL_UP): three triplets, the held note; the guitar doubles"
   },
   {
-   "t": 69.943,
+   "t": 70.657,
    "hit": "qc2_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 48 beat 4",
+   "pos": "bar 49 beat 2",
    "mark": "qc2_chime",
    "label": "QUEST CLEARED: the chime"
   },
   {
-   "t": 71.014,
+   "t": 72.8,
    "hit": "ep3_slam",
    "cue": "title",
    "grid": "beat",
-   "pos": "bar 49 beat 3",
+   "pos": "bar 50 beat 4",
    "mark": "ep3_slam",
    "label": "EP. 3's title slam: the power-chord hit, over the desk"
   },
   {
-   "t": 94.943,
+   "t": 91.371,
    "hit": "ep3_fu",
    "cue": "fusion",
    "grid": "beat",
-   "pos": "bar 66 beat 2",
+   "pos": "bar 63 beat 4",
    "mark": "ep3_fu",
    "label": "FU: kick and a held low E (the card's three step chips line up)"
   },
   {
-   "t": 95.657,
+   "t": 92.086,
    "hit": "ep3_sion",
    "cue": "fusion",
    "grid": "beat",
-   "pos": "bar 66 beat 4",
+   "pos": "bar 64 beat 2",
    "mark": "ep3_sion",
    "label": "SION: the chord (C5, the flat sixth); the chips swing together"
   },
   {
-   "t": 96.371,
+   "t": 92.8,
    "hit": "ep3_ha",
    "cue": "fusion",
    "grid": "beat",
-   "pos": "bar 67 beat 2",
+   "pos": "bar 64 beat 4",
    "mark": "ep3_ha",
    "label": "HA!: the whole band on E5, two crashes, the slide down, on the click: the flash, the aura, the card collapsing into its kept line"
   },
   {
-   "t": 105.3,
+   "t": 102.8,
    "hit": "qc3_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 73 beat 3",
+   "pos": "bar 71 beat 4",
    "mark": "qc3_chime",
    "label": "QUEST CLEARED: the chime"
   },
   {
-   "t": 106.371,
+   "t": 104.943,
    "hit": "ep4_slam",
    "cue": "title",
    "grid": "beat",
-   "pos": "bar 74 beat 2",
+   "pos": "bar 73 beat 2",
    "mark": "ep4_slam",
    "label": "EP. 4's title slam: the power-chord hit, over the desk"
   },
   {
-   "t": 138.871,
+   "t": 137.443,
    "hit": "ep4_swell",
    "cue": "card",
    "grid": "beat",
-   "pos": "bar 97 beat 1",
+   "pos": "bar 96 beat 1",
    "mark": "ep4_swell",
    "label": "the card: a reversed crash swells into the click"
   },
   {
-   "t": 139.586,
+   "t": 138.157,
    "hit": "ep4_stab",
    "cue": "card",
    "grid": "beat",
-   "pos": "bar 97 beat 3",
+   "pos": "bar 96 beat 3",
    "mark": "ep4_add_click",
-   "label": "the stab on the click: E5, then C5 and D5 held (IV to V of the evolution's G)"
+   "label": "the stab on the click: E5, then C5 and D5 held through the activation into the evolution (IV to V of its G)"
   },
   {
-   "t": 140.3,
+   "t": 141.014,
    "hit": "evo_start",
    "cue": "evolution",
    "grid": "beat",
-   "pos": "bar 98 beat 1",
+   "pos": "bar 98 beat 3",
    "mark": "evo_in",
    "label": "\"What? ... is evolving!\": the G5/D5 trill over B3 (MUS_EVOLUTION_INTRO)"
   },
   {
-   "t": 141.014,
+   "t": 141.729,
    "hit": "evo_loop",
    "cue": "evolution",
    "grid": "beat",
-   "pos": "bar 98 beat 3",
+   "pos": "bar 99 beat 1",
    "mark": "evo_flicker",
    "label": "the evolution loop (MUS_EVOLUTION), 2 bar; the flashes on the noise"
   },
   {
-   "t": 143.871,
+   "t": 144.586,
    "hit": "evo_arpeggio",
    "cue": "evolution",
    "grid": "beat",
-   "pos": "bar 100 beat 3",
+   "pos": "bar 101 beat 1",
    "mark": "evo_faster",
    "label": "the arpeggio bar, the flashes speeding up"
   },
   {
-   "t": 145.3,
+   "t": 146.014,
    "hit": "evo_reveal",
    "cue": "evolution",
    "grid": "beat",
-   "pos": "bar 101 beat 3",
+   "pos": "bar 102 beat 1",
    "mark": "evo_reveal",
    "label": "the reveal: the band joins on G over D, crashes"
   },
   {
-   "t": 145.479,
+   "t": 146.193,
    "hit": "evo_fanfare",
    "cue": "evolution",
    "grid": "eighth",
-   "pos": "bar 101 beat 3.5",
+   "pos": "bar 102 beat 1.5",
    "mark": "evo_fanfare",
    "label": "the congratulations fanfare (MUS_EVOLVED), chip and guitar"
   },
   {
-   "t": 164.943,
+   "t": 165.657,
    "hit": "qc4_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 115 beat 2",
+   "pos": "bar 115 beat 4",
    "mark": "qc4_chime",
    "label": "ALL QUESTS CLEARED: the chime, bigger (README line 5 struck)"
   },
   {
-   "t": 174.229,
+   "t": 175.657,
    "hit": "tue_tbc",
    "cue": "tbc",
    "grid": "beat",
-   "pos": "bar 121 beat 4",
+   "pos": "bar 122 beat 4",
    "mark": "tue_tbc",
    "label": "To Be Continued: the reversed Em swell (2.7 s); free time from here"
   },
   {
-   "t": 176.936,
+   "t": 178.364,
    "hit": "tue_harmonics",
    "cue": "tbc",
    "grid": "free",
@@ -1656,7 +1561,7 @@
    "label": "the 12th-fret harmonics brushed (G4 B4 E5): the freeze"
   },
   {
-   "t": 178.849,
+   "t": 180.277,
    "hit": "tue_phrase",
    "cue": "tbc",
    "grid": "free",
@@ -1665,7 +1570,7 @@
    "label": "the phrase: B4, A4 B4 A4, G4, F#4"
   },
   {
-   "t": 180.748,
+   "t": 182.176,
    "hit": "tue_held",
    "cue": "tbc",
    "grid": "free",
@@ -1674,22 +1579,13 @@
    "label": "A4 held"
   },
   {
-   "t": 181.729,
+   "t": 183.157,
    "hit": "next_chime",
    "cue": "chime",
    "grid": "beat",
-   "pos": "bar 127 beat 1",
+   "pos": "bar 128 beat 1",
    "mark": "next_chime",
    "label": "the System chime on the next-episode card (the held A4 fading under it)"
-  },
-  {
-   "t": 201.749,
-   "hit": "post_blip",
-   "cue": "post",
-   "grid": "free",
-   "pos": "free time",
-   "mark": "post_blip",
-   "label": "one last chip blip"
   }
  ],
  "grid": {
@@ -1702,99 +1598,99 @@
   "aligned": [
    {
     "at": "summon_chime",
-    "natural": 11.673,
-    "placed": 11.729,
-    "shift": 0.056,
+    "natural": 12.323,
+    "placed": 12.443,
+    "shift": 0.12,
     "how": "nearest beat"
    },
    {
     "at": "quest_chime",
-    "natural": 15.244,
-    "placed": 15.3,
-    "shift": 0.056,
+    "natural": 15.959,
+    "placed": 16.014,
+    "shift": 0.055,
     "how": "nearest beat"
    },
    {
     "at": "title_slam",
-    "natural": 18.129,
-    "placed": 18.157,
+    "natural": 18.843,
+    "placed": 18.871,
     "shift": 0.029,
-    "how": "next beat (the hold before it grows)"
+    "how": "next bar (the hold before it grows)"
    },
    {
     "at": "ep1_slam",
-    "natural": 21.857,
-    "placed": 22.086,
+    "natural": 22.571,
+    "placed": 22.8,
     "shift": 0.229,
     "how": "next beat (the hold before it grows)"
    },
    {
     "at": "ep1_scouter",
-    "natural": 41.576,
-    "placed": 41.729,
+    "natural": 42.29,
+    "placed": 42.443,
     "shift": 0.153,
     "how": "nearest beat"
    },
    {
     "at": "qc1_chime",
-    "natural": 47.686,
-    "placed": 47.8,
+    "natural": 46.971,
+    "placed": 47.086,
     "shift": 0.114,
-    "how": "the chime 3 beats before a slam on the bar (the hold before it grows)"
+    "how": "the chime 6 beats before a slam on the beat (the hold before it grows)"
    },
    {
     "at": "ep2_blip",
-    "natural": 66.961,
-    "placed": 67.086,
-    "shift": 0.125,
+    "natural": 67.719,
+    "placed": 67.8,
+    "shift": 0.081,
     "how": "nearest beat"
    },
    {
     "at": "qc2_chime",
-    "natural": 69.886,
-    "placed": 69.943,
+    "natural": 70.6,
+    "placed": 70.657,
     "shift": 0.057,
-    "how": "the chime 3 beats before a slam on the beat (the hold before it grows)"
+    "how": "the chime 6 beats before a slam on the beat (the hold before it grows)"
    },
    {
     "at": "ep3_fu",
-    "natural": 95.034,
-    "placed": 94.943,
-    "shift": -0.091,
+    "natural": 91.33,
+    "placed": 91.371,
+    "shift": 0.041,
     "how": "nearest beat"
    },
    {
     "at": "qc3_chime",
-    "natural": 105.141,
-    "placed": 105.3,
-    "shift": 0.159,
-    "how": "the chime 3 beats before a slam on the beat (the hold before it grows)"
+    "natural": 102.57,
+    "placed": 102.8,
+    "shift": 0.23,
+    "how": "the chime 6 beats before a slam on the beat (the hold before it grows)"
    },
    {
     "at": "ep4_swell",
-    "natural": 138.901,
-    "placed": 138.871,
+    "natural": 137.473,
+    "placed": 137.443,
     "shift": -0.03,
     "how": "nearest beat"
    },
    {
     "at": "qc4_chime",
-    "natural": 164.873,
-    "placed": 164.943,
+    "natural": 165.587,
+    "placed": 165.657,
     "shift": 0.07,
     "how": "nearest beat"
    },
    {
     "at": "tue_tbc",
-    "natural": 174.123,
-    "placed": 174.229,
-    "shift": 0.106,
+    "natural": 175.637,
+    "placed": 175.657,
+    "shift": 0.02,
     "how": "nearest beat"
    },
    {
     "at": "next_chime",
-    "natural": 181.748,
-    "placed": 181.729,
+    "natural": 183.176,
+    "placed": 183.157,
     "shift": -0.019,
     "how": "nearest beat"
    }
@@ -1816,8 +1712,8 @@
    "kind": "window",
    "text": "[ THE SYSTEM ] You have been summoned into: Spokes & Sprockets Back Office v2.3 (2009). Skills found 23. Usable now 6. Need a key 16. Sealed 1. Scan time 9.1 s.",
    "brass": " THE SYSTEM ",
-   "in": 11.729,
-   "out": 18.157,
+   "in": 12.443,
+   "out": 18.871,
    "secs": 6.429,
    "read": 6.4
   },
@@ -1826,9 +1722,9 @@
    "kind": "readme",
    "text": "README / for whoever looks after it next / 1. The system is this PC. Don't unplug it. / 2. What's due? Jobs tab, then Parts tab, then the calendar. / 3. Supplier logins are in the red binder. / 4. Bike done? Mark it ready, find their number, text them. Every time. / 5. Reports: coming soon!! / Look after him. - T",
    "brass": null,
-   "in": 13.514,
-   "out": 18.157,
-   "secs": 4.643,
+   "in": 14.229,
+   "out": 18.871,
+   "secs": 4.642,
    "read": 3.5
   },
   {
@@ -1836,9 +1732,9 @@
    "kind": "window",
    "text": "[ NEW QUESTS ] from README.txt",
    "brass": " NEW QUESTS ",
-   "in": 14.104,
-   "out": 18.157,
-   "secs": 4.053,
+   "in": 14.819,
+   "out": 18.871,
+   "secs": 4.052,
    "read": 3.4
   },
   {
@@ -1846,8 +1742,8 @@
    "kind": "title",
    "text": "Barnaby. A butler for the software you already run.",
    "brass": null,
-   "in": 18.157,
-   "out": 22.086,
+   "in": 18.871,
+   "out": 22.8,
    "secs": 3.929,
    "read": 3.7
   },
@@ -1856,8 +1752,8 @@
    "kind": "title",
    "text": "EP. 1: THE OWNER DOESN'T DO COMPUTERS, SO HE [JUST ASKS ME]",
    "brass": "JUST ASKS ME",
-   "in": 22.086,
-   "out": 26.386,
+   "in": 22.8,
+   "out": 27.1,
    "secs": 4.3,
    "read": 4.3
   },
@@ -1866,9 +1762,9 @@
    "kind": "overlay",
    "text": "SCAN: JOBS, TUE 24 NOV. DUE TOMORROW: 5. LOCK: JOB 4478. SHORT: BRAKE PADS, 1 OF 2.",
    "brass": null,
-   "in": 41.729,
-   "out": 47.8,
-   "secs": 6.071,
+   "in": 42.443,
+   "out": 47.086,
+   "secs": 4.643,
    "read": 3.4
   },
   {
@@ -1876,8 +1772,8 @@
    "kind": "caption",
    "text": "THE BRAKE PAD LEVEL... IT'S [UNDER TWO!]",
    "brass": "UNDER TWO!",
-   "in": 44.586,
-   "out": 47.8,
+   "in": 43.871,
+   "out": 47.086,
    "secs": 3.214,
    "read": 3.1
   },
@@ -1886,18 +1782,18 @@
    "kind": "insert",
    "text": "QUEST CLEARED",
    "brass": null,
-   "in": 47.8,
-   "out": 48.871,
-   "secs": 1.071,
-   "read": 1.0
+   "in": 47.086,
+   "out": 49.229,
+   "secs": 2.143,
+   "read": 2.0
   },
   {
    "id": "ep2_title",
    "kind": "title",
    "text": "EP. 2: I DIDN'T HAVE THE KEY TO ORDER PARTS, SO I [ASKED FOR ONE]",
    "brass": "ASKED FOR ONE",
-   "in": 48.871,
-   "out": 54.071,
+   "in": 49.229,
+   "out": 54.429,
    "secs": 5.2,
    "read": 5.2
   },
@@ -1906,8 +1802,8 @@
    "kind": "box",
    "text": "BARNABY learned ORDER PARTS!",
    "brass": null,
-   "in": 67.086,
-   "out": 69.943,
+   "in": 67.8,
+   "out": 70.657,
    "secs": 2.857,
    "read": 2.8
   },
@@ -1916,28 +1812,61 @@
    "kind": "insert",
    "text": "QUEST CLEARED",
    "brass": null,
-   "in": 69.943,
-   "out": 71.014,
-   "secs": 1.071,
-   "read": 1.0
+   "in": 70.657,
+   "out": 72.8,
+   "secs": 2.143,
+   "read": 2.0
   },
   {
    "id": "ep3_title",
    "kind": "title",
    "text": "EP. 3: HE HANDED BACK THREE BIKES THE SAME WAY, SO I [FUSED THE STEPS]",
    "brass": "FUSED THE STEPS",
-   "in": 71.014,
-   "out": 76.214,
+   "in": 72.8,
+   "out": 78.0,
    "secs": 5.2,
    "read": 5.2
+  },
+  {
+   "id": "ep3_panel1",
+   "kind": "panel",
+   "text": "10:41",
+   "brass": null,
+   "in": 72.8,
+   "out": 83.99,
+   "secs": 11.19,
+   "read": null,
+   "note": "a manga panel with its own clock stamp (marks: ep3_panel<k>_in, ep3_panels_out)"
+  },
+  {
+   "id": "ep3_panel2",
+   "kind": "panel",
+   "text": "11:58",
+   "brass": null,
+   "in": 78.82,
+   "out": 83.99,
+   "secs": 5.17,
+   "read": null,
+   "note": "a manga panel with its own clock stamp (marks: ep3_panel<k>_in, ep3_panels_out)"
+  },
+  {
+   "id": "ep3_panel3",
+   "kind": "panel",
+   "text": "13:30",
+   "brass": null,
+   "in": 79.78,
+   "out": 83.99,
+   "secs": 4.21,
+   "read": null,
+   "note": "a manga panel with its own clock stamp (marks: ep3_panel<k>_in, ep3_panels_out)"
   },
   {
    "id": "ep3_fusion",
    "kind": "caption",
    "text": "FU... SION... [HA!]",
    "brass": "HA!",
-   "in": 94.943,
-   "out": 97.743,
+   "in": 91.371,
+   "out": 94.171,
    "secs": 2.8,
    "read": 2.8
   },
@@ -1946,18 +1875,18 @@
    "kind": "insert",
    "text": "QUEST CLEARED",
    "brass": null,
-   "in": 105.3,
-   "out": 106.371,
-   "secs": 1.071,
-   "read": 1.0
+   "in": 102.8,
+   "out": 104.943,
+   "secs": 2.143,
+   "read": 2.0
   },
   {
    "id": "ep4_title",
    "kind": "title",
    "text": "EP. 4: THE REPORTS TAB HAS SAID \"COMING SOON\" SINCE 2011, SO I [WROTE IT]",
    "brass": "WROTE IT",
-   "in": 106.371,
-   "out": 111.571,
+   "in": 104.943,
+   "out": 110.143,
    "secs": 5.2,
    "read": 5.2
   },
@@ -1966,9 +1895,9 @@
    "kind": "card",
    "text": "the Build card as a spell card: WEEKLY WORKLOAD REPORT",
    "brass": null,
-   "in": 137.281,
-   "out": 140.3,
-   "secs": 3.019,
+   "in": 135.853,
+   "out": 141.014,
+   "secs": 5.161,
    "read": null
   },
   {
@@ -1976,9 +1905,9 @@
    "kind": "caption",
    "text": "I ACTIVATE IT... WITH A [CLICK]",
    "brass": "CLICK",
-   "in": 137.281,
-   "out": 140.3,
-   "secs": 3.019,
+   "in": 135.853,
+   "out": 141.014,
+   "secs": 5.161,
    "read": 2.8
   },
   {
@@ -1986,8 +1915,8 @@
    "kind": "box",
    "text": "What? THE SHOP'S BACK OFFICE is evolving!",
    "brass": null,
-   "in": 140.3,
-   "out": 145.3,
+   "in": 141.014,
+   "out": 146.014,
    "secs": 5.0,
    "read": 3.1
   },
@@ -1996,8 +1925,8 @@
    "kind": "box",
    "text": "Congratulations! Your SHOP'S BACK OFFICE evolved into BACK OFFICE + WORKLOAD REPORT!",
    "brass": null,
-   "in": 145.479,
-   "out": 149.943,
+   "in": 146.193,
+   "out": 150.657,
    "secs": 4.464,
    "read": 4.3
   },
@@ -2006,8 +1935,8 @@
    "kind": "caption",
    "text": "DEV: [31 HOURS.] HIS WEEK: 20.",
    "brass": "31 HOURS.",
-   "in": 153.683,
-   "out": 164.723,
+   "in": 154.397,
+   "out": 165.437,
    "secs": 11.04,
    "read": 2.8
   },
@@ -2016,18 +1945,18 @@
    "kind": "insert",
    "text": "ALL QUESTS CLEARED",
    "brass": null,
-   "in": 164.943,
-   "out": 166.543,
-   "secs": 1.6,
-   "read": 1.6
+   "in": 165.657,
+   "out": 168.057,
+   "secs": 2.4,
+   "read": 2.4
   },
   {
    "id": "tue_freeze",
    "kind": "freeze",
    "text": "the freeze frame, sepia",
    "brass": null,
-   "in": 176.936,
-   "out": 181.729,
+   "in": 178.364,
+   "out": 183.157,
    "secs": 4.793,
    "read": null
   },
@@ -2036,8 +1965,8 @@
    "kind": "arrow",
    "text": "TO BE CONTINUED",
    "brass": null,
-   "in": 177.036,
-   "out": 181.729,
+   "in": 178.464,
+   "out": 183.157,
    "secs": 4.693,
    "read": 2.8
   },
@@ -2046,8 +1975,8 @@
    "kind": "title",
    "text": "NEXT TIME: THAT TIME I GOT SUMMONED INTO A [FILM CREW'S NOTES APP]",
    "brass": "FILM CREW'S NOTES APP",
-   "in": 181.729,
-   "out": 186.629,
+   "in": 183.157,
+   "out": 188.057,
    "secs": 4.9,
    "read": 4.9
   },
@@ -2056,8 +1985,8 @@
    "kind": "card",
    "text": "Barnaby. A butler for the software you already run. / Ask: 6 of 23 open to start. Unlock: the key fitted in 0.33 s. Compose: joined in 45 s. Build: 23 of 23 checks (Theo's 19 and 4 new). / Built on Synapse CLI; the repo; 2nd Brain Labs x Geek Room Vibe-a-thon. / Credits. / Parody small print.",
    "brass": null,
-   "in": 186.629,
-   "out": 192.629,
+   "in": 188.057,
+   "out": 194.057,
    "secs": 6.0,
    "read": null
   }
@@ -2088,235 +2017,235 @@
   "talk1": 5.343,
   "talk1_up": 11.273,
   "bubble1": 11.373,
+  "summon_card_theo": 11.373,
   "summon_plan": 11.573,
-  "summon_chime": 11.729,
-  "summon_system_in": 11.729,
-  "summon_summoned": 11.979,
-  "summon_stat1": 12.629,
-  "summon_stat2": 12.929,
-  "talk2": 13.184,
-  "summon_stat3": 13.229,
-  "quest_readme_in": 13.514,
-  "summon_stat4": 13.529,
-  "summon_stat5": 13.829,
-  "quest_window_in": 14.104,
-  "quest_row1": 14.404,
-  "quest_row2": 14.654,
-  "quest_row3": 14.904,
-  "talk2_up": 15.014,
-  "bubble2": 15.114,
-  "quest_row4": 15.154,
-  "quest_chime": 15.3,
-  "summon_system_out": 18.157,
-  "quest_readme_out": 18.157,
-  "quest_window_out": 18.157,
-  "title_slam": 18.157,
-  "title_mark": 18.157,
-  "title_in": 18.157,
-  "title_out": 22.086,
-  "ep1_slam": 22.086,
-  "ep1_title_in": 22.086,
-  "ep1_desk": 22.086,
-  "talk3": 24.666,
-  "ep1_title_out": 26.386,
-  "talk3_up": 28.506,
-  "bubble3": 28.606,
-  "talk4": 28.956,
-  "talk4_up": 33.406,
-  "bubble4": 33.506,
-  "ep1_live": 33.856,
-  "ep1_jobs": 34.336,
-  "ep1_anika": 36.707,
-  "ep1_scouter": 41.729,
-  "ep1_scouter_in": 41.729,
-  "ep1_scouter_16ths": 43.157,
-  "ep1_lock": 43.157,
-  "ep1_squeal": 44.586,
-  "ep1_caption_in": 44.586,
-  "ep1_scouter_out": 47.8,
-  "ep1_caption_out": 47.8,
-  "qc1_chime": 47.8,
-  "qc1_in": 47.8,
-  "qc1_strike": 47.85,
-  "qc1_out": 48.871,
-  "ep2_slam": 48.871,
-  "ep2_title_in": 48.871,
-  "ep2_desk": 48.871,
-  "talk6": 52.351,
-  "ep2_title_out": 54.071,
-  "talk6_up": 55.251,
-  "bubble6": 55.351,
-  "ep2_key_card": 59.201,
-  "ep2_hover": 61.191,
-  "ep2_key_click": 62.811,
-  "ep2_key_fitted": 63.261,
-  "ep2_order_card": 63.761,
-  "ep2_order_hand": 64.561,
-  "ep2_order_hover": 65.061,
-  "ep2_order_click": 65.361,
-  "ep2_receipt": 65.611,
-  "ep2_blip": 67.086,
-  "ep2_box_in": 67.086,
-  "ep2_fanfare": 67.443,
-  "ep2_box_out": 69.943,
-  "qc2_chime": 69.943,
-  "qc2_in": 69.943,
-  "qc2_strike": 69.993,
-  "qc2_out": 71.014,
-  "ep3_slam": 71.014,
-  "ep3_title_in": 71.014,
-  "ep3_desk": 71.014,
-  "talk9": 74.494,
-  "ep3_title_out": 76.214,
-  "talk9_up": 77.054,
-  "bubble9": 77.154,
-  "ep3_hb1_card": 77.954,
-  "ep3_hb1_click": 78.854,
-  "ep3_hb1_stop1": 79.004,
-  "ep3_hb1_stop2": 79.154,
-  "talk10": 79.184,
-  "ep3_hb1_stop3": 79.304,
-  "ep3_hb1_stop4": 79.454,
-  "ep3_hb1_ready": 79.604,
-  "ep3_cut2": 79.904,
-  "talk10_up": 80.634,
-  "bubble10": 80.734,
-  "ep3_hb2_card": 81.534,
-  "ep3_hb2_click": 82.284,
-  "ep3_hb2_stop1": 82.434,
-  "ep3_hb2_stop2": 82.584,
-  "talk11": 82.614,
-  "ep3_hb2_stop3": 82.734,
-  "ep3_hb2_stop4": 82.884,
-  "ep3_hb2_ready": 83.034,
-  "ep3_cut3": 83.334,
-  "talk11_up": 85.344,
-  "bubble11": 85.444,
-  "ep3_hb3_card": 86.244,
-  "ep3_hb3_click": 86.894,
-  "ep3_hb3_stop1": 87.044,
-  "ep3_hb3_stop2": 87.194,
-  "ep3_hb3_stop3": 87.344,
-  "ep3_hb3_stop4": 87.494,
-  "ep3_hb3_ready": 87.644,
-  "ep3_tickets": 88.464,
-  "ep3_station1": 90.224,
-  "ep3_station2": 90.424,
-  "ep3_station3": 91.224,
-  "ep3_offer_card": 92.104,
-  "ep3_reach": 93.404,
-  "ep3_fu": 94.943,
-  "ep3_fusion_in": 94.943,
-  "ep3_sion": 95.657,
-  "ep3_fuse_click": 96.371,
-  "ep3_ha": 96.371,
-  "ep3_fused": 96.371,
-  "talk14": 97.371,
-  "ep3_fusion_out": 97.743,
-  "talk14_up": 99.541,
-  "bubble14": 99.641,
-  "ep3_tom_card": 100.441,
-  "ep3_tom_click": 101.241,
-  "ep3_cafe": 101.741,
-  "ep3_phone": 102.341,
-  "qc3_chime": 105.3,
-  "qc3_in": 105.3,
-  "qc3_strike": 105.35,
-  "qc3_out": 106.371,
-  "ep4_slam": 106.371,
-  "ep4_title_in": 106.371,
-  "ep4_desk": 106.371,
-  "talk15": 109.851,
-  "ep4_title_out": 111.571,
-  "talk15_up": 113.041,
-  "bubble15": 113.141,
-  "ep4_soon_click": 113.941,
-  "ep4_soon_zoom": 114.291,
-  "talk17": 117.821,
-  "talk17_up": 119.681,
-  "bubble17": 119.781,
-  "ep4_offer": 120.581,
-  "ep4_tick1": 121.781,
-  "ep4_tick2": 122.231,
-  "ep4_tick3": 122.681,
-  "ep4_tick4": 123.131,
-  "ep4_tick5": 123.581,
-  "ep4_tick6": 124.031,
-  "ep4_card": 124.497,
-  "ep4_reads": 125.473,
-  "ep4_shall": 128.894,
-  "talk19": 129.831,
-  "talk19_up": 131.691,
-  "bubble19": 131.791,
-  "ep4_add_heard": 131.791,
-  "ep4_cursor": 133.759,
-  "ep4_spell_in": 137.281,
-  "ep4_caption_in": 137.281,
-  "ep4_swell": 138.871,
-  "ep4_add_click": 139.586,
-  "ep4_spell_out": 140.3,
-  "ep4_caption_out": 140.3,
-  "evo_in": 140.3,
-  "evo_box1_in": 140.3,
-  "evo_flicker": 141.014,
-  "evo_faster": 143.871,
-  "evo_flash": 145.2,
-  "evo_reveal": 145.3,
-  "evo_box1_out": 145.3,
-  "evo_fanfare": 145.479,
-  "evo_box2_in": 145.479,
-  "evo_hold": 148.219,
-  "evo_out": 149.943,
-  "evo_box2_out": 149.943,
-  "proof_in": 149.943,
-  "talk22": 150.343,
-  "talk22_up": 153.283,
-  "bubble22": 153.383,
-  "proof_pin": 153.383,
-  "proof_caption_in": 153.683,
-  "proof_dev": 154.221,
-  "talk24": 160.903,
-  "talk24_up": 162.343,
-  "bubble24": 162.443,
-  "proof_reassign_yes": 163.243,
-  "proof_reassign": 163.643,
-  "proof_reports": 164.043,
-  "proof_caption_out": 164.723,
-  "proof_out": 164.723,
-  "qc4_chime": 164.943,
-  "qc4_in": 164.943,
-  "qc4_strike": 164.993,
-  "qc4_out": 166.543,
-  "tue_in": 166.543,
-  "talk25": 167.143,
-  "talk25_up": 171.943,
-  "bubble25": 172.043,
-  "tue_tbc": 174.229,
-  "tue_freeze": 176.936,
-  "tue_freeze_in": 176.936,
-  "tue_arrow_in": 177.036,
-  "tue_phrase": 178.849,
-  "tue_held": 180.748,
-  "tue_freeze_out": 181.729,
-  "tue_arrow_out": 181.729,
-  "next_chime": 181.729,
-  "next_in": 181.729,
-  "next_out": 186.629,
-  "end_mark": 186.629,
-  "end_in": 186.629,
-  "end_verbs": 188.229,
-  "end_credits": 190.229,
-  "end_out": 192.629,
-  "post_in": 192.629,
-  "talk27": 193.429,
-  "talk27_up": 196.669,
-  "bubble27": 196.769,
-  "post_card": 197.699,
-  "post_pointer": 199.749,
-  "post_click": 201.699,
-  "post_blip": 201.749,
-  "post_out": 203.199,
-  "end": 203.199
+  "summon_chime": 12.443,
+  "summon_system_in": 12.443,
+  "summon_summoned": 12.693,
+  "summon_card_barnaby": 13.343,
+  "summon_stat1": 13.343,
+  "summon_stat2": 13.643,
+  "talk2": 13.899,
+  "summon_stat3": 13.943,
+  "quest_readme_in": 14.229,
+  "summon_stat4": 14.243,
+  "summon_stat5": 14.543,
+  "quest_window_in": 14.819,
+  "quest_row1": 15.119,
+  "quest_row2": 15.369,
+  "quest_row3": 15.619,
+  "talk2_up": 15.729,
+  "bubble2": 15.829,
+  "quest_row4": 15.869,
+  "quest_chime": 16.014,
+  "summon_system_out": 18.871,
+  "quest_readme_out": 18.871,
+  "quest_window_out": 18.871,
+  "title_slam": 18.871,
+  "title_mark": 18.871,
+  "title_in": 18.871,
+  "title_out": 22.8,
+  "ep1_slam": 22.8,
+  "ep1_title_in": 22.8,
+  "ep1_desk": 22.8,
+  "talk3": 25.38,
+  "ep1_title_out": 27.1,
+  "talk3_up": 29.22,
+  "bubble3": 29.32,
+  "talk4": 29.67,
+  "talk4_up": 34.12,
+  "bubble4": 34.22,
+  "ep1_live": 34.57,
+  "ep1_jobs": 35.05,
+  "ep1_anika": 37.421,
+  "ep1_scouter": 42.443,
+  "ep1_scouter_in": 42.443,
+  "ep1_scouter_16ths": 43.871,
+  "ep1_lock": 43.871,
+  "ep1_caption_in": 43.871,
+  "ep1_squeal": 45.3,
+  "ep1_punchline": 45.3,
+  "ep1_scouter_out": 47.086,
+  "ep1_caption_out": 47.086,
+  "qc1_chime": 47.086,
+  "qc1_in": 47.086,
+  "qc1_strike": 47.136,
+  "qc1_out": 49.229,
+  "ep2_slam": 49.229,
+  "ep2_title_in": 49.229,
+  "ep2_desk": 49.229,
+  "talk6": 52.709,
+  "ep2_title_out": 54.429,
+  "talk6_up": 55.609,
+  "bubble6": 55.709,
+  "ep2_key_card": 59.559,
+  "ep2_hover": 61.549,
+  "ep2_key_click": 63.169,
+  "ep2_hold": 63.169,
+  "ep2_key_fitted": 64.019,
+  "ep2_order_card": 64.519,
+  "ep2_order_hand": 65.319,
+  "ep2_order_hover": 65.819,
+  "ep2_order_click": 66.119,
+  "ep2_receipt": 66.369,
+  "ep2_blip": 67.8,
+  "ep2_box_in": 67.8,
+  "ep2_fanfare": 68.157,
+  "ep2_box_out": 70.657,
+  "qc2_chime": 70.657,
+  "qc2_in": 70.657,
+  "qc2_strike": 70.707,
+  "qc2_out": 72.8,
+  "ep3_slam": 72.8,
+  "ep3_title_in": 72.8,
+  "ep3_desk": 72.8,
+  "ep3_panel1_in": 72.8,
+  "talk9": 76.28,
+  "ep3_title_out": 78.0,
+  "talk10": 78.35,
+  "ep3_panel2_in": 78.82,
+  "talk9_up": 78.84,
+  "bubble9": 78.94,
+  "talk11": 79.31,
+  "ep3_hb1_card": 79.74,
+  "ep3_panel3_in": 79.78,
+  "talk10_up": 79.8,
+  "bubble10": 79.9,
+  "ep3_hb1_click": 80.64,
+  "ep3_hb2_card": 80.7,
+  "ep3_hb1_stop1": 80.79,
+  "ep3_hb1_stop2": 80.94,
+  "ep3_hb1_stop3": 81.09,
+  "ep3_hb1_stop4": 81.24,
+  "ep3_hb1_ready": 81.39,
+  "ep3_hb2_click": 81.45,
+  "ep3_hb2_stop1": 81.6,
+  "ep3_hb2_stop2": 81.75,
+  "ep3_hb2_stop3": 81.9,
+  "talk11_up": 82.04,
+  "ep3_hb2_stop4": 82.05,
+  "bubble11": 82.14,
+  "ep3_hb2_ready": 82.2,
+  "ep3_hb3_card": 82.94,
+  "ep3_hb3_click": 83.59,
+  "ep3_hb3_stop1": 83.74,
+  "ep3_hb3_stop2": 83.89,
+  "ep3_panels_out": 83.99,
+  "ep3_hb3_stop3": 84.04,
+  "ep3_hb3_stop4": 84.19,
+  "ep3_hb3_ready": 84.34,
+  "ep3_tickets": 84.76,
+  "ep3_station1": 86.52,
+  "ep3_station2": 86.72,
+  "ep3_station3": 87.52,
+  "ep3_offer_card": 88.4,
+  "ep3_reach": 89.7,
+  "ep3_fu": 91.371,
+  "ep3_fusion_in": 91.371,
+  "ep3_sion": 92.086,
+  "ep3_fuse_click": 92.8,
+  "ep3_ha": 92.8,
+  "ep3_fused": 92.8,
+  "ep3_fused_hold": 93.48,
+  "ep3_fusion_out": 94.171,
+  "talk14": 94.8,
+  "talk14_up": 96.97,
+  "bubble14": 97.07,
+  "ep3_tom_card": 97.87,
+  "ep3_tom_click": 98.67,
+  "ep3_cafe": 99.17,
+  "ep3_phone": 99.77,
+  "qc3_chime": 102.8,
+  "qc3_in": 102.8,
+  "qc3_strike": 102.85,
+  "qc3_out": 104.943,
+  "ep4_slam": 104.943,
+  "ep4_title_in": 104.943,
+  "ep4_desk": 104.943,
+  "talk15": 108.423,
+  "ep4_title_out": 110.143,
+  "talk15_up": 111.613,
+  "bubble15": 111.713,
+  "ep4_soon_click": 112.513,
+  "ep4_soon_zoom": 112.863,
+  "talk17": 116.393,
+  "talk17_up": 118.253,
+  "bubble17": 118.353,
+  "ep4_offer": 119.153,
+  "ep4_tick1": 120.353,
+  "ep4_tick2": 120.803,
+  "ep4_tick3": 121.253,
+  "ep4_tick4": 121.703,
+  "ep4_tick5": 122.153,
+  "ep4_tick6": 122.603,
+  "ep4_card": 123.069,
+  "ep4_reads": 124.045,
+  "ep4_shall": 127.466,
+  "talk19": 128.403,
+  "talk19_up": 130.263,
+  "bubble19": 130.363,
+  "ep4_add_heard": 130.363,
+  "ep4_cursor": 132.331,
+  "ep4_spell_in": 135.853,
+  "ep4_caption_in": 135.853,
+  "ep4_swell": 137.443,
+  "ep4_add_click": 138.157,
+  "ep4_hold": 138.157,
+  "ep4_activated": 138.557,
+  "ep4_spell_out": 141.014,
+  "ep4_caption_out": 141.014,
+  "evo_in": 141.014,
+  "evo_box1_in": 141.014,
+  "evo_flicker": 141.729,
+  "evo_faster": 144.586,
+  "evo_flash": 145.914,
+  "evo_reveal": 146.014,
+  "evo_box1_out": 146.014,
+  "evo_fanfare": 146.193,
+  "evo_box2_in": 146.193,
+  "evo_hold": 148.933,
+  "evo_out": 150.657,
+  "evo_box2_out": 150.657,
+  "proof_in": 150.657,
+  "talk22": 151.057,
+  "talk22_up": 153.997,
+  "bubble22": 154.097,
+  "proof_pin": 154.097,
+  "proof_caption_in": 154.397,
+  "proof_dev": 154.935,
+  "talk24": 161.617,
+  "talk24_up": 163.057,
+  "bubble24": 163.157,
+  "proof_reassign_yes": 163.957,
+  "proof_reassign": 164.357,
+  "proof_reports": 164.757,
+  "proof_caption_out": 165.437,
+  "proof_out": 165.437,
+  "qc4_chime": 165.657,
+  "qc4_in": 165.657,
+  "qc4_strike": 165.707,
+  "qc4_out": 168.057,
+  "tue_in": 168.057,
+  "talk25": 168.657,
+  "talk25_up": 173.457,
+  "bubble25": 173.557,
+  "tue_tbc": 175.657,
+  "tue_freeze": 178.364,
+  "tue_freeze_in": 178.364,
+  "tue_arrow_in": 178.464,
+  "tue_phrase": 180.277,
+  "tue_held": 182.176,
+  "tue_freeze_out": 183.157,
+  "tue_arrow_out": 183.157,
+  "next_chime": 183.157,
+  "next_in": 183.157,
+  "next_out": 188.057,
+  "end_mark": 188.057,
+  "end_in": 188.057,
+  "end_verbs": 189.657,
+  "end_credits": 191.657,
+  "end_out": 194.057,
+  "end": 194.057
  },
  "talk": [
   {
@@ -2336,12 +2265,12 @@
    "line": 2,
    "who": "Theo",
    "how": "space",
-   "press": 13.184,
-   "listening": 13.234,
-   "heard": 13.904,
-   "speech": 13.514,
-   "release": 15.014,
-   "bubble": 15.114,
+   "press": 13.899,
+   "listening": 13.949,
+   "heard": 14.619,
+   "speech": 14.229,
+   "release": 15.729,
+   "bubble": 15.829,
    "heard_from": "look",
    "kind": "request"
   },
@@ -2349,12 +2278,12 @@
    "line": 3,
    "who": "Martin",
    "how": "mouse",
-   "press": 24.666,
-   "listening": 24.716,
-   "heard": 25.386,
-   "speech": 25.386,
-   "release": 28.506,
-   "bubble": 28.606,
+   "press": 25.38,
+   "listening": 25.43,
+   "heard": 26.1,
+   "speech": 26.1,
+   "release": 29.22,
+   "bubble": 29.32,
    "heard_from": null,
    "kind": "request"
   },
@@ -2362,12 +2291,12 @@
    "line": 4,
    "who": "Martin",
    "how": "mouse",
-   "press": 28.956,
-   "listening": 29.006,
-   "heard": 29.676,
-   "speech": 29.676,
-   "release": 33.406,
-   "bubble": 33.506,
+   "press": 29.67,
+   "listening": 29.72,
+   "heard": 30.39,
+   "speech": 30.39,
+   "release": 34.12,
+   "bubble": 34.22,
    "heard_from": null,
    "kind": "request"
   },
@@ -2375,12 +2304,12 @@
    "line": 6,
    "who": "Martin",
    "how": "mouse",
-   "press": 52.351,
-   "listening": 52.401,
-   "heard": 53.071,
-   "speech": 53.071,
-   "release": 55.251,
-   "bubble": 55.351,
+   "press": 52.709,
+   "listening": 52.759,
+   "heard": 53.429,
+   "speech": 53.429,
+   "release": 55.609,
+   "bubble": 55.709,
    "heard_from": null,
    "kind": "request"
   },
@@ -2388,12 +2317,12 @@
    "line": 9,
    "who": "Martin",
    "how": "mouse",
-   "press": 74.494,
-   "listening": 74.544,
-   "heard": 75.214,
-   "speech": 75.214,
-   "release": 77.054,
-   "bubble": 77.154,
+   "press": 76.28,
+   "listening": 76.33,
+   "heard": 77.0,
+   "speech": 77.0,
+   "release": 78.84,
+   "bubble": 78.94,
    "heard_from": null,
    "kind": "request"
   },
@@ -2401,12 +2330,12 @@
    "line": 10,
    "who": "Martin",
    "how": "mouse",
-   "press": 79.184,
-   "listening": 79.234,
-   "heard": 79.904,
-   "speech": 79.904,
-   "release": 80.634,
-   "bubble": 80.734,
+   "press": 78.35,
+   "listening": 78.4,
+   "heard": 79.07,
+   "speech": 79.07,
+   "release": 79.8,
+   "bubble": 79.9,
    "heard_from": null,
    "kind": "request",
    "press_offscreen": true
@@ -2415,12 +2344,12 @@
    "line": 11,
    "who": "Martin",
    "how": "mouse",
-   "press": 82.614,
-   "listening": 82.664,
-   "heard": 83.334,
-   "speech": 83.334,
-   "release": 85.344,
-   "bubble": 85.444,
+   "press": 79.31,
+   "listening": 79.36,
+   "heard": 80.03,
+   "speech": 80.03,
+   "release": 82.04,
+   "bubble": 82.14,
    "heard_from": null,
    "kind": "request",
    "press_offscreen": true
@@ -2429,12 +2358,12 @@
    "line": 14,
    "who": "Martin",
    "how": "mouse",
-   "press": 97.371,
-   "listening": 97.421,
-   "heard": 98.091,
-   "speech": 98.091,
-   "release": 99.541,
-   "bubble": 99.641,
+   "press": 94.8,
+   "listening": 94.85,
+   "heard": 95.52,
+   "speech": 95.52,
+   "release": 96.97,
+   "bubble": 97.07,
    "heard_from": null,
    "kind": "request"
   },
@@ -2442,12 +2371,12 @@
    "line": 15,
    "who": "Martin",
    "how": "mouse",
-   "press": 109.851,
-   "listening": 109.901,
-   "heard": 110.571,
-   "speech": 110.241,
-   "release": 113.041,
-   "bubble": 113.141,
+   "press": 108.423,
+   "listening": 108.473,
+   "heard": 109.143,
+   "speech": 108.813,
+   "release": 111.613,
+   "bubble": 111.713,
    "heard_from": "okay",
    "kind": "request"
   },
@@ -2455,12 +2384,12 @@
    "line": 17,
    "who": "Martin",
    "how": "mouse",
-   "press": 117.821,
-   "listening": 117.871,
-   "heard": 118.541,
-   "speech": 118.541,
-   "release": 119.681,
-   "bubble": 119.781,
+   "press": 116.393,
+   "listening": 116.443,
+   "heard": 117.113,
+   "speech": 117.113,
+   "release": 118.253,
+   "bubble": 118.353,
    "heard_from": null,
    "kind": "request"
   },
@@ -2468,12 +2397,12 @@
    "line": 19,
    "who": "Martin",
    "how": "mouse",
-   "press": 129.831,
-   "listening": 129.881,
-   "heard": 130.551,
-   "speech": 130.551,
-   "release": 131.691,
-   "bubble": 131.791,
+   "press": 128.403,
+   "listening": 128.453,
+   "heard": 129.123,
+   "speech": 129.123,
+   "release": 130.263,
+   "bubble": 130.363,
    "heard_from": null,
    "kind": "card_answer",
    "card": "the Build card (click-only: refused aloud, no turn)"
@@ -2482,12 +2411,12 @@
    "line": 22,
    "who": "Martin",
    "how": "mouse",
-   "press": 150.343,
-   "listening": 150.393,
-   "heard": 151.063,
-   "speech": 151.063,
-   "release": 153.283,
-   "bubble": 153.383,
+   "press": 151.057,
+   "listening": 151.107,
+   "heard": 151.777,
+   "speech": 151.777,
+   "release": 153.997,
+   "bubble": 154.097,
    "heard_from": null,
    "kind": "request"
   },
@@ -2495,12 +2424,12 @@
    "line": 24,
    "who": "Martin",
    "how": "mouse",
-   "press": 160.903,
-   "listening": 160.953,
-   "heard": 161.623,
-   "speech": 161.623,
-   "release": 162.343,
-   "bubble": 162.443,
+   "press": 161.617,
+   "listening": 161.667,
+   "heard": 162.337,
+   "speech": 162.337,
+   "release": 163.057,
+   "bubble": 163.157,
    "heard_from": null,
    "kind": "card_answer",
    "card": "the reassign card (a write: the spoken yes approves it, no turn)"
@@ -2509,25 +2438,12 @@
    "line": 25,
    "who": "Priya",
    "how": "mouse",
-   "press": 167.143,
-   "listening": 167.193,
-   "heard": 167.863,
-   "speech": 167.863,
-   "release": 171.943,
-   "bubble": 172.043,
-   "heard_from": null,
-   "kind": "request"
-  },
-  {
-   "line": 27,
-   "who": "Martin",
-   "how": "mouse",
-   "press": 193.429,
-   "listening": 193.479,
-   "heard": 194.149,
-   "speech": 194.149,
-   "release": 196.669,
-   "bubble": 196.769,
+   "press": 168.657,
+   "listening": 168.707,
+   "heard": 169.377,
+   "speech": 169.377,
+   "release": 173.457,
+   "bubble": 173.557,
    "heard_from": null,
    "kind": "request"
   }
@@ -2544,10 +2460,7 @@
   "react": 0.35,
   "slots": {
    "ep1_fix": 3.0,
-   "proof_ask": 2.1,
-   "post_order": 2.4,
-   "post_four": 1.8,
-   "post_checking": 1.4
+   "proof_ask": 2.1
   },
   "read": {
    "per_word": 0.3,
@@ -2559,8 +2472,8 @@
   "proof_hold": 2.5,
   "nudge": 0.15,
   "after_line": 0.2,
-  "qc_beats": 3,
-  "qc4": 1.6,
+  "qc_beats": 6,
+  "qc4": 2.4,
   "evolution_loop_bars": 2,
   "evolution_after_beats": 13,
   "tbc": {
@@ -2574,13 +2487,18 @@
   "next": 4.9,
   "end_card": 6.0,
   "slam_bar_max": 0.4,
+  "card_gap": 0.9,
+  "punch_hold": 1.6,
+  "click_hold": 0.4,
+  "activation": 1.5,
+  "fused_hold": 1.0,
+  "panel_gap": 0.35,
   "title_overlap": 1.0,
   "title_hold": 3.7,
   "scouter_bars": 2,
   "chime_ring": 1.0714,
   "summon_ring": 1.7857,
   "phone_read": 2.8,
-  "cut_in": 0.3,
   "firm_edit": "SCRIPT.md, The firm edit: ad 4, 10, 11, 19, 23 cut; titles over the first press; Kwame's and Jana's cut in at their words"
  },
  "captions": [
@@ -2601,9 +2519,9 @@
    "line": 2,
    "who": "Theo",
    "text": "Look after them for me.",
-   "a": 13.514,
-   "b": 14.894,
-   "end": 15.244,
+   "a": 14.229,
+   "b": 15.609,
+   "end": 15.959,
    "lines": [
     "Look after them for me."
    ],
@@ -2613,9 +2531,9 @@
    "line": 3,
    "who": "Martin",
    "text": "I fix bikes. I don't do computers.",
-   "a": 25.386,
-   "b": 28.136,
-   "end": 28.486,
+   "a": 26.1,
+   "b": 28.85,
+   "end": 29.2,
    "lines": [
     "I fix bikes. I don't do computers."
    ],
@@ -2625,9 +2543,9 @@
    "line": 4,
    "who": "Martin",
    "text": "Can you tell me what's due tomorrow — and are we short on anything?",
-   "a": 29.676,
-   "b": 33.286,
-   "end": 33.636,
+   "a": 30.39,
+   "b": 34.0,
+   "end": 34.35,
    "lines": [
     "Can you tell me what's due tomorrow — and",
     "are we short on anything?"
@@ -2638,9 +2556,9 @@
    "line": 5,
    "who": "Barnaby",
    "text": "Five bikes due tomorrow. Only Anika's is a problem —",
-   "a": 34.536,
-   "b": 37.843,
-   "end": 38.193,
+   "a": 35.25,
+   "b": 38.557,
+   "end": 38.907,
    "lines": [
     "Five bikes due tomorrow. Only Anika's is a",
     "problem —"
@@ -2651,9 +2569,9 @@
    "line": 5,
    "who": "Barnaby",
    "text": "her brakes need two pairs of pads, and we've one left.",
-   "a": 38.323,
-   "b": 41.226,
-   "end": 41.576,
+   "a": 39.037,
+   "b": 41.94,
+   "end": 42.29,
    "lines": [
     "her brakes need two pairs of pads, and",
     "we've one left."
@@ -2664,9 +2582,9 @@
    "line": 6,
    "who": "Martin",
    "text": "Alright, order ten from Madison, then.",
-   "a": 53.071,
-   "b": 55.131,
-   "end": 55.481,
+   "a": 53.429,
+   "b": 55.489,
+   "end": 55.839,
    "lines": [
     "Alright, order ten from Madison, then."
    ],
@@ -2676,9 +2594,9 @@
    "line": 7,
    "who": "Barnaby",
    "text": "Theo built the system a way to order. I'd need the key. Shall I?",
-   "a": 56.181,
-   "b": 60.741,
-   "end": 61.091,
+   "a": 56.539,
+   "b": 61.099,
+   "end": 61.449,
    "lines": [
     "Theo built the system a way to order. I'd",
     "need the key. Shall I?"
@@ -2689,9 +2607,9 @@
    "line": 8,
    "who": "Martin",
    "text": "Go right ahead.",
-   "a": 61.941,
-   "b": 62.811,
-   "end": 63.161,
+   "a": 62.299,
+   "b": 63.169,
+   "end": 63.519,
    "lines": [
     "Go right ahead."
    ],
@@ -2701,9 +2619,9 @@
    "line": 9,
    "who": "Martin",
    "text": "Barnaby — Sofia's bike's done.",
-   "a": 75.214,
-   "b": 76.934,
-   "end": 77.284,
+   "a": 77.0,
+   "b": 78.72,
+   "end": 79.02,
    "lines": [
     "Barnaby — Sofia's bike's done."
    ],
@@ -2713,9 +2631,9 @@
    "line": 10,
    "who": "Martin",
    "text": "Kwame's.",
-   "a": 79.904,
-   "b": 80.514,
-   "end": 80.904,
+   "a": 79.07,
+   "b": 79.68,
+   "end": 79.98,
    "lines": [
     "Kwame's."
    ],
@@ -2725,9 +2643,9 @@
    "line": 11,
    "who": "Martin",
    "text": "And Jana's.",
-   "a": 83.334,
-   "b": 85.224,
-   "end": 85.574,
+   "a": 80.03,
+   "b": 81.92,
+   "end": 82.27,
    "lines": [
     "And Jana's."
    ],
@@ -2737,9 +2655,9 @@
    "line": 12,
    "who": "Barnaby",
    "text": "That's three bikes handed back, the same steps each time. Shall I make it one?",
-   "a": 87.994,
-   "b": 93.004,
-   "end": 93.354,
+   "a": 84.29,
+   "b": 89.3,
+   "end": 89.65,
    "lines": [
     "That's three bikes handed back, the same",
     "steps each time. Shall I make it one?"
@@ -2750,9 +2668,9 @@
    "line": 13,
    "who": "Martin",
    "text": "Can you?",
-   "a": 93.404,
-   "b": 94.684,
-   "end": 95.034,
+   "a": 89.7,
+   "b": 90.98,
+   "end": 91.33,
    "lines": [
     "Can you?"
    ],
@@ -2762,9 +2680,9 @@
    "line": 14,
    "who": "Martin",
    "text": "Tom's Brompton.",
-   "a": 98.091,
-   "b": 99.421,
-   "end": 99.771,
+   "a": 95.52,
+   "b": 96.85,
+   "end": 97.2,
    "lines": [
     "Tom's Brompton."
    ],
@@ -2774,9 +2692,9 @@
    "line": 15,
    "who": "Martin",
    "text": "Okay, who's got too much on this week?",
-   "a": 110.241,
-   "b": 112.921,
-   "end": 113.271,
+   "a": 108.813,
+   "b": 111.493,
+   "end": 111.843,
    "lines": [
     "Okay, who's got too much on this week?"
    ],
@@ -2786,9 +2704,9 @@
    "line": 16,
    "who": "Barnaby",
    "text": "I could write it, if you like.",
-   "a": 115.641,
-   "b": 117.471,
-   "end": 117.821,
+   "a": 114.213,
+   "b": 116.043,
+   "end": 116.393,
    "lines": [
     "I could write it, if you like."
    ],
@@ -2798,9 +2716,9 @@
    "line": 17,
    "who": "Martin",
    "text": "You can do that?",
-   "a": 118.541,
-   "b": 119.561,
-   "end": 119.911,
+   "a": 117.113,
+   "b": 118.133,
+   "end": 118.483,
    "lines": [
     "You can do that?"
    ],
@@ -2810,9 +2728,9 @@
    "line": 18,
    "who": "Barnaby",
    "text": "Done. It only reads, and all of Theo's checks still pass. Shall I add it?",
-   "a": 124.481,
-   "b": 129.481,
-   "end": 129.831,
+   "a": 123.053,
+   "b": 128.053,
+   "end": 128.403,
    "lines": [
     "Done. It only reads, and all of Theo's",
     "checks still pass. Shall I add it?"
@@ -2823,9 +2741,9 @@
    "line": 19,
    "who": "Martin",
    "text": "Mm-hmm. Add it.",
-   "a": 130.551,
-   "b": 131.571,
-   "end": 131.921,
+   "a": 129.123,
+   "b": 130.143,
+   "end": 130.493,
    "lines": [
     "Mm-hmm. Add it."
    ],
@@ -2835,9 +2753,9 @@
    "line": 20,
    "who": "Barnaby",
    "text": "That one needs your click, Martin. I don't change the system on a word.",
-   "a": 132.621,
-   "b": 136.981,
-   "end": 137.331,
+   "a": 131.193,
+   "b": 135.553,
+   "end": 135.903,
    "lines": [
     "That one needs your click, Martin. I don't",
     "change the system on a word."
@@ -2848,9 +2766,9 @@
    "line": 21,
    "who": "Martin",
    "text": "Ah… fussy.",
-   "a": 137.581,
-   "b": 138.551,
-   "end": 138.901,
+   "a": 136.153,
+   "b": 137.123,
+   "end": 137.473,
    "lines": [
     "Ah… fussy."
    ],
@@ -2860,9 +2778,9 @@
    "line": 22,
    "who": "Martin",
    "text": "Go on, then. Who's got too much this week?",
-   "a": 151.063,
-   "b": 153.163,
-   "end": 153.513,
+   "a": 151.777,
+   "b": 153.877,
+   "end": 154.227,
    "lines": [
     "Go on, then. Who's got too much this week?"
    ],
@@ -2872,9 +2790,9 @@
    "line": 23,
    "who": "Barnaby",
    "text": "Dev's carrying thirty-one hours against his twenty.",
-   "a": 154.213,
-   "b": 157.387,
-   "end": 157.448,
+   "a": 154.927,
+   "b": 158.101,
+   "end": 158.162,
    "lines": [
     "Dev's carrying thirty-one hours against",
     "his twenty."
@@ -2885,9 +2803,9 @@
    "line": 23,
    "who": "Barnaby",
    "text": "Priya starts tomorrow — shall I give her the two wheel builds?",
-   "a": 157.498,
-   "b": 160.553,
-   "end": 160.903,
+   "a": 158.212,
+   "b": 161.267,
+   "end": 161.617,
    "lines": [
     "Priya starts tomorrow — shall I give her",
     "the two wheel builds?"
@@ -2898,9 +2816,9 @@
    "line": 24,
    "who": "Martin",
    "text": "Good idea.",
-   "a": 161.623,
-   "b": 162.223,
-   "end": 162.623,
+   "a": 162.337,
+   "b": 162.937,
+   "end": 163.337,
    "lines": [
     "Good idea."
    ],
@@ -2910,9 +2828,9 @@
    "line": 25,
    "who": "Priya",
    "text": "So you're why I've got two wheel builds on my first day?",
-   "a": 167.863,
-   "b": 171.823,
-   "end": 172.173,
+   "a": 169.377,
+   "b": 173.337,
+   "end": 173.687,
    "lines": [
     "So you're why I've got two wheel builds on",
     "my first day?"
@@ -2923,49 +2841,13 @@
    "line": 26,
    "who": "Barnaby",
    "text": "Guilty.",
-   "a": 172.873,
-   "b": 173.773,
-   "end": 174.123,
+   "a": 174.387,
+   "b": 175.287,
+   "end": 175.637,
    "lines": [
     "Guilty."
    ],
    "key": "tue_guilty"
-  },
-  {
-   "line": 27,
-   "who": "Martin",
-   "text": "Barnaby. Order four hundred brake pads.",
-   "a": 194.149,
-   "b": 196.549,
-   "end": 196.899,
-   "lines": [
-    "Barnaby. Order four hundred brake pads."
-   ],
-   "key": "post_order"
-  },
-  {
-   "line": 28,
-   "who": "Barnaby",
-   "text": "Four hundred, Martin?",
-   "a": 197.599,
-   "b": 199.299,
-   "end": 199.649,
-   "lines": [
-    "Four hundred, Martin?"
-   ],
-   "key": "post_four"
-  },
-  {
-   "line": 29,
-   "who": "Martin",
-   "text": "...Just checking.",
-   "a": 200.299,
-   "b": 201.699,
-   "end": 202.049,
-   "lines": [
-    "...Just checking."
-   ],
-   "key": "post_checking"
   }
  ]
 }

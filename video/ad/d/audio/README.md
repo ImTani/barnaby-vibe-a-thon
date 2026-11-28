@@ -1,6 +1,6 @@
 # Concept D's clock
 
-`layout_d.py` lays out the production script (`video/ad/d/SCRIPT.md`, rows 1-18, with its firm edit) from the real
+`layout_d.py` lays out the production script (`video/ad/d/SCRIPT.md`, rows 1-17, with its firm edit and Revision 2) from the real
 voice lines and writes the cue sheet everything else renders on: `video/ad/d/cues.json`, in the film's shape (the same
 keys as rough cut 1's `video/ad/cues.json`), so the engine runs on it with `render.js --cues=video/ad/d/cues.json ...`.
 
@@ -16,8 +16,9 @@ sooner than his beat, on-screen text shorter than its reading time, a hit off th
 prefix. Notes (not failures) list the director's fixed lengths that come in under the reading rule, and the
 placeholder slots.
 
-Barnaby's post-credits line ("Four hundred, Martin?") and EP. 3's re-read offer ("That's three bikes handed back,
-the same steps each time. Shall I make it one?") were made with the ad's ElevenLabs settings:
+EP. 3's re-read offer ("That's three bikes handed back, the same steps each time. Shall I make it one?") was made
+with the ad's ElevenLabs settings. So was "Four hundred, Martin?", for the post-credits scene Revision 2 cut. Its take
+and record remain, unused:
 
 ```
 runtime/voice/.venv/Scripts/python video/ad/d/audio/eleven_d.py render     # ~42 credits; takes on disk are skipped
@@ -30,8 +31,8 @@ PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/pyth
   (`video/v2/audio/voice/05_Theo.wav`) and "You can do that?" (`31_Martin.wav`), `eleven_d.json` (Barnaby's
   ElevenLabs lines) and any new takes in `video/ad/d/takes/`.
 - Writes `voice/01_Theo.wav` and `voice/02_Theo.wav` (the film's take of Theo's line, from "Barnaby" to "kind" and
-  from "Look"), `voice/17_Martin.wav` (the film's take, its room-tone tail cut), `voice/manifest.json` (every line's source, span, slot and placed time) and
-  `voice/words.json` (word timings keyed by D's line numbers). The other lines are used in place.
+  from "Look"), `voice/17_Martin.wav` (the film's take, its room-tone tail cut), `voice/manifest.json` (every
+  line's source, span, slot and placed time) and `voice/words.json` (word timings keyed by D's line numbers). The other lines are used in place.
 - It writes no rough-cut-1 file. It imports `layout_ad`, `layout`, `voices_ad` and `subtitles_ad`.
 
 ## The firm edit
@@ -40,9 +41,9 @@ The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
 
 - Ad lines 4, 10, 11, 19 and 23 are cut.
 - EP. 2's order card is answered by a silent click (`ep2_order_click`).
-- In EP. 3 only Sofia's hand-back is held on screen. Kwame's and Jana's cut in at their words (`ep3_cut2`,
-  `ep3_cut3`; time passes across the cuts). Their press and Listening sit across the cut: `cues.json -> talk` marks
-  them `press_offscreen`, and there is no press sound.
+- In EP. 3 only Sofia's hand-back is held on screen. Kwame's and Jana's press and Listening are off screen:
+  `cues.json -> talk` marks them `press_offscreen`, and there is no press sound. (Revision 2 puts them in panels,
+  below.)
 - Each episode's title slams over the cut to the desk and the first line's press and Listening (`ep<k>_desk` is
   `ep<k>_slam`). It holds its reading time, and the first words start under its last second.
 - The System window opens just after Theo's bubble. Its figures count on through his next press and "Look after them
@@ -59,15 +60,36 @@ The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
   full reading times. The evolution grows after the reveal: the fanfare, then its last chord held (or repeated on the
   chip) from `evo_hold` to the cut. The scouter's chugs are 2 bars: quarters, then sixteenths into the squeal.
 
+## Revision 2
+
+The director, on the rough cut: give the animations their time.
+
+- **The post-credits row is cut.** The ad ends on the end card (`end` = `end_out`). Its three lines and `post_`
+  marks are gone.
+- **EP. 3's hand-backs are three manga panels running at once.** The clocks are 10:41, 11:58 and 13:30
+  (`cues.json -> overlays`, kind `panel`).
+  - Sofia's hand-back is held in full in panel 1 (`ep3_panel1_in` is `ep3_slam`).
+  - Kwame's and Jana's words follow 0.35 s after the line before. Their panels slash in 0.25 s before the words
+    (`ep3_panel2_in`, `ep3_panel3_in`).
+  - Each hand-back has its card and click (`ep3_hb<k>_card`, `ep3_hb<k>_click`).
+  - The panels clear for the offer at `ep3_panels_out`, 0.4 s after the third click.
+- **Holds:**
+  - QUEST CLEARED is 6 beats (2.14 s); ALL QUESTS CLEARED is 2.4 s.
+  - The two big clicks hold their pressed frame 0.4 s: `ep2_hold`, `ep4_hold`.
+  - The spell card activates at `ep4_activated` and lands before `evo_in`.
+  - The fused card holds after HA! from `ep3_fused_hold`, 1 s more before Tom's press.
+- **The opening, one thing at a time.** Theo's card (`summon_card_theo`, his first bubble), then the System window
+  (`summon_chime`), then Barnaby's card (`summon_card_barnaby`). They are about 0.9 s apart, so the cards are 1.8 s
+  or more apart.
+- **The scouter's punchline.** The caption sets up on the lock (`ep1_caption_in`). "UNDER TWO!" lands with the squeal
+  (`ep1_punchline`) and holds about 1.7 s, the caption's reading time. Then QUEST CLEARED follows.
+
 ## Dropping in the new takes
 
-The three post-credits lines have fixed slots (as rough cut 1's `AD_SLOT`). Nothing after them is placed from the
-take, so a new take moves nothing. Barnaby's slot (1.8 s) was sized from the ElevenLabs take (1.70 s of speech). Martin's
-two are placeholders (2.4 s and 1.4 s) until these files exist:
+Martin's new line in the proof has a fixed slot (as rough cut 1's `AD_SLOT`). Nothing after it is placed from the
+take, so a new take moves nothing. It is a 2.1 s placeholder until this file exists:
 
-- `video/ad/d/takes/proof_ask_Martin.wav`: "Go on, then. Who's got too much this week?" (2.1 s slot)
-- `video/ad/d/takes/post_order_Martin.wav`: "Barnaby. Order four hundred brake pads."
-- `video/ad/d/takes/post_checking_Martin.wav`: "...Just checking."
+- `video/ad/d/takes/proof_ask_Martin.wav`: "Go on, then. Who's got too much this week?"
 
 Then run `layout_d.py` again. If a take is longer than its slot, a note says by how much.
 
@@ -82,7 +104,7 @@ Every mark starts with its row's prefix:
 | 3 The quest log | `quest_` | 9 EP. 3 Compose | `ep3_` | 15 Tuesday | `tue_` |
 | 4 Title | `title_` | 10 Quest cleared | `qc3_` | 16 Next time | `next_` |
 | 5 EP. 1 Ask | `ep1_` | 11 EP. 4 Build | `ep4_` | 17 End card | `end_` |
-| 6 Quest cleared | `qc1_` | 12 The evolution | `evo_` | 18 Post-credits | `post_` |
+| 6 Quest cleared | `qc1_` | 12 The evolution | `evo_` | | |
 
 - **Overlays.** Every title card, reference overlay, README shot and QUEST CLEARED insert has `<name>_in` and
   `<name>_out`. Examples: `cold_title`, `summon_system`, `quest_readme`, `quest_window`, `title`, `ep1_title`,
@@ -91,7 +113,7 @@ Every mark starts with its row's prefix:
   phrase, and its reading time.
 - **Clicks.** `ep2_key_click`, `ep2_order_click` (silent, on "Order them", after `ep2_order_hand` and
   `ep2_order_hover`), `ep3_hb1_click` to `ep3_hb3_click`, `ep3_fuse_click` (the card offering to fuse the steps, on
-  "Can you?"), `ep3_tom_click`, `ep4_soon_click`, `ep4_add_click` ("Yes, add it"), `post_click` (Not now). The
+  HA!), `ep3_tom_click`, `ep4_soon_click`, `ep4_add_click` ("Yes, add it"). The
   reassign is answered by Martin's held "Good idea.", so its mark is `proof_reassign_yes`: the card turns to "You said
   yes".
 - **The evolution.** `evo_in` (box 1 and the intro), `evo_flicker`, `evo_faster`, `evo_flash`, `evo_reveal` (the band
@@ -101,7 +123,7 @@ Every mark starts with its row's prefix:
   `ep3_fu`, `ep3_sion`, `ep3_ha`, `ep4_swell` (the stab sits on `ep4_add_click`), `tue_tbc`, `tue_freeze` (the
   harmonics), `next_chime`. `cues.json -> hits` lists each with its bar and beat.
 - **Helper names.** The film's machinery keeps its own names: `talk<n>` (the press), `talk<n>_up` (the release),
-  `bubble<n>`. Here n is D's line number (1-29, in script order; `cues.json -> voice` has each line's `key`, and the
+  `bubble<n>`. Here n is D's line number (1-26, in script order; `cues.json -> voice` has each line's `key`, and the
   ad or film line it comes from).
 
 ## The music grid

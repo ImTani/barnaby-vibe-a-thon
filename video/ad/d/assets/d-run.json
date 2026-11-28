@@ -421,7 +421,7 @@
    "type": "turn.start",
    "data": {
     "turn": 1,
-    "text": "I wrote it when I was fourteen, so be kind.",
+    "text": "Barnaby \u2014 this is the shop's system. I wrote it when I was fourteen, so be kind.",
     "via": "voice",
     "who": "Theo",
     "d_line": 1
@@ -1963,7 +1963,7 @@
    "type": "say",
    "data": {
     "turn": 8,
-    "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
+    "text": "That's three bikes handed back, the same steps each time. Shall I make it one?",
     "final": false,
     "d_line": 12
    },
@@ -1986,7 +1986,7 @@
    "type": "say",
    "data": {
     "turn": 8,
-    "text": "That's three bikes handed back, and the same four steps each time. Shall I make it one?",
+    "text": "That's three bikes handed back, the same steps each time. Shall I make it one?",
     "final": true,
     "d_line": 12
    },
@@ -2684,7 +2684,7 @@
    "type": "turn.start",
    "data": {
     "turn": 12,
-    "text": "So. Who's got too much on this week?",
+    "text": "Go on, then. Who's got too much this week?",
     "via": "voice",
     "who": "Martin",
     "d_line": 22

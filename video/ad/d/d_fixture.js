@@ -5,7 +5,7 @@
  * (video/ad/d/cues.json -> voice, by speaker and first words; data.d_line is D's line number, 1-29), line for line. A
  * held line of kind "request" (cues.json -> talk) is a bubble, a turn; one of kind "card_answer" is a spoken answer to
  * the pending card, no turn (barnaby/policy.py, Approvals.resolve via voice), so the pinned request stays:
- *   - Thursday 21:47: Theo's two held lines ("I wrote it when I was fourteen, so be kind." and "Look after them for
+ *   - Thursday 21:47: Theo's two held lines ("Barnaby — this is the shop's system. I wrote it when I was fourteen, so be kind." and "Look after them for
  *     me.", D 1 and 2) are his bubbles, each a turn of its own; Barnaby says nothing aloud that night (the run's
  *     introduction is dropped).
  *   - Monday 08:52: "I fix bikes. I don't do computers." (D 3) is his bubble, a turn with no reply (no greeting);
@@ -27,7 +27,7 @@
  *     (18); "Mm-hmm. Add it." (19) answers the Build card aloud: no turn (a spoken yes on a click-only card is refused
  *     aloud), and "That one needs your click, Martin..." (20) is Barnaby's spoken reply; the click ("Ah... fussy." is
  *     said while clicking); the receipt.
- *   - 16:21, the proof: once the report is in, he asks again, "So. Who's got too much on this week?" (22, his bubble,
+ *   - 16:21, the proof: once the report is in, he asks again, "Go on, then. Who's got too much this week?" (22, his bubble,
  *     a new turn: the request pinned over the hour bars); "Dev's carrying thirty-one hours..." (23) answers it with the
  *     workload result (the hour bars). "Good idea." (24) answers the reassign aloud: no turn (the run's reassign request
  *     folds into his question's turn), and his spoken yes approves the first change it asks for (a15, give job 4471 to
@@ -73,7 +73,7 @@ function build() {
 
   // Thursday 21:47: his two held lines, each his bubble; Barnaby says nothing aloud that night
   lines(connected, [null]);
-  insertAt(E.indexOf(connected) + 1, [turnStart(connected.ts, 'Theo', line('Theo', 'I wrote it when I was fourteen'), null, { adopt: true })], 'Theo to Barnaby');
+  insertAt(E.indexOf(connected) + 1, [turnStart(connected.ts, 'Theo', line('Theo', "Barnaby — this is the shop's system."), null, { adopt: true })], 'Theo to Barnaby');
   const thuEnd = after(connected, e => e.type === 'turn.end');
   insertAt(E.indexOf(thuEnd) + 1, [turnStart(thuEnd.ts, 'Theo', line('Theo', 'Look after them for me.')), endEv(thuEnd.ts)], 'Theo, again');
 
@@ -123,7 +123,7 @@ function build() {
   const wlReload = before(wl, e => e.type === 'system.reloaded');
   if (E.indexOf(wlReload) < E.indexOf(bdone)) fail('the run has changed shape: no reload before the workload');
   insertAt(E.indexOf(wlReload) + 1, [endEv(wlReload.ts),
-    turnStart(+Math.max(wlReload.ts, wl.ts - .6).toFixed(3), 'Martin', line('Martin', "So. Who's got too much on this week?"))], 'he asks again');
+    turnStart(+Math.max(wlReload.ts, wl.ts - .6).toFixed(3), 'Martin', line('Martin', 'Go on, then.'))], 'he asks again');
   // "Good idea." answers the reassign's card aloud: a spoken yes on the first change it asks for (give job 4471 to
   // Priya: a write, which a spoken yes approves), no turn: the run's reassign request folds into his question's turn;
   // the key and the second change by click, as the run had them; Barnaby's words there are dropped (none are in D)

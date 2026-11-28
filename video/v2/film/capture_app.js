@@ -1231,7 +1231,7 @@ function dPlan(cues, cuesFile) {
   const KEPT = { kept: '.msg.decision.kept', kept_no: '.msg.decision.kept.no', tally: '.card.choice .tally', pin_q: 'body.pinned .pin-in .pin-q' };
 
   // ── summon, Thursday 21:47, dark: the connecting card at work on the run's clock (connected as his bubble lands, so the
-  //    System window opens beside the finished plan), Space held for "I wrote it when I was fourteen, so be kind." (Listening,
+  //    System window opens beside the finished plan), Space held for "Barnaby - this is the shop's system. I wrote it when I was fourteen, so be kind." (Listening,
   //    the words), his bubble, Thinking and his first look on the run's clock (Barnaby says nothing aloud); Space held
   //    again for "Look after them for me." (off screen in D: the README), his second bubble ──
   const conn = R.first('system.connecting'), connd = R.first('system.connected'), t1 = R.ts(L('summon_wrote')), t1end = after(t1, 'turn.end');
@@ -1240,7 +1240,7 @@ function dPlan(cues, cuesFile) {
     const c0 = M('bubble1') - R.runT(connd, conn);
     T.summon = { ...base, ...present('dark', 3), clock: ['21:47', D_STAMPS],
       ...info('Thu 19 Nov', '21:47', 3, 'd2_the_system: the connect plan at 1.98, tilted, the System window beside it; a crash zoom with its after-image to about 2.1', [L('summon_wrote'), L('quest_look')]),
-      about: 'Thursday 21:47, dark, the full-frame app: the connecting card at work on the run\'s clock (Reading its code, the scan), Space held for "I wrote it when I was fourteen, so be kind." (Listening, the words heard), connected as his bubble lands at bubble1 (the plan finished: Connected the shop\'s back office, 23 things, the 6 that only look), Thinking and his first look on the run\'s clock; Space held for "Look after them for me.", his second bubble at bubble2',
+      about: 'Thursday 21:47, dark, the full-frame app: the connecting card at work on the run\'s clock (Reading its code, the scan), Space held for "Barnaby - this is the shop\'s system. I wrote it when I was fourteen, so be kind." (Listening, the words heard), connected as his bubble lands at bubble1 (the plan finished: Connected the shop\'s back office, 23 things, the 6 that only look), Thinking and his first look on the run\'s clock; Space held for "Look after them for me.", his second bubble at bubble2',
       ranges: [[M('summon_in') - .05, M('bubble2') + .8]],
       state: (() => {
         const moments = [go(-Infinity, conn, connd - 1, { from: c0 }), go(M('bubble1'), t1, t1end), go(M('bubble2'), t2, thuEnd)];
@@ -1369,7 +1369,7 @@ function dPlan(cues, cuesFile) {
         ...first(t >= M('ep4_cursor') + .9 && t < ck ? { hover: { box: 'primary', sel: card } } : null, click(t, ck, 'primary', card)) }) };
   }
   // ── proof, 16:21: after the evolution (a cut), the window short (1280x440 CSS) as A's proof frame has it, so that once
-  //    the bars are in his request has scrolled under the pin: the receipt; "So. Who's got too much on this week?" held,
+  //    the bars are in his request has scrolled under the pin: the receipt; "Go on, then. Who's got too much this week?" held,
   //    his bubble at proof_pin (a new turn, the request pinned over the hour bars), the work line on the run's clock;
   //    the hour bars and "Dev's carrying thirty-one hours..." at its onset (the app shows the result as his work line
   //    closes, with his words), the request pinned above them; at the line's end the reassign's first change card (the
@@ -1385,7 +1385,7 @@ function dPlan(cues, cuesFile) {
     const H = 440;
     T.proof = { ...base, ...present('light', 3), vp: { width: 1280, height: H, deviceScaleFactor: 3 }, clock: ['16:21', D_STAMPS], boxes: { ...KEPT, bars: '.sticker' },
       ...info('Mon 23 Nov', '16:21', 3, `d4_proof: the hour bars and his words at 2.03 (A's frame, 1280x532); this window is ${H} high so the request is pinned over the bars, so the shot fills the 1920x1080 stage from ${(1080 / H).toFixed(2)} up`, [L('proof_ask'), L('proof_idea')]),
-      about: `Monday 16:21, after the evolution, in a window ${H} CSS high (so the request pins over the bars, as A's proof frame has it): the build's receipt, Hold to talk hovered and held for "So. Who's got too much on this week?", his bubble at proof_pin (a new turn), the work line on the run's clock, the hour bars (Booked this week: Dev 31 h of 20, Ravi, Priya) and "Dev's carrying thirty-one hours..." at its onset, the request pinned above them ("You asked: So. Who's got too much on this week?"); at the line's end the reassign's first change card (give job 4471 to Priya; the key given above it by click, as the run had it), "Good idea." held as a spoken answer to it (no bubble), his words landing on it at bubble24: You said yes (by voice); the second change by click, as the run had it, the run on`,
+      about: `Monday 16:21, after the evolution, in a window ${H} CSS high (so the request pins over the bars, as A's proof frame has it): the build's receipt, Hold to talk hovered and held for "Go on, then. Who's got too much this week?", his bubble at proof_pin (a new turn), the work line on the run's clock, the hour bars (Booked this week: Dev 31 h of 20, Ravi, Priya) and "Dev's carrying thirty-one hours..." at its onset, the request pinned above them ("You asked: So. Who's got too much on this week?"); at the line's end the reassign's first change card (give job 4471 to Priya; the key given above it by click, as the run had it), "Good idea." held as a spoken answer to it (no bubble), his words landing on it at bubble24: You said yes (by voice); the second change by click, as the run had it, the run on`,
       ranges: [[M('proof_in') - .05, M('proof_out') + .05]],
       state: t => ({ ...resolve(momentAt(moments, t), t), ...talkAt(t, [TK('proof_ask'), TK('proof_idea')], [[M('talk' + L('proof_ask')) - .3, Infinity]]) }) };
     T.proof.manifest.zoom.fill = +(1080 / H).toFixed(3);   // the camera scale at which this capture fills the stage's height

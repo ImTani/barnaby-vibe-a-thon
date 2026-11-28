@@ -20,6 +20,8 @@ THE STATE (every key optional; none = the card face up, activated, the caption u
   capAt      when the caption slams (default 1.2); caption: its lines (default I ACTIVATE IT... / WITH A [CLICK]); null = none
   capX, capY the caption's top-left (default 700, 34); capLite (default true: the app's ivory under it)
   x, y, rot  the card's top-left and turn when settled (defaults 34, 142, -5)
+  scale      the card's size (default 1: 584x806 px), from its top-left (x, y), so x and y stay where the card
+             starts; its glow, pulse and rays scale with it. The caption is placed on its own (capX, capY)
   art        the art window's image (default assets/theo_reports_art.jpg)
   name, type, effect, stats   the card's words (defaults the script's)
   out        when it leaves (default null)
@@ -29,7 +31,7 @@ Review: ?state=<json>.
 <link rel="stylesheet" href="../../look/lib/ad-look.css">
 <link rel="stylesheet" href="lib/d-look.css">
 <style>
-  #stage3d { position: absolute; left: 0; top: 0; width: 584px; height: 806px; perspective: 1800px; transform-origin: 50% 50%; }
+  #stage3d { position: absolute; left: 0; top: 0; width: 584px; height: 806px; perspective: 1800px; transform-origin: 0 0; }
   #flip { position: absolute; inset: 0; transform-style: preserve-3d; }
   .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 16px; }
   .front { padding: 22px 24px 0; background:
@@ -82,7 +84,7 @@ Review: ?state=<json>.
 (function () {
   'use strict';
   const { P, clamp, lerp, easeOutCubic, easeInOutSine, easeInOutCubic, f2, f4, esc, meme, slam, jolt, rng, backOut } = Object.assign({}, AD, DL);
-  const DEF = { in: 0, activate: 2.4, capAt: 1.2, caption: ['I activate it...', 'with a [click]'], capX: 700, capY: 34, capLite: true,
+  const DEF = { in: 0, scale: 1, activate: 2.4, capAt: 1.2, caption: ['I activate it...', 'with a [click]'], capX: 700, capY: 34, capLite: true,
     x: 34, y: 142, rot: -5, art: 'assets/theo_reports_art.jpg', name: 'WEEKLY WORKLOAD REPORT', type: '[SPELL CARD',
     effect: 'Add to the shop’s back office. Reads the jobs and the mechanics’ hours. Changes nothing. This card can only be activated by Martin’s click, not a spoken yes.',
     stats: 'THEO’S CHECKS 19 / NEW CHECKS 4', out: null };
@@ -102,9 +104,10 @@ Review: ?state=<json>.
     const x = lerp(-700, +o.x, dk) - ok * 760, y = lerp(1250, +o.y, dk), rot = lerp(-38, +o.rot, dk);
     const float = dk >= 1 ? 6 * Math.sin((t - at) * 1.7) : 0;
     // activate: the pulse
-    const A = o.activate == null ? Infinity : +o.activate, pk = P(t, A, .4), pulse = t >= A ? 1 + .06 * Math.sin(Math.PI * pk) : 1;
+    const S = o.scale != null ? +o.scale : 1, A = o.activate == null ? Infinity : +o.activate, pk = P(t, A, .4), pulse = t >= A ? 1 + .06 * Math.sin(Math.PI * pk) : 1;
     s3.style.display = t >= at && ok < 1 ? 'block' : 'none';
-    s3.style.transform = `translate(${f2(x)}px, ${f2(y + float)}px) rotate(${f2(rot)}deg) scale(${f4(pulse)})`;
+    // placed by its top-left at scale S; turned and pulsed about its own centre (at S = 1, as before)
+    s3.style.transform = `translate(${f2(x)}px, ${f2(y + float)}px) scale(${f4(S)}) translate(292px, 403px) rotate(${f2(rot)}deg) scale(${f4(pulse)}) translate(-292px, -403px)`;
     flip.style.transform = `rotateY(${f2(180 * (1 - fk))}deg)`;
     // the glow: up once face up, flaring on activate
     const gk = easeOutCubic(P(t, at + .5, .4)), fl = t >= A ? Math.pow(1 - P(t, A, .9), 2) : 0;
@@ -116,10 +119,10 @@ Review: ?state=<json>.
     $('flashc').style.opacity = f4(t >= A ? Math.pow(1 - P(t, A, .3), 2) * .9 : 0);
     // the rays burst from the card on activate
     if (t >= A && t < A + .7 && ok < 1) {
-      const cx = +o.x + 292, cy = +o.y + 403, e = easeOutCubic(P(t, A, .7)), R = rng(7); let s = '';
+      const cx = +o.x + 292 * S, cy = +o.y + 403 * S, e = easeOutCubic(P(t, A, .7)), R = rng(7); let s = '';
       for (let i = 0; i < 28; i++) {
-        const a = i / 28 * Math.PI * 2 + R() * .1, r0 = 380 + 320 * e, r1 = r0 + 120 + 140 * R();
-        s += `<line x1="${f2(cx + Math.cos(a) * r0)}" y1="${f2(cy + Math.sin(a) * r0)}" x2="${f2(cx + Math.cos(a) * r1)}" y2="${f2(cy + Math.sin(a) * r1)}" stroke="${i % 2 ? '#7DF0DC' : '#F1C774'}" stroke-width="${f2(10 * (1 - e) + 2)}" stroke-linecap="round" opacity="${f4(1 - e)}"/>`;
+        const a = i / 28 * Math.PI * 2 + R() * .1, r0 = (380 + 320 * e) * S, r1 = r0 + (120 + 140 * R()) * S;
+        s += `<line x1="${f2(cx + Math.cos(a) * r0)}" y1="${f2(cy + Math.sin(a) * r0)}" x2="${f2(cx + Math.cos(a) * r1)}" y2="${f2(cy + Math.sin(a) * r1)}" stroke="${i % 2 ? '#7DF0DC' : '#F1C774'}" stroke-width="${f2((10 * (1 - e) + 2) * Math.max(.5, S))}" stroke-linecap="round" opacity="${f4(1 - e)}"/>`;
       }
       rays.innerHTML = s;
     } else if (rays.innerHTML) rays.innerHTML = '';

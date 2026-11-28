@@ -202,6 +202,13 @@ const compRect = (name, t) => {
 /** An anchor at time t for an effect keyed at `at`: {x, y, rect?} in frame px, or null. */
 const anchor = (spec, t, at) => {
   if (!spec || spec === 'centre') return { x: W / 2, y: H / 2 };
+  if (spec.includes('|')) { for (const s1 of spec.split('|')) { const a = anchor(s1, t, at); if (a) return a; } return null; }
+  if (spec.startsWith('el:')) {
+    const s = sceneAt(t), el = s && s.root.querySelector(spec.slice(3));
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return b.width > 1 && b.height > 1 ? { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { x: b.left, y: b.top, w: b.width, h: b.height } } : null;
+  }
   if (spec === 'click') {
     const k = clickNear(at); if (!k) return null;
     const p = DS.toFrame(k.rec.S, camOf(k.rec, t), [k.c.x, k.c.y]);
@@ -217,13 +224,14 @@ const anchor = (spec, t, at) => {
 const anchorOr = (e, t, at) => {
   const a = anchor(e.at, t, at);
   if (a) return a;
+  if (String(e.at).startsWith('el:')) return { x: W / 2, y: H / 2, none: true };
   note('vfx-anchor', e.t != null ? e.t : e.a, e.t != null ? e.t : e.b, e.id, `${e.at} is not on screen: drawn at the frame's centre`);
   return { x: W / 2, y: H / 2 };
 };
 
 /* ================================================================================== the cue list, as drawn (init) == */
 let READY = false;
-const L = { impact: [], focus: [], shake: [], ca: [], rays: [], bloom: [], particles: [], ring: [], card: [], cutin: [], menacing: [], smear: [], spin: [], starwipe: [], zoomblur: [] };
+const L = { impact: [], focus: [], shake: [], ca: [], rays: [], bloom: [], particles: [], ring: [], card: [], cutin: [], menacing: [], smear: [], spin: [], starwipe: [], zoomblur: [], slash: [] };
 let QUIET = [];
 const DISTORT = ['impact', 'shake', 'ca', 'zoomblur', 'smear'];
 function init() {
@@ -344,9 +352,11 @@ VFX.render = t => {
   const nN = [], nS = [];
   for (const e of L.focus) if (live(e, t)) nN.push(() => drawFocus(ctxN, e, t));
   for (const e of L.ring) if (live(e, t)) nN.push(() => drawRing(ctxN, e, t));
-  for (const e of L.rays) if (live(e, t)) nS.push(() => drawRays(ctxS, e, t));
+  // rays light a dark ground (screen); on the app's ivory they are painted (normal blending, a deeper colour)
+  for (const e of L.rays) if (live(e, t)) (e.blend === 'normal' ? nN : nS).push(() => drawRays(e.blend === 'normal' ? ctxN : ctxS, e, t));
   for (const e of L.particles) if (live(e, t)) (e.kind === 'motes' ? nS : nN).push(() => PART[e.kind](e.kind === 'motes' ? ctxS : ctxN, e, t));
   for (const e of L.smear) if (live(e, t)) nS.push(() => drawStreaks(ctxS, e, t));
+  for (const e of L.slash) if (live(e, t)) nN.push(() => drawSlash(ctxN, e, t));
   paint(cvN, ctxN, nN, 'N'); paint(cvS, ctxS, nS, 'S');
   // ---- the set pieces
   renderCards(t); renderCutins(t); renderMenacing(t); renderSpin(t); renderWipe(t);
@@ -470,7 +480,8 @@ function drawRays(ctx, e, t) {
   if (e.at === 'comp:evolution' && rect) { cx = rect.x + rect.w / 2; cy = rect.y + rect.h * .4; }
   const reach = 300 + 1500 * eOut(u / .45), n = 26, turn = u * .22 + R(1, seed) * TAU;
   const g = ctx.createRadialGradient(cx, cy, 40, cx, cy, reach);
-  g.addColorStop(0, rgba(col, .95)); g.addColorStop(.35, rgba(col, .5)); g.addColorStop(1, rgba(col, 0));
+  const pa = e.blend === 'normal' ? .42 : 1;
+  g.addColorStop(0, rgba(col, .95 * pa)); g.addColorStop(.35, rgba(col, .5 * pa)); g.addColorStop(1, rgba(col, 0));
   ctx.globalAlpha = cl(k); ctx.fillStyle = g; ctx.filter = 'blur(6px)';
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
@@ -480,15 +491,46 @@ function drawRays(ctx, e, t) {
   ctx.fill();
   // the core glow
   const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, 520);
-  g2.addColorStop(0, rgba(col, .55)); g2.addColorStop(1, rgba(col, 0));
+  g2.addColorStop(0, rgba(col, .55 * pa)); g2.addColorStop(1, rgba(col, 0));
   ctx.filter = 'none'; ctx.fillStyle = g2; ctx.fillRect(cx - 520, cy - 520, 1040, 1040);
   // cut the window (or the evolution's text box) out: the rays come from behind it
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; ctx.filter = 'blur(10px)'; ctx.fillStyle = '#000';
-  if (rect && e.mask === 'window') ctx.fillRect(rect.x + 4, rect.y + 4, rect.w - 8, rect.h - 8);
+  const masks = [].concat(e.mask || []);
+  if (rect && masks.includes('window')) ctx.fillRect(rect.x + 4, rect.y + 4, rect.w - 8, rect.h - 8);
+  for (const m of masks) if (m.startsWith('box:')) for (const r of shotsAt(t)) { const b = boxRect(r, m.slice(4), t); if (b) ctx.fillRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); }
   // the evolution: not over its text box, and from behind the creature (the middle of the upper picture)
-  if (rect && e.mask === 'box') { ctx.fillRect(rect.x, rect.y + rect.h * .64, rect.w, rect.h * .4); ctx.fillRect(rect.x + rect.w * .25, rect.y + rect.h * .04, rect.w * .5, rect.h * .58); }
+  if (rect && masks.includes('box')) { ctx.fillRect(rect.x, rect.y + rect.h * .64, rect.w, rect.h * .4); ctx.fillRect(rect.x + rect.w * .25, rect.y + rect.h * .04, rect.w * .5, rect.h * .58); }
   // nothing over a page of text in the picture: the README's Notepad window, under its own camera
   for (const q of livePolys('readme', '#np', t)) { ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fill(); }
+}
+/** A panel's slash-in: speed lines streaking across it along the slash (from the upper right), a bright blade stroke
+ * first; on the panel the scene tags (at 'el:...'), else in the frame's top and bottom bands. */
+function drawSlash(ctx, e, t) {
+  const u = (t - e.t) / e.d, A = anchorOr(e, t, e.t), seed = hashId(e.id), fn = frameNo(t);
+  const r = A.none || !A.rect ? null : A.rect;
+  const col = e.tone === 'dark' ? [255, 255, 255] : [10, 10, 12], al = u < .25 ? 1 : 1 - eIn((u - .25) / .75);
+  const ang = -.42, ca = Math.cos(ang), sa = Math.sin(ang);
+  const bands = r ? [r] : [{ x: 0, y: 0, w: W, h: H * .2 }, { x: 0, y: H * .8, w: W, h: H * .2 }];
+  for (const b of bands) {
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, span = Math.hypot(b.w, b.h);
+    ctx.translate(cx, cy); ctx.rotate(ang);
+    ctx.fillStyle = rgba(col, .85 * al);
+    for (let i = 0; i < 44; i++) {
+      const off = (R(i + fn * 37, seed) - .5) * span, len = (.25 + .5 * R(i + fn * 11, seed + 1)) * span, w = 1.5 + 7 * Math.pow(R(i + fn * 5, seed + 2), 2);
+      const x = -span / 2 + (R(i, seed + 3) * span) - u * span * .8;
+      ctx.beginPath(); ctx.moveTo(x, off); ctx.lineTo(x + len, off - w / 2); ctx.lineTo(x + len, off + w / 2); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // the blade: one bright stroke across the panel at the slash, gone in a third of the burst
+    if (u < .33) {
+      const k = 1 - u / .33, x0 = b.x - 40, y0 = b.y + b.h * .85, x1 = b.x + b.w + 40, y1 = b.y + b.h * .15;
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = rgba([255, 244, 214], .9 * k); ctx.lineWidth = 26 * k + 4; ctx.shadowColor = 'rgba(211,161,74,.9)'; ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * eOut(u / .33 + .2), y0 + (y1 - y0) * eOut(u / .33 + .2)); ctx.stroke();
+      ctx.restore();
+    }
+  }
 }
 /** A smear's strength at t: rising to the cut (eased in), then the landing (2 frames, falling fast). */
 const smearK_ = (e, t) => (t < e.t ? Math.pow(cl((t - (e.t - e.d)) / e.d), 2.2) : .42 * Math.pow(1 - cl((t - e.t) / e.din), 1.5));
@@ -553,7 +595,9 @@ const PART = {
     for (let i = 0; i < 26; i++) {                           // embers off the card's edges
       const life = .6 + .6 * R(i, seed), ph = R(i, seed + 1) * life, el = t - e.a + ph, cyc = Math.floor(el / life), age = el - cyc * life, j = i * 331 + cyc * 17;
       const side = R(j, seed + 8), ex = side < .5 ? r.x + r.w * R(j, seed + 2) : (side < .75 ? r.x - 10 : r.x + r.w + 10), ey = side < .5 ? r.y + r.h + 6 : r.y + r.h * R(j, seed + 3);
-      const x = ex + Math.sin(age * 5 + i) * 10, y = ey - (140 + 240 * R(j, seed + 4)) * age;
+      const calm = e.settle != null && t >= e.settle ? .45 : 1;          // the held card: slower, softer
+      if (calm < 1 && i % 2) continue;
+      const x = ex + Math.sin(age * 5 * calm + i) * 10, y = ey - (140 + 240 * R(j, seed + 4)) * calm * age;
       const al = k * Math.sin(Math.PI * age / life);
       ember(ctx, x, y, x + Math.sin(age * 5 + i) * 3, y + 14 + 10 * R(j, 9), 2.2 + 2 * R(j, seed + 5), al);
     }
@@ -572,12 +616,13 @@ const PART = {
   glints(ctx, e, t) {
     const A = anchorOr(e, t, e.a), seed = e.seed || 5, k = env(e, t, .2, .2);
     const r = A.rect || { x: A.x - 290, y: A.y - 400, w: 580, h: 800 };
-    for (let i = 0; i < 16; i++) {
+    const held = e.hold != null && t >= e.hold, n = held ? 32 : 16, big = held ? 1.35 : 1;
+    for (let i = 0; i < n; i++) {
       const life = .5 + .4 * R(i, seed), ph = R(i, seed + 1) * life * 2.2, el = t - e.a + ph, cyc = Math.floor(el / (life * 2.2)), age = el - cyc * life * 2.2;
       if (age > life) continue;
       const j = i * 71 + cyc * 13, edge = R(j, seed + 2) < .6;
       const x = r.x + r.w * (edge ? (R(j, seed + 3) < .5 ? .04 : .96) : .1 + .8 * R(j, seed + 4)), y = r.y + r.h * (.05 + .9 * R(j, seed + 5));
-      star(ctx, x, y, (26 + 40 * R(j, seed + 6)) * Math.sin(Math.PI * age / life), age * 1.5, k);
+      star(ctx, x, y, big * (26 + 40 * R(j, seed + 6)) * Math.sin(Math.PI * age / life), age * 1.5, k);
     }
     if (e.burst != null && t >= e.burst && t < e.burst + .55) {
       const u = (t - e.burst) / .55;
@@ -658,9 +703,9 @@ const CARDS = [];
 const SLOT_M = 52;
 function slotXY(name, w, h) {
   const L0 = SLOT_M, R0 = W - SLOT_M - w, T0 = 64, M0 = Math.round((H - h) / 2) - 32, B0 = H - 200 - h, B2 = B0 - h - 18;
-  const BB = H - 24 - h;                                       // low: only where no subtitle is up (they are avoided)
+  const BB = H - 24 - h, BS = H - 124 - h;                     // low: only where no subtitle is up; or just above one
   return { tl: [L0, T0], tr: [R0, T0], ml: [L0, M0], mr: [R0, M0], bl: [L0, B0], br: [R0, B0], bl2: [L0, B2], br2: [R0, B2],
-    bb: [L0, BB], bb2: [L0, BB - h - 12], rb: [R0, BB], rb2: [R0, BB - h - 12] }[name];
+    bs: [L0, BS], rs: [R0, BS], bb: [L0, BB], bb2: [L0, BB - h - 12], rb: [R0, BB], rb2: [R0, BB - h - 12] }[name];
 }
 // the capture's boxes a card must not cover: the composer while words arrive, the bubble, Barnaby's line, cards ...
 const KEEP = ['say', 'bubble', 'card', 'receipt', 'kept', 'pin_q', 'bars', 'primary', 'secondary', 'talk', 'welcome', 'plan', 'live'];
@@ -678,7 +723,7 @@ function avoidAt(t) {
   for (const c of CUES.captions || []) {
     const k = TALKS.get(+c.line);
     if (c.who === 'Barnaby' || (k && !k.heard_from)) continue;
-    if (t >= c.a - .15 && t < (c.end || c.b) + .4 && sceneAt(c.a) === sceneAt(t)) out.push({ x: 0, y: 880, w: W, h: 200, why: 'subtitle ' + c.key });
+    if (t >= c.a - .15 && t < (c.end || c.b) + .4 && sceneAt(c.a) === sceneAt(t)) out.push({ x: 0, y: 968, w: W, h: 112, why: 'subtitle ' + c.key });
   }
   return out;
 }
@@ -783,11 +828,15 @@ function renderCutins(t) {
     setS(c.e2, 'clipPath', polyCSS(bandPoly(x0 - 60, xb + 60, 22)));
     // the close-up: the capture's own frame (held on the press once it has clicked), the clicked box at the band's
     // middle, pushing in, feathered into the brass at both ends
+    // the hit-stop: from the click to the end of its held beat everything in the panel stops on the pressed frame
+    const hold = e.hold || 0, inHold = t >= e.t && t < e.t + hold, tf = inHold ? e.t : t >= e.t + hold ? t - hold : t;
     const tau = Math.min(t, e.t + .1);
     const url = c.S.url(tau);
     if (url !== c.cur) { c.cur = url; c.img.src = url; G.__pending.push(c.img.decode().catch(() => {})); }
     // a close-up past the capture's 1:1 (about 1.5x its pixels): for half a second, under speed lines
-    const ps = c.S.px[0] / c.S.css[0], zc = c.S.ceil * (1.38 + .14 * eOut((t - e.a) / (e.b - e.a)));
+    const ps = c.S.px[0] / c.S.css[0], dur = e.b - e.a - hold;
+    let zc = c.S.ceil * (1.38 + .14 * eOut((tf - e.a) / dur));
+    if (inHold) zc *= 1 + .07 * Math.pow(1 - (t - e.t) / hold, 3);       // the hit: a punch in that settles over the hold
     const mx = W / 2 + 30, my = (BAND.y0 + BAND.y1) / 2 + BAND.slope * mx, rot = -4, sl = (1 - kin) * 180 - kout * 180;
     setS(c.img, 'transform', `translate(${f1(mx + sl - WIN.x)}px,${f1(my)}px) rotate(${rot}deg) scale(${f4(zc / ps)}) translate(${f1(-c.cx * ps)}px,${f1(-c.cy * ps)}px)`);
     // the pointer, in the same close-up
@@ -795,13 +844,14 @@ function renderCutins(t) {
     const px = mx + sl + dx * Math.cos(a) - dy * Math.sin(a), py = my + dx * Math.sin(a) + dy * Math.cos(a);
     setS(c.arrow.el, 'transform', `translate(${f1(px - 1.5 * zc)}px,${f1(py - 1.5 * zc)}px) rotate(${rot}deg) scale(${f3(zc)})`);
     setS(c.arrow.el, 'display', p.hidden ? 'none' : 'block');
-    // the press: a burst of light out of the pointer's tip
-    const kf = t >= e.t ? Math.max(0, 1 - (t - e.t) / .16) : 0;
-    setS(c.fx, 'opacity', f3(kf));
-    setS(c.fx, 'background', `radial-gradient(circle at ${f1(px)}px ${f1(py)}px, rgba(255,255,255,.95) 0, rgba(255,236,190,.6) ${f1(60 + 120 * (1 - kf))}px, rgba(255,236,190,0) ${f1(160 + 260 * (1 - kf))}px)`);
-    // speed lines: bold ones in the brass behind, faint ones over the close-up
-    bandLines(c.c0.getContext('2d'), c, t, 54, .85, [255, 244, 214]);
-    bandLines(c.c1.getContext('2d'), c, t, 18, .32, [255, 255, 255]);
+    // the press: a freeze-flash (a frame of white over the panel, then a burst of light out of the pointer's tip that
+    // holds and dims through the held beat)
+    const k0 = t >= e.t && t < e.t + 1 / FPS ? 1 : 0, kf = t >= e.t ? Math.max(0, 1 - (t - e.t) / Math.max(.16, hold + .1)) : 0;
+    setS(c.fx, 'opacity', f3(Math.max(kf, k0)));
+    setS(c.fx, 'background', k0 ? 'rgba(255,255,255,.9)' : `radial-gradient(circle at ${f1(px)}px ${f1(py)}px, rgba(255,255,255,.95) 0, rgba(255,236,190,.6) ${f1(60 + 120 * (1 - kf))}px, rgba(255,236,190,0) ${f1(160 + 260 * (1 - kf))}px)`);
+    // speed lines: bold ones in the brass behind, faint ones over the close-up; frozen through the hold
+    bandLines(c.c0.getContext('2d'), c, tf, 54, .85, [255, 244, 214]);
+    bandLines(c.c1.getContext('2d'), c, tf, 18, .32, [255, 255, 255]);
   }
 }
 

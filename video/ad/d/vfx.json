@@ -3,7 +3,7 @@
  "clock": {
   "file": "video/ad/d/cues.json",
   "version": "d 1.1 (concept D's clock, the firm edit, 28 Nov 2026: video/ad/d/SCRIPT.md; timed from the voices by video/ad/d/audio/layout_d.py)",
-  "duration": 203.2,
+  "duration": 194.06,
   "fps": 15
  },
  "rules": {
@@ -109,21 +109,23 @@
    "id": "card_theo",
    "fx": "card",
    "a": 11.373,
-   "b": 13.454,
+   "b": 13.303,
    "who": "THEO",
    "line": "Wrote the shop's system at 14.|Leaving for Lisbon.",
    "slots": [
+    "bs",
     "bb",
     "bl",
     "ml"
    ],
-   "from": "talk.summon_wrote.bubble (his first bubble)"
+   "read": 3.1,
+   "from": "marks.summon_card_theo"
   },
   {
    "id": "summon_bloom",
    "fx": "bloom",
-   "a": 11.729,
-   "b": 12.629,
+   "a": 12.443,
+   "b": 13.343,
    "k": 0.75,
    "tint": [
     0.55,
@@ -135,7 +137,7 @@
   {
    "id": "summon_chime.ca",
    "fx": "ca",
-   "t": 11.729,
+   "t": 12.443,
    "d": 0.2,
    "amp": 5,
    "from": "hits.summon_chime"
@@ -143,8 +145,8 @@
   {
    "id": "summon_motes",
    "fx": "particles",
-   "a": 11.729,
-   "b": 18.157,
+   "a": 12.443,
+   "b": 18.871,
    "kind": "motes",
    "at": "comp:system",
    "seed": 11,
@@ -153,8 +155,8 @@
   {
    "id": "summon_rays",
    "fx": "rays",
-   "a": 11.729,
-   "b": 12.979,
+   "a": 12.443,
+   "b": 13.693,
    "at": "comp:system",
    "color": "#7CC8FF",
    "k": 0.75,
@@ -164,24 +166,25 @@
   {
    "id": "card_barnaby",
    "fx": "card",
-   "a": 11.979,
-   "b": 13.454,
+   "a": 13.343,
+   "b": 15.143,
    "who": "BARNABY",
    "line": "Butler. Just summoned.",
    "slots": [
-    "bb2",
-    "bl2",
+    "bs",
     "bb",
+    "bl",
     "tl"
    ],
+   "read": 1.8,
    "enter": "right",
-   "from": "marks.summon_summoned (the summoning)"
+   "from": "marks.summon_card_barnaby"
   },
   {
    "id": "quest_bloom",
    "fx": "bloom",
-   "a": 14.104,
-   "b": 14.704,
+   "a": 14.819,
+   "b": 15.419,
    "k": 0.45,
    "tint": [
     0.55,
@@ -193,7 +196,7 @@
   {
    "id": "quest_chime.ca",
    "fx": "ca",
-   "t": 15.3,
+   "t": 16.014,
    "d": 0.2,
    "amp": 3,
    "from": "hits.quest_chime"
@@ -201,7 +204,7 @@
   {
    "id": "chant1_BAR.shake",
    "fx": "shake",
-   "t": 18.157,
+   "t": 18.871,
    "d": 0.26,
    "amp": 8,
    "from": "hits.title_slam + 0 beats (the chant)"
@@ -209,21 +212,21 @@
   {
    "id": "title_bloom",
    "fx": "bloom",
-   "a": 18.157,
-   "b": 19.557,
+   "a": 18.871,
+   "b": 20.271,
    "k": 0.55,
    "tint": [
     1,
     0.82,
     0.5
    ],
-   "peak": 18.407,
+   "peak": 19.121,
    "from": "hits.title_slam"
   },
   {
    "id": "chant1_NA.shake",
    "fx": "shake",
-   "t": 18.514,
+   "t": 19.228,
    "d": 0.26,
    "amp": 8,
    "from": "hits.title_slam + 1 beat (the chant)"
@@ -231,7 +234,7 @@
   {
    "id": "chant1_BY.shake",
    "fx": "shake",
-   "t": 18.871,
+   "t": 19.585,
    "d": 0.26,
    "amp": 12,
    "from": "hits.title_slam + 2 beats (the chant)"
@@ -239,7 +242,7 @@
   {
    "id": "ep1_slam.ca",
    "fx": "ca",
-   "t": 22.086,
+   "t": 22.8,
    "d": 0.2,
    "amp": 9,
    "from": "hits.ep1_slam"
@@ -247,7 +250,7 @@
   {
    "id": "ep1_slam.focus",
    "fx": "focus",
-   "t": 22.086,
+   "t": 22.8,
    "d": 0.32,
    "tone": "light",
    "at": "centre",
@@ -257,14 +260,14 @@
   {
    "id": "ep1_slam.impact",
    "fx": "impact",
-   "t": 22.086,
+   "t": 22.8,
    "frames": 2,
    "from": "hits.ep1_slam"
   },
   {
    "id": "ep1_slam.shake",
    "fx": "shake",
-   "t": 22.086,
+   "t": 22.8,
    "d": 0.42,
    "amp": 14,
    "from": "hits.ep1_slam"
@@ -272,8 +275,8 @@
   {
    "id": "card_martin",
    "fx": "card",
-   "a": 24.666,
-   "b": 27.566,
+   "a": 25.38,
+   "b": 27.48,
    "who": "MARTIN",
    "line": "Owner. Does not do computers.",
    "slots": [
@@ -281,12 +284,13 @@
     "ml",
     "tr"
    ],
+   "read": 2.1,
    "from": "talk.ep1_fix.press (his first press)"
   },
   {
    "id": "ep1_scouter.ca",
    "fx": "ca",
-   "t": 41.729,
+   "t": 42.443,
    "d": 0.2,
    "amp": 4,
    "from": "hits.ep1_scouter"
@@ -294,42 +298,42 @@
   {
    "id": "ep1_lock.ca",
    "fx": "ca",
-   "t": 43.157,
+   "t": 43.871,
    "d": 0.2,
    "amp": 5,
    "from": "hits.ep1_scouter_16ths"
   },
   {
-   "id": "ep1_squeal.ca",
+   "id": "ep1_punchline.ca",
    "fx": "ca",
-   "t": 44.586,
+   "t": 45.3,
    "d": 0.22,
    "amp": 9,
-   "from": "hits.ep1_squeal"
+   "from": "marks.ep1_punchline (hits.ep1_squeal)"
   },
   {
-   "id": "ep1_squeal.focus",
+   "id": "ep1_punchline.focus",
    "fx": "focus",
-   "t": 44.586,
+   "t": 45.3,
    "d": 0.32,
    "tone": "light",
    "at": "centre",
    "n": 96,
-   "from": "hits.ep1_squeal"
+   "from": "marks.ep1_punchline (hits.ep1_squeal)"
   },
   {
-   "id": "ep1_squeal.shake",
+   "id": "ep1_punchline.shake",
    "fx": "shake",
-   "t": 44.586,
+   "t": 45.3,
    "d": 0.4,
    "amp": 12,
-   "from": "hits.ep1_squeal"
+   "from": "marks.ep1_punchline (hits.ep1_squeal)"
   },
   {
    "id": "qc1_bloom",
    "fx": "bloom",
-   "a": 47.8,
-   "b": 48.5,
+   "a": 47.086,
+   "b": 47.786,
    "k": 0.55,
    "tint": [
     0.6,
@@ -341,7 +345,7 @@
   {
    "id": "qc1_chime.ca",
    "fx": "ca",
-   "t": 47.8,
+   "t": 47.086,
    "d": 0.2,
    "amp": 5,
    "from": "hits.qc1_chime"
@@ -349,8 +353,8 @@
   {
    "id": "qc1_motes",
    "fx": "particles",
-   "a": 47.8,
-   "b": 48.871,
+   "a": 47.086,
+   "b": 49.229,
    "kind": "motes",
    "at": "comp:system",
    "seed": 21,
@@ -359,8 +363,8 @@
   {
    "id": "qc1_rays",
    "fx": "rays",
-   "a": 47.8,
-   "b": 48.871,
+   "a": 47.086,
+   "b": 49.229,
    "at": "comp:system",
    "color": "#7CC8FF",
    "k": 0.8,
@@ -370,7 +374,7 @@
   {
    "id": "qc1_spin",
    "fx": "spin",
-   "t": 47.8,
+   "t": 47.086,
    "d": 0.46,
    "scene": "qc1",
    "from": "marks.qc1_in"
@@ -378,15 +382,15 @@
   {
    "id": "qc1_wipe",
    "fx": "starwipe",
-   "a": 48.571,
-   "b": 48.871,
+   "a": 48.929,
+   "b": 49.229,
    "scene": "qc1",
    "from": "marks.qc1_out (the cut)"
   },
   {
    "id": "ep2_slam.ca",
    "fx": "ca",
-   "t": 48.871,
+   "t": 49.229,
    "d": 0.2,
    "amp": 9,
    "from": "hits.ep2_slam"
@@ -394,7 +398,7 @@
   {
    "id": "ep2_slam.focus",
    "fx": "focus",
-   "t": 48.871,
+   "t": 49.229,
    "d": 0.32,
    "tone": "light",
    "at": "centre",
@@ -404,14 +408,14 @@
   {
    "id": "ep2_slam.impact",
    "fx": "impact",
-   "t": 48.871,
+   "t": 49.229,
    "frames": 2,
    "from": "hits.ep2_slam"
   },
   {
    "id": "ep2_slam.shake",
    "fx": "shake",
-   "t": 48.871,
+   "t": 49.229,
    "d": 0.42,
    "amp": 14,
    "from": "hits.ep2_slam"
@@ -419,17 +423,18 @@
   {
    "id": "ep2_cutin",
    "fx": "cutin",
-   "a": 62.551,
-   "b": 63.111,
-   "t": 62.811,
+   "a": 62.909,
+   "b": 63.869,
+   "t": 63.169,
+   "hold": 0.4,
    "box": "primary",
    "label": "Give him the key",
-   "from": "marks.ep2_key_click"
+   "from": "marks.ep2_key_click, ep2_hold"
   },
   {
    "id": "ep2_key_click.ca",
    "fx": "ca",
-   "t": 62.811,
+   "t": 63.169,
    "d": 0.16,
    "amp": 4,
    "from": "marks.ep2_key_click"
@@ -437,8 +442,8 @@
   {
    "id": "qc2_bloom",
    "fx": "bloom",
-   "a": 69.943,
-   "b": 70.643,
+   "a": 70.657,
+   "b": 71.357,
    "k": 0.55,
    "tint": [
     0.6,
@@ -450,7 +455,7 @@
   {
    "id": "qc2_chime.ca",
    "fx": "ca",
-   "t": 69.943,
+   "t": 70.657,
    "d": 0.2,
    "amp": 5,
    "from": "hits.qc2_chime"
@@ -458,8 +463,8 @@
   {
    "id": "qc2_motes",
    "fx": "particles",
-   "a": 69.943,
-   "b": 71.014,
+   "a": 70.657,
+   "b": 72.8,
    "kind": "motes",
    "at": "comp:system",
    "seed": 22,
@@ -468,8 +473,8 @@
   {
    "id": "qc2_rays",
    "fx": "rays",
-   "a": 69.943,
-   "b": 71.014,
+   "a": 70.657,
+   "b": 72.8,
    "at": "comp:system",
    "color": "#7CC8FF",
    "k": 0.8,
@@ -479,7 +484,7 @@
   {
    "id": "qc2_spin",
    "fx": "spin",
-   "t": 69.943,
+   "t": 70.657,
    "d": 0.46,
    "scene": "qc2",
    "from": "marks.qc2_in"
@@ -487,15 +492,15 @@
   {
    "id": "qc2_wipe",
    "fx": "starwipe",
-   "a": 70.714,
-   "b": 71.014,
+   "a": 72.5,
+   "b": 72.8,
    "scene": "qc2",
    "from": "marks.qc2_out (the cut)"
   },
   {
    "id": "ep3_slam.ca",
    "fx": "ca",
-   "t": 71.014,
+   "t": 72.8,
    "d": 0.2,
    "amp": 9,
    "from": "hits.ep3_slam"
@@ -503,7 +508,7 @@
   {
    "id": "ep3_slam.focus",
    "fx": "focus",
-   "t": 71.014,
+   "t": 72.8,
    "d": 0.32,
    "tone": "light",
    "at": "centre",
@@ -513,38 +518,40 @@
   {
    "id": "ep3_slam.impact",
    "fx": "impact",
-   "t": 71.014,
+   "t": 72.8,
    "frames": 2,
    "from": "hits.ep3_slam"
   },
   {
    "id": "ep3_slam.shake",
    "fx": "shake",
-   "t": 71.014,
+   "t": 72.8,
    "d": 0.42,
    "amp": 14,
    "from": "hits.ep3_slam"
   },
   {
-   "id": "ep3_cut2_smear",
-   "fx": "smear",
-   "t": 79.904,
-   "d": 0.21,
-   "din": 0.083,
-   "from": "marks.ep3_cut2"
+   "id": "ep3_panel2_slash",
+   "fx": "slash",
+   "t": 78.82,
+   "d": 0.34,
+   "at": "el:[data-panel=\"2\"]",
+   "tone": "light",
+   "from": "marks.ep3_panel2_in"
   },
   {
-   "id": "ep3_cut3_smear",
-   "fx": "smear",
-   "t": 83.334,
-   "d": 0.21,
-   "din": 0.083,
-   "from": "marks.ep3_cut3"
+   "id": "ep3_panel3_slash",
+   "fx": "slash",
+   "t": 79.78,
+   "d": 0.34,
+   "at": "el:[data-panel=\"3\"]",
+   "tone": "light",
+   "from": "marks.ep3_panel3_in"
   },
   {
    "id": "ep3_fu.ca",
    "fx": "ca",
-   "t": 94.943,
+   "t": 91.371,
    "d": 0.18,
    "amp": 5,
    "from": "hits.ep3_fu"
@@ -552,7 +559,7 @@
   {
    "id": "ep3_fu.shake",
    "fx": "shake",
-   "t": 94.943,
+   "t": 91.371,
    "d": 0.26,
    "amp": 6,
    "from": "hits.ep3_fu"
@@ -560,18 +567,19 @@
   {
    "id": "ep3_sparks",
    "fx": "particles",
-   "a": 94.943,
-   "b": 97.743,
+   "a": 91.371,
+   "b": 94.171,
    "kind": "sparks",
-   "at": "box:card",
-   "burst": 96.371,
+   "at": "box:card|box:kept",
+   "burst": 92.8,
+   "settle": 93.48,
    "seed": 33,
    "from": "hits.ep3_fu..marks.ep3_fusion_out"
   },
   {
    "id": "ep3_sion.ca",
    "fx": "ca",
-   "t": 95.657,
+   "t": 92.086,
    "d": 0.18,
    "amp": 7,
    "from": "hits.ep3_sion"
@@ -579,7 +587,7 @@
   {
    "id": "ep3_sion.shake",
    "fx": "shake",
-   "t": 95.657,
+   "t": 92.086,
    "d": 0.3,
    "amp": 9,
    "from": "hits.ep3_sion"
@@ -587,20 +595,20 @@
   {
    "id": "ep3_ha_bloom",
    "fx": "bloom",
-   "a": 96.371,
-   "b": 96.971,
+   "a": 92.8,
+   "b": 94.171,
    "k": 0.3,
    "tint": [
     1,
     0.85,
     0.45
    ],
-   "from": "hits.ep3_ha"
+   "from": "hits.ep3_ha..marks.ep3_fusion_out"
   },
   {
    "id": "ep3_ha_ring",
    "fx": "ring",
-   "t": 96.371,
+   "t": 92.8,
    "d": 0.62,
    "at": "click",
    "color": "#FFC94A",
@@ -609,7 +617,7 @@
   {
    "id": "ep3_ha.ca",
    "fx": "ca",
-   "t": 96.371,
+   "t": 92.8,
    "d": 0.22,
    "amp": 12,
    "from": "hits.ep3_ha"
@@ -617,7 +625,7 @@
   {
    "id": "ep3_ha.focus",
    "fx": "focus",
-   "t": 96.371,
+   "t": 92.8,
    "d": 0.32,
    "tone": "light",
    "at": "click",
@@ -627,14 +635,14 @@
   {
    "id": "ep3_ha.impact",
    "fx": "impact",
-   "t": 96.371,
+   "t": 92.8,
    "frames": 2,
    "from": "hits.ep3_ha"
   },
   {
    "id": "ep3_ha.shake",
    "fx": "shake",
-   "t": 96.371,
+   "t": 92.8,
    "d": 0.45,
    "amp": 14,
    "from": "hits.ep3_ha"
@@ -642,8 +650,8 @@
   {
    "id": "qc3_bloom",
    "fx": "bloom",
-   "a": 105.3,
-   "b": 106,
+   "a": 102.8,
+   "b": 103.5,
    "k": 0.55,
    "tint": [
     0.6,
@@ -655,7 +663,7 @@
   {
    "id": "qc3_chime.ca",
    "fx": "ca",
-   "t": 105.3,
+   "t": 102.8,
    "d": 0.2,
    "amp": 5,
    "from": "hits.qc3_chime"
@@ -663,8 +671,8 @@
   {
    "id": "qc3_motes",
    "fx": "particles",
-   "a": 105.3,
-   "b": 106.371,
+   "a": 102.8,
+   "b": 104.943,
    "kind": "motes",
    "at": "comp:system",
    "seed": 23,
@@ -673,8 +681,8 @@
   {
    "id": "qc3_rays",
    "fx": "rays",
-   "a": 105.3,
-   "b": 106.371,
+   "a": 102.8,
+   "b": 104.943,
    "at": "comp:system",
    "color": "#7CC8FF",
    "k": 0.8,
@@ -684,7 +692,7 @@
   {
    "id": "qc3_spin",
    "fx": "spin",
-   "t": 105.3,
+   "t": 102.8,
    "d": 0.46,
    "scene": "qc3",
    "from": "marks.qc3_in"
@@ -692,15 +700,15 @@
   {
    "id": "qc3_wipe",
    "fx": "starwipe",
-   "a": 106.071,
-   "b": 106.371,
+   "a": 104.643,
+   "b": 104.943,
    "scene": "qc3",
    "from": "marks.qc3_out (the cut)"
   },
   {
    "id": "ep4_slam.ca",
    "fx": "ca",
-   "t": 106.371,
+   "t": 104.943,
    "d": 0.2,
    "amp": 9,
    "from": "hits.ep4_slam"
@@ -708,7 +716,7 @@
   {
    "id": "ep4_slam.focus",
    "fx": "focus",
-   "t": 106.371,
+   "t": 104.943,
    "d": 0.32,
    "tone": "light",
    "at": "centre",
@@ -718,14 +726,14 @@
   {
    "id": "ep4_slam.impact",
    "fx": "impact",
-   "t": 106.371,
+   "t": 104.943,
    "frames": 2,
    "from": "hits.ep4_slam"
   },
   {
    "id": "ep4_slam.shake",
    "fx": "shake",
-   "t": 106.371,
+   "t": 104.943,
    "d": 0.42,
    "amp": 14,
    "from": "hits.ep4_slam"
@@ -733,8 +741,8 @@
   {
    "id": "ep4_menacing",
    "fx": "menacing",
-   "a": 132.371,
-   "b": 137.241,
+   "a": 130.943,
+   "b": 135.813,
    "box": "card",
    "seed": 7,
    "from": "voice.ep4_needs..marks.ep4_spell_in"
@@ -742,42 +750,59 @@
   {
    "id": "ep4_glints",
    "fx": "particles",
-   "a": 137.281,
-   "b": 140.3,
+   "a": 135.853,
+   "b": 141.014,
    "kind": "glints",
    "at": "comp:card",
-   "burst": 139.586,
+   "burst": 138.157,
+   "hold": 138.157,
    "seed": 55,
    "from": "marks.ep4_spell_in..ep4_spell_out"
   },
   {
    "id": "ep4_swell_bloom",
    "fx": "bloom",
-   "a": 138.871,
-   "b": 140.086,
+   "a": 137.443,
+   "b": 141.014,
    "k": 0.7,
    "tint": [
     0.7,
     1,
     0.95
    ],
-   "peak": 139.586,
-   "from": "hits.ep4_swell..marks.ep4_add_click"
+   "peak": 138.157,
+   "from": "hits.ep4_swell..marks.ep4_spell_out"
+  },
+  {
+   "id": "ep4_activation_rays",
+   "fx": "rays",
+   "a": 138.157,
+   "b": 141.014,
+   "at": "comp:card",
+   "color": "#12B79E",
+   "k": 0.9,
+   "mask": [
+    "window",
+    "box:card"
+   ],
+   "blend": "normal",
+   "from": "marks.ep4_add_click..ep4_spell_out (the activation held)"
   },
   {
    "id": "ep4_cutin",
    "fx": "cutin",
-   "a": 139.326,
-   "b": 139.886,
-   "t": 139.586,
+   "a": 137.897,
+   "b": 138.857,
+   "t": 138.157,
+   "hold": 0.4,
    "box": "primary",
    "label": "Yes, add it",
-   "from": "marks.ep4_add_click"
+   "from": "marks.ep4_add_click, ep4_hold..ep4_activated"
   },
   {
    "id": "ep4_ring",
    "fx": "ring",
-   "t": 139.586,
+   "t": 138.157,
    "d": 0.6,
    "at": "click",
    "color": "#5FF0D8",
@@ -786,7 +811,7 @@
   {
    "id": "ep4_stab.ca",
    "fx": "ca",
-   "t": 139.586,
+   "t": 138.157,
    "d": 0.22,
    "amp": 12,
    "from": "marks.ep4_add_click (hits.ep4_stab)"
@@ -794,7 +819,7 @@
   {
    "id": "ep4_stab.focus",
    "fx": "focus",
-   "t": 139.586,
+   "t": 138.157,
    "d": 0.32,
    "tone": "light",
    "at": "click",
@@ -804,14 +829,14 @@
   {
    "id": "ep4_stab.impact",
    "fx": "impact",
-   "t": 139.586,
+   "t": 138.157,
    "frames": 2,
    "from": "marks.ep4_add_click (hits.ep4_stab)"
   },
   {
    "id": "ep4_stab.shake",
    "fx": "shake",
-   "t": 139.586,
+   "t": 138.157,
    "d": 0.42,
    "amp": 14,
    "from": "marks.ep4_add_click (hits.ep4_stab)"
@@ -819,8 +844,8 @@
   {
    "id": "evo_bloom",
    "fx": "bloom",
-   "a": 145.3,
-   "b": 146.1,
+   "a": 146.014,
+   "b": 146.814,
    "k": 0.45,
    "tint": [
     1,
@@ -832,8 +857,8 @@
   {
    "id": "evo_rays",
    "fx": "rays",
-   "a": 145.3,
-   "b": 149.943,
+   "a": 146.014,
+   "b": 150.657,
    "at": "comp:evolution",
    "color": "#FFF4DC",
    "k": 0.7,
@@ -843,7 +868,7 @@
   {
    "id": "evo_reveal.ca",
    "fx": "ca",
-   "t": 145.3,
+   "t": 146.014,
    "d": 0.2,
    "amp": 8,
    "from": "hits.evo_reveal"
@@ -851,14 +876,14 @@
   {
    "id": "evo_reveal.impact",
    "fx": "impact",
-   "t": 145.3,
+   "t": 146.014,
    "frames": 2,
    "from": "hits.evo_reveal"
   },
   {
    "id": "evo_reveal.shake",
    "fx": "shake",
-   "t": 145.3,
+   "t": 146.014,
    "d": 0.34,
    "amp": 10,
    "from": "hits.evo_reveal"
@@ -866,8 +891,8 @@
   {
    "id": "qc4_bloom",
    "fx": "bloom",
-   "a": 164.943,
-   "b": 166.043,
+   "a": 165.657,
+   "b": 166.757,
    "k": 0.8,
    "tint": [
     1,
@@ -879,7 +904,7 @@
   {
    "id": "qc4_chime.ca",
    "fx": "ca",
-   "t": 164.943,
+   "t": 165.657,
    "d": 0.2,
    "amp": 7,
    "from": "hits.qc4_chime"
@@ -887,19 +912,19 @@
   {
    "id": "qc4_flakes",
    "fx": "particles",
-   "a": 164.943,
-   "b": 166.543,
+   "a": 165.657,
+   "b": 168.057,
    "kind": "flakes",
    "at": "comp:system",
-   "burst": 164.943,
+   "burst": 165.657,
    "seed": 44,
    "from": "marks.qc4_in..qc4_out"
   },
   {
    "id": "qc4_motes",
    "fx": "particles",
-   "a": 164.943,
-   "b": 166.543,
+   "a": 165.657,
+   "b": 168.057,
    "kind": "motes",
    "at": "comp:system",
    "seed": 24,
@@ -908,8 +933,8 @@
   {
    "id": "qc4_rays",
    "fx": "rays",
-   "a": 164.943,
-   "b": 166.543,
+   "a": 165.657,
+   "b": 168.057,
    "at": "comp:system",
    "color": "#E8B860",
    "k": 1.1,
@@ -919,7 +944,7 @@
   {
    "id": "qc4_spin",
    "fx": "spin",
-   "t": 164.943,
+   "t": 165.657,
    "d": 0.46,
    "scene": "qc4",
    "from": "marks.qc4_in"
@@ -927,7 +952,7 @@
   {
    "id": "qc4.impact",
    "fx": "impact",
-   "t": 164.943,
+   "t": 165.657,
    "frames": 2,
    "from": "hits.qc4_chime"
   },
@@ -946,14 +971,6 @@
    "d": 0.26,
    "amp": 8,
    "from": "grid: the bar line after hits.qc4_chime + 0 beats (the chant)"
-  },
-  {
-   "id": "qc4_wipe",
-   "fx": "starwipe",
-   "a": 166.243,
-   "b": 166.543,
-   "scene": "qc4",
-   "from": "marks.qc4_out (the cut)"
   },
   {
    "id": "chant2_NA.ca",
@@ -988,10 +1005,18 @@
    "from": "grid: the bar line after hits.qc4_chime + 2 beats (the chant)"
   },
   {
+   "id": "qc4_wipe",
+   "fx": "starwipe",
+   "a": 167.757,
+   "b": 168.057,
+   "scene": "qc4",
+   "from": "marks.qc4_out (the cut)"
+  },
+  {
    "id": "card_priya",
    "fx": "card",
-   "a": 167.143,
-   "b": 170.043,
+   "a": 168.657,
+   "b": 170.757,
    "who": "PRIYA",
    "line": "Day one. Two wheel builds.",
    "slots": [
@@ -1000,12 +1025,13 @@
     "tl",
     "ml"
    ],
+   "read": 2.1,
    "from": "talk.tue_priya.press (her first press)"
   },
   {
    "id": "tue_freeze.ca",
    "fx": "ca",
-   "t": 176.936,
+   "t": 178.364,
    "d": 0.18,
    "amp": 7,
    "from": "hits.tue_harmonics"
@@ -1013,7 +1039,7 @@
   {
    "id": "tue_freeze.shake",
    "fx": "shake",
-   "t": 176.936,
+   "t": 178.364,
    "d": 0.24,
    "amp": 7,
    "from": "hits.tue_harmonics"
@@ -1021,7 +1047,7 @@
   {
    "id": "next.ca",
    "fx": "ca",
-   "t": 181.729,
+   "t": 183.157,
    "d": 0.2,
    "amp": 9,
    "from": "hits.next_chime"
@@ -1029,7 +1055,7 @@
   {
    "id": "next.focus",
    "fx": "focus",
-   "t": 181.729,
+   "t": 183.157,
    "d": 0.32,
    "tone": "dark",
    "at": "centre",
@@ -1039,14 +1065,14 @@
   {
    "id": "next.impact",
    "fx": "impact",
-   "t": 181.729,
+   "t": 183.157,
    "frames": 2,
    "from": "hits.next_chime"
   },
   {
    "id": "next.shake",
    "fx": "shake",
-   "t": 181.729,
+   "t": 183.157,
    "d": 0.42,
    "amp": 14,
    "from": "hits.next_chime"
@@ -1060,280 +1086,268 @@
    "why": "Theo's line summon_wrote"
   },
   {
-   "a": 13.364,
-   "b": 15.094,
+   "a": 14.079,
+   "b": 15.809,
    "kind": "line",
    "why": "Theo's line quest_look"
   },
   {
-   "a": 25.236,
-   "b": 28.336,
+   "a": 25.95,
+   "b": 29.05,
    "kind": "line",
    "why": "Martin's line ep1_fix"
   },
   {
-   "a": 29.526,
-   "b": 33.486,
+   "a": 30.24,
+   "b": 34.2,
    "kind": "line",
    "why": "Martin's line ep1_ask"
   },
   {
-   "a": 34.336,
-   "b": 41.729,
+   "a": 35.05,
+   "b": 42.443,
    "kind": "proof",
    "why": "the answer (the jobs due)"
   },
   {
-   "a": 34.386,
-   "b": 41.426,
+   "a": 35.1,
+   "b": 42.14,
    "kind": "line",
    "why": "Barnaby's line ep1_answer"
   },
   {
-   "a": 52.921,
-   "b": 55.331,
+   "a": 53.279,
+   "b": 55.689,
    "kind": "line",
    "why": "Martin's line ep2_order"
   },
   {
-   "a": 56.031,
-   "b": 60.941,
+   "a": 56.389,
+   "b": 61.299,
    "kind": "line",
    "why": "Barnaby's line ep2_key"
   },
   {
-   "a": 59.201,
-   "b": 62.811,
+   "a": 59.559,
+   "b": 63.169,
    "kind": "proof",
    "why": "the key card"
   },
   {
-   "a": 61.791,
-   "b": 63.011,
+   "a": 62.149,
+   "b": 63.369,
    "kind": "line",
    "why": "Martin's line ep2_ahead"
   },
   {
-   "a": 63.261,
-   "b": 63.761,
+   "a": 64.019,
+   "b": 64.519,
    "kind": "proof",
    "why": "the key fitted"
   },
   {
-   "a": 63.761,
-   "b": 65.361,
+   "a": 64.519,
+   "b": 66.119,
    "kind": "proof",
    "why": "the order card"
   },
   {
-   "a": 65.611,
-   "b": 69.943,
+   "a": 66.369,
+   "b": 70.657,
    "kind": "proof",
    "why": "the receipt"
   },
   {
-   "a": 75.064,
-   "b": 77.134,
+   "a": 76.85,
+   "b": 78.92,
    "kind": "line",
    "why": "Martin's line ep3_sofia"
   },
   {
-   "a": 77.954,
-   "b": 79.604,
-   "kind": "proof",
-   "why": "hand-back 1: the card and its steps"
-  },
-  {
-   "a": 79.754,
-   "b": 80.714,
+   "a": 78.92,
+   "b": 79.88,
    "kind": "line",
    "why": "Martin's line ep3_kwame"
   },
   {
-   "a": 81.534,
-   "b": 83.034,
+   "a": 79.74,
+   "b": 81.39,
    "kind": "proof",
-   "why": "hand-back 2: the card and its steps"
+   "why": "hand-back 1: the card and its steps"
   },
   {
-   "a": 83.184,
-   "b": 85.424,
+   "a": 79.88,
+   "b": 82.12,
    "kind": "line",
    "why": "Martin's line ep3_jana"
   },
   {
-   "a": 86.244,
-   "b": 87.644,
+   "a": 80.7,
+   "b": 82.2,
+   "kind": "proof",
+   "why": "hand-back 2: the card and its steps"
+  },
+  {
+   "a": 82.94,
+   "b": 84.34,
    "kind": "proof",
    "why": "hand-back 3: the card and its steps"
   },
   {
-   "a": 87.844,
-   "b": 93.204,
+   "a": 84.14,
+   "b": 89.5,
    "kind": "line",
    "why": "Barnaby's line ep3_offer"
   },
   {
-   "a": 88.464,
-   "b": 92.104,
+   "a": 84.76,
+   "b": 88.4,
    "kind": "proof",
    "why": "the tickets"
   },
   {
-   "a": 92.104,
-   "b": 94.923,
+   "a": 88.4,
+   "b": 91.351,
    "kind": "proof",
    "why": "the offer card"
   },
   {
-   "a": 93.254,
-   "b": 94.884,
+   "a": 89.55,
+   "b": 91.18,
    "kind": "line",
    "why": "Martin's line ep3_can"
   },
   {
-   "a": 97.941,
-   "b": 99.621,
+   "a": 93.48,
+   "b": 94.171,
+   "kind": "proof",
+   "why": "the fused card, held"
+  },
+  {
+   "a": 95.37,
+   "b": 97.05,
    "kind": "line",
    "why": "Martin's line ep3_tom"
   },
   {
-   "a": 100.441,
-   "b": 101.241,
+   "a": 97.87,
+   "b": 98.67,
    "kind": "proof",
    "why": "Tom's card"
   },
   {
-   "a": 101.741,
-   "b": 105.3,
+   "a": 99.17,
+   "b": 102.8,
    "kind": "proof",
    "why": "the cafe phone"
   },
   {
-   "a": 110.091,
-   "b": 113.121,
+   "a": 108.663,
+   "b": 111.693,
    "kind": "line",
    "why": "Martin's line ep4_who"
   },
   {
-   "a": 114.591,
-   "b": 117.821,
+   "a": 113.163,
+   "b": 116.393,
    "kind": "proof",
    "why": "the coming-soon page"
   },
   {
-   "a": 115.491,
-   "b": 117.671,
+   "a": 114.063,
+   "b": 116.243,
    "kind": "line",
    "why": "Barnaby's line ep4_could"
   },
   {
-   "a": 118.391,
-   "b": 119.761,
+   "a": 116.963,
+   "b": 118.333,
    "kind": "line",
    "why": "Martin's line ep4_can_do"
   },
   {
-   "a": 120.581,
-   "b": 124.497,
+   "a": 119.153,
+   "b": 123.069,
    "kind": "proof",
    "why": "the plan ticks (on a copy)"
   },
   {
-   "a": 124.331,
-   "b": 129.681,
+   "a": 122.903,
+   "b": 128.253,
    "kind": "line",
    "why": "Barnaby's line ep4_done"
   },
   {
-   "a": 124.497,
-   "b": 137.281,
+   "a": 123.069,
+   "b": 135.853,
    "kind": "proof",
    "why": "the Build card"
   },
   {
-   "a": 130.401,
-   "b": 131.771,
+   "a": 128.973,
+   "b": 130.343,
    "kind": "line",
    "why": "Martin's line ep4_add"
   },
   {
-   "a": 132.471,
-   "b": 137.181,
+   "a": 131.043,
+   "b": 135.753,
    "kind": "line",
    "why": "Barnaby's line ep4_needs"
   },
   {
-   "a": 137.431,
-   "b": 138.751,
+   "a": 136.003,
+   "b": 137.323,
    "kind": "line",
    "why": "Martin's line ep4_fussy"
   },
   {
-   "a": 149.943,
-   "b": 164.723,
+   "a": 138.557,
+   "b": 141.014,
+   "kind": "proof",
+   "why": "the spell card, activated and held"
+  },
+  {
+   "a": 150.657,
+   "b": 165.437,
    "kind": "proof",
    "why": "the hour bars, the reassign, the Reports page"
   },
   {
-   "a": 150.913,
-   "b": 153.363,
+   "a": 151.627,
+   "b": 154.077,
    "kind": "line",
    "why": "Martin's line proof_ask"
   },
   {
-   "a": 154.063,
-   "b": 160.753,
+   "a": 154.777,
+   "b": 161.467,
    "kind": "line",
    "why": "Barnaby's line proof_dev"
   },
   {
-   "a": 161.473,
-   "b": 162.423,
+   "a": 162.187,
+   "b": 163.137,
    "kind": "line",
    "why": "Martin's line proof_idea"
   },
   {
-   "a": 167.713,
-   "b": 172.023,
+   "a": 169.227,
+   "b": 173.537,
    "kind": "line",
    "why": "Priya's line tue_priya"
   },
   {
-   "a": 172.723,
-   "b": 173.973,
+   "a": 174.237,
+   "b": 175.487,
    "kind": "line",
    "why": "Barnaby's line tue_guilty"
   },
   {
-   "a": 186.629,
-   "b": 192.629,
+   "a": 188.057,
+   "b": 194.057,
    "kind": "proof",
    "why": "the end card (in silence)"
-  },
-  {
-   "a": 193.999,
-   "b": 196.749,
-   "kind": "line",
-   "why": "Martin's line post_order"
-  },
-  {
-   "a": 197.449,
-   "b": 199.499,
-   "kind": "line",
-   "why": "Barnaby's line post_four"
-  },
-  {
-   "a": 197.699,
-   "b": 201.699,
-   "kind": "proof",
-   "why": "the order card (400 pairs)"
-  },
-  {
-   "a": 200.149,
-   "b": 201.899,
-   "kind": "line",
-   "why": "Martin's line post_checking"
   }
  ],
  "avoid": [
@@ -1349,8 +1363,8 @@
    "why": "overlays.cold_title"
   },
   {
-   "a": 22.086,
-   "b": 26.386,
+   "a": 22.8,
+   "b": 27.1,
    "rect": [
     30,
     0,
@@ -1360,8 +1374,8 @@
    "why": "overlays.ep1_title"
   },
   {
-   "a": 48.871,
-   "b": 54.071,
+   "a": 49.229,
+   "b": 54.429,
    "rect": [
     30,
     0,
@@ -1371,8 +1385,8 @@
    "why": "overlays.ep2_title"
   },
   {
-   "a": 71.014,
-   "b": 76.214,
+   "a": 72.8,
+   "b": 78,
    "rect": [
     30,
     0,
@@ -1382,8 +1396,8 @@
    "why": "overlays.ep3_title"
   },
   {
-   "a": 106.371,
-   "b": 111.571,
+   "a": 104.943,
+   "b": 110.143,
    "rect": [
     30,
     0,
@@ -1393,8 +1407,8 @@
    "why": "overlays.ep4_title"
   },
   {
-   "a": 181.729,
-   "b": 186.629,
+   "a": 183.157,
+   "b": 188.057,
    "rect": [
     0,
     520,
@@ -1404,8 +1418,8 @@
    "why": "overlays.next"
   },
   {
-   "a": 11.729,
-   "b": 18.157,
+   "a": 12.443,
+   "b": 18.871,
    "rect": [
     880,
     450,
@@ -1413,6 +1427,28 @@
     560
    ],
    "why": "overlays.summon_system (its status window)"
+  },
+  {
+   "a": 14.229,
+   "b": 18.871,
+   "rect": [
+    160,
+    140,
+    1610,
+    615
+   ],
+   "why": "overlays.quest_readme (the Notepad)"
+  },
+  {
+   "a": 14.819,
+   "b": 18.871,
+   "rect": [
+    40,
+    50,
+    1090,
+    520
+   ],
+   "why": "overlays.quest_window (the quests)"
   }
  ]
 }

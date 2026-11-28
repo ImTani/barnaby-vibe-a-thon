@@ -72,6 +72,19 @@ Growth
   growth.build.merged {system, branch, commit}    commit {sha, short, message} (message: the subject line)
   growth.build.done {system, endpoints, tools, ok}
 
+Setup and management (setup.py, server.py; never a key's value or hint on the bus)
+  setup.changed {changed, applied}   changed: the settings' paths ("brain.mode", "voice.listen", "keys.OPENROUTER_API_KEY");
+    applied: "now" | "after_turn" (a brain change waits for the turn in progress)
+  log {level, text, kind?, check?} and say {turn?, text, final, kind?, check?}: kind "setup" when a turn failed on
+    Barnaby's setup (no key, not signed in, a package missing); check names the doctor check (GET /api/doctor) to open
+  voice.started {url, pid}   voice.stopped {}   the voice bot, started and stopped from Settings
+  growth.key.revoked {system, endpoint, tool, ability, seconds, via}   a key taken back (via "click")
+  growth.skill.removed {system, tool, server, name, via}               a shortcut removed
+  growth.build.undone {system, sha, short, message, revert, endpoints, tests, ok, via}
+    revert {sha, short, message}: the new commit that undoes it; tests {passed, result}
+  system.removed {system, title, stopped, via}   a system disconnected (its repo untouched)
+  system.rescanned {system, discovered, exposed, seconds}
+
 GET /api/state carries each system's summary (systems.System.summary: currency, skills with their chain, every
 endpoint) and the pending approvals in the same shape as approval.requested.
 """
@@ -96,7 +109,31 @@ class Event:
     ts: float = field(default_factory=time.time)
 
     def json(self) -> str:
-        return json.dumps(asdict(self), default=str)
+        return redact(json.dumps(asdict(self), default=str))
+
+
+def redact(text: str) -> str:
+    """No key ever leaves on the bus or in events.jsonl, even inside an error message: each is replaced whole."""
+    from .store import store
+    for v in store.secret_values():
+        if v in text:
+            text = text.replace(v, "[a key]")
+    return text
+
+
+def redact_data(value):
+    """Sanitize a snapshot before it enters history, so rotating a key cannot reveal old events."""
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, dict):
+        return {redact(str(k)): redact_data(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact_data(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(redact_data(v) for v in value)
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return redact(str(value))
 
 
 class EventBus:
@@ -108,7 +145,7 @@ class EventBus:
         self._log = open(STATE / "events.jsonl", "a", encoding="utf-8")
 
     def emit(self, type: str, **data: Any) -> Event:
-        ev = Event(type=type, data=data, id=next(self._ids))
+        ev = Event(type=redact(type), data=redact_data(data), id=next(self._ids))
         self._history.append(ev)
         self._log.write(ev.json() + "\n")
         self._log.flush()

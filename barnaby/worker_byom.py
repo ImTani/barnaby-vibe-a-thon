@@ -37,7 +37,8 @@ from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models import Model
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset, PrefixedToolset, ToolsetTool, WrapperToolset
 
-from .config import STATE, demo_today, settings
+from .brain import apology, build_model
+from .config import STATE, demo_today
 from .events import bus
 from .toolkit import (
     MAX_CONTINUATIONS,
@@ -80,7 +81,7 @@ def _cost(messages: list[ModelMessage]) -> float | None:
 class ByomWorker(WorkerState):
     def __init__(self, model: Model | str | None = None):
         super().__init__()
-        self.model = model or settings.byom_model
+        self.model = model                                       # None: the provider brain in Settings
         self.history: list[ModelMessage] = []                    # the conversation, carried across turns
         self._servers: dict[str, tuple[dict, MCPToolset]] = {}   # server name -> (its stdio config, its toolset)
         self._agent: Agent | None = None
@@ -100,11 +101,11 @@ class ByomWorker(WorkerState):
 
     def _ensure_agent(self) -> Agent:
         if self._agent is None:
-            if not self.model:
-                raise RuntimeError("BARNABY_BYOM_MODEL is empty: set a Pydantic AI model string, e.g. 'openai:<model>'")
-            # defer_model_check: a missing provider package or key surfaces on the display as a turn error;
+            # Settings' provider, model, base URL and key (passed explicitly; keys never go into os.environ); a
+            # missing model, package or key raises SetupError, which the turn says in plain words
+            model = self.model or build_model()
             # retries=3: smaller models get a few goes at a tool's argument schema before the turn fails
-            self._agent = Agent(self.model, name="barnaby", instructions=_instructions, retries=3,
+            self._agent = Agent(model, name="barnaby", instructions=_instructions, retries=3,
                                 toolsets=[self._growth_toolset()], defer_model_check=True)
         return self._agent
 
@@ -133,6 +134,15 @@ class ByomWorker(WorkerState):
         for _, mcp in self._servers.values():
             await mcp.client.close()
         self._servers.clear()
+
+    async def refresh(self) -> None:
+        """Settings changed the brain (provider, model, key, base URL): the next turn builds the model afresh, with
+        the same chat history."""
+        self._agent = None
+
+    async def reload_servers(self, names: set[str] | frozenset[str] = frozenset()) -> None:
+        """A system's tools changed outside a turn: restart those servers (and drop any no longer configured)."""
+        await self._sync_servers(restart=set(names))
 
     # ── conversations: New conversation starts a fresh context; an earlier one can be reopened ──
     def context(self) -> list[ModelMessage]:
@@ -171,9 +181,9 @@ class ByomWorker(WorkerState):
                 if nudge:
                     final = await self._run(agent, nudge, turn) or final
             except Exception as e:  # noqa: BLE001 - surface every failure to the display
-                bus.emit("log", level="error", text=f"{type(e).__name__}: {e}")
-                final = "I'm terribly sorry, something went wrong on my side."
-                bus.emit("say", text=final, final=True)
+                final, why = apology(e)                       # a setup cause is named (kind='setup', its check)
+                bus.emit("log", level="error", text=f"{type(e).__name__}: {e}", **why)
+                bus.emit("say", turn=turn, text=final, final=True, **why)
             finally:
                 self.busy = False
                 bus.emit("turn.end", turn=turn)

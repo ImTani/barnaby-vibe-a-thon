@@ -146,9 +146,13 @@ def test_a_build_reports_its_plan_its_tally_and_its_commit(theo_repo, monkeypatc
                         exposed=[], endpoints=lambda: list(eps))
     cards, calls = Cards(answer=True), []
     monkeypatch.setattr(build, "_pytest", lambda cwd: next(runs))
-    monkeypatch.setattr(build, "query", scripted_builder(calls))
+    import claude_agent_sdk
+    monkeypatch.setattr(build.settings, "worker_backend", "claude-code")
+    monkeypatch.setattr(claude_agent_sdk, "query", scripted_builder(calls))
     monkeypatch.setattr(build, "approvals", cards)
-    monkeypatch.setattr(build, "registry", SimpleNamespace(restart=restart, expose=expose))
+    recorded = []
+    monkeypatch.setattr(build, "registry", SimpleNamespace(restart=restart, expose=expose,
+        record_build=lambda *args: recorded.append(args)))
     monkeypatch.setattr(build.httpx, "get", lambda *a, **k: SimpleNamespace(
         json=lambda: {"paths": {"/api/reports/workload/{day}": {}}}))
     with heard() as events:
@@ -186,6 +190,7 @@ def test_a_build_reports_its_plan_its_tally_and_its_commit(theo_repo, monkeypatc
     assert merged["commit"]["sha"] == head and head.startswith(merged["commit"]["short"])
     assert merged["commit"]["message"] == "Add GET /api/reports/workload/{day} (written by Barnaby, approved)"
     assert _git(theo_repo, "log", "-1", "--format=%s").strip() == merged["commit"]["message"]
+    assert recorded[0][1]["sha"] == head
     assert not calls[0].exists()                           # the copy is cleaned up afterwards
 
 

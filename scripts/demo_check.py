@@ -47,6 +47,9 @@ async def main() -> int:
     ap.add_argument("--until", type=int, default=6)
     ap.add_argument("--no-reset", action="store_true")
     a = ap.parse_args()
+    # This historical benchmark uses the optional Claude Code worker and writer explicitly.
+    # The application default is the provider configured in Settings.
+    settings.worker_backend = "claude-code"
     settings.auto_approve = {"write", "grow", "build"}
 
     if not a.no_reset:

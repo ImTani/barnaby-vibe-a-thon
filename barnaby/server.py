@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
+from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -23,11 +26,32 @@ from .events import bus
 from .policy import approvals
 from .profiles import PROFILES
 from .systems import System, registry
-from .workers import get_worker
+from .workers import get_worker, fresh_worker, matches
 
 UI = ROOT / "ui"
 app = FastAPI(title="Barnaby")
-worker = get_worker()          # Claude Agent SDK, or any model with BARNABY_WORKER_BACKEND=byom
+worker = get_worker()
+_operation: asyncio.Task | None = None
+
+
+def api_busy():
+    return worker.busy or (_operation is not None and not _operation.done())
+
+
+@asynccontextmanager
+async def operation():
+    global _operation
+    if api_busy():
+        raise HTTPException(409, "Wait for the current operation to finish.")
+    owner = asyncio.current_task()
+    _operation = owner
+    try:
+        yield
+    finally:
+        if _operation is owner:
+            _operation = None
+        await apply_setup(False)
+
 
 
 class AskIn(BaseModel):
@@ -54,15 +78,16 @@ class ConnectIn(BaseModel):
 
 @app.get("/api/state")
 def state():
-    return {"busy": worker.busy, "systems": [s.summary() for s in registry.systems.values()],
+    return {"busy": api_busy(), "systems": [s.summary() for s in list(registry.systems.values())],
             "approvals": approvals.summary()}
 
 
 @app.post("/api/ask")
 async def ask(body: AskIn):
-    if worker.busy:
+    global _operation
+    if api_busy():
         return JSONResponse({"ok": False, "error": "busy"}, status_code=409)
-    asyncio.create_task(worker.ask(body.text))
+    _operation = asyncio.create_task(_ask(body.text))
     return {"ok": True}
 
 
@@ -76,15 +101,13 @@ _contexts: dict[str, object] = {}   # the chat contexts of earlier conversations
 
 @app.post("/api/conversation")
 async def conversation(body: ConversationIn):
-    """New conversation (open left out) or reopen an earlier one. Only the chat changes: what he can do, his keys
-    and every change he made stay, because they live in the systems and the approvals."""
-    if worker.busy:
-        return JSONResponse({"ok": False, "error": "busy"}, status_code=409)
-    if body.stash:
-        _contexts[body.stash] = worker.context()
-    await worker.set_context(_contexts.pop(body.open, None) if body.open else None)
-    bus.emit("conversation.switched", stash=body.stash, open=body.open)
-    return {"ok": True}
+    """Switch the chat while keeping system permissions and approvals."""
+    async with operation():
+        if body.stash:
+            _contexts[body.stash] = worker.context()
+        await worker.set_context(_contexts.pop(body.open, None) if body.open else None)
+        bus.emit("conversation.switched", stash=body.stash, open=body.open)
+        return {"ok": True}
 
 
 @app.post("/api/approvals/{pid}")
@@ -94,13 +117,162 @@ def resolve(pid: str, body: ApprovalIn):
 
 @app.post("/api/connect")
 async def connect(body: ConnectIn):
+    global _operation
     if body.profile:
+        if body.profile not in PROFILES:
+            raise HTTPException(422, "Unknown system profile.")
         s = PROFILES[body.profile]()
     else:
+        if not body.name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", body.name):
+            raise HTTPException(422, "Use a system name containing letters, digits, underscores or hyphens.")
+        if not body.repo or not body.base_url:
+            raise HTTPException(422, "A repository folder and base URL are required.")
+        from .setup_routes import validate_url
+        validate_url(body.base_url, ("http", "https"))
         s = System(name=body.name, title=body.title or body.name, repo=body.repo, base_url=body.base_url,
                    start=body.start, env=body.env, starter=body.starter, denied=body.denied, currency=body.currency)
-    asyncio.create_task(registry.connect(s))
+    if api_busy():
+        raise HTTPException(409, "Wait for the current operation to finish.")
+    _operation = asyncio.create_task(_connect(s))
     return {"ok": True, "system": s.name}
+
+
+_setup_pending = False
+_tools_pending: set[str] = set()
+_apply_lock = asyncio.Lock()
+
+
+async def apply_setup(brain_changed: bool = True) -> str:
+    """Apply brain changes between operations and reserve the worker while its clients close."""
+    global worker, _setup_pending, _operation
+    if brain_changed:
+        _setup_pending = True
+    owner = asyncio.current_task()
+    if worker.busy or (_operation is not None and _operation is not owner and not _operation.done()):
+        return "after_turn"
+    reserved = _operation is None or _operation.done()
+    if reserved:
+        _operation = owner
+    try:
+        async with _apply_lock:
+            if worker.busy:
+                return "after_turn"
+            if _setup_pending:
+                if matches(worker):
+                    await worker.refresh()
+                else:
+                    await worker.close()
+                    worker = fresh_worker()
+                    _contexts.clear()
+                _setup_pending = False
+            if _tools_pending:
+                names = set(_tools_pending)
+                await worker.reload_servers(names)
+                _tools_pending.difference_update(names)
+        return "now"
+    finally:
+        if reserved and _operation is owner:
+            _operation = None
+
+
+
+async def _ask(text: str):
+    global _operation
+    await apply_setup(False)
+    try:
+        await worker.ask(text)
+    finally:
+        if _operation is asyncio.current_task():
+            _operation = None
+        await apply_setup(False)
+
+
+async def _connect(s: System):
+    global _operation
+    before = registry.systems.get(s.name)
+    try:
+        result = await registry.connect(s)
+        if result.get("ok"):
+            _tools_pending.add(s.name)
+            await apply_setup(False)
+        else:
+            bus.emit("system.failed", system=s.name, title=s.title, error=result.get("error", "Connection failed."))
+    except Exception as exc:
+        from .store import store
+        text = str(exc)
+        for secret in store.secret_values():
+            text = text.replace(secret, "[redacted]")
+        # Registry failures always emit a terminal event, so the connect form leaves its busy state.
+        registry._failed(s, before, text[:500])
+    finally:
+        if _operation is asyncio.current_task():
+            _operation = None
+        await apply_setup(False)
+
+
+def managed_system(name):
+    try:
+        return registry.get(name)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+async def management_result(s, result):
+    _tools_pending.add(s.name)
+    _tools_pending.update(k["server"] for k in s.skills)
+    await apply_setup(False)
+    return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+
+
+@app.post("/api/systems/{name}/keys/revoke")
+async def revoke_key(name: str, request: Request):
+    async with operation():
+        s = managed_system(name)
+        from .setup_routes import json_body
+        body = await json_body(request)
+        endpoint = body.get("endpoint") if isinstance(body, dict) else None
+        if not isinstance(endpoint, str):
+            raise HTTPException(422, "An endpoint is required.")
+        return await management_result(s, await registry.revoke(s, endpoint))
+
+
+@app.delete("/api/systems/{name}/skills/{tool}")
+async def remove_skill(name: str, tool: str):
+    async with operation():
+        s = managed_system(name)
+        _tools_pending.update(k["server"] for k in s.skills)
+        return await management_result(s, registry.remove_skill(s, tool))
+
+
+@app.post("/api/systems/{name}/rescan")
+async def rescan(name: str):
+    async with operation():
+        s = managed_system(name)
+        return await management_result(s, await registry.rescan(s))
+
+
+@app.delete("/api/systems/{name}")
+async def disconnect(name: str):
+    async with operation():
+        s = managed_system(name)
+        return await management_result(s, registry.disconnect(s))
+
+
+@app.post("/api/systems/{name}/builds/{sha}/undo")
+async def undo_build(name: str, sha: str, request: Request):
+    async with operation():
+        s = managed_system(name)
+        from .setup_routes import json_body
+        body = await json_body(request)
+        if not isinstance(body, dict) or body.get("confirm") is not True:
+            raise HTTPException(422, "Confirm the build undo first.")
+        return await management_result(s, await registry.undo_build(s, sha))
+
+
+from .setup_routes import router as setup_router
+app.include_router(setup_router)
+from .voice_routes import router as voice_router
+app.include_router(voice_router)
 
 
 @app.get("/api/events")
@@ -121,6 +293,49 @@ async def events(request: Request):
     return EventSourceResponse(gen())
 
 
+_voice_lock = asyncio.Lock()
+_voice_restart_task = None
+_voice_generation = 0
+
+
+def restart_voice():
+    global _voice_restart_task, _voice_generation
+    _voice_generation += 1
+    if _voice_restart_task and not _voice_restart_task.done():
+        return
+    async def run():
+        from .voicebot import voicebot
+        async with _voice_lock:
+            while True:
+                generation = _voice_generation
+                await voicebot.restart_if_ours()
+                if generation == _voice_generation:
+                    break
+    _voice_restart_task = asyncio.create_task(run())
+
+
+@app.get("/api/voice/status")
+def voice_status():
+    from .voicebot import voicebot
+    return voicebot.status()
+
+
+@app.post("/api/voice/start")
+async def voice_start():
+    from .voicebot import voicebot
+    async with _voice_lock:
+        result = await voicebot.start()
+    return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+
+
+@app.post("/api/voice/stop")
+async def voice_stop():
+    from .voicebot import voicebot
+    async with _voice_lock:
+        result = await asyncio.to_thread(voicebot.stop)
+    return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+
+
 VOICE = os.environ.get("BARNABY_VOICE_URL", "http://127.0.0.1:7860")
 
 
@@ -137,6 +352,28 @@ async def voice_ice(request: Request):
     async with httpx.AsyncClient(timeout=10) as c:
         r = await c.patch(f"{VOICE}/api/offer", content=await request.body(), headers={"Content-Type": "application/json"})
     return JSONResponse(r.json(), status_code=r.status_code)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    """Only local hosts and same-origin browser requests may access this unauthenticated local API."""
+    try:
+        host = urlsplit("http://" + request.headers.get("host", ""))
+        allowed = {"localhost", "127.0.0.1", "::1"}
+        if request.client and request.client.host == "testclient":
+            allowed.add("testserver")
+        if host.hostname not in allowed or host.username or host.password:
+            raise ValueError()
+        origin = request.headers.get("origin")
+        if origin:
+            parsed = urlsplit(origin)
+            if parsed.scheme != request.url.scheme or parsed.hostname != host.hostname or (parsed.port or (443 if parsed.scheme == "https" else 80)) != (host.port or 80):
+                raise ValueError()
+        if request.headers.get("sec-fetch-site") == "cross-site":
+            raise ValueError()
+    except ValueError:
+        return JSONResponse({"detail": "Only local, same-origin requests are allowed."}, status_code=403)
+    return await call_next(request)
 
 
 @app.middleware("http")

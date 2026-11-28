@@ -10,6 +10,7 @@ The prompt, the tier gate and the growth tools live in toolkit.py, shared with t
 """
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from claude_agent_sdk import (
@@ -28,6 +29,7 @@ from claude_agent_sdk import (
     tool,
 )
 
+from .brain import SetupError, apology
 from .config import STATE, demo_today, settings
 from .events import bus
 from .toolkit import (
@@ -98,6 +100,17 @@ class Worker(WorkerState):
     async def close(self) -> None:
         if self.client:
             await self.client.disconnect()
+            self.client = None
+            self._servers_key = ()
+
+    async def refresh(self) -> None:
+        """Settings changed the brain (its model or login): the next turn connects afresh, resuming the same chat."""
+        await self.close()
+
+    async def reload_servers(self, names: set[str] | frozenset[str] = frozenset()) -> None:
+        """A system's tools changed outside a turn (a key taken back, a shortcut removed, a build undone): reconnect
+        on the next turn, resuming the same chat."""
+        await self.close()
 
     # ── conversations: New conversation starts a fresh context; an earlier one can be reopened ──
     def context(self) -> str | None:
@@ -146,9 +159,12 @@ class Worker(WorkerState):
                     await client.query(nudge)
                     final = await self._drain(client, turn) or final
             except Exception as e:  # noqa: BLE001 - surface every failure to the display
-                bus.emit("log", level="error", text=f"{type(e).__name__}: {e}")
-                final = "I'm terribly sorry, something went wrong on my side."
-                bus.emit("say", text=final, final=True)
+                final, why = apology(e)                       # a setup cause is named (kind='setup', its check)
+                if why:                                       # e.g. signed out: the next turn starts a new client
+                    with contextlib.suppress(Exception):
+                        await self.close()
+                bus.emit("log", level="error", text=f"{type(e).__name__}: {e}", **why)
+                bus.emit("say", turn=turn, text=final, final=True, **why)
             finally:
                 self.busy = False
                 bus.emit("turn.end", turn=turn)
@@ -157,6 +173,13 @@ class Worker(WorkerState):
     async def _drain(self, client: ClaudeSDKClient, turn: int) -> str:
         said = ""
         async for msg in client.receive_response():
+            if isinstance(msg, AssistantMessage) and msg.error:
+                # the CLI's own error ("Not logged in ... /login") arrives as a message: it is not Barnaby's reply
+                text = " ".join(b.text for b in msg.content if isinstance(b, TextBlock)).strip()
+                if msg.error == "authentication_failed":
+                    raise SetupError("brain", "I'm not signed in to Claude. Open Settings to fix it.",
+                                     text or "authentication_failed")
+                raise RuntimeError(f"Claude Code: {msg.error}: {text}"[:400])
             if isinstance(msg, AssistantMessage):
                 for b in msg.content:
                     if isinstance(b, ToolUseBlock):

@@ -12,7 +12,7 @@ from voice.tts import BARNABY, BARNABY_SPEED, plan, voice_style
 
 
 class BarnabyKokoroTTS(KokoroTTSService):
-    def __init__(self, *, blend: dict[str, float] | None = None, speed: float = BARNABY_SPEED, **kwargs):
+    def __init__(self, *, blend: str | dict[str, float] | None = None, speed: float = BARNABY_SPEED, **kwargs):
         super().__init__(**kwargs)
         self._blend = blend or BARNABY
         self._speed = speed

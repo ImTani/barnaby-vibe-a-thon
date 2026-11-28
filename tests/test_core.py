@@ -86,7 +86,8 @@ def test_surface_without_cache_is_empty(tmp_path):
 
 
 def test_compose_needs_a_key(monkeypatch, tmp_path):
-    monkeypatch.delenv("SYNAPSE_API_KEY", raising=False)
+    from barnaby.store import Store
+    monkeypatch.setattr(synapse, "store", Store(tmp_path / "setup", dotenv=tmp_path / "none", environ={}))
     res = asyncio.run(synapse.build_custom("shop", tmp_path, "hand back a bike"))
     assert not res.ok and "SYNAPSE_API_KEY" in res.output
 

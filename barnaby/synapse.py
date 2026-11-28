@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
 import shutil
 import time
@@ -21,6 +20,7 @@ from pathlib import Path
 
 from .config import ROOT, SERVERS, SYNAPSE_HOME, SYNAPSE_JS
 from .events import bus
+from .store import store
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
@@ -61,7 +61,7 @@ class BuildResult:
 
 def _env() -> dict[str, str]:
     SYNAPSE_HOME.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ)
+    env = store.child_env(keys=("SYNAPSE_API_KEY",))     # of Barnaby's keys, Synapse only ever gets its own
     env.update({
         "USERPROFILE": str(SYNAPSE_HOME), "HOME": str(SYNAPSE_HOME),
         "SYNAPSE_TELEMETRY": "0",
@@ -72,12 +72,31 @@ def _env() -> dict[str, str]:
     return env
 
 
+CLI = SYNAPSE_JS / "dist" / "index.js"
+
+
+def missing() -> str:
+    """Why the Synapse CLI can't run, in a sentence with its fix; "" when it can."""
+    if not shutil.which("node"):
+        return "Node.js isn't installed (no `node` on PATH): install Node 20 or later, then run `npm ci`."
+    if not CLI.exists():
+        return "The Synapse CLI isn't installed: run `npm ci` in the repo root."
+    return ""
+
+
 async def _run(args: list[str], cwd: Path, timeout: float = 300) -> tuple[int, str]:
-    cli = SYNAPSE_JS / "dist" / "index.js"
-    proc = await asyncio.create_subprocess_exec(
-        "node", str(cli), *args, cwd=str(cwd), env=_env(),
-        stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-    )
+    why = missing()
+    if why:
+        return 127, why
+    if not Path(cwd).is_dir():
+        return 2, f"No folder at {cwd}."
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "node", str(CLI), *args, cwd=str(cwd), env=_env(),
+            stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+        )
+    except OSError as e:
+        return 127, f"Synapse couldn't start: {e}"
     try:
         out, _ = await asyncio.wait_for(proc.communicate(), timeout)
     except TimeoutError:
@@ -150,7 +169,7 @@ class CustomResult:
 
 
 def has_key() -> bool:
-    return bool(os.environ.get("SYNAPSE_API_KEY", "").strip())
+    return bool(store.secret("SYNAPSE_API_KEY"))
 
 
 async def ensure_init(repo: Path) -> bool:

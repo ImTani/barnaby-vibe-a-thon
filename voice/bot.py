@@ -22,9 +22,10 @@ for _stream in (sys.stdout, sys.stderr):        # Pipecat prints a Unicode banne
     except AttributeError:
         pass
 
-from dotenv import load_dotenv  # noqa: E402
+from barnaby.store import store  # noqa: E402
+from voice.settings import DEFAULT_VOICE, DEFAULT_SPEED, ensure_whisper_model, parse_voice, resolve_device  # noqa: E402
 
-load_dotenv(ROOT / ".env")
+store.load_env()
 
 from loguru import logger  # noqa: E402
 from pipecat.pipeline.pipeline import Pipeline  # noqa: E402
@@ -49,31 +50,46 @@ transport_params = {
 
 
 def make_stt():
-    kind = os.environ.get("BARNABY_LISTEN", "whisper")
+    kind = store.get("BARNABY_LISTEN")
+    language = store.get("WHISPER_LANGUAGE", "en")
+    language = None if language == "auto" else Language(language)
     if kind == "whisper":
-        from pipecat.audio.vad.silero import SileroVADAnalyzer  # noqa: F401  (segmented STT needs VAD upstream)
+        import ctranslate2
         from pipecat.services.whisper.stt import WhisperSTTService
-        return WhisperSTTService(model="large-v3-turbo", device=os.environ.get("WHISPER_DEVICE", "cuda"),
-                                 download_root=str(MODELS / "whisper"))
+        model = store.get("WHISPER_MODEL", "large-v3-turbo")
+        local = ensure_whisper_model(model)
+        device = resolve_device(store.get("WHISPER_DEVICE", "auto"), cuda_available=ctranslate2.get_cuda_device_count() > 0)
+        return WhisperSTTService(settings=WhisperSTTService.Settings(model=str(local), language=language),
+                                 device=device, compute_type="int8" if device == "cpu" else "float16")
     if kind == "groq":
         from pipecat.services.groq.stt import GroqSTTService
-        return GroqSTTService(api_key=os.environ["GROQ_API_KEY"])
-    return SherpaSTTService(url=os.environ.get("SHERPA_WS_URL", "ws://127.0.0.1:6007"), user_id="martin")
+        return GroqSTTService(api_key=store.secret("GROQ_API_KEY"),
+                              settings=GroqSTTService.Settings(model=store.get("GROQ_STT_MODEL", "whisper-large-v3-turbo"), language=language))
+    if kind == "sherpa":
+        return SherpaSTTService(url=store.get("SHERPA_WS_URL", "ws://127.0.0.1:6007"), user_id="martin")
+    raise ValueError(f"Unknown listening engine: {kind}")
 
 
 def make_tts():
+    voice = parse_voice(store.get("BARNABY_KOKORO_VOICE", DEFAULT_VOICE))
+    speed = float(store.get("BARNABY_SPEED", str(DEFAULT_SPEED)))
     return BarnabyKokoroTTS(
         model_path=str(MODELS / "kokoro" / "kokoro-v1.0.onnx"),
         voices_path=str(MODELS / "kokoro" / "voices-v1.0.bin"),
-        settings=KokoroTTSService.Settings(voice=os.environ.get("BARNABY_KOKORO_VOICE", "bm_george"), language=Language.EN_GB,
-                                           speed=float(os.environ.get("BARNABY_SPEED", "0.95"))),
+        blend=voice, speed=speed,
+        settings=KokoroTTSService.Settings(voice="bm_george", language=Language.EN_GB, speed=speed),
     )
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     stt, tts = make_stt(), make_tts()
-    bridge = BarnabyBridge(core=CORE, require_wake=os.environ.get("BARNABY_WAKE") == "1")
-    pipeline = Pipeline([transport.input(), stt, bridge, tts, transport.output()])
+    bridge = BarnabyBridge(core=CORE, require_wake=store.get("BARNABY_WAKE", "0") == "1")
+    processors = [transport.input()]
+    if store.get("BARNABY_LISTEN") in ("whisper", "groq"):
+        from pipecat.audio.vad.silero import SileroVADAnalyzer
+        from pipecat.processors.audio.vad_processor import VADProcessor
+        processors.append(VADProcessor(vad_analyzer=SileroVADAnalyzer(sample_rate=16000)))
+    pipeline = Pipeline([*processors, stt, bridge, tts, transport.output()])
     worker = PipelineWorker(pipeline, params=PipelineParams(enable_metrics=False),
                             idle_timeout_secs=runner_args.pipeline_idle_timeout_secs)
 

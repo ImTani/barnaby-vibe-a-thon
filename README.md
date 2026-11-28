@@ -32,7 +32,7 @@ linked from the submission form (see [`video/ad/d/`](video/ad/d/) for how it was
 |---|---|
 | **Originality and real-world value** | Every small business runs on a system nobody has time to rewrite, and the person who wrote it eventually leaves. Barnaby is a handover: point him at the repo, and the system gets a butler who can answer, act, and grow what's missing. Voice-first, bring-your-own-repo, and an agent that writes its own missing endpoint. See [`docs/WRITEUP.md`](docs/WRITEUP.md). |
 | **How central Synapse is** | Barnaby has **no tools of his own** except growth. Every system tool is a Synapse-generated MCP server. Connect, Unlock, Compose and Build each *are* a Synapse call (table above). Synapse's surface cache is his map of what the system *could* do. See [`docs/MCP_SETUP.md`](docs/MCP_SETUP.md). |
-| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass**. 48 fast unit tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards, conversations and the bring-your-own-model worker (`.venv/Scripts/python -m pytest tests`), and a headless UI suite checks the app's cards, live words, conversations and layout (`node tests/ui/check_app.js`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
+| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass**. The expanded unit suite covers the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards, conversations and the provider worker, settings, Build writer and voice (`.venv/Scripts/python -m pytest tests`), and a headless UI suite checks the app's cards, live words, conversations and layout (`node tests/ui/check_app.js`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
 | **Quality of the demo** | The demo video shows all four tiers in 3:14 on the real app's own screens, with the proof landing in the shop's 2009 system each time. What's real and what's staged is in the table [below](#real-vs-staged). |
 
 ### The real run, end to end (`scripts/demo_check.py`, 26 Nov, 18:00 IST)
@@ -65,7 +65,7 @@ needs `SYNAPSE_API_KEY` for the Compose checks).
  Systems registry ─► Synapse driver ─► MCP servers (one per system + one per composed skill)
         │                                   │ stdio
         ▼                                   ▼
- Worker agent (Claude Agent SDK, or any model on Pydantic AI) ◄── growth tools: capabilities, unlock, compose, build, connect
+ Worker agent (Pydantic AI provider, or optional Claude Code login) ◄── growth tools: capabilities, unlock, compose, build, connect
         │  every tool call ─► can_use_tool ─► tier policy ─► approvals (cards on the display)
         ▼
  Event bus (SSE) ─► display (his work inline in plain words, approval cards, What he can do) and the voice bridge
@@ -74,13 +74,13 @@ needs `SYNAPSE_API_KEY` for the Compose checks).
 - **Synapse driver** ([`barnaby/synapse.py`](barnaby/synapse.py)) runs the pinned local CLI non-interactively, reads
   `.synapse/surface_cache.json` as the capability atlas, moves generated servers out of the target repo (so the repo
   stays clean and diffs never include generated files), and applies the fix-up pass.
-- **Worker** ([`barnaby/worker.py`](barnaby/worker.py)) is the Claude Agent SDK, running on the local Claude Code login
+- **Optional Claude Code worker** ([`barnaby/worker.py`](barnaby/worker.py)) is the Claude Agent SDK, running on the local Claude Code login
   (or an API key). Each system's server attaches over stdio. After a growth step the servers are reconnected and the
   turn continues, so the new tool is used straight away.
-- **Bring your own model** ([`barnaby/worker_byom.py`](barnaby/worker_byom.py)): the same worker on Pydantic AI, so
-  any provider works (`BARNABY_WORKER_BACKEND=byom`, `BARNABY_BYOM_MODEL=openai:…`, `groq:…`, `ollama:…`). Both
+- **Default provider worker** ([`barnaby/worker_byom.py`](barnaby/worker_byom.py)): the worker on Pydantic AI, so
+  any provider works (OpenRouter, OpenAI, Anthropic, Gemini, Groq or Ollama, selected in Settings). Both
   workers share one prompt, one tier gate and one set of growth tools ([`barnaby/toolkit.py`](barnaby/toolkit.py)).
-  Only the Build tier's code writer is Claude-specific.
+  The Build writer uses the same provider by default, with an optional model override.
 - **Build** ([`barnaby/build.py`](barnaby/build.py)): a git worktree, a builder agent limited to that worktree, the
   system's own test suite, then a plain-words explanation (what it does, what it reads and changes, the checks, that
   it can be undone), spoken and on the approval card with the diff folded underneath, a fast-forward merge on your
@@ -141,7 +141,7 @@ parody overlays around it, like most product films.
 | Parody | The anime and game references are our own recreations: no art, sprites, fonts or logos from any show or game. The end card says they belong to their owners. The score quotes famous motifs (the Pokémon move and evolution jingles, the "Roundabout" intro) **played on our own instruments** |
 | Score and sound | An original J-rock bed and every effect **played by real instrument plugins** (SSD5 drums, Ample Metal Eclipse and Ample Guitar M Lite II, MODO BASS 2, Soundtoys, Valhalla) plus a synthesised GBA-style chip, from code |
 | Voice (the app) | **Real** (push-to-talk → sherpa ASR → Barnaby → Kokoro), verified by `scripts/smoke/voice_e2e.py`. The Haiku front desk is built for, and runs when an API key is present |
-| Bring-your-own-model worker | **Built and unit-tested** against a real stdio MCP server with a scripted model; not yet run against a live third-party model. Each provider needs its pydantic-ai extra |
+| Provider worker and Build writer | **Default, with in-app setup.** Tested against a real stdio MCP server and temporary git repos with scripted models, including checks, approval, merge and refusal paths. A live provider run requires your key; the maintained provider packages ship in the core dependencies |
 | Not done yet | The Tauri hotkey overlay (the compact display exists), a trained wake word; the longer story film ([`video/v2/`](video/v2/)) is parked |
 
 ### Synapse 0.1.9: issues we hit, and the disclosed fix-up pass
@@ -165,10 +165,12 @@ Everything is repo-local: venvs, `node_modules`, model and package caches, Synap
 nothing remains (except that, as with any Claude Code session, the Agent SDK's transcripts land in `~/.claude/projects`;
 it runs with `setting_sources=[]`, so your own Claude Code settings, plugins and hooks never load). Windows 11, Python 3.12, Node 20+, [uv](https://docs.astral.sh/uv/).
 
-**What you need.** Barnaby's thinking runs on your **Claude Code login** (Claude Code installed and signed in): no API
-key. Synapse runs locally with no key; only **Compose** needs a free `SYNAPSE_API_KEY`. Voice is optional and listens
-with local Whisper. To use another model instead, set `BARNABY_WORKER_BACKEND=api` (an Anthropic key) or `byom` with
-`BARNABY_BYOM_MODEL` (any Pydantic AI model) in `.env`.
+**What you need.** Choose a model provider in the app’s **Settings → Brain**. OpenRouter is selected for a new
+installation; paste its key and choose a model there. OpenAI, Anthropic, Google Gemini, Groq and local Ollama are
+also supported. **Claude Code is optional**: turn on “Use your Claude Code login instead” if you already use it.
+The Build writer uses the selected provider too; it does not require a Claude login in provider mode. Keys stay
+in the gitignored `.barnaby/secrets.json`; the browser only receives their presence and a masked hint. Synapse’s
+local features need no key; **Compose** needs a free `SYNAPSE_API_KEY`, added in **Settings → Synapse**. Voice is optional.
 
 Run these from the repo root in Git Bash:
 
@@ -179,30 +181,39 @@ uv sync                                       # core (.venv)
 (cd runtime/mcp-servers && uv sync)           # mcp==1.30 for Synapse's generated servers
 uv venv runtime/legacy/.venv --python 3.12    # the 2009 shop app (it has a requirements.txt, not a pyproject)
 uv pip install --python runtime/legacy/.venv/Scripts/python.exe -r systems/spokes-and-sprockets/requirements.txt
-cp .env.example .env                          # optional; fill in SYNAPSE_API_KEY= for Compose
+# Optional: copy .env.example to .env for environment-based configuration; Settings works without it
 
 .venv/Scripts/python scripts/demo_reset.py    # a fresh copy of the shop in .demo/, with Theo's git history
 .venv/Scripts/python -m barnaby serve         # the app + API on http://127.0.0.1:8700
 ```
 
-Open http://127.0.0.1:8700 and type (or say) *"Barnaby, this is the shop's system."* He starts the shop on
-http://127.0.0.1:8101 himself. The heavy thinking runs on your local Claude Code login through the Claude Agent SDK,
-so the core needs no API key. A step-by-step demo, with what to say and what appears, is in
+Open http://127.0.0.1:8700, finish **Settings → Brain**, then type (or say) *"Barnaby, this is the shop's system."* He starts the shop on
+http://127.0.0.1:8101 himself. The selected provider handles the thinking and code writing. **Settings → Status** shows missing runtimes and model files with fixes. A step-by-step demo, with what to say and what appears, is in
 [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md).
 
 - **Text only:** `.venv/Scripts/python -m barnaby connect shop`, then
   `.venv/Scripts/python -m barnaby ask "Which repairs are due tomorrow?"`. There's no display to click in a
   terminal, so a request that needs a card wants `--auto write,grow,build` (approve every card, as `demo_check` does).
   `demo_reset.py` stops the shop again.
-- **Tests:** `.venv/Scripts/python -m pytest tests` (48 unit tests, about 25 seconds), `node tests/ui/check_app.js` (the UI suite) and
+- **Tests:** `.venv/Scripts/python -m pytest tests`, `node tests/ui/check_app.js` (the existing UI suite),
+  `node tests/ui/check_settings.js` (onboarding, keys, voice settings, keyboard and mobile layout),
+  `node tests/ui/check_settings_live.js` (an isolated real server and browser, without provider calls), and
   `.venv/Scripts/python scripts/demo_check.py` (the whole story, about 4 minutes).
-- **Voice:** `(cd runtime/voice && uv sync)`, then `runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860`,
-  then click an empty part of the app and hold Space. Listening defaults to local Whisper; set `BARNABY_LISTEN=sherpa`
-  and `SHERPA_WS_URL` to use a sherpa streaming server instead.
+- **Settings:** open the sliders button in the top bar. Brain, Voice, Synapse, Systems, What he can do,
+  Approvals, Look and Status can all be managed there. Re-scan or disconnect a system, take back a key, remove a
+  shortcut, or undo a Barnaby build after confirmation. Undo uses a separate worktree and runs the system’s checks
+  before changing its repo.
+- **Voice:** `(cd runtime/voice && uv sync)` installs its separate runtime. Place the Kokoro ONNX and voices files
+  in `models/kokoro/` as **Settings → Status** describes. In **Settings → Voice**, select Whisper’s model, language
+  and device (Auto chooses CUDA when available, otherwise CPU), a sherpa server, or Groq. Choose a microphone and
+  speaker, a Kokoro voice or weighted blend, speaking speed and wake phrase. “Hear his voice” previews it. Start the
+  voice bot there, then hold Space or “Hold to talk”. Listening and speaking changes restart a bot started by Barnaby.
+  Device selections stay in this browser; browsers without output selection use the computer’s default speaker.
 - **Any repo:** start its HTTP API, then use *Connect a system* ("+" in the composer, or the foot of *What he can do*)
   with a name, the repo path and the API's URL; or tell Barnaby the repo path and the URL its API runs at.
-- **Bring your own model:** `BARNABY_WORKER_BACKEND=byom` and `BARNABY_BYOM_MODEL=<provider>:<model>` in `.env`
-  (that provider's pydantic-ai extra and key needed; only `anthropic` ships in `.venv`).
+- **Environment configuration:** `.env.example` documents the provider, model, keys and voice settings. The
+  process environment wins over `.barnaby/` settings, then legacy `.env`, then defaults. A setting exported in the
+  shell must be changed there; Settings reports it as locked. Legacy `byom` and `api` backend names still work.
 - **Replay a recorded run** (no agent, no shop): `http://127.0.0.1:8700/?mock=1`.
 - **The demo video:** `node video/v2/film/render.js --cues=video/ad/d/cues.json --scenes=../../ad/d/scenes/manifest.js
   --audio=video/ad/d/audio/soundtrack.wav --name=barnaby_d` renders it to `video/v2/film/out/` (needs `npm ci` in

@@ -28,6 +28,56 @@
   const hear = B.hear || null;                    // app3: what he hears, live in the composer
   const SIM = params.has('voicesim') && !params.has('film');
 
+  const deviceKey = 'barnaby.voice.devices';
+  let deviceSettings = { microphone: '', speaker: '' }, previewAudio = null, previewUrl = null;
+  try { deviceSettings = { ...deviceSettings, ...JSON.parse(localStorage.getItem(deviceKey) || '{}') }; } catch (_) {}
+  const supportsSpeakerSelection = typeof audio.setSinkId === 'function';
+  function saveDevices() { try { localStorage.setItem(deviceKey, JSON.stringify(deviceSettings)); } catch (_) {} }
+  const micConstraints = id => ({ echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+    ...(id ? { deviceId: { exact: id } } : {}) });
+  async function enumerateDevices({ requestPermission = false } = {}) {
+    if (!navigator.mediaDevices?.enumerateDevices) throw new Error('Audio devices need a secure browser connection.');
+    if (requestPermission) {
+      const permission = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permission.getTracks().forEach(track => track.stop());
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return { microphones: devices.filter(d => d.kind === 'audioinput'), speakers: devices.filter(d => d.kind === 'audiooutput'),
+      speakerSelectionSupported: supportsSpeakerSelection };
+  }
+  async function setMicrophone(id) {
+    if (connecting) await connecting;
+    if (micTrack && pc) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(id) });
+      const next = stream.getAudioTracks()[0];
+      next.enabled = micTrack.enabled;
+      try {
+        const sender = pc.getSenders().find(s => s.track === micTrack);
+        if (!sender) throw new Error('The microphone connection has closed. Reconnect voice.');
+        await sender.replaceTrack(next);
+      } catch (error) { stream.getTracks().forEach(t => t.stop()); throw error; }
+      micTrack.stop(); micTrack = next;
+    }
+    deviceSettings.microphone = id || ''; saveDevices();
+  }
+  async function applySpeaker(target, id = deviceSettings.speaker) {
+    if (supportsSpeakerSelection) await target.setSinkId(id || '');
+    else if (id) throw new Error('This browser uses the system speaker. Change it in your system sound settings.');
+  }
+  async function setSpeaker(id) {
+    await applySpeaker(audio, id);
+    if (previewAudio) await applySpeaker(previewAudio, id);
+    deviceSettings.speaker = id || ''; saveDevices();
+  }
+  async function playPreview(blob) {
+    if (previewAudio) { previewAudio.pause(); previewAudio.src = ''; }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(blob);
+    previewAudio = new Audio(previewUrl);
+    await applySpeaker(previewAudio);
+    await previewAudio.play();
+  }
+
   // the bot's messages: what he hears (everything else the bot reports is for other clients)
   let lastKey = '';
   function onMessage(raw) {
@@ -42,22 +92,33 @@
     if (hear) hear.text(String(d.text || ''), !!d.final);
   }
 
+  function releaseConnection(peer = pc) {
+    if (peer !== pc) return;
+    pc = null; channel = null;
+    if (micTrack) micTrack.stop();
+    micTrack = null; audio.srcObject = null;
+    if (peer && peer.connectionState !== 'closed') peer.close();
+    label.textContent = 'Hold to talk';
+  }
+
   async function connect() {
     if (SIM) return;
     if (pc && pc.connectionState === 'connected') return;
     if (connecting) return connecting;
     connecting = (async () => {
       label.textContent = 'Connecting…';
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceSettings.microphone) });
       micTrack = stream.getAudioTracks()[0];
+      await applySpeaker(audio);
       micTrack.enabled = handsfree;
       pc = new RTCPeerConnection();
       pc.addTransceiver(micTrack, { direction: 'sendrecv', streams: [stream] });
       channel = pc.createDataChannel('chat', { ordered: true });   // before the offer, so the offer carries it
       channel.onmessage = e => onMessage(e.data);
       pc.ontrack = e => { audio.srcObject = e.streams[0] || new MediaStream([e.track]); };
+      const peer = pc;
       pc.onconnectionstatechange = () => {
-        if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) { pc = null; channel = null; label.textContent = 'Hold to talk'; }
+        if (pc === peer && ['failed', 'closed', 'disconnected'].includes(peer.connectionState)) releaseConnection(peer);
       };
       await pc.setLocalDescription(await pc.createOffer());
       await new Promise(res => {                       // gather ICE (all local) before sending the offer
@@ -71,7 +132,7 @@
       await pc.setRemoteDescription(await r.json());
       label.textContent = handsfree ? 'Listening' : 'Hold to talk';
     })();
-    try { await connecting; } catch (e) { B.addMsg('error note', 'Voice', String(e.message || e)); pc = null; channel = null; label.textContent = 'Hold to talk'; if (hear) hear.stop(); }
+    try { await connecting; } catch (e) { if (B.voiceProblem) B.voiceProblem('failed', String(e.message || e)); else B.addMsg('error note', 'Voice', String(e.message || e)); releaseConnection(); if (hear) hear.stop(); }
     finally { connecting = null; }
   }
 
@@ -125,9 +186,10 @@
   btn.addEventListener('pointerup', up);
   btn.addEventListener('pointerleave', up);
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !e.repeat && !(e.target && e.target.tagName === 'INPUT')) { e.preventDefault(); down(); }
+    if (e.code === 'Space' && !e.repeat && !(e.target && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable))) { e.preventDefault(); down(); }
   });
-  document.addEventListener('keyup', e => { if (e.code === 'Space' && !(e.target && e.target.tagName === 'INPUT')) up(); });
+  document.addEventListener('keyup', e => { if (e.code === 'Space' && !(e.target && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable))) up(); });
   if (handsfree) connect();
-  window.BarnabyVoice = { connect, onMessage, get channel() { return channel; } };
+  window.BarnabyVoice = { connect, onMessage, enumerateDevices, setMicrophone, setSpeaker, playPreview,
+    getDeviceSettings: () => ({ ...deviceSettings }), supportsSpeakerSelection, get channel() { return channel; } };
 })();

@@ -1,9 +1,9 @@
 """Build tier: Barnaby writes the endpoint nobody wrote.
 
 1. A git worktree of the system's repo on a new branch (the live repo is untouched until approval).
-2. The builder (Claude Agent SDK, local Claude Code login) follows the repo's own README conventions:
-   logic in services.py, route with its full path, a test, then runs pytest. Tools are limited to the
-   worktree; the only shell command it may run is pytest. ~/.claude settings/plugins never load.
+2. The configured provider writer follows the repo's README conventions using bounded worktree file tools
+   and a fixed pytest runner. A local Claude Code login is an optional writer backend; its settings and
+   plugins never load. The live repo stays untouched while either writer works.
 3. We re-run the tests ourselves, then explain the change in the household's words (what it does, what it reads,
    what it changes, the checks, that it can be undone), aloud and on the card, with the diff folded behind it.
    Code lands only after a person has had that explanation and clicks.
@@ -21,12 +21,12 @@ import time
 from pathlib import Path
 
 import httpx
-from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, ToolUseBlock, query
 
 from .config import LEGACY_PY, settings
 from .events import bus
 from .policy import approvals
 from .systems import System, registry
+from .store import store
 
 BUILDER_PROMPT = """You are Barnaby's builder. You add one HTTP endpoint to the repo in the current directory.
 
@@ -167,7 +167,7 @@ def _author(repo: Path) -> str:
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, env=store.child_env())
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout
@@ -182,7 +182,9 @@ def _rm(path: Path) -> None:
 
 def _pytest(cwd: Path) -> tuple[bool, str]:
     py = str(LEGACY_PY) if LEGACY_PY.exists() else "python"
-    r = subprocess.run([py, "-m", "pytest", "-q"], cwd=cwd, capture_output=True, text=True, timeout=300)
+    env = store.child_env()
+    env.pop("SPOKES_DB", None)
+    r = subprocess.run([py, "-m", "pytest", "-q"], cwd=cwd, capture_output=True, text=True, timeout=300, env=env)
     tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
     return r.returncode == 0, tail[-1]
 
@@ -192,6 +194,37 @@ def _commit(wt: Path) -> dict[str, str]:
     sha = _git(wt, "rev-parse", "HEAD").strip()
     return {"sha": sha, "short": _git(wt, "rev-parse", "--short", "HEAD").strip() or sha[:7],
             "message": _git(wt, "log", "-1", "--format=%s").strip()}
+
+
+async def _write_claude(s: System, wt: Path, prompt: str) -> str:
+    # Imported only for the optional local-login backend.
+    from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ResultMessage,
+                                  TextBlock, ToolUseBlock, query)
+    env = settings.worker_env()
+    env["PATH"] = str(LEGACY_PY.parent) + os.pathsep + env.get("PATH", "")
+    env.pop("SPOKES_DB", None)
+    opts = ClaudeAgentOptions(
+        model=settings.builder_model, cwd=str(wt), env=env,
+        tools=["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
+        allowed_tools=["Read", "Glob", "Grep", "Edit(/**)", "Write(/**)", "Bash(python -m pytest*)"],
+        permission_mode="dontAsk", setting_sources=[], max_turns=40, effort="high",
+    )
+    t0 = time.perf_counter()
+    summary = ""
+    async for msg in query(prompt=prompt, options=opts):
+        if isinstance(msg, AssistantMessage):
+            for b in msg.content:
+                if isinstance(b, ToolUseBlock):
+                    target = str(b.input.get("file_path") or b.input.get("command") or b.input.get("pattern") or "")
+                    target = _relative(target, wt)              # repo-relative paths, not the worktree's
+                    bus.emit("growth.build.step", system=s.name, tool=b.name, target=target[-120:],
+                             phase=step_phase(b.name, target))
+                elif isinstance(b, TextBlock) and b.text.strip():
+                    summary = b.text.strip()
+        elif isinstance(msg, ResultMessage):
+            bus.emit("growth.build.written", system=s.name, seconds=round(time.perf_counter() - t0, 1),
+                     turns=msg.num_turns, ok=not msg.is_error)
+    return summary
 
 
 async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
@@ -210,30 +243,12 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
         bus.emit("growth.build.baseline", system=s.name, passed=base_ok, total=base["total"] if base else 0,
                  failed=base["failed"] if base else 0, seconds=round(time.perf_counter() - t_base, 1),
                  result=baseline)
-        env = settings.worker_env()
-        env["PATH"] = str(LEGACY_PY.parent) + os.pathsep + env.get("PATH", "")
-        env.pop("SPOKES_DB", None)
-        opts = ClaudeAgentOptions(
-            model=settings.builder_model, cwd=str(wt), env=env,
-            tools=["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
-            allowed_tools=["Read", "Glob", "Grep", "Edit(/**)", "Write(/**)", "Bash(python -m pytest*)"],
-            permission_mode="dontAsk", setting_sources=[], max_turns=40, effort="high",
-        )
-        t0 = time.perf_counter()
-        summary = ""
-        async for msg in query(prompt=BUILDER_PROMPT.format(method=method, path=path, spec=spec), options=opts):
-            if isinstance(msg, AssistantMessage):
-                for b in msg.content:
-                    if isinstance(b, ToolUseBlock):
-                        target = str(b.input.get("file_path") or b.input.get("command") or b.input.get("pattern") or "")
-                        target = _relative(target, wt)              # repo-relative paths, not the worktree's
-                        bus.emit("growth.build.step", system=s.name, tool=b.name, target=target[-120:],
-                                 phase=step_phase(b.name, target))
-                    elif isinstance(b, TextBlock) and b.text.strip():
-                        summary = b.text.strip()
-            elif isinstance(msg, ResultMessage):
-                bus.emit("growth.build.written", system=s.name, seconds=round(time.perf_counter() - t0, 1),
-                         turns=msg.num_turns, ok=not msg.is_error)
+        prompt = BUILDER_PROMPT.format(method=method, path=path, spec=spec)
+        if settings.worker_backend == "claude-code":
+            summary = await _write_claude(s, wt, prompt)
+        else:
+            from .build_writer import ProviderWriter
+            summary = await ProviderWriter(wt, s.name).run(prompt)
 
         _git(wt, "add", "-A")
         diff = _git(wt, "diff", "--cached", "HEAD")
@@ -271,6 +286,7 @@ async def build_endpoint(s: System, method: str, path: str, spec: str) -> dict:
         commit = _commit(wt)
         _git(repo, "merge", "--ff-only", "-q", branch)
         bus.emit("growth.build.merged", system=s.name, branch=branch, commit=commit)
+        registry.record_build(s, commit, f"{method} {path}", branch, plain["name"])   # so it can be undone later
 
         # restart the app so the merged code is live (uvicorn --reload hangs on Windows; see systems.restart),
         # then wait until it actually serves the new route (FastAPI apps list it in /openapi.json)

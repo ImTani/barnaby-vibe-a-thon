@@ -797,6 +797,13 @@ def chain_of(w: WorkerState, s: Any, steps: Any) -> list[str]:
 async def compose(w: WorkerState, args: dict[str, Any]) -> str:
     registry = _registry()
     s = registry.get(args["system"])
+    from .synapse import has_key
+    if not has_key():               # say so before asking: a yes can't make it without the key
+        bus.emit("log", level="warn", text="Compose needs a Synapse key (Settings).", kind="setup",
+                 check="compose_key")
+        return ("Compose needs a Synapse key, and none is set. Don't ask the person to approve anything. Say in one "
+                "plain sentence that you can't join those steps into one just yet, because the joining service needs "
+                "its key, which they can add in Settings.")
     desc = args["description"].strip()
     name = (args.get("name") or "").strip().rstrip(".") or plain_action(desc) or "One step for a job done often"
     name = name[:1].upper() + name[1:]

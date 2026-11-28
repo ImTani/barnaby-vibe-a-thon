@@ -21,12 +21,12 @@ Barnaby is a real agent, so his wording changes from run to run. His lines quote
 | **The approval policy** | Tiers, below. Every card is plain words first, with the endpoint and arguments folded under "Technical detail". A card's wording is worked out from the endpoint, its docstring and the records he has seen, never by a model. | `barnaby/policy.py`, `barnaby/toolkit.py`, the cards in `ui/app.js` |
 | **The Synapse 0.1.9 fix-up pass** | Restores parameter types and required flags, returns the API's error body instead of hiding it, redirects Synapse's home into this repo, moves the generated servers out of the repo it reads, and runs them on a pinned runtime (`mcp==1.30`). Auditable: Synapse's original output is kept beside each fixed server (`server.synapse.py`). | `fixup` in `barnaby/synapse.py`; `runtime/mcp-servers` |
 | **Voice** | A Pipecat bot with sherpa-onnx streaming speech recognition and a Kokoro British voice. While you hold to talk, your words appear in the composer as he hears them: partial transcripts travel as RTVI messages over the WebRTC data channel. The core works text-only too. | `voice/bot.py`, `voice/sherpa_stt.py`, `voice/bridge.py`, `ui/voice.js` |
-| **Bring your own model** | The default worker is the Claude Agent SDK on your local Claude Code login (no API key; your own Claude Code settings, plugins and hooks never load). A Pydantic AI worker runs the same prompt, tier gate and growth tools on any provider; only the Build's code writer stays Claude. It is unit-tested against a real stdio MCP server with a scripted model, but not yet run against a live third-party model. | `barnaby/worker.py`, `barnaby/worker_byom.py`, `barnaby/toolkit.py` |
+| **Bring your own model** | OpenRouter is selected in Settings on a new install; the Pydantic AI worker and Build writer use the chosen provider. OpenAI, Anthropic, Gemini, Groq and Ollama are also available. A Claude Code login is an optional alternative. Scripted-model tests exercise real MCP and git boundaries; a live provider run needs your key. | `barnaby/worker.py`, `barnaby/worker_byom.py`, `barnaby/toolkit.py` |
 | **Everything is an event** | Every step goes on an event bus, streamed over SSE to the display and the voice bridge. So the app shows the request pinned above its answer ("You asked"), labelled waits, the build as a live checklist, receipts, result stickers, and **Changes**: every change to what he can do, with when and whose yes. | `barnaby/events.py`, `barnaby/server.py` (`/api/events`), `ui/app.js` |
 | **"What he can do"** | Opens on a floor plan of the system: each area a room with an open-of-total count, locked rooms hatched with a padlock, a key at the door of each room you gave him a key to, "New" on a piece he built, a dashed passage for a shortcut. The shop has a hand-drawn plan; any other system is laid out automatically, one room per area. | `ui/plans.js`, `floorPlan` in `ui/app.js` |
 | **Conversations** | "New conversation" keeps the chat context of the one you leave and restores one you reopen (`POST /api/conversation`); keys, shortcuts and Changes stay. | `barnaby/server.py`, `ui/app.js` |
 | **Replay and film modes** | `?mock=1` replays a recorded real run with no agent and no shop; `?film` is the deterministic frame-by-frame mode the demo video was captured in. | `ui/mock.js`, `ui/fixtures/demo-run.json`, `ui/app.js` |
-| **Tests** | 48 unit tests, a headless UI suite, a live-words end-to-end check, and `scripts/demo_check.py`: the whole story on the real stack, no mocks, checked against the shop's own API and git history, plus that nothing he said aloud used the machine's words. 16/16 on 28 Nov. | `tests/`, `tests/ui/check_app.js`, `tests/voice/e2e_live_words.js`, `scripts/demo_check.py` |
+| **Tests** | Unit tests for core, providers, settings, Build and voice, plus headless UI suites, a live-words end-to-end check, and `scripts/demo_check.py`: the whole story on the real stack, no mocks, checked against the shop's own API and git history, plus that nothing he said aloud used the machine's words. 16/16 on 28 Nov. | `tests/`, `tests/ui/check_app.js`, `tests/voice/e2e_live_words.js`, `scripts/demo_check.py` |
 
 **The tiers** (`barnaby/policy.py`):
 
@@ -56,13 +56,21 @@ The builder writes the code afresh each time, so the line counts and the number 
 Install everything once, as in the README's [Run it](../README.md#run-it) (Windows 11, Python 3.12, Node 20+, uv;
 add `(cd runtime/voice && uv sync)` for voice). Everything stays inside the repo.
 
-**`.env`** (copy it from `.env.example`):
-- `SYNAPSE_API_KEY` is needed for the Compose beat (hosted Synapse Custom mode; the free tier works). Without it,
-  hand Tom's bike back the long way and skip "make it a single step".
-- Barnaby thinks on your local Claude Code login (`BARNABY_WORKER_BACKEND=claude-code`, the default): no API key, but
-  Claude Code must be logged in on this machine.
-- Voice: listening uses the sherpa server at `SHERPA_WS_URL` by default; `BARNABY_LISTEN=whisper` uses local Whisper.
-- Leave `BARNABY_AUTO_APPROVE` unset: it answers every card for you (it's for unattended tests).
+**In-app setup:** open the sliders button in the top bar. A new install opens Settings automatically.
+
+- **Brain:** choose a provider (OpenRouter is selected initially), paste your key and choose a model. Test sends a
+  short question. A Claude Code login is available as an optional alternative.
+- **Synapse:** add `SYNAPSE_API_KEY` for the Compose beat. Without it, hand Tom’s bike back the long way and skip
+  “make it a single step”.
+- **Voice:** choose local Whisper, a sherpa server or Groq. Pick Whisper’s model, language and Auto/CPU/CUDA device;
+  the microphone and speaker; Kokoro’s voice/blend and speed; and the wake phrase. Preview his voice, then Start.
+  Local Whisper downloads the selected model into the repo on first use; Status describes missing dependencies.
+- **Approvals:** leave “Approve without asking” off while recording. Orders and records can accept a spoken yes;
+  keys, shortcuts and code still require a click.
+- **Status:** resolve any missing runtime or voice files before recording. Settings also lets you re-scan or
+  disconnect systems, take back keys, remove shortcuts and undo approved builds with checks.
+
+An optional `.env` can still configure everything; exported process variables override in-app settings.
 
 **Terminal 1**, the app, from the repo root in Git Bash (in PowerShell, `. scripts/env.ps1` instead of the first line):
 
@@ -76,12 +84,9 @@ source scripts/env.sh                                          # keeps every cac
 28 Nov run. Without it, "today" is the Monday of the current week. You don't start the shop: Barnaby starts it on
 http://127.0.0.1:8101 when you introduce it (beat 1).
 
-**Terminal 2**, voice (optional; without it, type, and his answers appear without being spoken):
-
-```bash
-source scripts/env.sh
-runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860
-```
+**Voice is optional.** Start it with **Settings → Voice → Start** after installing its separate runtime and
+Kokoro files. Without it, type; the app still works. If you start `voice/bot.py` manually in another terminal,
+stop and restart it there when settings change (Barnaby only manages processes he started).
 
 ## Recording plan
 

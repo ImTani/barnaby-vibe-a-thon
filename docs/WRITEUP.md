@@ -54,8 +54,8 @@ repo, and the per-system work is zero.
 
 - **The core** (`barnaby/`): the Synapse driver, a systems registry and process manager, the worker agent with
   Barnaby's growth tools, a tiered approval policy, the Build tier, and an event stream. There are two workers: the
-  Claude Agent SDK one (the default, on the local Claude Code login) and a bring-your-own-model one on Pydantic AI
-  (`BARNABY_WORKER_BACKEND=byom`). Both share one prompt, one tier gate and one set of growth tools
+  Pydantic AI provider worker (OpenRouter selected initially in Settings) and an optional Claude Agent SDK worker
+  on a Claude Code login. Build uses the selected provider too, through confined file tools and the system’s checks. Both share one prompt, one tier gate and one set of growth tools
   (`barnaby/toolkit.py`).
 - **Plain-language approvals** (`barnaby/policy.py`, `barnaby/build.py`): every card leads with plain words; the
   endpoint, arguments and test line travel separately in the approval event's `technical` field. A Build is explained
@@ -68,13 +68,18 @@ repo, and the per-system work is zero.
   wearing a bow tie. A side panel shows the keys you gave him and what he made with your say-so; "What he can do"
   lists every ability in plain words. The design is documented in `DESIGN.md` and `PRODUCT.md`; `?skin=classic`
   keeps the first, developer-facing display.
+- **Settings** (`ui/settings.js`, `barnaby/setup_routes.py`): provider keys and models, listening, microphone and
+  speaker selection, Kokoro voice/blend and speed, system management, approvals, appearance and a setup doctor.
+  Keys stay in local gitignored storage, are masked in API responses and are stripped from unrelated child processes.
 - **The voice layer** (`voice/`): Pipecat over WebRTC, streaming speech recognition (sherpa on our own server, or
   local Whisper), and Barnaby's voice (Kokoro, a George/Fable blend, with misaki phonemes and question intonation).
 - **The demo world** (`systems/spokes-and-sprockets/`): a purpose-built 2009-style back office with 23 endpoints,
   29 made-up customers and their jobs, 19 tests, a README full of Theo's notes, and git history going back to 2009.
 - **Proof** (`scripts/demo_check.py`): the whole story in the demo's order, run against the real stack and checked
   against the shop's own API and git history, plus a check that nothing Barnaby said used the machine's words.
-  16 of 16 checks pass. There are also 48 unit tests and a headless UI suite (`tests/ui/check_app.js`).
+  16 of 16 checks pass. The expanded unit suite covers settings, provider Build, voice and management too, with headless UI suites for
+  the app and Settings (`tests/ui/check_app.js`, `tests/ui/check_settings.js`). The 16/16 run above is the recorded
+  Claude Code benchmark; a live run on another provider needs its key.
 - **The demo video** ([on YouTube](https://youtu.be/nhG8BF6nd-A), 3:14; source in `video/ad/d/`): *That Time I Got Summoned Into a Bike Shop's 2009 Back Office*, a
   product ad told as an anime parody, rendered from code. Every app screen in it is the real app in its film mode,
   replaying the recorded run with the story's words and captured frame by frame on the video's clock. Around it sit

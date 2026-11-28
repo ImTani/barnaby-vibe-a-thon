@@ -259,12 +259,12 @@ async def test_growth_tools_then_restart_and_carry_on_with_the_history(shop, mak
 
 
 async def test_without_a_model_the_turn_fails_politely(monkeypatch):
-    monkeypatch.setattr(settings, "byom_model", "")
+    monkeypatch.setattr(settings, "provider_model", "")
     w = ByomWorker()
     with heard() as events:
         said = await w.ask("Hello?")
-    assert said == "I'm terribly sorry, something went wrong on my side."
-    assert any("BARNABY_BYOM_MODEL" in log["text"] for log in of(events, "log"))
+    assert "no model is chosen" in said
+    assert any(log.get("kind") == "setup" for log in of(events, "log"))
     assert events[-1].type == "turn.end" and not w.busy
 
 

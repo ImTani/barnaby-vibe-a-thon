@@ -63,7 +63,8 @@
   const S = { systems: [], calls: new Map(), turn: 0, lastSaid: '', fresh: new Set(), keyed: new Set(), busy: false,
     now: Date.now(), titles: {}, rows: {}, grow: {}, skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null,
     frozen: false, offset: 0, timerText: '', clockText: '', clockKeys: {}, todayWord: 'today', walk: [],
-    panelWanted: !PRESENT || params.has('panel'), panelChosen: false, changes: [], yeses: [], changeTimes: {}, arrival: null };
+    panelWanted: !PRESENT || params.has('panel'), panelChosen: false, changes: [], yeses: [], changeTimes: {}, arrival: null,
+    builds: [], keyWords: {}, lastCommit: null };                 // what he built (for Undo) and the words for each key given
   const messages = $('#messages'), trace = $('#trace'), cards = $('#cards');
   const convo = messages.parentElement;
   const scroller = APP3 ? $('main') : convo;          // APP3: one scrolling column holds the words, the work and the cards
@@ -115,18 +116,22 @@
   const two = n => String(n).padStart(2, '0');
   const clock = () => { if (S.clockText) return S.clockText; const d = new Date(S.now); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
   function settle() { if (HUMAN) scroller.scrollTop = scroller.scrollHeight; else messages.scrollTop = messages.scrollHeight; if (APP3) updatePin(); }
-  function addMsg(kind, who, text) {
+  function addMsg(kind, who, text, cause) {
     if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
     if (APP3) closeBatch();
-    const li = el('li', 'msg ' + kind);
+    // APP3: a setup cause (no brain, no Synapse key…) is said plainly, once (the last one moves to the foot), with the
+    // way to fix it: "Open Settings", on the right section
+    if (APP3 && cause) messages.querySelectorAll(`.msg.setup-${cause}`).forEach(n => n.remove());
+    const li = el('li', 'msg ' + kind + (APP3 && cause ? ` setup setup-${cause}` : ''));
     if (HUMAN) {
       li.dataset.turn = S.turn;
       li.append(el('span', 'when', clock()));
       if (/^user\b/.test(kind)) li.append(el('span', 'no', String(S.turn)));
     }
     if (APP && /\berror\b/.test(kind)) {
-      const [head, next] = plainError(who);
+      const [head, next] = plainError(who, cause);
       li.append(el('div', 'who', head), el('div', 'text', next));
+      if (APP3 && cause && SETUP_AT[cause]) { const acts = el('div', 'err-acts'); acts.append(settingsLink('Open Settings', SETUP_AT[cause])); li.append(acts); }
       if (text) li.append(fold('tech', 'Details', el('pre', 'technical-body', String(text))));
     } else li.append(el('div', 'who', who), el('div', 'text', text));
     if (APP) li.dataset.who = who;
@@ -166,10 +171,64 @@
   }
   function helloLeaves() { if (APP3 && hello && hello.isConnected) leaveColumn([hello]); }
   // APP: an error says what happened and what to do next; the raw message is folded under Details
-  function plainError(who) {
+  function plainError(who, cause) {
+    if (cause && SETUP_SAYS[cause]) return SETUP_SAYS[cause];
     if (who === 'Voice') return ['Voice isn’t available just now', 'I can’t hear you at the moment. Type your question below instead, and I’ll answer as usual.'];
     if (who === 'Mock') return ['The recorded run couldn’t be loaded', 'The replay needs ui/fixtures/demo-run.json.'];
+    if (who === 'Synapse') return ['Synapse couldn’t read it', 'Check its folder and its web address, then connect it again. The details are below.'];
     return ['Something went wrong', 'I couldn’t finish that. Ask again in a moment, or see the details below.'];
+  }
+  // APP3: a failure whose cause is setup (no brain, no key, Synapse missing): the backend says so (a log with kind
+  // "setup" and its check), or the words of the error do; each opens the Settings section that fixes it
+  const SETUP_SAYS = {
+    brain: ['Barnaby needs a model to think with', 'Choose a model provider in Settings and paste its API key. It stays on this computer.'],
+    synapse: ['Synapse needs setting up', 'Settings, under Synapse, says what’s missing and how to fix it.'],
+    voice: ['Voice needs setting up', 'Settings, under Voice, says what’s missing. Type your question below meanwhile.'],
+    systems: ['The system needs a look', 'Settings, under Systems, shows how it is and lets you re-scan it.'],
+    status: ['Something needs setting up', 'Settings, under Status, says what and how to fix it.'],
+    voiceoff: ['Voice is off', 'The voice bot isn’t running. Start it, or type your question below.'],
+  };
+  const SETUP_AT = { brain: 'brain', synapse: 'synapse', voice: 'voice', voiceoff: 'voice', systems: 'systems', status: 'status' };
+  function setupCause(text, d) {
+    if (d && d.kind === 'setup') { const c = String(d.check || '').toLowerCase(); return /brain|model|provider|claude|key$/.test(c) && !/synapse|compose/.test(c) ? 'brain' : /synapse|compose/.test(c) ? 'synapse' : /voice|whisper|sherpa|kokoro|groq/.test(c) ? 'voice' : /system/.test(c) ? 'systems' : 'status'; }
+    const t = String(text || '');
+    if (/SYNAPSE_API_KEY|synapse (?:api )?key|compose key|synapse(?:-cli)? (?:is )?(?:not found|not installed|missing)/i.test(t)) return 'synapse';
+    if (/\b(?:ANTHROPIC|OPENAI|OPENROUTER|GOOGLE|GEMINI|GROQ)_API_KEY\b|no (?:brain|model provider)|not (?:logged|signed) in|claude (?:login|auth)|invalid x-api-key|authentication_error|credit balance is too low/i.test(t)) return 'brain';
+    return '';
+  }
+  function settingsLink(text, section) {
+    const b = el('button', 'set-open', text); b.type = 'button';
+    b.onclick = e => { e.stopPropagation(); if (window.BarnabySettings) window.BarnabySettings.open(section); };
+    return b;
+  }
+  // Settings, What he can do: take a key back, remove a shortcut, undo what he built (with its confirm there)
+  function quietAction(label, section, confirm, cls) {
+    const b = el('button', 'qa' + (cls ? ' ' + cls : ''), label); b.type = 'button';
+    b.onclick = e => { e.stopPropagation(); if (window.BarnabySettings) window.BarnabySettings.open(section || 'can', { confirm }); };
+    return b;
+  }
+  const takenBack = d => ({ via: d.via || 'click', ts: S.now });   // a management change: your click in Settings
+  // APP3: voice trouble, said once (a new one replaces the last): the bot is off (Start voice, Open Settings), or
+  // it couldn't connect (the details folded)
+  function voiceProblem(kind, raw) {
+    messages.querySelectorAll('.msg.voice-note').forEach(n => n.remove());
+    const off = kind === 'stopped';
+    const li = addMsg('error note voice-note', 'Voice', off ? '' : String(raw || ''), off ? 'voiceoff' : APP3 && !/permission|notallowed|denied/i.test(String(raw)) ? 'voice' : '');
+    if (off && APP3) {
+      const acts = li.querySelector('.err-acts') || li.appendChild(el('div', 'err-acts'));
+      const go = el('button', 'err-btn', 'Start voice'); go.type = 'button';
+      go.onclick = async () => {
+        go.disabled = true; go.textContent = 'Starting…';
+        try {
+          const r = await fetch('/api/voice/start', { method: 'POST' });
+          if (!r.ok) throw new Error(`The server answered ${r.status}.`);
+          li.querySelector('.who').textContent = 'Voice is on'; li.querySelector('.text').textContent = 'Hold the button, or the space bar, and ask out loud.';
+          li.classList.add('fixed'); acts.remove();
+        } catch (e) { go.disabled = false; go.textContent = 'Start voice'; li.querySelector('.text').textContent = `It didn’t start. ${e.message}`; }
+      };
+      acts.prepend(go);
+    }
+    return li;
   }
   function showThinking() {
     if (thinkingRow) return;
@@ -859,6 +918,7 @@
     if (w0 && !(yes && /^(message|shortcut)$/.test(cat)) && (VERB[w0.toLowerCase()] || /ing$/.test(w0))) what = lowerFirst(what);
     text.append(el('b', 'said', said)); if (what) text.append(el('span', 'sep', ': '), el('span', 'thing', what));
     if (via === 'voice') text.append(el('span', 'via', ' (by voice)'));
+    if (via === 'auto') { const v = el('span', 'via', ' ('); v.append(settingsLink('allowed by your settings', 'approvals'), ')'); text.append(v); }
     li.append(text); stampTime(li, a.id);
     return li;
   }
@@ -871,7 +931,7 @@
     r.setAttribute('aria-label', title);
     return r;
   }
-  const viaText = via => (via === 'voice' ? 'with your spoken yes' : 'with your click');
+  const viaText = via => (via === 'voice' ? 'with your spoken yes' : via === 'auto' ? 'allowed by your settings' : 'with your click');
   function orderReceipt(a, via) {
     const cost = costOf(a), item = itemOf(a), from = supplierOf(a);
     const r = receiptShell('order', 'Placing the order', `${upperFirst(viaText(via))}`, a);
@@ -904,12 +964,13 @@
     b.receipt = r;
     return r;
   }
-  function undoLine() {                              // no undo in the app: say how whoever looks after the code reverts it
+  function undoLine() {                              // the commit to revert, for whoever looks after the code; live, Undo does it
     const b = S.build || {}, c = b.commit, span = el('span');
     const msg = c && c.message ? String(c.message).split('\n')[0].replace(/\s*\(written by Barnaby, approved\)$/, '') : b.method ? `Add ${b.method} ${b.path}` : '';
     span.append('Revert ', c ? 'commit ' : 'Barnaby’s commit');
     if (c) span.append(el('code', 'sha', c.short || String(c.sha || '').slice(0, 7)));
     if (msg) span.append(` “${msg}”`);
+    if (APP3 && LIVE && c && c.sha) span.append(' ', quietAction('Undo', 'can', { kind: 'build', sys: b.system || (S.systems[0] || {}).name, id: c.sha }, 'inline'));
     return span;
   }
 
@@ -1283,7 +1344,9 @@
   let stateAsked = 0;
   async function refreshState() {
     const n = ++stateAsked;
-    const r = await fetch('/api/state');
+    let r;
+    try { r = await fetch('/api/state'); } catch (e) { if (LIVE) setOffline(true); return; }   // out of reach: say so, calmly
+    if (LIVE && r.status < 500) setOffline(false);
     if (!r.ok) return;                                 // a failed answer leaves what is shown as it is
     const st = await r.json();
     if (n !== stateAsked || !st || !Array.isArray(st.systems)) return;
@@ -1610,6 +1673,13 @@
     else if (fresh) li.append(el('span', 'today', 'today'));
     li.append(APP ? techName(e.key) : el('code', 'tech', e.key));
     li.title = e.description || '';
+    // live: a key you gave can be taken back from here, and what he built undone (Settings, What he can do, confirms)
+    if (APP3 && LIVE) {
+      const s = S.systems.find(x => x.endpoints.includes(e)), b = s && builds(s.name).find(x => !x.undone && (x.endpoints || []).includes(e.key));
+      if (b) li.append(quietAction('Undo', 'can', { kind: 'build', sys: s.name, id: b.sha }));
+      else if (s && e.exposed && !e.denied && !e.read_only) li.append(quietAction('Take the key back', 'can', { kind: 'key', sys: s.name, id: e.key }));
+      if (li.querySelector('.qa')) li.classList.add('has-qa');
+    }
     return li;
   }
   function skillsList(s, sec) {
@@ -1626,6 +1696,7 @@
       if (APP) li.append(el('span', fresh ? 'today' : 'state', fresh ? `Added ${S.todayWord}` : 'Can use'));
       else if (fresh) li.append(el('span', 'today', 'today'));
       li.append(APP ? techName(k.tool) : el('code', 'tech', k.tool));
+      if (APP3 && LIVE) { li.append(quietAction('Remove', 'can', { kind: 'shortcut', sys: s.name, id: k.tool })); li.classList.add('has-qa'); }
       ul.append(li);
     }
     sec.append(ul);
@@ -1819,7 +1890,7 @@
         const title = S.titles[d.id] || d.title || '';
         if (APP3 && yes) keepYes(d, ev.type === 'approval.auto');     // for Changes, once the change is done
         const info = APP3 ? S.cards[d.id] : null;
-        if (info && settleCard(d.id, yes, d.via)) {          // APP3: the card becomes its receipt or its kept line
+        if (info && settleCard(d.id, yes, ev.type === 'approval.auto' ? 'auto' : d.via)) {   // APP3: the card becomes its receipt or its kept line
           const cat = info.cat;
           if (cat === 'build' && plan) {
             if (yes) { planStep(plan, 'yes', 'done', d.via === 'voice' ? 'You said yes aloud' : 'You said yes'); planStep(plan, 'add', 'doing'); }
@@ -1833,7 +1904,8 @@
           const c = document.getElementById('card-' + d.id); if (c) c.remove();
           if (title) {
             const li = addMsg('decision ' + (yes ? 'yes' : 'no'), 'You', '');
-            li.querySelector('.text').append(el('b', 'said', said), el('span', 'sep', ': '), title);
+            const sd = el('b', 'said'); sd.append(APP3 && ev.type === 'approval.auto' ? settingsLink(said, 'approvals') : said);
+            li.querySelector('.text').append(sd, el('span', 'sep', ': '), title);
             const b = APP3 && S.rows[d.id] && BATCHES[S.rows[d.id].dataset.b];   // APP3: the yes sits before the work it allowed
             if (b && !b.li.classList.contains('ask-only')) li.style.order = String(Number(b.li.style.order) - 5);
           }
@@ -1852,7 +1924,11 @@
         const row = S.grow['row:' + d.endpoint], ability = S.grow[d.endpoint] || d.tool;
         if (row) { setStep(row, 'done', `Key given: ${ability}`, '', 'key'); addTech(row, `unlocked ${d.endpoint} as ${d.tool} (${d.seconds}s)`); }
         else stepRow('done', `Key given: ${ability}`, '', `unlocked ${d.endpoint}`, 'key');
-        if (APP3) { const y = takeYes('key', d.endpoint); addChange('key', (y && y.opens) || ability, y); }
+        if (APP3) {
+          const y = takeYes('key', d.endpoint), w = (y && y.opens) || ability, c = addChange('key', w, y);
+          S.keyWords[d.endpoint] = Array.isArray(w) ? listText(w) : String(w || '');
+          c.eps = (c.eps || []).concat(d.endpoint); c.sys = d.system;
+        }
         refreshState(); break;
       }
       case 'growth.compose.proposed':
@@ -1866,12 +1942,12 @@
         const row = S.grow.composeRow;
         if (row) { setStep(row, 'done', `Made it one step: ${S.skillNames[d.tool]}`, '', 'passage'); addTech(row, `composed ${d.tool} (${d.seconds}s)`); }
         if (APP3 && S.waitRow) { setStep(S.waitRow, 'done', 'Joined the steps into one', d.seconds ? `in ${fmtDur(d.seconds)}` : ''); S.waitRow = null; }
-        if (APP3) addChange('shortcut', S.skillNames[d.tool], takeYes('shortcut'));
+        if (APP3) { const c = addChange('shortcut', S.skillNames[d.tool], takeYes('shortcut')); c.tool = d.tool; c.sys = d.system; }
         refreshState(); break;
       }
       case 'growth.build.started':
         if (APP3) {
-          S.build = { method: d.method, path: d.path, branch: d.branch, title: sysTitle(d.system), t0: S.now };
+          S.build = { method: d.method, path: d.path, branch: d.branch, title: sysTitle(d.system), t0: S.now, system: d.system };
           const p = makePlan('build', 'Making the missing piece', BUILD_STEPS());
           p.li.querySelector('.plan-name').after(el('span', 'plan-copy', `on a copy of ${S.build.title}`));
           planStep(p, 'copy', 'done', 'Yours stays as it is'); planStep(p, 'baseline', 'doing');
@@ -1951,6 +2027,7 @@
         }
         break;
       case 'growth.build.merged':
+        S.lastCommit = d.commit ? { ...d.commit, system: d.system } : null;
         if (APP3) {
           if (S.build) S.build.commit = d.commit || null;
           if (plan) planStep(plan, 'add', 'doing', 'Added it; restarting');
@@ -1967,7 +2044,13 @@
             finishPlan(p, d.ok === false ? 'Added, but not found again' : 'Done, and added to yours after your yes', S.built ? `Made ${S.built}` : 'Made the missing piece');
           }
           const r = S.build && S.build.receipt; if (r) r.querySelector('.title').textContent = `Added to ${S.build.title}`;
-          if (d.ok !== false) addChange('build', S.built || 'the new piece', takeYes('build'));
+          if (d.ok !== false) {
+            const cm = S.lastCommit || (S.build && S.build.commit) || {}, c = addChange('build', S.built || 'the new piece', takeYes('build'));
+            if (cm.sha) {
+              c.sha = cm.sha; c.sys = d.system;
+              if (!S.builds.some(b => b.sha === cm.sha)) S.builds.push({ system: d.system, sha: cm.sha, short: cm.short || cm.sha.slice(0, 7), name: S.built || '', endpoints: d.endpoints || [], undone: false });
+            }
+          }
           setStatus('thinking', 'Thinking');
           refreshState(); break;
         }
@@ -2033,16 +2116,55 @@
           const chain = [...new Set(S.turnTools || [])]; if (chain.length > 1) S.lastChain = chain;
         }
         break;
+      // what you took back (Settings, What he can do), each a change of its own, with when and your click
+      case 'growth.key.revoked': {
+        S.keyed.delete(d.endpoint); S.fresh.delete(d.endpoint);
+        const s = S.systems.find(x => x.name === d.system), e = s && s.endpoints.find(x => x.key === d.endpoint);
+        const w = S.keyWords[d.endpoint] || (e && lowerFirst(sentence(e.description))) || d.ability || d.endpoint;
+        if (APP3) { const c = addChange('revoke', w, takenBack(d), `revoke:${d.endpoint}:${S.now}`); c.eps = (c.eps || []).concat(d.endpoint); c.sys = d.system; }
+        refreshState(); break;
+      }
+      case 'growth.skill.removed': {
+        S.fresh.delete('skill:' + d.tool);
+        const s = S.systems.find(x => x.name === d.system), k = s && (s.skills || []).find(x => x.tool === d.tool);
+        if (APP3) addChange('unshortcut', S.skillNames[d.tool] || d.name || (k && k.name) || upperFirst(String(d.tool).replace(/_/g, ' ')), takenBack(d), `unshortcut:${d.tool}:${S.now}`);
+        refreshState(); break;
+      }
+      case 'growth.build.undone': {
+        const b = S.builds.find(x => x.sha === d.sha || x.short === d.sha || (d.sha && x.sha.startsWith(d.sha)));
+        if (b) { b.undone = true; b.endpoints.forEach(k => S.fresh.delete(k)); }
+        if (APP3) {
+          addChange('undo', (b && b.name) || d.name || 'the new piece', takenBack(d), `undo:${d.sha}:${S.now}`);
+          const u = S.build && S.build.receipt && S.build.commit && S.build.commit.sha === (b && b.sha) && S.build.receipt.querySelector('.fact.undo dd');
+          if (u) u.textContent = d.ok === false ? 'Couldn’t be undone' : 'Undone';
+        }
+        refreshState(); break;
+      }
+      case 'system.removed':
+        if (APP3) addChange('disconnect', d.title || sysTitle(d.system), takenBack(d), `disconnect:${d.system}:${S.now}`);
+        refreshState(); break;
+      case 'system.failed':
+      case 'synapse.failed': {                       // Synapse couldn't read it: say why, and where to fix it
+        const why = String(d.reason || d.error || d.text || d.message || '');
+        const cause = setupCause(why, d);
+        if (plan) { const r = plan.rows.find(x => x.state === 'doing'); if (r) planStep(plan, r.key, 'err', 'Synapse couldn’t read it'); finishPlan(plan, 'Stopped: Synapse couldn’t read it'); }
+        if (APP3) connectProgress('error', { text: why, cause });
+        addMsg('error note', 'Synapse', why, cause);
+        if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
+        break;
+      }
       case 'log':
-        if (d.level === 'error') {
+        if (d.level === 'error' || d.kind === 'setup') {
+          const cause = setupCause(d.text, d);
           if (plan) { const r = plan.rows.find(x => x.state === 'doing'); if (r) planStep(plan, r.key, 'err', 'Something went wrong'); finishPlan(plan, 'Stopped: something went wrong'); }
-          if (APP3 && $('#connect-form').classList.contains('busy')) connectProgress('error', d);
-          addMsg('error note', 'Error', d.text);
+          if (APP3 && $('#connect-form').classList.contains('busy')) connectProgress('error', { ...d, cause });
+          addMsg('error note', 'Error', d.text, cause);
         }
         break;
     }
-    if (APP3 && /^growth\.|^approval\.|^system\.connected/.test(ev.type)) renderInspector();
+    if (APP3 && /^growth\.|^approval\.|^system\.(connected|removed)/.test(ev.type)) renderInspector();
     if (APP3) convButton();
+    if (APP3 && window.BarnabySettings) window.BarnabySettings.onEvent(ev);
   }
 
   // APP3: the connect form says what is happening inside the sheet: "Reading quorum… found 13 things"
@@ -2061,14 +2183,17 @@
     else if (stage === 'done') {
       p.append(icon('can'), el('span', '', `Connected. ${upperFirst(name)} can do ${d.discovered} things; to start, he may use the ${d.exposed.length} that only look something up.`));
       S.connName = ''; f.reset();
-    } else p.append(icon('warn'), el('span', '', `Couldn’t connect ${name}. ${String((d && d.text) || '').slice(0, 160)}`));
+    } else {
+      p.append(icon('warn'), el('span', '', `Couldn’t connect ${name}. ${String((d && d.text) || '').slice(0, 160)}`));
+      if (d && d.cause && SETUP_AT[d.cause]) p.append(settingsLink('Open Settings', SETUP_AT[d.cause]));
+    }
   }
 
   // APP3: Changes, one history of what changed in what he can do: the first connection, each key given, each shortcut
   // made, each piece built, oldest first, each with when and whose yes. Built from the events the display has seen (the
   // server replays its recent history on connecting; the replay has the whole run). A yes (approval.resolved, with its
   // `via`) is kept until the change it allowed is done (growth.*.done), so a change that didn't happen never shows.
-  const CHANGE_ICON = { connect: 'plug', key: 'key', shortcut: 'passage', build: 'room' };
+  const CHANGE_ICON = { connect: 'plug', key: 'key', shortcut: 'passage', build: 'room', revoke: 'lock', unshortcut: 'passage', undo: 'room', disconnect: 'plug' };
   const YES_KIND = { unlock: 'key', compose: 'shortcut', build: 'build' };
   function keepYes(d, auto) {
     const a = (S.cards[d.id] && S.cards[d.id].a) || (auto ? d : null) || {};
@@ -2087,7 +2212,7 @@
       ts: yes ? yes.ts : S.now, turn: S.turn };
     const last = S.changes[S.changes.length - 1];
     // keys given together (one request, a minute apart at most) are one change: "Keys given: texting customers and ..."
-    if (kind === 'key' && last && last.kind === 'key' && last.turn === c.turn && c.ts - last.ts < 60000 && last.via === c.via) {
+    if ((kind === 'key' || kind === 'revoke') && last && last.kind === kind && last.turn === c.turn && c.ts - last.ts < 60000 && last.via === c.via) {
       if (!last.what.includes(what)) last.what.push(what);
       return last;
     }
@@ -2099,6 +2224,10 @@
     if (c.kind === 'connect') return `Connected ${c.what[0]}`;
     if (c.kind === 'key') return `${c.what.length > 1 ? 'Keys' : 'Key'} given: ${listText(c.what.map(opensShort))}`;
     if (c.kind === 'shortcut') return `A shortcut: ${lowerFirst(c.what[0])}`;
+    if (c.kind === 'revoke') return `${c.what.length > 1 ? 'Keys' : 'Key'} taken back: ${listText(c.what.map(opensShort))}`;
+    if (c.kind === 'unshortcut') return `Shortcut removed: ${lowerFirst(c.what[0])}`;
+    if (c.kind === 'undo') return `Undone: ${c.what[0]}`;
+    if (c.kind === 'disconnect') return `Disconnected ${c.what[0]}`;
     return `A new piece: ${c.what[0]}`;
   }
   function changeWho(c) {
@@ -2115,14 +2244,35 @@
   }
   // a row: what changed, then when and whose yes on one line ("Mon 08:55, your click")
   const changeSub = c => `${changeWhen(c)}, ${lowerFirst(changeWho(c))}`;
-  function changeRows() { return S.changes.map(c => [CHANGE_ICON[c.kind], changeWhat(c), null, 'change', changeSub(c)]); }
+  // the sub line as shown: "allowed by your settings" opens Settings, Approvals
+  function changeSubNode(c) {
+    if (!APP3 || c.via !== 'auto') return changeSub(c);
+    const f = document.createDocumentFragment(); f.append(`${changeWhen(c)}, `, settingsLink('allowed by your settings', 'approvals'));
+    return f;
+  }
+  // a change still in force can be taken back from its row (live): a key still open, a shortcut still there, a piece
+  // not yet undone; it opens Settings, What he can do, on its confirm
+  function changeAction(c) {
+    if (!APP3 || !LIVE) return null;
+    const s = S.systems.find(x => x.name === c.sys) || S.systems[0]; if (!s) return null;
+    if (c.kind === 'key') {
+      const open = (c.eps || []).filter(k => s.endpoints.some(e => e.key === k && e.exposed && !e.denied));
+      if (!open.length) return null;
+      return quietAction(open.length > 1 ? 'Take the keys back' : 'Take the key back', 'can', open.length === 1 ? { kind: 'key', sys: s.name, id: open[0] } : null);
+    }
+    if (c.kind === 'shortcut' && c.tool && (s.skills || []).some(k => k.tool === c.tool)) return quietAction('Remove', 'can', { kind: 'shortcut', sys: s.name, id: c.tool });
+    if (c.kind === 'build' && c.sha && builds(s.name).some(b => b.sha === c.sha && !b.undone)) return quietAction('Undo', 'can', { kind: 'build', sys: s.name, id: c.sha });
+    return null;
+  }
+  function changeRows() { return S.changes.map(c => [CHANGE_ICON[c.kind], changeWhat(c), null, 'change', changeSubNode(c), changeAction(c)]); }
   function changesList() {                           // the same history in "What he can do", where there is no side panel
     const box = el('div', 'changes');
     const h = el('h4', 'area'); h.append(el('span', 'an', 'Changes'), el('span', 'aa', 'What changed, when, and whose yes'));
     const ul = el('ul', 'abilities');
     if (!S.changes.length) { const li = el('li', 'ab change empty'); li.append(el('span', 'what', 'Nothing yet')); ul.append(li); }
-    for (const [ico, what, , , sub] of changeRows()) {
-      const li = el('li', 'ab change'); li.append(icon(ico), el('span', 'what', what), el('span', 'who', sub));
+    for (const [ico, what, , , sub, act] of changeRows()) {
+      const who = el('span', 'who'); who.append(sub); if (act) { who.classList.add('has-qa'); who.append(act); }
+      const li = el('li', 'ab change'); li.append(icon(ico), el('span', 'what', what), who);
       ul.append(li);
     }
     box.append(h, ul);
@@ -2139,9 +2289,10 @@
       const sec = el('section', 'isec'); sec.append(el('h2', '', title));
       const ul = el('ul', 'irows');
       if (!rows.length && empty) { const li = el('li', 'irow empty'); li.append(el('span', 'ilabel', empty)); ul.append(li); }
-      for (const [ico, label, value, cls, sub] of rows) {
+      for (const [ico, label, value, cls, sub, act] of rows) {
         const li = el('li', 'irow' + (cls ? ' ' + cls : '')); li.append(icon(ico));
-        const lab = el('span', 'ilabel', label); if (sub) lab.append(el('span', 'isub', sub));
+        const lab = el('span', 'ilabel', label);
+        if (sub) { const s = el('span', 'isub'); s.append(sub); if (act) { s.classList.add('has-qa'); s.append(act); } lab.append(s); }
         li.append(lab);
         if (value != null) li.append(typeof value === 'string' ? el('span', 'ivalue', value) : value);
         ul.append(li);
@@ -2174,10 +2325,23 @@
     box.append(el('p', 'ifoot', `${TOUCH ? 'Hold the button to talk.' : 'Hold Space to talk.'} A spoken yes works for orders and changes; keys and new pieces need a click.`));
   }
 
+  // the server out of reach: a calm line under the bar ("Can't reach Barnaby. Is the server running?") while the event
+  // stream is down and the server doesn't answer, gone as soon as it is back
+  const offline = APP3 ? el('div', 'offline') : null;
+  if (offline) {
+    offline.setAttribute('role', 'status'); offline.hidden = true;
+    offline.append(icon('warn'), el('span', 'off-t', 'Can’t reach Barnaby. Is the server running?'), el('span', 'off-sub', 'Trying again'));
+    document.body.append(offline);
+  }
+  function setOffline(on) { if (!offline || offline.hidden === !on) return; offline.hidden = !on; document.body.classList.toggle('is-offline', !!on); }
+  async function probe() {
+    try { const r = await fetch('/api/state', { cache: 'no-store' }); setOffline(r.status >= 500); } catch (_) { setOffline(true); }
+  }
   function connectEvents() {
     const es = new EventSource('/api/events');
+    es.onopen = () => setOffline(false);
     es.onmessage = m => { try { onEvent(JSON.parse(m.data)); } catch (e) { console.error(e); } };
-    es.onerror = () => { es.close(); setTimeout(connectEvents, 1500); };
+    es.onerror = () => { es.close(); probe(); setTimeout(connectEvents, 1500); };
   }
 
   // ── input ──
@@ -2185,8 +2349,16 @@
     e.preventDefault();
     const input = $('#ask-input'); const text = input.value.trim(); if (!text) return;
     input.value = '';
-    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    let r;
+    try { r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }); }
+    catch (_) { input.value = text; if (APP3) setOffline(true); return; }   // not sent: your words stay in the field
     if (r.status === 409) addMsg('note', 'Barnaby', 'One moment, I am still on the last request.');
+    else if (!r.ok && APP3) {                          // refused before he started: setup (no brain…) says so, with the fix
+      let j = {}; try { j = await r.json(); } catch (_) {}
+      const why = String(j.detail || j.error || j.message || `The server answered ${r.status}.`);
+      input.value = text;
+      addMsg('error note', 'Error', why, setupCause(why, j) || (r.status === 503 || r.status === 424 ? 'status' : ''));
+    }
   });
   $('#connect-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -2205,6 +2377,7 @@
 
   // the household view's words and marks on the fixed parts of the page
   let themeSet = null;                                 // APP3: the light/dark switch (film mode's theme() uses it)
+  let themePref = 'light', applyTheme = () => {}, toolsBar = null;   // APP3: Settings' Look, and the bar it adds its button to
   if (HUMAN) {
     const brandUse = $('.brand use'); if (brandUse) brandUse.setAttribute('href', '#i-bell');
     $('#toggle-map').textContent = 'What he can do';
@@ -2220,13 +2393,26 @@
       const setTheme = t => { document.documentElement.dataset.theme = t; themeBtn.setAttribute('aria-label', t === 'dark' ? 'Light mode' : 'Dark mode'); themeBtn.title = themeBtn.getAttribute('aria-label'); themeBtn.textContent = ''; themeBtn.append(icon(t === 'dark' ? 'sun' : 'moon')); };
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       themeSet = setTheme;
-      themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem('barnaby-theme', t); } catch (_) {} };
+      // the preference (Settings, Look): light, dark or system (this computer's own, followed as it changes)
+      const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+      try { const u = /[?&]theme=(light|dark|system)\b/.exec(location.search); themePref = u ? u[1] : localStorage.getItem('barnaby-theme') || 'light'; } catch (_) { themePref = 'light'; }
+      applyTheme = (pref, persist) => {
+        themePref = /^(light|dark|system)$/.test(pref) ? pref : 'light';
+        setTheme(themePref === 'system' ? (darkMQ.matches ? 'dark' : 'light') : themePref);
+        if (persist) try { localStorage.setItem('barnaby-theme', themePref); } catch (_) {}
+      };
+      darkMQ.addEventListener('change', () => { if (themePref === 'system') setTheme(darkMQ.matches ? 'dark' : 'light'); });
+      themeBtn.onclick = () => {
+        const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(t, true);
+        if (window.BarnabySettings) window.BarnabySettings.saveTheme(t);   // and on the server, with the rest of Settings
+      };
       const panelBtn = el('button', 'icon-btn panel'); panelBtn.type = 'button'; panelBtn.setAttribute('aria-label', 'Show or hide the side panel'); panelBtn.title = 'Side panel';
       panelBtn.append(icon('panel')); panelBtn.onclick = () => { S.panelChosen = true; document.body.classList.toggle('insp-closed'); };
       newBtn = el('button', 'icon-btn newconv'); newBtn.type = 'button'; newBtn.setAttribute('aria-label', 'New conversation'); newBtn.title = 'New conversation';
       newBtn.append(icon('new')); newBtn.onclick = () => newConversation();
-      tools.append(newBtn, themeBtn, panelBtn);
-      $('.top').append(tools);
+      tools.append(newBtn, themeBtn, panelBtn);       // settings.js adds Settings before the side panel's switch
+      $('.top').append(tools); toolsBar = tools;
       $('#systems-chips').addEventListener('click', () => toggleMap(map.hidden));
       const plus = el('button', 'plus'); plus.type = 'button'; plus.setAttribute('aria-label', 'Connect a system'); plus.title = 'Connect a system';
       plus.append(icon('plus')); plus.onclick = openConnect;
@@ -2405,7 +2591,7 @@
       skillNames: {}, built: '', pendingGrow: null, buildRow: null, group: null, cards: {}, cardCall: {}, callCard: {}, build: null,
       plan: null, waitRow: null, keyPending: null, turnLive: false, askLi: null, composeChain: null, lastChain: null, turnTools: [],
       doing: '', offset: 0, owner: '', lastCall: null, lastCallId: null, lastBuilt: null, connectRow: null, checksRow: null, walk: [],
-      changes: [], yeses: [], arrival: null, convs: [], convStart: 0 });
+      changes: [], yeses: [], arrival: null, convs: [], convStart: 0, builds: [], keyWords: {}, lastCommit: null });
     convN = 0;
     document.body.classList.remove('working', 'planning', 'pinned');
     const f = $('#connect-form'); if (f) { f.classList.remove('busy', 'has-prog'); const p = f.querySelector('.cprog'); if (p) p.remove(); }
@@ -2657,8 +2843,23 @@
 
   // syncState: mock replay hands over its state synchronously so plain words can name each ability (skins only)
   const syncState = st => { if (HUMAN && st && st.systems) S.systems = st.systems; };
+  // APP3: what Settings (settings.js) needs of the app: the state, the words for an ability or a shortcut, what he built
+  // (the server's list if a system carries one, else the run's own events), when each was given, the theme, the bar
+  const abilityWords = e => upperFirst(S.keyWords[e.key] || sentence(e.description) || String(e.tool || e.key).replace(/_/g, ' '));
+  const skillName = k => S.skillNames[k.tool] || k.name || upperFirst(String(k.tool).replace(/_/g, ' '));
+  function builds(sys) {
+    const s = S.systems.find(x => x.name === sys);
+    if (s && Array.isArray(s.builds)) return s.builds.map(b => ({ system: sys, sha: b.sha, short: b.short || String(b.sha || '').slice(0, 7), name: b.name || String(b.message || '').split('\n')[0], endpoints: b.endpoints || (b.endpoint ? [b.endpoint] : []), undone: !!b.undone }));
+    return S.builds.filter(b => b.system === sys);
+  }
+  function changeFor(kind, id) {
+    const c = [...S.changes].reverse().find(x => x.kind === kind && [].concat(x.eps || [], x.tool || [], x.sha || []).includes(id));
+    return c ? changeSub(c) : '';
+  }
+  const app = { S, icon, markSVG, upperFirst, lowerFirst, plainTool, abilityWords, skillName, builds, changeFor, refreshState,
+    applyTheme: (p, persist) => applyTheme(p, persist), get tools() { return toolsBar; }, APP3, FILM, LIVE, TOUCH };
   window.Barnaby = { onEvent, setStatus, addMsg, refreshState, showCard, syncState, reset, freeze, film,   // the voice layer, mock and film modes
-    hear, newConversation: o => newConversation(o), reopenConversation: (id, o) => reopenConversation(id, o) };
+    hear, newConversation: o => newConversation(o), reopenConversation: (id, o) => reopenConversation(id, o), voiceProblem, app };
   refreshState().catch(() => {});
   if (params.has('mock') || FILM) {
     const s = document.createElement('script'); s.src = '/ui/mock.js'; document.body.append(s);

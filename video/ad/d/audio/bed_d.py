@@ -97,7 +97,7 @@ DRUMS = {
             "talk": [(0, KICK, 80), (8, KICK, 74)] + _eighths(RIDE, 46, 36)},
     "ep3": {"full": [(s, KICK, 110) for s in (0, 4, 8, 12)] + [(4, SN, 108), (12, SN, 112)]
                     + [(s, OH, 72) for s in (2, 6, 10, 14)] + [(s, HH, 40) for s in (1, 3, 5, 7, 9, 11, 13, 15)],
-            "talk": [(0, KICK, 80), (8, KICK, 74)] + _eighths(HH, 50, 38)},
+            "talk": [(s, KICK, 76) for s in (0, 4, 8, 12)] + _eighths(HH, 50, 38)},   # driving under the panels
     "ep4": {"full": [(0, KICK, 112), (3, KICK, 90), (6, KICK, 100), (8, KICK, 108), (11, KICK, 92), (4, SN, 110),
                      (12, SN, 112)] + [(s, HH, 82 if s % 4 == 0 else (66 if s % 2 == 0 else 50)) for s in range(16)],
             "talk": [(0, KICK, 80), (8, KICK, 74)] + _eighths(HH, 50, 38)},
@@ -132,8 +132,10 @@ def section_map(mk: dict, h: dict) -> list[dict]:
           "the full band arrives: C-D-Bm-Em, the hook, BAR-NA-BY!"),
          ("EP. 1: verse", h["ep1_slam"], h["ep1_scouter"], "ep1", .92,
           "Em-C-G-D, thinning under the words; the scouter grows out of its pulse"),
-         ("the scouter and its stop", h["ep1_scouter"], h["qc1_chime"], None, 0,
-          "the palm-mutes accelerate into the squeal; the stop under IT'S UNDER TWO!"),
+         ("the scouter", h["ep1_scouter"], h["ep1_squeal"] + 8 * (60 / 168) / 4, None, 0,
+          "the palm-mutes accelerate into the squeal on UNDER TWO!; the joke stop, one beat"),
+         ("the pick-up into QUEST CLEARED 1", h["ep1_squeal"] + 8 * (60 / 168) / 4, h["qc1_chime"], "ep1", .92,
+          "the groove picks up after the stop (a crash back in)"),
          ("QUEST CLEARED 1", h["qc1_chime"], h["ep2_slam"], "ep2", .85, "the groove restarts under the chime, a fill"),
          ("EP. 2: verse", h["ep2_slam"], h["qc2_chime"], "ep2", .92,
           "the ride groove; the clean arpeggio under the words; Am-D builds into the fanfare (G)"),
@@ -152,8 +154,10 @@ def section_map(mk: dict, h: dict) -> list[dict]:
           "the verse in F# minor under the words, then the hook's last two bars with the whoa-ohs, into the record-stop"),
          ("To Be Continued", mk["tue_freeze"], h["next_chime"], None, 0, "the free-time acoustic phrase alone"),
          ("Next time", h["next_chime"], mk["end_in"], None, 0, "the chime; the bookend: the fill, the hook's last bar"),
-         ("end card", mk["end_in"], mk["post_in"], None, 0, "silence"),
-         ("post-credits", mk["post_in"], 1e9, None, 0, "room tone and a tiny chip loop, ducked under the lines")]
+         ("end card", mk["end_in"], mk.get("post_in", mk.get("end", 1e9)), None, 0,
+          "a second of silence on the mark, then the hook softly on the clean guitar, ringing out")]
+    if "post_in" in mk:
+        s.append(("post-credits", mk["post_in"], 1e9, None, 0, "room tone, the last blip"))
     return [{"name": n, "from": round(a, 3), "to": round(b, 3), "style": st, "energy": e, "does": d}
             for n, a, b, st, e, d in s]
 
@@ -287,7 +291,7 @@ def rhythm(sc, st, mode, chorus, t, i, chord, v, beat):
 
 
 def lay_hook(sc, t_bar: float, bars: list, beat: float, transpose: int = 0, cut: float | None = None,
-             hold_to: float | None = None, vel: int = 104) -> list:
+             hold_to: float | None = None, vel: int = 104, part=None) -> list:
     """The hook on the lead guitar from the bar line t_bar: the hook's bars in `bars` (1-4, or "4g" the bright last
     bar), one after another; notes at or after `cut` are left out (and none rings past it); the last note held to
     `hold_to`. A long note gets a vibrato (the pitch wheel). Returns the notes laid, (time, MIDI note, length)."""
@@ -304,13 +308,15 @@ def lay_hook(sc, t_bar: float, bars: list, beat: float, transpose: int = 0, cut:
             laid.append([t, note + transpose, d])
     if laid and hold_to is not None:
         laid[-1][2] = hold_to - laid[-1][0]
+    pt = sc.ld if part is None else part                       # the lead guitar (or, softly, the clean one)
     for t, note, d in laid:
-        sc.ld.n(t, note, vel + (6 if d > beat else 0), d, hum=.003)
-        sc.ld.bend(t - .004, 0)
+        pt.n(t, note, vel + (6 if d > beat else 0), d, hum=.003)
         sc.tag(t, "lead")
-        if d > .3:                                             # vibrato: 5.5 Hz, +-0.22 semitone, after 0.15 s
-            for u in np.arange(t + .15, t + d - .02, .015):
-                sc.ld.bend(u, .22 * np.sin(2 * np.pi * 5.5 * (u - t - .15)) * min(1, (u - t - .15) / .2))
+        if part is None:
+            sc.ld.bend(t - .004, 0)
+            if d > .3:                                         # vibrato: 5.5 Hz, +-0.22 semitone, after 0.15 s
+                for u in np.arange(t + .15, t + d - .02, .015):
+                    sc.ld.bend(u, .22 * np.sin(2 * np.pi * 5.5 * (u - t - .15)) * min(1, (u - t - .15) / .2))
     return [(round(t, 3), n, round(d, 3)) for t, n, d in laid]
 
 

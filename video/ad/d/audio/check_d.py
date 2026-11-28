@@ -37,6 +37,8 @@ foley.extra_cues = lambda cues: []                            # D lists every cu
 CACHE = ROOT / ".cache" / "audio" / "ad_d"
 SWELLS = {"ep4_swell", "tue_tbc"}                             # reversed swells: they rise, they have no attack
 BAND_MIN, HIT_MS, FX_MS, BED_MIN_DB = 12.0, 60, 40, -65.0
+DEAD_MAX, DEAD_DB, END_QUIET = .75, -60.0, 1.0      # no voice and no music for longer than this (outside the end
+#                                                     card's first second: it opens on the mark in silence)
 
 
 def env_db(x, sr, hop=.002):
@@ -176,6 +178,38 @@ def main() -> int:
               f"bed {r['bed_dbfs']} dBFS over {r['bed_beats']} beats {'talk' if r['layer'] else 'NO LAYER'}"
               f"{'  ! ' + ', '.join(r['onsets_inside']) if r['onsets_inside'] else ''}{'' if r['ok'] else '  BAD'}")
 
+    # 2b. no dead air: the voice, the music and the vocals together never under DEAD_DB (25 ms frames) for more than
+    # DEAD_MAX s, outside the end card's first second
+    src = st["voice"] + st["music"] + (st["vocals"] if "vocals" in st else 0)
+    hop = int(.025 * sr)
+    m = src.shape[1] // hop
+    fr = 20 * np.log10(np.sqrt((src[:, : m * hop].reshape(2, m, hop) ** 2).mean((0, 2))) + 1e-12)
+    quiet = fr < DEAD_DB
+    allowed = (MARK["end_in"], MARK["end_in"] + END_QUIET)
+    runs, i = [], 0
+    while i < m:
+        if quiet[i]:
+            j = i
+            while j < m and quiet[j]:
+                j += 1
+            a, b = i * hop / sr, j * hop / sr
+            if a < allowed[0] < b or allowed[0] <= a < allowed[1]:    # the allowed silence doesn't count
+                parts = [(a, max(a, min(b, allowed[0]))), (max(a, allowed[1]), b)]
+            else:
+                parts = [(a, b)]
+            runs += [(round(x, 2), round(y, 2)) for x, y in parts if y - x > 0]
+            i = j
+        else:
+            i += 1
+    dead = [r for r in runs if r[1] - r[0] > DEAD_MAX and r[1] < res["dur"] - .3]
+    longest = max(runs, key=lambda r: r[1] - r[0]) if runs else None
+    res["dead_air"] = {"over_s": DEAD_MAX, "runs": dead, "longest": longest}
+    print(f"\n2b. dead air (no voice, no music, under {DEAD_DB:.0f} dBFS, over {DEAD_MAX} s, outside the end card's "
+          f"first second): {len(dead)}; the longest quiet stretch is "
+          + (f"{longest[1] - longest[0]:.2f} s at {longest[0]} s" if longest else "none"))
+    for a, b in dead:
+        print(f"   ! {a}-{b} s ({b - a:.2f} s)")
+
     # 3. every plugin produced sound, and where each instrument plays
     hits_by = {k: sum(k in r["who"] for r in rows) for k in band if k != "room"}
     res["plugins"] = {k: v for k, v in rep["render"].items()}
@@ -238,7 +272,7 @@ def main() -> int:
         print(f"   ! mix: {t} s, x{r}")
 
     ok = (eb["TP"] is not None and eb["TP"] <= -1.0 and abs(eb["I"] + 16) <= .5 and res["sample_peak_dbfs"] < 0
-          and not bad_hits and not bad_lines and not silent and not fbad
+          and not bad_hits and not bad_lines and not dead and not silent and not fbad
           and not stray and not anywhere["music"] and worst_edit[1] <= 12 and sr == 48000 and mix.shape[0] == 2)
     res["pass"] = bool(ok)
     (HERE / "check_d.json").write_text(json.dumps(res, indent=1), encoding="utf-8")

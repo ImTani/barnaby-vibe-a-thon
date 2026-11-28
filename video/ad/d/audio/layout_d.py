@@ -21,14 +21,19 @@ figures count on through his next press and "Look after them for me.", over whic
 the proof holds 2.5 s after its line; To Be Continued runs its phrase and about 1 s of the held note. From the
 captures: EP. 3's fusion plays on the card before the click, the click landing on HA!; "Mm-hmm. Add it." is a spoken
 answer to the Build card (no turn, the pin stays); Martin asks again in the proof ("So. Who's got too much on this
-week?", a new held line with a fixed slot), and that request is the one pinned over the hour bars. Then legibility
+week?", now "Go on, then. Who's got too much this week?", a new held line with a fixed slot), and that request is
+the one pinned over the hour bars. Then legibility
 first (the director, 28 Nov): the title card, Next time and the evolution's second box hold their full reading times
 (the evolution grows after the reveal), and the scouter's chugs are 2 bars (quarters, then sixteenths).
 
 The voices (LINES below): the ad's processed lines (video/ad/audio/voice, in place), but for
-- Theo's ad line 1, split at its sentence gap: "...so be kind." (row 2) ends at 2.95 s, in the silence after "kind"
-  has decayed under -60 dB; "Look after them for me." (row 3) starts at 3.06 s, in the silence before his breath (the
-  breath kept whole), each cut faded as voices_ad cuts (FADE_IN 60 ms, FADE_OUT 160 ms);
+- Theo's line from the film's take (video/v2/audio/voice/05_Theo.wav, which the ad's line 1 is cut from), cut as
+  voices_ad cuts it, in the take's own silences (FADE_IN 60 ms, FADE_OUT 160 ms): "Barnaby, this is the shop's
+  system. I wrote it when I was fourteen, so be kind." (row 2) from 1.10 s, after "Right." (left out: it is followed
+  by a second voiced sound and 0.35 s of silence, about 1.2 s before the address), to 6.57 s, once "kind" has decayed
+  under -60 dB; "Look after them for me." (row 3) from 6.68 s, in the silence before his breath (kept whole);
+- EP. 3's offer re-read by ElevenLabs (eleven_d.py, the ad's voice settings, the film's pick): "That's three bikes
+  handed back, the same steps each time. Shall I make it one?" (the real card shows three steps);
 - "You can do that?" from the film's take (video/v2/audio/voice/31_Martin.wav), processed as voices_ad processes a
   film line (mono, 24-bit, the film's word timings), kept to 1.30 s: after "that?" (1.08 s) the take is 1.2 s of room
   tone whose floor crosses the -40 dB speech gate, which would hold the talk button 0.8 s past his words;
@@ -151,8 +156,9 @@ POST_HOLD = 1.5                # after the Not now click: the blip, room tone, o
 # ("film", k, segments) = the film's take k; ("eleven", id) = eleven_d.json's take; ("new", key) = a take at
 # video/ad/d/takes/<key>_<Who>.wav, else a placeholder of its slot. text None = the source's own text.
 LINES = [
-    ("summon_wrote", "Theo", ("ad", 1, [(0.0, 2.95)]), "I wrote it when I was fourteen, so be kind."),
-    ("quest_look", "Theo", ("ad", 1, [(3.06, None)]), "Look after them for me."),
+    ("summon_wrote", "Theo", ("film", 5, [(1.10, 6.57)]),
+     "Barnaby — this is the shop's system. I wrote it when I was fourteen, so be kind."),
+    ("quest_look", "Theo", ("film", 5, [(6.68, None)]), "Look after them for me."),
     ("ep1_fix", "Martin", ("ad", 2, None), None),
     ("ep1_ask", "Martin", ("ad", 5, None), None),
     ("ep1_answer", "Barnaby", ("ad", 6, None), None),
@@ -162,7 +168,8 @@ LINES = [
     ("ep3_sofia", "Martin", ("ad", 12, None), None),
     ("ep3_kwame", "Martin", ("ad", 13, None), None),
     ("ep3_jana", "Martin", ("ad", 14, None), None),
-    ("ep3_offer", "Barnaby", ("ad", 15, None), None),
+    ("ep3_offer", "Barnaby", ("eleven", "offer"),
+     "That's three bikes handed back, the same steps each time. Shall I make it one?"),
     ("ep3_can", "Martin", ("ad", 16, None), None),
     ("ep3_tom", "Martin", ("ad", 18, None), None),
     ("ep4_who", "Martin", ("ad", 20, None), None),
@@ -172,7 +179,7 @@ LINES = [
     ("ep4_add", "Martin", ("ad", 25, None), None),
     ("ep4_needs", "Barnaby", ("ad", 26, None), None),
     ("ep4_fussy", "Martin", ("ad", 27, None), None),
-    ("proof_ask", "Martin", ("new", "proof_ask"), "So. Who's got too much on this week?"),
+    ("proof_ask", "Martin", ("new", "proof_ask"), "Go on, then. Who's got too much this week?"),
     ("proof_dev", "Barnaby", ("ad", 28, None), None),
     ("proof_idea", "Martin", ("ad", 29, None), None),
     ("tue_priya", "Priya", ("ad", 30, None), None),
@@ -183,9 +190,9 @@ LINES = [
 ]
 N = {k: i for i, (k, *_r) in enumerate(LINES, 1)}
 # the fixed slots: Martin's ad line keeps rough cut 1's (the director's take is 2.75 s); his new question in the proof
-# (placeholder 1.9 s, video/ad/d/takes/proof_ask_Martin.wav); the post-credits lines' (Martin's two the script's
+# (placeholder 2.1 s, video/ad/d/takes/proof_ask_Martin.wav); the post-credits lines' (Martin's two the script's
 # placeholders; Barnaby's from the ElevenLabs take: 1.70 s of speech)
-SLOTS = {"ep1_fix": LA.AD_SLOT, "proof_ask": 1.9, "post_order": 2.4, "post_four": 1.8, "post_checking": 1.4}
+SLOTS = {"ep1_fix": LA.AD_SLOT, "proof_ask": 2.1, "post_order": 2.4, "post_four": 1.8, "post_checking": 1.4}
 
 # ── the rows ──────────────────────────────────────────────────────────────────────────────────────────────────────
 ROWS = {  # row: (prefix, title, where, reference)
@@ -328,6 +335,9 @@ def voice_set() -> tuple[list[dict], dict]:
             e.update(file=rel_path(f), dur=round(len(y) / sr, 3), span=[round(s0, 3), round(s1, 3)],
                      wpm=round(m["wpm"]), sps=round(m["sps"], 2))
         else:                                              # a placeholder: its slot, no file
+            if key not in SLOTS:
+                sys.exit(f"line {n} ({key}) has no take and no slot: run video/ad/d/audio/eleven_d.py render, then "
+                         f"choose (its take is untracked, like the ad's)")
             e.update(src="slot", file=None, dur=SLOTS[key], span=[0.0, SLOTS[key]])
         if key in SLOTS:
             e["slot"] = SLOTS[key]
@@ -523,7 +533,8 @@ def build(T: DTimeline) -> float:
     m("summon_in", s2)                                     # night, dark mode: Theo at the PC, Barnaby's window open
     fx("rain", s2 - .2, level=1.0, label="rain on the window (bed)")
     fx("office_night", s2 - .2, level=1.0, label="the back office at night (bed)")
-    held("summon_wrote", "space", at=s2 + PRESS_LEAD + TALK_BEAT)   # THEO (Space): "I wrote it when I was fourteen..."
+    held("summon_wrote", "space", at=s2 + PRESS_LEAD + TALK_BEAT)   # THEO (Space): "Barnaby, this is the shop's
+    #                                                        system. I wrote it when I was fourteen, so be kind."
     b1 = bub("summon_wrote")
     m("summon_plan", b1 + .2)                              # the real connect plan paints as his bubble lands
     w = T.anchor("summon_chime", b1 + .3, b1 + .15)        # just after, the System window opens over it, with the chime
@@ -647,8 +658,8 @@ def build(T: DTimeline) -> float:
             prev = nxt
     Ln("ep3_offer", at=mk["ep3_hb3_ready"] + .35)          # BARNABY: "That's three bikes handed back... one?"
     m("ep3_tickets", W("ep3_offer", "three", on("ep3_offer") + .5))   # the three READY tickets lift
-    for k, w_ in enumerate(("four", "steps", "each", "time")):
-        m(f"ep3_station{k + 1}", W("ep3_offer", w_, on("ep3_offer") + 2.6 + .4 * k))   # the four steps light
+    for k, w_ in enumerate(("same", "steps", "time")):    # the card's three steps light, one per stressed word
+        m(f"ep3_station{k + 1}", W("ep3_offer", w_, on("ep3_offer") + 2.2 + .4 * k))
     m("ep3_offer_card", W("ep3_offer", "shall", on("ep3_offer") + 4.5))   # the card offering to fuse them pins
     Ln("ep3_can", at=off("ep3_offer") + .4)                # MARTIN, aloud (off the thread): "Can you?"
     m("ep3_reach", on("ep3_can"))                          # his pointer reaches for the card as he says it
@@ -755,8 +766,8 @@ def build(T: DTimeline) -> float:
     T.row(13, eo)
     m("proof_in", eo)                                      # Theo's own Reports page: the hour bars, level and quiet
     fx("room", eo, level=.35, label="near silence: the back office's room tone (bed)")
-    held("proof_ask", "mouse", at=eo + PRESS_LEAD + TALK_BEAT)   # MARTIN (new, the slot): "So. Who's got too much on
-    pin = m("proof_pin", bub("proof_ask"))                 # this week?": his bubble, the request pinned over the bars
+    held("proof_ask", "mouse", at=eo + PRESS_LEAD + TALK_BEAT)   # MARTIN (new, the slot): "Go on, then. Who's got
+    pin = m("proof_pin", bub("proof_ask"))                 # too much this week?": his bubble, pinned over the bars
     Ln("proof_dev", at=end("proof_ask") + REPLY)           # BARNABY, at his beat: "Dev's carrying thirty-one hours..."
     m("proof_dev", W("proof_dev", "dev's", on("proof_dev")))   # Dev's bar: 31 of 20
     held("proof_idea", "mouse", at=off("proof_dev") + REACT + TALK_BEAT,   # MARTIN: "Good idea." (a spoken yes

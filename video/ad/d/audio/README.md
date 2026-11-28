@@ -16,7 +16,8 @@ sooner than his beat, on-screen text shorter than its reading time, a hit off th
 prefix. Notes (not failures) list the director's fixed lengths that come in under the reading rule, and the
 placeholder slots.
 
-Barnaby's post-credits line ("Four hundred, Martin?") was made with the ad's ElevenLabs settings:
+Barnaby's post-credits line ("Four hundred, Martin?") and EP. 3's re-read offer ("That's three bikes handed back,
+the same steps each time. Shall I make it one?") were made with the ad's ElevenLabs settings:
 
 ```
 runtime/voice/.venv/Scripts/python video/ad/d/audio/eleven_d.py render     # ~42 credits; takes on disk are skipped
@@ -25,10 +26,11 @@ PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/pyth
 
 ## What it reads and writes
 
-- Reads the ad's processed lines (`video/ad/audio/voice`), the film's take of "You can do that?"
-  (`video/v2/audio/voice/31_Martin.wav`), `eleven_d.json` and any new takes in `video/ad/d/takes/`.
-- Writes `voice/01_Theo.wav` and `voice/02_Theo.wav` (ad line 1 split at its sentence gap), `voice/17_Martin.wav` (the
-  film's take, its room-tone tail cut), `voice/manifest.json` (every line's source, span, slot and placed time) and
+- Reads the ad's processed lines (`video/ad/audio/voice`), the film's takes of Theo's line
+  (`video/v2/audio/voice/05_Theo.wav`) and "You can do that?" (`31_Martin.wav`), `eleven_d.json` (Barnaby's
+  ElevenLabs lines) and any new takes in `video/ad/d/takes/`.
+- Writes `voice/01_Theo.wav` and `voice/02_Theo.wav` (the film's take of Theo's line, from "Barnaby" to "kind" and
+  from "Look"), `voice/17_Martin.wav` (the film's take, its room-tone tail cut), `voice/manifest.json` (every line's source, span, slot and placed time) and
   `voice/words.json` (word timings keyed by D's line numbers). The other lines are used in place.
 - It writes no rough-cut-1 file. It imports `layout_ad`, `layout`, `voices_ad` and `subtitles_ad`.
 
@@ -50,7 +52,8 @@ The director's "~3:00, firm edit" (SCRIPT.md) is laid in:
   reaches for it (`ep3_reach`), and the click (`ep3_fuse_click`) lands on HA! (`ep3_ha`). "Mm-hmm. Add it." and
   "Good idea." are spoken answers to a pending card: `cues.json -> talk` gives them kind `card_answer` (no turn, the
   pin stays), every other held line kind `request`. The proof opens on Martin's new question, "So. Who's got too much
-  on this week?" (a fixed 1.9 s slot until `video/ad/d/takes/proof_ask_Martin.wav` exists). Its bubble (`proof_pin`)
+  on this week?", reworded "Go on, then. Who's got too much this week?" (a fixed 2.1 s slot until
+  `video/ad/d/takes/proof_ask_Martin.wav` exists). Its bubble (`proof_pin`)
   is the request pinned over the hour bars.
 - Legibility first (the director's next pass): the title card, Next time and the evolution's second box hold their
   full reading times. The evolution grows after the reveal: the fanfare, then its last chord held (or repeated on the
@@ -62,6 +65,7 @@ The three post-credits lines have fixed slots (as rough cut 1's `AD_SLOT`). Noth
 take, so a new take moves nothing. Barnaby's slot (1.8 s) was sized from the ElevenLabs take (1.70 s of speech). Martin's
 two are placeholders (2.4 s and 1.4 s) until these files exist:
 
+- `video/ad/d/takes/proof_ask_Martin.wav`: "Go on, then. Who's got too much this week?" (2.1 s slot)
 - `video/ad/d/takes/post_order_Martin.wav`: "Barnaby. Order four hundred brake pads."
 - `video/ad/d/takes/post_checking_Martin.wav`: "...Just checking."
 

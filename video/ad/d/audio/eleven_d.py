@@ -1,9 +1,10 @@
-"""Barnaby's post-credits line for concept D ("Four hundred, Martin?", SCRIPT.md row 18), made by the ad's own
+"""Barnaby's new lines for concept D (the post-credits "Four hundred, Martin?", SCRIPT.md row 18, and EP. 3's offer
+re-read for the card's three steps), made by the ad's own
 ElevenLabs script (video/ad/audio/eleven_ad.py: eleven_v4, voice George, stability 0.5, similarity 0.75, two seeds,
 the film's pick and pacing), pointed at D's line and folders. eleven_ad.py itself is unchanged: this file only sets
 its LINES and its three paths, then runs its render and choose.
 
-  runtime/voice/.venv/Scripts/python video/ad/d/audio/eleven_d.py render      (~42 credits; takes on disk are skipped)
+  runtime/voice/.venv/Scripts/python video/ad/d/audio/eleven_d.py render   (~1 credit a character, two seeds; takes on disk skipped)
   PYTHONDONTWRITEBYTECODE=1 "X:/Tools/DubMate Studio/resources/python-runtime/python.exe" video/ad/d/audio/eleven_d.py choose
 
 render: .demo/review/eleven/ad_d/<id>_s<seed>.wav (+ .align.json). choose: video/ad/d/audio/voice/<id>_Barnaby.wav (the
@@ -21,7 +22,9 @@ ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "video" / "ad" / "audio"))
 import eleven_ad as E  # noqa: E402
 
-LINES = {"fourhundred": "Four hundred, Martin?"}
+LINES = {"fourhundred": "Four hundred, Martin?",
+         # EP. 3's offer, re-read: the real card shows three steps, and Fusion's three syllables land on them
+         "offer": "That's three bikes handed back, the same steps each time. Shall I make it one?"}
 
 
 def main() -> int:
@@ -35,7 +38,7 @@ def main() -> int:
     elif c == "choose":
         E.cmd_choose()
         rec = json.loads(E.RECORD.read_text(encoding="utf-8"))    # eleven_ad writes the ad's own wording and take path
-        rec["_about"] = ("Barnaby's post-credits line for concept D (video/ad/d/audio/eleven_d.py, through "
+        rec["_about"] = ("Barnaby's new lines for concept D (video/ad/d/audio/eleven_d.py, through "
                          "video/ad/audio/eleven_ad.py): " + rec["_about"].split(": ", 1)[1])
         for k in LINES:
             if k in rec:

@@ -2,6 +2,8 @@
 
 **Every system deserves a butler.** *…even the old ones.*
 
+[![Watch the demo video: That Time I Got Summoned Into a Bike Shop's 2009 Back Office (3:14)](docs/assets/barnaby-ad.jpg)](https://youtu.be/nhG8BF6nd-A)
+
 Barnaby is a voice-first agent you point at any codebase. **Synapse** makes the repo agent-ready, turning its HTTP
 endpoints into MCP tools, and Barnaby looks after the system from there. You ask in plain speech; he answers through
 the system's own tools. When the system can't do what you asked, Barnaby **grows**, always with your approval:
@@ -16,11 +18,11 @@ the system's own tools. When the system can't do what you asked, Barnaby **grows
 Track 4 (Open innovation), 2nd Brain Labs × Geek Room Vibe-a-thon. Built on
 [Synapse CLI](https://www.npmjs.com/package/@2ndbrainlabs-ai/synapse-cli) 0.1.9.
 
-**The demo video.** *That Time I Got Summoned Into a Bike Shop's 2009 Back Office* (3:14), a product ad told as an
+**The demo video.** [*That Time I Got Summoned Into a Bike Shop's 2009 Back Office*](https://youtu.be/nhG8BF6nd-A) (3:14, on YouTube), a product ad told as an
 anime parody: Barnaby is summoned into a 2009 back office and works through Theo's README in four episodes (Ask,
 Unlock, Compose, Build). Every screen of the app in it is **the real app**, captured frame by frame from a recorded
-real run; the anime and game interfaces around it are our own parody overlays. It's in the Demo Video folder linked
-from the submission form (see [`video/ad/d/`](video/ad/d/) for how it was made).
+real run; the anime and game interfaces around it are our own parody overlays. It's also in the Demo Video folder
+linked from the submission form (see [`video/ad/d/`](video/ad/d/) for how it was made).
 
 ---
 

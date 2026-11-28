@@ -75,7 +75,7 @@ repo, and the per-system work is zero.
 - **Proof** (`scripts/demo_check.py`): the whole story in the demo's order, run against the real stack and checked
   against the shop's own API and git history, plus a check that nothing Barnaby said used the machine's words.
   16 of 16 checks pass. There are also 48 unit tests and a headless UI suite (`tests/ui/check_app.js`).
-- **The demo video** (`video/ad/d/`, 3:14): *That Time I Got Summoned Into a Bike Shop's 2009 Back Office*, a
+- **The demo video** ([on YouTube](https://youtu.be/nhG8BF6nd-A), 3:14; source in `video/ad/d/`): *That Time I Got Summoned Into a Bike Shop's 2009 Back Office*, a
   product ad told as an anime parody, rendered from code. Every app screen in it is the real app in its film mode,
   replaying the recorded run with the story's words and captured frame by frame on the video's clock. Around it sit
   our own parody overlays (an isekai title, a System window, a scouter, a GBA text box and evolution, Fusion, a trading

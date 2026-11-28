@@ -1,23 +1,20 @@
-"""Concept D's DubMate pack: Martin's three new lines and the director's vocal parts, against the ad's rough cut.
+"""Concept D's DubMate pack: Martin's new line and the director's vocal parts, against the ad's rough cut.
 
   runtime/voice/.venv/Scripts/python video/ad/d/dubmate/make_pack_d.py [--video FILE] [--out DIR] [--install DIR]
-      [--no-cue-voices]
 
-"Barnaby: the ad's new lines and vocals", in DubMate's standard format (DubMate's README, "Scene Packs Guide", and
+"Barnaby: the ad's new line and vocals", in DubMate's standard format (DubMate's README, "Scene Packs Guide", and
 pack_loader.load_pack), built like video/v2/dubmate/make_pack.py --lines (whose helpers it uses):
   dub_video.mp4        the rough cut, silent, only the stretches around each clip (LEAD s of lead-in before it, TAIL s
                        after it: DubMate records a clip's length + 0.8 s, so a take ends on picture), back to back with
                        GAP s of black between. A stretch used by several clips is encoded once and repeated.
   _backing_track.wav   what he hears while recording (DubMate plays it from the clip's start):
-                       - over a line's stretch: D's music + sfx stems (sfx = effects + ambience) and the other
-                         characters' voices from the voice stem, Martin's own lines cut out (the room he speaks into;
-                         Barnaby's "Four hundred, Martin?" is the cue for "...Just checking."). --no-cue-voices: no
-                         voices at all;
+                       - over a line's stretch: D's music + sfx stems (sfx = effects + ambience), no voices (the
+                         room he speaks into);
                        - over a vocal stretch: the vocal guide (score_d.py --guide: the song, a one-bar count-in click
                          before every part, a ping on every entry, the whoa-oh melody loud).
                        Silence in the gaps, 10 ms fades at the cuts.
-  NN_<key>_Martin_S-mmm.wav       Martin's three lines (cues.json voice, by key): silent slots of their length at their
-                       onsets (DubMate can't fit a take to a silent reference, so these come back as recorded).
+  NN_<key>_Martin_S-mmm.wav       Martin's new line (LINES: cues.json voice, by key): a silent slot of its length at its
+                       onset (DubMate can't fit a take to a silent reference, so it comes back as recorded).
   NN_<part><k>_Vocals_S-mmm.wav   one clip per take of a vocal part, take k, at one of the part's places (cycled in
                        film order): the guide's own segment there, from just before the count-in to just after the
                        part, so the reference and the backing say the same thing. Hey! 8 takes (its six places, then
@@ -58,17 +55,17 @@ MARK = CUES["marks"]
 VOICE = {v["key"]: v for v in CUES["voice"]}
 SCORE = ROOT / ".cache" / "audio" / "ad_d" / "score_d.json"
 GUIDE = ROOT / ".demo" / "review" / "ad" / "d_audio" / "vocal_guide.wav"
-VIDEO = ROOT / "video" / "v2" / "film" / "out" / "barnaby_d_rough-silent.mp4"
+VIDEO = ROOT / "video" / "v2" / "film" / "out" / "barnaby_d_r2-silent.mp4"       # revision 2
 BEAT = float(CUES["grid"]["beat"])
 
-TITLE = "Barnaby: the ad's new lines and vocals"
-SUBTITLE = ("Martin's three new lines and the song's vocal parts (Hey!, the name chant, the whoa-ohs), several takes "
+TITLE = "Barnaby: the ad's new line and vocals"
+SUBTITLE = ("Martin's new line and the song's vocal parts (Hey!, the name chant, the whoa-ohs), several takes "
             "each, against the ad's rough cut.")
 LEAD, TAIL, GAP = 1.5, 1.0, 1.0      # s of picture before a clip, after it (>= DubMate's 0.8 s overrun), black between
 COUNT_IN_PRE = 0.25                  # a vocal clip starts this long before the count-in's first click
 COVER = ("title_out", -0.6)          # the cover: the title lockup, settled
 
-# Martin's three new lines (cues.json voice, by key). "from": the stretch's start (a mark or a line's key, + seconds);
+# Martin's new line (cues.json voice, by key; revision 2 cut the post-credits and its two lines). "from": the stretch's start (a mark or a line's key, + seconds);
 # the slot is the line's onset (speech[0]) and its fixed length (cues "slot"); "card": the direction for README.txt.
 LINES = [
     {"key": "proof_ask", "from": ("proof_in", -0.5),
@@ -76,13 +73,6 @@ LINES = [
              "Martin presses the talk button (you see the press and \"Listening...\" just before the slot) and\n"
              "asks Barnaby again, now the system can answer. Plain, curious, at the PC; close to the mic.\n"
              "Barnaby answers \"Dev's carrying thirty-one hours...\" after it (not in the backing)."},
-    {"key": "post_order", "from": ("post_in", -0.5),
-     "card": "Row 18, post-credits: the app, later that day. After the silent end card he presses the talk button\n"
-             "and orders, deadpan: he's testing Barnaby (four hundred is absurd). Close to the mic."},
-    {"key": "post_checking", "from": ("post_four", -0.3),
-     "card": "Row 18, the last line. Barnaby asks \"Four hundred, Martin?\" (you hear it in the backing) and the\n"
-             "order card for 400 pairs comes up; Martin, aloud, not pressing: \"...Just checking.\" A beat\n"
-             "before it, a little caught out. The pointer goes to Not now as you finish."},
 ]
 for _s in LINES:
     _v = VOICE[_s["key"]]
@@ -201,7 +191,7 @@ def build(a: argparse.Namespace, out: Path) -> int:
                                  video], capture_output=True, text=True).stdout.strip())
     if abs(vdur - dur) > 0.5:
         print(f"WARNING: the video is {vdur:.2f} s, the clock is {dur:.2f} s: wrong cut?", file=sys.stderr)
-    stems = {k: AUDIO / f"{k}.wav" for k in ("music", "sfx", "voice")}
+    stems = {k: AUDIO / f"{k}.wav" for k in ("music", "sfx")}
     for p in [*stems.values(), GUIDE]:
         if not p.exists():
             sys.exit(f"no {p}: run video/ad/d/audio/score_d.py --guide")
@@ -256,31 +246,12 @@ def build(a: argparse.Namespace, out: Path) -> int:
         print(f"picture: {len(segs)} distinct stretches, {len(cl)} in the video")
 
     # the backing: per stretch, the guide (a vocal clip) or the room (a line), 10 ms fades at the cuts
-    martin = [(float(v["speech"][0]) - 0.25, float(v["speech"][1]) + 0.5) for v in CUES["voice"] if v["who"] == "Martin"]
-
     def read(p: Path, s0: int, n: int) -> np.ndarray:
         return sf.read(str(p), start=s0, stop=s0 + n, dtype="float32", always_2d=True)[0]
 
     def room(s0: int, n: int) -> np.ndarray:
-        """music + sfx, and the voice stem with every one of Martin's lines cut out (20 ms ramps)."""
-        x = read(stems["music"], s0, n) + read(stems["sfx"], s0, n)
-        if a.no_cue_voices:
-            return x
-        v = read(stems["voice"], s0, n)
-        g = np.ones(len(v), dtype=np.float32)
-        r = int(0.02 * sr)
-        for t0, t1 in martin:
-            i0, i1 = int(t0 * sr) - s0, int(t1 * sr) - s0
-            if i1 <= 0 or i0 >= len(v):
-                continue
-            g[max(0, i0):max(0, min(len(v), i1))] = 0
-            if 0 < i0 < len(v):
-                k = min(r, i0)
-                g[i0 - k:i0] = np.minimum(g[i0 - k:i0], np.linspace(1, 0, k, dtype=np.float32))
-            if 0 < i1 < len(v):
-                k = min(r, len(v) - i1)
-                g[i1:i1 + k] = np.minimum(g[i1:i1 + k], np.linspace(0, 1, k, dtype=np.float32))
-        return x + v * g[:, None]
+        """music + sfx (effects + ambience): no voices."""
+        return read(stems["music"], s0, n) + read(stems["sfx"], s0, n)
 
     back = np.zeros((int(round(total_f * spf)), 2), dtype=np.float32)
     ramp = int(0.01 * sr)
@@ -309,9 +280,9 @@ def build(a: argparse.Namespace, out: Path) -> int:
                            f"{c['p'] / fps:.2f} to {(c['p'] + c['nf']) / fps:.2f} s here; the clip is film "
                            f"{c['a']:.3f} to {c['b']:.3f} s; reference: {ref}; the take goes to {c['take']}"]
 
-    MP.write_texts(out, rows, [f"# {TITLE}", "# Martin's three new lines and the vocal parts' takes, against concept "
-                               "D's rough cut; film times are D's clock (video/ad/d/cues.json)."], notes)
-    MP.finish(out, out.name, TITLE, SUBTITLE, readme(cl, not a.no_cue_voices),
+    MP.write_texts(out, rows, [f"# {TITLE}", "# Martin's new line and the vocal parts' takes, against concept D's "
+                               "rough cut; film times are D's clock (video/ad/d/cues.json)."], notes)
+    MP.finish(out, out.name, TITLE, SUBTITLE, readme(cl),
               ["-ss", f"{at(COVER):.3f}", "-i", video], a.install)
     zpath = out.with_suffix(".zip")
     print(f"picture: {total_f / fps:.2f} s ({len(cl)} stretches); backing: {backing}")
@@ -321,18 +292,18 @@ def build(a: argparse.Namespace, out: Path) -> int:
     return 0
 
 
-def readme(cl: list[dict], cue_voices: bool) -> str:
+def readme(cl: list[dict]) -> str:
     lines = [c for c in cl if c["kind"] == "line"]
     out = [TITLE, "",
            "Two kinds of clip, against stretches of the ad's rough cut, back to back with a second of black",
            "between. DubMate records from the clip's start (after its own 3-2-1, which is not in tempo) for",
            "the clip's length plus 0.8 s, with the backing playing from there.", "",
-           "MARTIN: three new lines. The backing is the music and effects there (the room you speak into)"
-           + (",\nand Barnaby's voice, never Martin's." if cue_voices else ", no voices.")
-           + " The references are silent slots of the line's",
-           "length: there is no voice for them yet, so DubMate can't line your take up; it comes back as",
-           "recorded and the clock places your words at the slot's start. Stay near the slot's length;",
-           "layout_d.py notes a take that runs past it.", ""]
+           f"MARTIN: {({1: 'one', 2: 'two', 3: 'three'}).get(len(lines), len(lines))} new "
+           f"line{'s' if len(lines) != 1 else ''}. The backing is the music and effects there, no voices (the room",
+           "you speak into). The reference is a silent slot of the line's length: there is no voice for it",
+           "yet, so DubMate can't line your take up; it comes back as recorded and the clock places your",
+           "words at the slot's start. Stay near the slot's length; layout_d.py notes a take that runs past it.",
+           ""]
     for i, c in enumerate(lines, 1):
         s = c["line"]
         out += [f"{i}. {s['words']}", f"   at {c['start']:.2f} s in this pack's video ({c['where']})", ""]
@@ -361,7 +332,6 @@ def main() -> int:
     ap.add_argument("--video", default=None, help="the silent picture (default: the rough cut's silent copy)")
     ap.add_argument("--out", default=None, help="the pack folder (default .demo/dubmate/Barnaby_D)")
     ap.add_argument("--install", default=r"X:\DevProjects\Dubmate\Packs", help='DubMate\'s Packs folder ("" skips)')
-    ap.add_argument("--no-cue-voices", action="store_true", help="no voices in the backing at all")
     a = ap.parse_args()
     out = Path(a.out or ROOT / ".demo" / "dubmate" / "Barnaby_D")
     if out.exists():

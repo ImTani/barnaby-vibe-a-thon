@@ -1,4 +1,4 @@
-"""Bring the director's takes from concept D's DubMate pack (make_pack_d.py, "Barnaby: the ad's new lines and vocals")
+"""Bring the director's takes from concept D's DubMate pack (make_pack_d.py, "Barnaby: the ad's new line and vocals")
 back into the ad, then (a second step, after layout_d.py) give Martin's new lines their word times.
 
   runtime/voice/.venv/Scripts/python video/ad/d/dubmate/import_takes_d.py <DubMate "Project files" .zip or folder>
@@ -10,7 +10,7 @@ The takes. DubMate's Project files export (audio_processor.build_project_zip) ha
 per line its text (the pack's caption without the "[Who]"), character, is_recorded, take_file (Raw_Takes/*.mp3: the take
 as DubMate renders it, levelled, with the actor's chosen sound), offset_ms and stretch (DubMate fits a take to its
 reference by up to +/-8%; 1.0 = as recorded). Each recorded line is routed by its caption (make_pack_d.LINES, VOX):
-  [Martin] <one of his three lines>     -> video/ad/d/takes/<key>_Martin.wav  (proof_ask, post_order, post_checking)
+  [Martin] <his new line>               -> video/ad/d/takes/<key>_Martin.wav  (proof_ask; LINES has the keys)
   [Vocals] <a part's words> (take k)    -> video/ad/d/takes/vox_<hey|chant|whoa>_<k>.wav
 as import_takes.py does the film's: DubMate's stretch undone (ffmpeg atempo 1/stretch), so a read keeps its own pace;
 the offset ignored (layout_d.py places a line's speech at its slot's onset; score_d.py finds where a vocal take's sound
@@ -20,7 +20,7 @@ same relative paths), for a test that must not touch the real takes.
 
 The word times (--words). layout_d.py copies a new take into video/ad/d/audio/voice/NN_Martin.wav but has no word times
 for it, so the app captures spread a held line's words over its speech by their letters (their manifest's
-words_spread). --words transcribes each of Martin's three takes that the clock now uses (video/ad/d/audio/voice/
+words_spread). --words transcribes each of Martin's new takes (LINES) that the clock now uses (video/ad/d/audio/voice/
 manifest.json says so: run layout_d.py first) with OpenAI Whisper from DubMate Studio's runtime and its cached model
 (~/.cache/whisper/base.pt, no download), matches the words to the line's (as video/v2/audio/align.py does: the script
 as a prompt or none, whichever matches more; the first word starts with the voice; missed words interpolated, flagged

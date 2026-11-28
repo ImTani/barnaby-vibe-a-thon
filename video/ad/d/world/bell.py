@@ -55,7 +55,7 @@ BEAT = _cues["grid"]["beat"]
 BAR, NA, BY = 0.0, BEAT, 2 * BEAT          # relative to title_slam (frame 0001)
 FLY0 = BY + 0.35                           # the hero frame held, then the flight into the lockup's mark
 FLY1 = FLY0 + 0.75                         # at rest in the mark's box from here
-TEXT = FLY1 - 0.3                          # d1.js brings the lockup's words up from here (they rise as it lands)
+TEXT = FLY0                                # d1.js brings "Barnaby." up from here (it settles as the bell lands)
 LENS = 100.0                               # mm at rest (zoom 1)
 
 _rect = os.path.join(OUT, "mark_rect.json")

@@ -27,8 +27,9 @@
  *    tumbles in big, centred where the lockup will be, on BAR (title_slam), hops and turns to face us on NA (+1 beat),
  *    lands square with the plunger's dip, the light's sweep and the star glint on BY! (+2 beats), then flies and
  *    shrinks into the lockup's mark (same place, same size) and rests there to the cut. The lockup's own mark is
- *    hidden (its place kept, the text unchanged), and its words come up only as the bell settles (shots.json -> bell
- *    -> keys.text after the slam). Without its frames the flat mark rings as before.
+ *    hidden (its place kept, the text unchanged); "Barnaby." rises as the bell begins its flight (shots.json -> bell
+ *    -> keys.text after the slam) and settles as the bell lands, and the line follows 0.25 s after it (it has about
+ *    2.6 s up before the cut). Without its frames the flat mark rings as before.
  *
  * The 3D shots (video/ad/d/world/shots.json: id, dir, frames, fps, ext) play as screen-space frame sequences:
  * frame n = floor((t - at) * fps) + 1 from their mark, held on the last; 1920x1080 PNG (the bell's with alpha). */
@@ -158,14 +159,18 @@
         const d = w.document, mk = d.getElementById('mark'), vl = d.getElementById('veil');
         if (mk && mk.style.visibility !== 'hidden') mk.style.visibility = 'hidden';
         if (vl && s.veilT != null) { const k = w.AD.easeInOutSine(w.AD.clamp(s.veilT / .5)); vl.style.opacity = k.toFixed(4); vl.style.display = k > .001 ? 'block' : 'none'; }
+        // the line on its own clock (lineT: seconds since it starts), the comp's own rise (10 px, 0.8 s, ease out)
+        const ln = d.getElementById('line');
+        if (ln && s.lineT != null) { const k = w.AD.easeOutCubic(w.AD.P(s.lineT, 0, .8)); ln.style.opacity = k.toFixed(4); ln.style.transform = `translateY(${((1 - k) * 10).toFixed(2)}px)`; }
       } };
       const S = DS.live(bell ? 'brand3d' : 'brand', { url: DS.BRAND, ground: '#1F1E1C' });
       // the lockup rises on the resolving hit (the comp's own lockIn starts at .2 s) and the mark rings just after;
-      // with the bell, the words rise only as it settles into the mark (bell.py's keys.text, seconds after the slam)
-      const hit = M('title_slam');
+      // with the bell, the name rises as it begins its flight into the mark (bell.py's keys.text, seconds after the
+      // slam) and settles as it lands; the line follows LINE_AFTER later, so it reads well before the cut
+      const hit = M('title_slam'), LINE_AFTER = .25;
       const typeAt = bell && bell.keys && bell.keys.text != null ? hit + bell.keys.text : hit;
       const state = t => Object.assign({ t: +(t - typeAt + .2).toFixed(4), dur: 60, tone: 'dark', veil: 1, ring: .45 },
-        bell ? { veilT: +(t - hit + .2).toFixed(4) } : {});
+        bell ? { veilT: +(t - hit + .2).toFixed(4), lineT: +(t - typeAt - LINE_AFTER).toFixed(4) } : {});
       this.run = DS.run(root, [DS.shot(S, { at: a, cam: DS.whole(S), state, label: 'the title' })], e, { scene: this.id });
       // the bell: BAR on title_slam, NA and BY! on the next two beats, then into the mark (bell.py's own timing)
       this.bell = frames(root, 'bell', { at: hit, until: e, z: 30 });

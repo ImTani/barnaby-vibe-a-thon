@@ -29,8 +29,8 @@
     "by": 0.7143,
     "fly": 1.0643,
     "rest": 1.8143,
-    "text": 1.5143,
-    "about": "seconds after title_slam: the chant, the flight into the mark, the lockup's words (d1.js)"
+    "text": 1.0643,
+    "about": "seconds after title_slam: the chant, the flight into the mark, when d1.js brings \"Barnaby.\" up (the line 0.25 s after it)"
    },
    "notes": "the title's 3D bell: a 400 px reveal centred where the lockup will be (BAR tumbles in, NA hops and turns, BY! lands with the glint), then the flight into the lockup's mark, at rest in its box from keys.rest; frame 0001 = title_slam; 5 s (hold the last frame past it)"
   },

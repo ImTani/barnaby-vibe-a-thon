@@ -148,3 +148,32 @@ to be read.
   into the title slam.
 - **The bell (the title card, 16.01 to 19.94 s):** Barnaby's mark as a real 3D brass bell (from the app's own
   mark), spinning in with an anime glint on BY!.
+
+## Revision 2: give the animations their time (the director, 2026-11-28, on the rough cut)
+> "...our animations go by too fast to have the impact that they should... at the very least, a fast reader should be
+> able to read what's on the screen... take ... the worst return on investment in the video ... cut it out and instead
+> give that time to our animations as sort of an equivalent exchange."
+> "Okay, yes, remove the post credit." / On the three hand-backs: "three separate windows running at the same time ...
+> playing with layouts, like, you know how manga panels do it, could be a good idea".
+
+**Cut (the time to give back):**
+- **The post-credits scene (row 18)** is cut. The ad ends on the end card. Martin's two post-credits lines and
+  Barnaby's "Four hundred, Martin?" are dropped.
+- **EP. 3's hand-backs become manga panels:** three panels running at once, each with its own clock (10:41, 11:58,
+  13:30). Sofia's hand-back is held in full in the first panel; Kwame's and Jana's slash in beside it as his words
+  land, each with its card and click. The repetition is visible at a glance and takes about half the time.
+
+**Holds (where the time goes):** every animation and text gets at least a fast reader's time.
+- **QUEST CLEARED:** about 2 s each, so the banner is up, the struck line reads, then the wipe. ALL QUESTS CLEARED
+  gets about 2.4 s.
+- **The two cut-ins** ("Give him the key", "Yes, add it"): a held beat on the pressed frame, about +0.4 s each.
+- **The spell card:** its activation lands before the evolution starts, about +1.5 s.
+- **Fusion's HA!:** the fused card is held a beat before Tom, about +1 s.
+- **The opening:** one thing at a time. Theo's card, then the System window, then Barnaby's card, with no pile-up.
+- **The scouter's punchline:** a firm hold on "UNDER TWO!", then on into QUEST CLEARED, with no dead air after it.
+
+**No dead air:**
+- The band's groove plays under the former 0:45 lull. Its stop on "UNDER TWO!" is one beat inside the groove, not
+  silence.
+- The end card opens on the mark in silence. After about a second, the song's hook returns softly on clean guitar
+  under the credits and rings out.

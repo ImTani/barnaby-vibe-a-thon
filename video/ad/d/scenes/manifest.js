@@ -21,7 +21,9 @@
     // lane 1 (rows 1-8)
     'd1.js', 'd2.js', 'd3.js',
     // lane 2 (rows 9-18)
-    'd4.js', 'd5.js', 'd6.js', 'd7.js', 'd8.js', 'd9.js'];
+    'd4.js', 'd5.js', 'd6.js', 'd7.js', 'd8.js', 'd9.js',
+    // the VFX layer (over every row; video/ad/d/vfx.json)
+    'd_vfx.js'];
   const there = f => { try { const x = new XMLHttpRequest(); x.open('GET', HERE + f, false); x.send(); return (x.status === 0 || x.status === 200) && x.responseText.length > 0; } catch (e) { return false; } };
   window.D_SCENE_FILES = FILES.filter(there);
   document.write(window.D_SCENE_FILES.map(f => `<script src="${HERE + f}"><\/script>`).join(''));

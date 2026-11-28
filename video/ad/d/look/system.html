@@ -27,6 +27,8 @@ THE STATE (every key optional; none = the status window, fully open). Times are 
   x, y, w   the window's top-left and width in frame px (defaults: status 900, 470, 960; quests centred, 1120 wide;
             cleared centred, 1180 wide)
   rowStep   the gap between rows ticking in (default .1)
+  rowTimes  each row's own time to tick in, in row order (status: the 'into' row, the four stats, the scan line; quests:
+            'from README.txt', then lines 2 to 5; cleared: the README line); rows past the list follow rowStep
   done      quests: how many are cleared (a number: lines 2..1+done) or a list of README line numbers
   line      cleared: the README line under the banner (2..5; default 2)
   all       cleared: true for ALL QUESTS CLEARED
@@ -169,13 +171,15 @@ Review: ?state=<json>.
     W.lbl.style.letterSpacing = (o.mode === 'cleared' ? lerp(.4, .14, hk) : lerp(.4, .14, hk)).toFixed(3) + 'em';
     if (W.rule) W.rule.style.transform = `scaleX(${f4(easeOutCubic(P(t, at + .32, .3)))})`;
     // the rows tick in; the figures count up
-    const r0 = at + .42;
-    W.rows.forEach((r, i) => { const k = easeOutCubic(P(t, r0 + i * +o.rowStep, .16)); r.style.opacity = f4(k); r.style.transform = k >= 1 ? '' : `translateY(${f2((1 - k) * 12)}px)`; });
+    const r0 = at + .42, RT = Array.isArray(o.rowTimes) ? o.rowTimes : [];
+    // a row's time: its own (rowTimes), else rowStep after the row before (the first row at r0)
+    const rowAt = i => { let v = r0; for (let j = 0; j <= i; j++) v = RT[j] != null ? +RT[j] : (j ? v + +o.rowStep : r0); return v; };
+    W.rows.forEach((r, i) => { const k = easeOutCubic(P(t, rowAt(i), .16)); r.style.opacity = f4(k); r.style.transform = k >= 1 ? '' : `translateY(${f2((1 - k) * 12)}px)`; });
     W.figs.forEach(b => {
-      const row = b.closest('.row'), i = W.rows.indexOf(row), a = r0 + i * +o.rowStep;
+      const row = b.closest('.row'), i = W.rows.indexOf(row), a = rowAt(i);
       b.textContent = countUp(+b.dataset.v, t, a, .5) + (b.dataset.u || '');
     });
-    if (W.by) { W.by.style.left = (x + w - 300) + 'px'; W.by.style.top = (y + W.h + 22) + 'px'; W.by.style.opacity = f4(easeOutCubic(P(t, r0 + W.rows.length * +o.rowStep, .3)) * (1 - shut)); W.by.style.display = vis ? 'block' : 'none'; }
+    if (W.by) { W.by.style.left = (x + w - 300) + 'px'; W.by.style.top = (y + W.h + 22) + 'px'; W.by.style.opacity = f4(easeOutCubic(P(t, rowAt(W.rows.length - 1) + +o.rowStep, .3)) * (1 - shut)); W.by.style.display = vis ? 'block' : 'none'; }
     // quests: the cleared ones ticked and struck in brass (they are shown cleared once their row is in)
     if (o.mode === 'quests') {
       const dn = Array.isArray(o.done) ? o.done.map(Number) : [2, 3, 4, 5].slice(0, +o.done || 0);

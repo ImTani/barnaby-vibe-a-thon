@@ -48,24 +48,45 @@
     return { words, host };
   }
   /** the light-novel slam: each word lands in turn (STEP s apart, D s each, from big with a small overshoot); the
-   * brass block lands last after a beat (PRE s) with a hit. Returns the hit time (when the block lands). */
+   * brass block lands last after a beat (PRE s) with a hit. o.times (optional): each token's own start, in reading
+   * order (the block where it stands in the line), so words land on given marks; tokens past the list follow the
+   * last given time at o.step. Returns the hit time (when the block lands; with no block, when the last word does).
+   * A word is drawn only while it scales in (opacity and scale on its own span, the whole word at once); once landed
+   * it carries no transform but the block's turn, so the outline is the face's own ring, never a scaled copy. */
   const SLAM = { STEP: .085, D: .2, PRE: .16, HIT_D: .24 };
-  function slam(words, t, at, o = {}) {
-    const step = o.step != null ? o.step : SLAM.STEP, d = o.d != null ? o.d : SLAM.D, pre = o.pre != null ? o.pre : SLAM.PRE;
+  function startsOf(words, at, o) {
+    const step = o.step != null ? o.step : SLAM.STEP, pre = o.pre != null ? o.pre : SLAM.PRE;
     const plain = words.filter(w => !w.hl), hls = words.filter(w => w.hl);
-    let i = 0, last = at;
-    for (const w of words) {
-      let a;
-      if (w.hl) a = at + plain.length * step + pre + hls.indexOf(w) * step * 2;
-      else a = at + (i++) * step;
-      const dd = w.hl ? SLAM.HIT_D : d, k = P(t, a, dd);
+    let i = 0;
+    const base = words.map(w => (w.hl ? at + plain.length * step + pre + hls.indexOf(w) * step * 2 : at + (i++) * step));
+    const T = Array.isArray(o.times) ? o.times : null;
+    if (!T || !T.length) return base;
+    let lastT = null, lastI = -1;
+    return words.map((w, j) => {
+      if (j < T.length && T[j] != null) { lastT = +T[j]; lastI = j; return lastT; }
+      return lastT == null ? base[j] : lastT + (j - lastI) * step + (w.hl ? pre : 0);
+    });
+  }
+  /** when the block lands (or the last word, with no block), without drawing anything */
+  function slamHit(words, at, o = {}) {
+    const d = o.d != null ? o.d : SLAM.D, starts = startsOf(words, at, o);
+    let last = at, hit = null;
+    words.forEach((w, j) => { const dd = w.hl ? SLAM.HIT_D : d; last = Math.max(last, starts[j] + dd * .55); if (w.hl) hit = hit == null ? starts[j] + SLAM.HIT_D * .55 : Math.max(hit, starts[j] + SLAM.HIT_D * .55); });
+    return hit != null ? hit : last;
+  }
+  function slam(words, t, at, o = {}) {
+    const d = o.d != null ? o.d : SLAM.D, starts = startsOf(words, at, o);
+    let last = at, hit = null;
+    words.forEach((w, j) => {
+      const a = starts[j], dd = w.hl ? SLAM.HIT_D : d, k = P(t, a, dd);
       const sc = k <= 0 ? 0 : slamScale(k, w.hl ? 2.1 : 1.75), op = clamp(k / .3);
-      w.e.style.opacity = f4(op);
+      w.e.style.opacity = op >= 1 ? '' : f4(op);
       const rot = w.hl ? -2 : 0;
       w.e.style.transform = k >= 1 ? (rot ? `rotate(${rot}deg)` : '') : `scale(${f4(sc)})${rot ? ` rotate(${rot}deg)` : ''}`;
       last = Math.max(last, a + dd * .55);
-    }
-    return hls.length ? at + plain.length * step + pre + SLAM.HIT_D * .55 : last;
+      if (w.hl) hit = hit == null ? a + SLAM.HIT_D * .55 : Math.max(hit, a + SLAM.HIT_D * .55);
+    });
+    return hit != null ? hit : last;
   }
   /** typed text: the first n characters at cps from at (n may be fractional: floored) */
   const typed = (s, t, at, cps) => s.slice(0, Math.max(0, Math.floor((t - at) * cps)));
@@ -77,5 +98,5 @@
   /** a four-point sparkle path at (x, y), radius k */
   const sparkle = (x, y, k) => `M${f2(x)} ${f2(y - k * 2)} L${f2(x + k * .42)} ${f2(y - k * .42)} L${f2(x + k * 2)} ${f2(y)} L${f2(x + k * .42)} ${f2(y + k * .42)} L${f2(x)} ${f2(y + k * 2)} L${f2(x - k * .42)} ${f2(y + k * .42)} L${f2(x - k * 2)} ${f2(y)} L${f2(x - k * .42)} ${f2(y - k * .42)} Z`;
 
-  G.DL = { rng, backOut, slamScale, jolt, tokens, meme, slam, SLAM, typed, countUp, sparkle, clamp, lerp, P, easeOutCubic, easeInOutSine, f2, f4, esc };
+  G.DL = { rng, backOut, slamScale, jolt, tokens, meme, slam, slamHit, SLAM, typed, countUp, sparkle, clamp, lerp, P, easeOutCubic, easeInOutSine, f2, f4, esc };
 })(window);

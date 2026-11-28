@@ -11,7 +11,7 @@ timers; the racing digits are a hash of the frame number. Transparent outside th
 Motion: the glass slides in from the right (0.3 s, eased); a bright scan line sweeps down it (0.8 s); the reticle comes
 in and hunts across the list (three stops), then locks on the target: the brackets snap from wide onto it and the
 reticle settles; a small counter races through job numbers and stops on the locked one; the readouts type in (34
-characters a second), each figure racing for 0.35 s before it settles; the caption slams in; the glass leaves at out.
+characters a second), each count racing for 0.35 s before it settles (dates and words type in as they are); the caption slams in; the glass leaves at out.
 
 THE STATE (every key optional; none = everything settled). Times are seconds from the comp's start.
   t        now
@@ -20,8 +20,9 @@ THE STATE (every key optional; none = everything settled). Times are seconds fro
   in       when the glass slides in (default 0); sweep: when the scan line starts (default .2)
   hunt     when the reticle comes in (default .35); lock: when it locks (default 1.1)
   type     when the readouts start typing (default 1.2); cps: characters a second (default 34)
-  lines    the readouts: [[small, big], ...] (default the script's: SCAN: JOBS, TUE 24 NOV / DUE TOMORROW: 5;
-           LOCK: JOB 4478 / SHORT: BRAKE PADS, 1 OF 2)
+  lines    the readouts: [[small, big], ...] (default the script's: SCAN: JOBS, TUE 24 NOV / DUE TOMORROW: {5};
+           LOCK: JOB {4478} / SHORT: BRAKE PADS, {1} OF {2}). Only counts race: {braces} mark them and are not drawn;
+           a line without braces races its digits except dates and times (24 NOV, 2026-11-24, 08:53)
   caption  the punchline lines (default the script's; [brackets] = the brass block); capAt: when it slams (default 2.3);
            caption: null for none; capLite: true (the app's ivory under it); capAt defaults to 3.95, as the last
            readout settles
@@ -52,7 +53,7 @@ Review: ?state=<json>.
   'use strict';
   const { P, clamp, lerp, easeOutCubic, easeInOutSine, easeInOutCubic, f2, f4, esc, meme, slam, jolt } = Object.assign({}, AD, DL);
   const DEF = { target: [75, 435, 1269, 171], lockId: '4478', ids: ['4471', '4475', '4478', '4485', '4490'], in: 0, sweep: .2, hunt: .35, lock: 1.1, type: 1.2, cps: 34,
-    lines: [['SCAN: JOBS, TUE 24 NOV', 'DUE TOMORROW: 5'], ['LOCK: JOB 4478', 'SHORT:\nBRAKE PADS,\n1 OF 2']],
+    lines: [['SCAN: JOBS, TUE 24 NOV', 'DUE TOMORROW: {5}'], ['LOCK: JOB {4478}','SHORT:\nBRAKE PADS,\n{1} OF {2}']],
     caption: ['The brake pad level...', 'it\'s [under two!]'], capAt: 3.95, capLite: true, veil: 892, out: null };
   const LENS_X = 1196, L = 'M 1196 -20 Q 1100 540 1196 1100 L 1940 1100 L 1940 -20 Z', RACE = .35, IN_D = .3;
   const $ = id => document.getElementById(id);
@@ -60,13 +61,35 @@ Review: ?state=<json>.
   const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0); };
   let capKey = null, CAP = null, roKey = null;
 
-  // the readouts: typed so far, each digit racing until RACE s after it was typed
+  // which characters race: only counts. {braces} mark them (the braces are not drawn); a line without braces races
+  // its digit runs except dates and times (24 NOV, 2026-11-24, 08:53), which type in as they are, like the words
+  const MONTH = /^\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i;
+  function parse(s) {
+    const chars = [], marked = s.includes('{');
+    let inside = false;
+    for (const ch of s) {
+      if (marked && ch === '{') { inside = true; continue; }
+      if (marked && ch === '}') { inside = false; continue; }
+      chars.push({ ch, race: marked ? inside && /\d/.test(ch) : /\d/.test(ch) });
+    }
+    if (!marked) {                                   // unbraced: a digit run next to a month, or in a date or time, stays
+      const str = chars.map(c => c.ch).join('');
+      for (const m of str.matchAll(/\d+/g)) {
+        const a = m.index, b = a + m[0].length, after = str.slice(b), before = str.slice(Math.max(0, a - 1), a);
+        const date = MONTH.test(after) || /^[-:/]\d/.test(after) || /[-:/]/.test(before);
+        if (date) for (let i = a; i < b; i++) chars[i].race = false;
+      }
+    }
+    return chars;
+  }
+  const plain = s => parse(s).map(c => c.ch).join('');
+  // the readouts: typed so far, each counting digit racing until RACE s after it was typed
   function typedRace(s, t, at, cps, salt) {
     let out = '';
-    const n = Math.floor((t - at) * cps), frame = Math.floor(t * 24);
-    for (let i = 0; i < s.length && i < n; i++) {
-      const ch = s[i], typedAt = at + (i + 1) / cps;
-      out += /\d/.test(ch) && t < typedAt + RACE ? String(hash(frame * 131 + i * 7 + salt) % 10) : ch;
+    const P2 = parse(s), n = Math.floor((t - at) * cps), frame = Math.floor(t * 24);
+    for (let i = 0; i < P2.length && i < n; i++) {
+      const { ch, race } = P2[i], typedAt = at + (i + 1) / cps;
+      out += race && t < typedAt + RACE ? String(hash(frame * 131 + i * 7 + salt) % 10) : ch;
     }
     return out;
   }
@@ -133,9 +156,9 @@ Review: ?state=<json>.
       const e = $('ro' + i);
       e.style.left = '1432px'; e.style.top = (i === 0 ? 150 : tcy + 112) + 'px';
       e.querySelector('small').textContent = typedRace(small, t, at, +o.cps, i * 1000 + 1) || ' ';
-      at += small.length / +o.cps;
+      at += plain(small).length / +o.cps;
       e.querySelector('span').textContent = typedRace(big, t, at, +o.cps, i * 1000 + 500);
-      at += big.length / +o.cps + .15;
+      at += plain(big).length / +o.cps + .15;
     });
     // the veil under the caption, then the caption (the brass)
     const vl = $('veil'), von = o.caption && o.veil != null && t >= +o.capAt - .08;

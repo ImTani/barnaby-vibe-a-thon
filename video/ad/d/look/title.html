@@ -14,6 +14,8 @@ THE STATE (every key optional; none = the opening title, fully landed). Times ar
   preset   'open' | 'ep1' | 'ep2' | 'ep3' | 'ep4' | 'next' (the script's titles, broken into lines; default 'open')
   lines    the title's lines (overrides the preset); [brackets] mark the phrase on the brass block
   at       when the first word slams (default .1); step: the gap between words (default .085)
+  times    each token's own start, in reading order (the brass block counts where it stands in its line): words land
+           on given marks; tokens past the list follow the last given time at step (default none: at and step)
   out      when it leaves (default 3.2; null = it stays)
   lite     true on a light ground (the app's ivory): a lighter outline (default false)
   size     't' TITLE 104 px (default) | 'c' CAPTION 70 px
@@ -77,7 +79,7 @@ Review: ?state=<json>.
     wrap.style.transform = 'none';
     box = { w: host.offsetWidth, h: host.offsetHeight };
   }
-  function hitAt(st) { const o = Object.assign({}, DEF, st || {}); build(o); return slam(M.words, -1e9, +o.at, { step: +o.step }) ; }
+  function hitAt(st) { const o = Object.assign({}, DEF, st || {}); build(o); return DL.slamHit(M.words, +o.at, { step: +o.step, times: o.times }); }   // draws nothing
 
   function render(st) {
     st = st || {};
@@ -87,7 +89,7 @@ Review: ?state=<json>.
     // place: anchor -> the block's top-left, turned about the anchor
     const [ax, ay] = [o.x != null ? +o.x : ANCH[o.anchor][0], o.y != null ? +o.y : ANCH[o.anchor][1]];
     const ox = o.anchor === 'center' ? box.w / 2 : 0, oy = o.anchor === 'bl' ? box.h : o.anchor === 'center' ? box.h / 2 : 0;
-    const hit = slam(M.words, t, +o.at, { step: +o.step });
+    const hit = slam(M.words, t, +o.at, { step: +o.step, times: o.times });
     const [jx, jy] = jolt(t, hit, 12);
     const out = o.out == null ? Infinity : +o.out, k = easeInOutSine(P(t, out, OUT_D));
     wrap.style.transformOrigin = '0 0';

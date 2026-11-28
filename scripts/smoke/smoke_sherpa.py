@@ -17,7 +17,7 @@ import time
 import numpy as np
 import websockets
 
-URL = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHERPA_WS_URL", "ws://192.168.1.68:6007")
+URL = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHERPA_WS_URL", "ws://127.0.0.1:6007")
 
 
 async def main() -> int:

@@ -3,7 +3,7 @@
   runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860
 
 Layers are picked by env (see .env.example):
-  BARNABY_LISTEN = sherpa (Tani's streaming server, default) | whisper (local faster-whisper) | groq (free tier)
+  BARNABY_LISTEN = whisper (local faster-whisper, default) | sherpa (a streaming server at SHERPA_WS_URL) | groq (free tier)
   BARNABY_VOICE  = kokoro (local, CPU, British male 'bm_george')
   BARNABY_WAKE   = 1 to require "hey Barnaby" (otherwise push-to-talk in the display gates the mic)
 Model files live in models/ inside the repo (nothing goes to ~/.cache).
@@ -49,7 +49,7 @@ transport_params = {
 
 
 def make_stt():
-    kind = os.environ.get("BARNABY_LISTEN", "sherpa")
+    kind = os.environ.get("BARNABY_LISTEN", "whisper")
     if kind == "whisper":
         from pipecat.audio.vad.silero import SileroVADAnalyzer  # noqa: F401  (segmented STT needs VAD upstream)
         from pipecat.services.whisper.stt import WhisperSTTService
@@ -58,7 +58,7 @@ def make_stt():
     if kind == "groq":
         from pipecat.services.groq.stt import GroqSTTService
         return GroqSTTService(api_key=os.environ["GROQ_API_KEY"])
-    return SherpaSTTService(url=os.environ.get("SHERPA_WS_URL", "ws://192.168.1.68:6007"), user_id="martin")
+    return SherpaSTTService(url=os.environ.get("SHERPA_WS_URL", "ws://127.0.0.1:6007"), user_id="martin")
 
 
 def make_tts():

@@ -165,6 +165,11 @@ Everything is repo-local: venvs, `node_modules`, model and package caches, Synap
 nothing remains (except that, as with any Claude Code session, the Agent SDK's transcripts land in `~/.claude/projects`;
 it runs with `setting_sources=[]`, so your own Claude Code settings, plugins and hooks never load). Windows 11, Python 3.12, Node 20+, [uv](https://docs.astral.sh/uv/).
 
+**What you need.** Barnaby's thinking runs on your **Claude Code login** (Claude Code installed and signed in): no API
+key. Synapse runs locally with no key; only **Compose** needs a free `SYNAPSE_API_KEY`. Voice is optional and listens
+with local Whisper. To use another model instead, set `BARNABY_WORKER_BACKEND=api` (an Anthropic key) or `byom` with
+`BARNABY_BYOM_MODEL` (any Pydantic AI model) in `.env`.
+
 Run these from the repo root in Git Bash:
 
 ```bash
@@ -192,8 +197,8 @@ so the core needs no API key. A step-by-step demo, with what to say and what app
 - **Tests:** `.venv/Scripts/python -m pytest tests` (48 unit tests, about 25 seconds), `node tests/ui/check_app.js` (the UI suite) and
   `.venv/Scripts/python scripts/demo_check.py` (the whole story, about 4 minutes).
 - **Voice:** `(cd runtime/voice && uv sync)`, then `runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860`,
-  then click an empty part of the app and hold Space. Listening defaults to a sherpa server (`SHERPA_WS_URL`); set
-  `BARNABY_LISTEN=whisper` for local Whisper.
+  then click an empty part of the app and hold Space. Listening defaults to local Whisper; set `BARNABY_LISTEN=sherpa`
+  and `SHERPA_WS_URL` to use a sherpa streaming server instead.
 - **Any repo:** start its HTTP API, then use *Connect a system* ("+" in the composer, or the foot of *What he can do*)
   with a name, the repo path and the API's URL; or tell Barnaby the repo path and the URL its API runs at.
 - **Bring your own model:** `BARNABY_WORKER_BACKEND=byom` and `BARNABY_BYOM_MODEL=<provider>:<model>` in `.env`

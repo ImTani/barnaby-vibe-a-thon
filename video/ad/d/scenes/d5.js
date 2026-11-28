@@ -23,8 +23,10 @@
  *       voice): as Listening shows, one move down to the buttons and the composer (z 2); "That one needs your click,
  *       Martin. I don't change the system on a word."; the arrow rises for "Yes, add it" (ep4_cursor, the capture's
  *       own hover) and waits. On ep4_spell_in the Build card is drawn as a spell card (card.html: in from the lower
- *       left, face down, the flip) with I ACTIVATE IT... WITH A [CLICK]; the camera crashes out to the d8 framing (the
- *       app card on the right, z 1.74) to receive it. "Ah... fussy." is said aloud (D's subtitle, under the spell
+ *       left, face down, the flip; whole on the free side) with I ACTIVATE IT... WITH A [CLICK] above the real
+ *       card; the camera crashes out to the d8 framing to receive it: wider (z 1.55), the real card whole on the
+ *       right with "Yes, add it" and the pointer, the frame past the capture's left and top edges (the app's own ground
+ *       there: DS.cam's hang). "Ah... fussy." is said aloud (D's subtitle, under the spell
  *       card). The swell; the click (ep4_add_click): the meme beat, a crash zoom onto "Yes, add it" rolled -3 degrees,
  *       the spell card activating (its flash, pulse and rays), Adding it on the run's clock; the evolution two beats
  *       later. */
@@ -55,13 +57,19 @@
 
       // the framings in the app
       const COMP = { x: 640, y: 512, z: 2.4, r: 0 };            // the composer and his bubble
-      const planB = S.box('plan', M('ep4_tick6')), cardB = S.box('card', CARD + .5), primB = S.box('primary', CLICK);
-      if (!planB || !cardB || !primB) DS.err('ep4: the capture has no plan, Build card or "Yes, add it" where the clock has them');
+      const planB = S.box('plan', M('ep4_tick6')), cardB = S.box('card', CARD + .5), primB = S.box('primary', CLICK), spellB = S.box('card', SPELL);
+      if (!planB || !cardB || !primB || !spellB) DS.err('ep4: the capture has no plan, Build card or "Yes, add it" where the clock has them');
       const PLAN = { x: 640, y: planB ? planB.y + planB.h / 2 : 360, z: 2.3, r: 0 };      // the plan on a copy, its nine steps
-      const CARDF = { x: 640, y: cardB ? cardB.y + cardB.h / 2 : 370, z: 1.95, r: 0 };   // the Build card, whole
+      // (hang: from the spell card on, the frame may leave the capture's left and top edges, the app's own ground
+      // filling them, as the d8 frame does; the framings before it stay inside the capture)
+      const CARDF = { x: 640, y: cardB ? cardB.y + cardB.h / 2 : 370, z: 1.95, r: 0, hang: true };   // the Build card, whole
       const LOWER = { x: 640, y: 440, z: 2.0, r: 0 };           // its buttons, Barnaby's line, the composer
-      const D8 = { x: 551.7, y: 409.7, z: 1.74, r: 0 };         // the d8 framing: the app card on the right
-      const CLICKF = { x: primB ? primB.x + primB.w / 2 - 110 : 820, y: primB ? primB.y + primB.h / 2 - 40 : 452, z: 2.2, r: -3 };   // on "Yes, add it", rolled
+      // the d8 framing, wider: the real card whole on the right (its right edge at x 1880, its top at y 225, z 1.55),
+      // the free side left of it (x 0 to about 764) for the spell card, the band above it for the caption
+      const D8Z = 1.55, sb = spellB || { x: 280, y: 17, w: 720, h: 537 };
+      const D8 = { x: sb.x + sb.w - (1880 - 960) / D8Z, y: sb.y + (540 - 225) / D8Z, z: D8Z, r: 0 };
+      // the click: a crash onto "Yes, add it" (it lands right of centre, low), rolled; inside the capture
+      const CLICKF = { x: primB ? primB.x + primB.w / 2 - 245 : 686, y: primB ? primB.y + primB.h / 2 - 110 : 409, z: 2.0, r: -3 };
       const camA = DS.cam(DS.whole(S), [{ at: B15.listening + .06, to: COMP, ease: 'move', d: 1.0 }]);
       const camC = DS.cam(COMP, [{ at: OFFER, to: PLAN, ease: 'move', d: 1.0 }]);
       const L19 = B19.listening + .06;
@@ -94,15 +102,24 @@
       this.title = DS.slam(root, 'ep4_title', { lite: true, anchor: 'tl', x: 70, y: 34, tilt: -2.2 });
 
       // the spell card: drawn on ep4_spell_in, its caption with it (ep4_caption_in), activated by the click; the cut to
-      // the evolution takes it. Left of the app card: it overlaps the card's icon column and the start of Barnaby's
-      // line, read by then (the capture's column can't sit right of a full-size card at any zoom that keeps its
-      // buttons in frame)
+      // the evolution takes it. Whole on the free side at its own size (584x806, tilted -5: about 650 px wide with its
+      // turn, its right edge near x 670, the real card from x 764; at a smaller scale its art window resamples
+      // differently from pass to pass and verify fails); the caption above the real card, clear of both
       const CAP = M('ep4_caption_in');
       this.spell = DS.overlay(root, 'card', { z: 45 });
       this.SPELL = t => (t < SPELL - 1e-6 || t >= e - 1e-6 ? null
-        : { t: +(t - SPELL).toFixed(4), in: 0, activate: +(CLICK - SPELL).toFixed(4), capAt: +(CAP - SPELL).toFixed(4), x: -20, y: 142, rot: -5 });
+        : { t: +(t - SPELL).toFixed(4), in: 0, activate: +(CLICK - SPELL).toFixed(4), capAt: +(CAP - SPELL).toFixed(4), x: 50, y: 190, rot: -5, capX: 780, capY: 24 });
       // "Ah... fussy." is said aloud: D's subtitle, low left, under the spell card
-      this.subs = DS.subs(root, ['ep4_fussy'], { place: () => ({ cx: 330, bottom: 1064 }) });
+      this.subs = DS.subs(root, ['ep4_fussy'], { place: () => ({ cx: 380, bottom: 1072 }) });
+    },
+    ready() {
+      // the spell card's art, decoded once at its own size in the comp's window and kept: without it Chrome paints the
+      // card's art window from whatever decode the frames before left (a smaller one after the flip), so a frame of
+      // the settled card depended on the frames rendered before it (render.js verify failed here)
+      const w = this.spell.win(), im = new w.Image();
+      im.src = (w.COMP && w.COMP.defaults && w.COMP.defaults.art) || 'assets/theo_reports_art.jpg';
+      this.artKeep = im;
+      window.__pending.push(im.decode().catch(() => DS.err('ep4: the spell card art did not decode')));
     },
     render(t) {
       this.run.render(t);

@@ -34,6 +34,8 @@
  *   DS.row(p)            the clock's row by prefix ('ep1'), id or row number: {id, row, prefix, start, end}
  *   DS.ov(id)            cues.json -> overlays entry {id, kind, text, brass, in, out, read}
  *   DS.line(k)           a voice entry by D's line number or key ('ep2_ahead')     DS.talk(n) the held talk (engine)
+ *   DS.n(key)            the line number of a voice key ('ep3_sofia' -> 9; throws on a missing key): key talk beats
+ *                        by line key, so a re-timed clock that renumbers its lines moves nothing (DS.talk(DS.n(k)))
  *   DS.beat, DS.bar      the grid (E minor, 168 BPM); DS.beatAt(t, k) the k-th grid beat at or after t
  *   DS.tick(hms, at)     t -> {time, secs}: a page's running clock that reads hms at film time `at`
  *   DS.warp(pairs)       t -> tau through [[t, tau], ...] (piecewise linear, slope 1 outside): drive a comp's own
@@ -52,7 +54,10 @@
  *                        geometrically. f.moves, f.first are kept for the lint.
  *   DS.on(S, name, t, o) a camera centred on a box of a capture at t (o.z, o.dx, o.dy, o.r): proof beats
  *   DS.fit(S, c)         the camera as drawn: z <= the ceiling, the centre clamped so the rolled frame stays inside the
- *                        source (when it can; else the source's ground shows at the corners)
+ *                        source (when it can; else the source's ground shows at the corners). c.hang (or DS.cam's first
+ *                        with hang: true, carried by every camera it yields): no clamp, the frame may leave the source
+ *                        and the shot's ground fills the rest (the app's own ground beside its column: the d8 frame);
+ *                        z still at most the ceiling, and d-cover is not reported
  *   DS.toFrame(S, c, p)  a source point [x, y] -> frame px under camera c (for overlays that follow the picture)
  *   DS.rectToFrame(S, c, b)  a source rect {x, y, w, h} -> its frame-px bounding box
  * ---- shots (engine seq items) and runs ------------------------------------------------------------------------------
@@ -129,6 +134,7 @@ DS.row = p => {
 DS.ov = id => { const o = (CUES.overlays || []).find(x => x.id === id); if (!o) throw new Error('concept D clock: no overlay ' + id); return o; };
 DS.line = k => (CUES.voice || []).find(v => v.key === k || +v.line === +k) || null;
 DS.talk = n => G.talkBeat(n);
+DS.n = k => { const v = (CUES.voice || []).find(x => x.key === k); if (!v) throw new Error('concept D clock: no voice key ' + k); return +v.line; };
 const GRID = CUES.grid || { beat: 60 / 168, bar: 240 / 168, t0: 0 };
 DS.beat = GRID.beat; DS.bar = GRID.bar; DS.grid0 = GRID.t0;
 DS.beatAt = (t, k = 0) => GRID.t0 + (Math.ceil((t - GRID.t0) / GRID.beat - 1e-6) + k) * GRID.beat;
@@ -223,6 +229,7 @@ DS.cam = (first, moves = []) => {
     return c;
   };
   f.first = F; f.moves = M; f.isCam = true;
+  if (F.hang) { const g = t => Object.assign({}, f(t), { hang: true }); Object.assign(g, { first: F, moves: M, isCam: true }); return g; }
   return f;
 };
 const camFn = c => (typeof c === 'function' ? c : (() => c));
@@ -231,6 +238,7 @@ DS.fit = (S, c) => {
   let z = c.z;
   const over = z > S.ceil + 1e-6 ? z : 0;
   if (over) z = S.ceil;
+  if (c.hang) return { x: c.x, y: c.y, z, r: c.r || 0, over, bare: false, hang: true };   // the frame may leave it
   const a = (c.r || 0) * Math.PI / 180, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
   const hx = (W / 2 * cs + H / 2 * sn) / z, hy = (W / 2 * sn + H / 2 * cs) / z, [w, h] = S.css;
   const x = w >= 2 * hx ? clamp(c.x, hx, w - hx) : w / 2, y = h >= 2 * hy ? clamp(c.y, hy, h - hy) : h / 2;

@@ -10,9 +10,11 @@ dependencies = [
     "httpx>=0.28",
     "python-dotenv>=1.0",
     "pydantic>=2.9",
-    "claude-agent-sdk>=0.2.188",          # worker + Build tier (local Claude Code login or API key)
-    "anthropic>=0.40",                     # front desk (latency-critical), when a key is present
-    "pydantic-ai-slim[anthropic,mcp]",     # bring-your-own-model backend (P1) + MCP client
+    "claude-agent-sdk>=0.2.188",          # optional brain: your own Claude Code login
+    "anthropic>=0.40",
+    # The default brain and the Build writer: any provider through Pydantic AI (OpenRouter by default;
+    # the openai extra also carries OpenRouter and Ollama), plus the MCP client for the systems' tools.
+    "pydantic-ai-slim[anthropic,openai,google,groq,mcp]",
     "psutil>=6.0",
     "gitpython>=3.1",
     "websockets>=13",

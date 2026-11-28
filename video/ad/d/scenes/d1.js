@@ -6,6 +6,10 @@
  *    in on the header and the nav; on the slam (cold_tilt) it rolls -3 degrees and pushes on with a flash. The title
  *    (title.html, 'open') slams in word by word, each word on its mark (cold_word1-9), the brass block on cold_slam;
  *    the d1 fall-off under it; Barnaby's summoning ring lands on the first stab (cold_stab1) and glows on the second.
+ *    THE 3D SUMMONING (video/ad/d/world/summon.py) plays over the page from the fill (cold_fill) to the slam
+ *    (cold_slam): the shop's desk at night, a magic circle burning onto Theo's monitor on the title's words, a pillar
+ *    of light, the flare to white; the cut back to the 2D page on the slam is its flash. Under the title and its
+ *    fall-off; without its frames (shots.json) the page plays as before.
  *  2 The summoning (summon_in to quest_readme_in). The real app, dark, the whole frame, level: the connect card at work.
  *    Theo holds Space (talk1); as Listening shows, one move in on the composer and the thread (z 2), so "Barnaby, this
  *    is the shop's system. I wrote it when I was fourteen, so be kind." arrives legibly and his bubble lands in frame as the plan finishes. On the
@@ -18,10 +22,44 @@
  *    on quest_chime. "Look after them for me." is said off the app here: D's small subtitle. His arrow rests on the
  *    desktop.
  *  4 The title (title_in to title_out). Barnaby's mark: the lockup (rough cut 1's title comp, dark) on the charcoal,
- *    rising on the resolving hit (title_slam), the mark ringing. */
+ *    rising on the resolving hit (title_slam), the mark ringing.
+ *    THE 3D BELL (video/ad/d/world/bell.py) stands in for the flat mark: a brass bell with its bow tie, rendered RGBA
+ *    where the lockup draws the mark (same place, same size), spinning in on BAR (title_slam), hopping on NA (+1 beat),
+ *    landing on BY! (+2 beats) with a glint, then at rest; the lockup's own mark is hidden (the text unchanged, not
+ *    moved). Without its frames the flat mark rings as before.
+ *
+ * The 3D shots (video/ad/d/world/shots.json: id, dir, frames, fps, ext) play as screen-space frame sequences:
+ * frame n = floor((t - at) * fps) + 1 from their mark, held on the last; 1920x1080 PNG (the bell's with alpha). */
 (function () {
   'use strict';
-  const M = DS.M;
+  const M = DS.M, G = window;
+
+  /* ---- the 3D shots (video/ad/d/world: summon.py, bell.py), registered from their manifest --------------------- */
+  const WORLD = DS.WORLD = DS.WORLD || DS.xhr(DS.ROOT + 'world/shots.json') || { shots: [] };
+  const done = id => (WORLD.shots || []).find(x => x.id === id && x.status === 'done') || null;
+  /** A Blender frame sequence in screen space over a scene's shots: shown on [at, until), frame n from `at` at the
+   * shot's fps, held on its last frame. -> {render(t)} (a missing frame is an engine error, not a silent gap) */
+  function frames(root, id, o) {
+    const sh = done(id); if (!sh) return { render() {} };
+    const im = document.createElement('img');
+    im.decoding = 'sync';
+    Object.assign(im.style, { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', zIndex: String(o.z != null ? o.z : 30),
+      pointerEvents: 'none', display: 'none' });
+    root.appendChild(im);
+    const dir = DS.ROOT + 'world/' + sh.dir + '/', fps = sh.fps || 24, n1 = sh.frames, ext = sh.ext || 'png';
+    let cur = dir + '0001.' + ext;
+    im.src = cur;                                          // its first frame up front (the engine's preload sees it)
+    return {
+      shot: sh,
+      render(t) {
+        if (t < o.at - 1e-6 || t >= o.until - 1e-6) { if (im.style.display !== 'none') im.style.display = 'none'; return; }
+        const n = Math.min(n1, Math.max(1, Math.floor((t - o.at) * fps + 1e-6) + 1));
+        const url = dir + String(n).padStart(4, '0') + '.' + ext;
+        if (url !== cur) { cur = url; im.src = url; G.__pending.push(im.decode().catch(() => DS.err(`3D shot ${id}: frame ${n} missing (${url})`))); }
+        im.style.display = 'block';
+      },
+    };
+  }
 
   /* ---- 1 the cold open ---------------------------------------------------------------------------------------- */
   DS.scene('cold', {
@@ -41,9 +79,12 @@
       this.title = DS.slam(root, 'cold_title', { words: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'cold_word' + i), hit: 'cold_slam', hold: true });
       this.ring = DS.ring(root);
       this.flash = DS.flash(root);
+      // the 3D summoning over the page, under the fall-off and the title: the fill to the slam
+      this.sum = frames(root, 'summon', { at: M('cold_fill'), until: M('cold_slam'), z: 30 });
     },
     render(t) {
       this.run.render(t);
+      this.sum.render(t);
       this.fall.render(t >= M('cold_zoom'));
       this.title.render(t);
       this.ring.render(t, { at: M('cold_stab1'), x: 1768, y: 158, size: 208, pulses: [M('cold_stab1'), M('cold_stab2')] });
@@ -107,12 +148,17 @@
   DS.scene('title', {
     build(root) {
       const a = this.start, e = this.end;
-      const S = DS.live('brand', { url: DS.BRAND, ground: '#1F1E1C' });
+      // with the 3D bell, the lockup is drawn with its flat mark hidden (its place kept: the text doesn't move)
+      const bell = done('bell');
+      if (bell && !G.LIVE['d-brand3d']) G.LIVE['d-brand3d'] = { url: DS.BRAND, apply: (w, s) => { w.COMP.render(s); const mk = w.document.getElementById('mark'); if (mk && mk.style.visibility !== 'hidden') mk.style.visibility = 'hidden'; } };
+      const S = DS.live(bell ? 'brand3d' : 'brand', { url: DS.BRAND, ground: '#1F1E1C' });
       // the lockup rises on the resolving hit (the comp's own lockIn starts at .2 s) and the mark rings just after
       const hit = M('title_slam');
       const state = t => ({ t: +(t - hit + .2).toFixed(4), dur: 60, tone: 'dark', veil: 1, ring: .45 });
       this.run = DS.run(root, [DS.shot(S, { at: a, cam: DS.whole(S), state, label: 'the title' })], e, { scene: this.id });
+      // the bell, where the mark was: BAR on title_slam, NA and BY! on the next two beats (bell.py's own timing)
+      this.bell = frames(root, 'bell', { at: hit, until: e, z: 30 });
     },
-    render(t) { this.run.render(t); },
+    render(t) { this.run.render(t); this.bell.render(t); },
   });
 })();

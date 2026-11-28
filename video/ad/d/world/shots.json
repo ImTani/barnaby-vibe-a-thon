@@ -1,0 +1,48 @@
+{
+ "shots": [
+  {
+   "id": "bell",
+   "dir": "out/bell",
+   "frames": 120,
+   "fps": 24,
+   "ext": "png",
+   "alpha": true,
+   "size": [
+    1920,
+    1080
+   ],
+   "at": "title_slam",
+   "until": "title_out",
+   "status": "done",
+   "script": "bell.py",
+   "rendered": "2026-11-28 08:20",
+   "secs": 61.0,
+   "mark": {
+    "x": 730.125,
+    "y": 441,
+    "w": 80,
+    "h": 80
+   },
+   "notes": "the title's 3D bell over the lockup, in place of its flat mark (frame 0001 = title_slam; BAR +0, NA +1 beat, BY! +2 beats: the glint); 5 s, ending at rest (hold the last frame past it)"
+  },
+  {
+   "id": "summon",
+   "dir": "out/summon",
+   "frames": 36,
+   "fps": 24,
+   "ext": "png",
+   "alpha": false,
+   "size": [
+    1920,
+    1080
+   ],
+   "at": "cold_fill",
+   "until": "cold_slam",
+   "status": "done",
+   "script": "summon.py",
+   "rendered": "2026-11-28 08:17",
+   "secs": 862.4,
+   "notes": "the cold open's summoning: the magic circle burns onto Theo's monitor on the title's words, the pillar of light, the flare to white on the slam (frame 0001 = cold_fill)"
+  }
+ ]
+}

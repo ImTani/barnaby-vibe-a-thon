@@ -102,3 +102,49 @@ Line 1 is never struck (the stakes). Lines 2 to 5 are struck one per episode.
 - MARTIN, the vocals: gang shouts, the name chant, the whoa-ohs (`video/ad/d/audio/VOCALS.md`).
 - All in one DubMate pack.
 - BARNABY, post-credits: "Four hundred, Martin?" (ElevenLabs, the ad's voice settings).
+
+## The VFX pass: "a really, really high quality shitpost" (the director, 2026-11-28)
+> "Make this a really really high quality shitpost. Effects, VFX, 3d if we need it, etc."
+
+**The rule that keeps it high quality:** every effect lands on a hit (`cues.json -> hits`) or a cause (a click, a
+slam, a reveal). The proof beats stay clean and level: the answer, the receipt, the café phone, the plan ticks,
+the hour bars, the order card. The contrast is the joke and the sell. The real app is never distorted while it has
+to be read.
+
+**On every hit (a global layer, keyed from the clock):**
+- **Impact frames:** two frames of high-contrast, posterised black and white (the anime impact frame) on every
+  title slam, HA!, the card's activation, the evolution's reveal and ALL QUESTS CLEARED.
+- **Focus lines:** radial speed lines on every crash zoom and slam, gone in about 0.3 s.
+- **Screen shake:** a decaying shake of at most about 14 px on the slams, HA!, the scouter's squeal, the activation
+  and each BAR-NA-BY! syllable.
+- **Zoom blur:** a radial blur over every crash zoom's 0.15 s.
+- **Chromatic aberration:** an RGB split peaking on the hits and gone in about 0.2 s.
+- **Light rays and bloom:** on the System window's opening, every QUEST CLEARED, ALL QUESTS CLEARED and the
+  evolution's reveal.
+- **Particles:**
+  - blue motes for the System;
+  - gold sparks for Fusion;
+  - glints for the card;
+  - a burst of brass flakes for ALL QUESTS CLEARED.
+- **Shockwave rings:** on HA! and the card's activation.
+
+**Set pieces:**
+- **Character cards:** anime name cards, our own design, no faces, sliding in over the picture at each one's first
+  words:
+  - THEO: "Wrote the shop's system at 14. Leaving for Lisbon."
+  - BARNABY: "Butler. Just summoned."
+  - MARTIN: "Owner. Does not do computers."
+  - PRIYA: "Day one. Two wheel builds."
+- **Cut-in panels:** on the two big clicks ("Give him the key", "Yes, add it"), a fighting-game cut-in: a
+  diagonal panel slashes in with the pointer in close-up and speed lines, about 0.5 s, then back.
+- **Menacing:** JoJo's ゴゴゴ floating around the Build card through "That one needs your click, Martin. I don't
+  change the system on a word."
+- **The hand-back montage:** whip-pan smear transitions across 10:41, 11:58 and 13:30.
+- **QUEST CLEARED as an anime eyecatch:** the banner spins in and a star wipe takes it out.
+
+**3D (Blender, two shots, no clock change):**
+- **The summoning (the cold open, under the drum fill, 0.30 to 1.73 s):** the shop's dark desk at night (the
+  film's diorama set). A magic circle burns onto the monitor, a pillar of light rises, and the screen flares white
+  into the title slam.
+- **The bell (the title card, 16.01 to 19.94 s):** Barnaby's mark as a real 3D brass bell (from the app's own
+  mark), spinning in with an anime glint on BY!.

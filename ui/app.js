@@ -197,13 +197,13 @@
     return '';
   }
   function settingsLink(text, section) {
-    const b = el('button', 'set-open', text); b.type = 'button';
+    const b = el('button', 'imore set-open', text); b.type = 'button';
     b.onclick = e => { e.stopPropagation(); if (window.BarnabySettings) window.BarnabySettings.open(section); };
     return b;
   }
   // Settings, What he can do: take a key back, remove a shortcut, undo what he built (with its confirm there)
   function quietAction(label, section, confirm, cls) {
-    const b = el('button', 'qa' + (cls ? ' ' + cls : ''), label); b.type = 'button';
+    const b = el('button', 'imore qa' + (cls ? ' ' + cls : ''), label); b.type = 'button';
     b.onclick = e => { e.stopPropagation(); if (window.BarnabySettings) window.BarnabySettings.open(section || 'can', { confirm }); };
     return b;
   }
@@ -216,7 +216,7 @@
     const li = addMsg('error note voice-note', 'Voice', off ? '' : String(raw || ''), off ? 'voiceoff' : APP3 && !/permission|notallowed|denied/i.test(String(raw)) ? 'voice' : '');
     if (off && APP3) {
       const acts = li.querySelector('.err-acts') || li.appendChild(el('div', 'err-acts'));
-      const go = el('button', 'err-btn', 'Start voice'); go.type = 'button';
+      const go = el('button', 'imore err-btn', 'Start voice'); go.type = 'button';
       go.onclick = async () => {
         go.disabled = true; go.textContent = 'Starting…';
         try {

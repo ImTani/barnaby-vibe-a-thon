@@ -25,7 +25,7 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const icon = (name, cls) => A.icon(name, cls);
-  const btn = (cls, text, onclick, ico) => { const b = el('button', cls); b.type = 'button'; if (ico) b.append(icon(ico)); if (text != null) b.append(el('span', '', text)); if (onclick) b.onclick = onclick; return b; };
+  const btn = (cls, text, onclick, ico) => { const b = el('button', cls); b.type = 'button'; b.dataset.field = 'action:' + cls + ':' + text; if (ico) b.append(icon(ico)); if (text != null) b.append(el('span', '', text)); if (onclick) b.onclick = onclick; return b; };
 
   const SECTIONS = [
     ['brain', 'Brain', 'brain'], ['voice', 'Voice', 'mic'], ['synapse', 'Synapse', 'plan'], ['systems', 'Systems', 'plug'],
@@ -180,7 +180,7 @@
   function group(title, ...rows) {
     const g = el('section', 'set-group');
     if (title) g.append(el('h3', 'set-gh', title));
-    const list = el('div', 'set-list'); list.append(...rows.flat().filter(Boolean));
+    const list = el('div', 'set-list'); list.append(...rows.flat(Infinity).filter(Boolean));
     g.append(list); g.list = list;
     return g;
   }
@@ -193,7 +193,7 @@
     const lab = opts.for ? el('label', 'set-rl', label) : el('div', 'set-rl', label);
     if (opts.for) lab.htmlFor = opts.for;
     words.append(lab);
-    if (desc) words.append(typeof desc === 'string' ? el('p', 'set-rd', desc) : desc);
+    if (desc) words.append(...(typeof desc === 'string' ? [el('p', 'set-rd', desc)] : [desc].flat(Infinity).filter(Boolean)));
     t.append(words); r.append(t);
     if (control) { const c = el('div', 'set-rc'); c.append(...[].concat(control).filter(Boolean)); r.append(c); }
     return r;
@@ -204,14 +204,14 @@
     i.value = value || ''; i.placeholder = opts.placeholder || ''; i.spellcheck = false; i.autocomplete = 'off';
     if (opts.label) i.setAttribute('aria-label', opts.label);
     if (opts.list) i.setAttribute('list', opts.list);
-    i.dataset.field = opts.key || i.id;
+    i.dataset.field = opts.key || opts.label || i.id;
     i.addEventListener('change', () => { const v = i.value.trim(); if (v !== (value || '')) onSave(v); });
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
     return i;
   }
   function radioCard(name, value, checked, title, sub, onPick, cls) {
     const l = el('label', 'set-pick' + (checked ? ' on' : '') + (cls ? ' ' + cls : ''));
-    const r = el('input'); r.type = 'radio'; r.name = name; r.value = value; r.checked = checked;
+    const r = el('input'); r.type = 'radio'; r.name = name; r.value = value; r.checked = checked; r.dataset.field = 'radio:' + name + ':' + value;
     r.onchange = () => { if (r.checked) onPick(value); };
     const w = el('span', 'set-pw'); w.append(el('span', 'set-pt', title)); if (sub) w.append(typeof sub === 'string' ? el('span', 'set-ps', sub) : sub);
     l.append(r, w);
@@ -221,7 +221,7 @@
     const g = el('div', 'set-seg'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label);
     for (const [v, text] of options) {
       const l = el('label', 'set-sego' + (v === current ? ' on' : ''));
-      const r = el('input'); r.type = 'radio'; r.name = name; r.value = v; r.checked = v === current;
+      const r = el('input'); r.type = 'radio'; r.name = name; r.value = v; r.checked = v === current; r.dataset.field = 'radio:' + name + ':' + v;
       r.onchange = () => { if (r.checked) onPick(v); };
       l.append(r, el('span', '', text)); g.append(l);
     }
@@ -229,7 +229,7 @@
   }
   function toggle(on, label, onFlip) {
     const s = el('button', 'set-switch'); s.type = 'button'; s.setAttribute('role', 'switch'); s.setAttribute('aria-checked', String(!!on));
-    s.setAttribute('aria-label', label); s.append(el('span', 'knob'));
+    s.setAttribute('aria-label', label); s.dataset.field = 'switch:' + label; s.append(el('span', 'knob'));
     s.onclick = () => onFlip(!on);
     return s;
   }
@@ -658,7 +658,7 @@
     const warn = el('div', 'set-warn'); warn.append(icon('warn'), el('p', '', 'Approve without asking: Barnaby goes ahead without asking you first. For unattended tests only, never on a system you rely on.'));
     const boxes = el('div', 'set-checks'); boxes.setAttribute('role', 'group'); boxes.setAttribute('aria-label', 'Approve without asking');
     for (const [k, label] of [['write', 'Orders, texts and changes to records'], ['grow', 'New keys and shortcuts'], ['build', 'New pieces of the system']]) {
-      const l = el('label', 'set-check'); const c = el('input'); c.type = 'checkbox'; c.checked = tiers.has(k);
+      const l = el('label', 'set-check'); const c = el('input'); c.type = 'checkbox'; c.checked = tiers.has(k); c.dataset.field = 'approval:' + k;
       c.onchange = () => { const n = new Set(tiers); if (c.checked) n.add(k); else n.delete(k); patch({ approvals: { auto_approve: ['write', 'grow', 'build'].filter(x => n.has(x)).join(',') } }); };
       l.append(c, el('span', '', label)); boxes.append(l);
     }
@@ -710,6 +710,7 @@
     // what is being typed survives a refresh: the focused field (by its key) and its text
     const f = document.activeElement, fk = f && dlg.contains(f) && f.dataset && (f.dataset.field || (f.closest('[data-secret]') && 'secret:' + f.closest('[data-secret]').dataset.secret));
     const fv = f && 'value' in f ? f.value : null, sel = f && f.selectionStart != null ? [f.selectionStart, f.selectionEnd] : null;
+    const restoreFocus = f && body.contains(f);
     const scroll = main.scrollTop;
     for (const t of tabs.children) {
       const on = t.dataset.s === T.section;
@@ -735,6 +736,7 @@
     main.scrollTop = scroll;
     if (fk) {
       const n = body.querySelector(`[data-field="${CSS.escape(fk)}"]`) || (fk.startsWith('secret:') && body.querySelector(`[data-secret="${CSS.escape(fk.slice(7))}"] input`));
+      if (!n && restoreFocus) (tabs.querySelector('[aria-current="page"]') || closeBtn).focus({ preventScroll: true });
       if (n) { if (fv != null && n.value !== fv && n.type !== 'radio' && n.type !== 'checkbox') n.value = fv; n.focus({ preventScroll: true }); if (sel && n.setSelectionRange && n.type !== 'radio' && n.type !== 'checkbox') try { n.setSelectionRange(...sel); } catch (_) {} }
     }
   }

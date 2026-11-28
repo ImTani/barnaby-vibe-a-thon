@@ -280,15 +280,15 @@ body.working:not(.overlay) .msg.pending { display: none; }
 }
 .card .fold + .actions, .card .fold ~ .actions { margin-top: 0; }
 .card .actions .hint { margin-right: auto; font-size: 15px; color: var(--ink-3); }
-.card .actions button { flex: none; height: 44px; padding: 0 18px; border-radius: 11px; font: 600 16px/1 var(--ui); transition: background-color .15s, filter .15s, transform .1s; }
-.card .actions .primary { border: 0; background: var(--brass-strong); color: var(--on-brass); }
-.card .actions .primary:hover, .card .actions .primary.film-hover { filter: brightness(1.08); }
-.card .actions .secondary { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.card .actions .secondary:hover, .card .actions .secondary.film-hover { background: var(--surface-2); }
+.card .actions button, .set-btn { flex: none; height: 44px; padding: 0 18px; border-radius: 11px; font: 600 16px/1 var(--ui); transition: background-color .15s, filter .15s, transform .1s; }
+.card .actions .primary, .set-btn.primary { border: 0; background: var(--brass-strong); color: var(--on-brass); }
+.set-btn.primary:hover, .card .actions .primary:hover, .card .actions .primary.film-hover { filter: brightness(1.08); }
+.card .actions .secondary, .set-btn:not(.primary) { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.set-btn:not(.primary):hover, .card .actions .secondary:hover, .card .actions .secondary.film-hover { background: var(--surface-2); }
 /* pressed: the button gives a little (film mode presses by name: .film-press) */
-.card .actions button:active:not(:disabled), .card .actions button.film-press { transform: translateY(1px) scale(.985); }
-.card .actions .primary:active:not(:disabled), .card .actions .primary.film-press { filter: brightness(.86); }
-.card .actions .secondary:active:not(:disabled), .card .actions .secondary.film-press { background: var(--line); }
+.set-btn:active:not(:disabled), .card .actions button:active:not(:disabled), .card .actions button.film-press { transform: translateY(1px) scale(.985); }
+.set-btn.primary:active:not(:disabled), .card .actions .primary:active:not(:disabled), .card .actions .primary.film-press { filter: brightness(.86); }
+.set-btn:not(.primary):active:not(:disabled), .card .actions .secondary:active:not(:disabled), .card .actions .secondary.film-press { background: var(--line); }
 
 /* ── the welcome: his mark, a question, what he is for, the two controls, the way in ── */
 .msg.intro { margin: auto 0; padding: 0 0 6vh; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -512,9 +512,9 @@ body.insp-closed .map .changes { display: block; }
 .connect h3 { font: 600 18px/1.3 var(--serif-head); }
 .connect .help { margin-top: -6px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .connect label { display: grid; gap: 6px; font: 600 15px/1.3 var(--ui); color: var(--ink-2); }
-.connect input { height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font: 400 16px var(--ui); color: var(--ink); }
-.connect input::placeholder { color: var(--ink-3); opacity: .7; }
-.connect input:focus { outline: 2px solid var(--brass); outline-offset: -1px; border-color: transparent; }
+.connect input, .set-in { height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); font: 400 16px var(--ui); color: var(--ink); }
+.connect input::placeholder, .set-in::placeholder { color: var(--ink-3); opacity: .7; }
+.connect input:focus, .set-in:focus { outline: 2px solid var(--brass); outline-offset: -1px; border-color: transparent; }
 .connect button[type="submit"] { justify-self: start; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--brass-strong); color: var(--on-brass); font: 600 16px/1 var(--ui); }
 .connect button[type="submit"]:hover, .connect button[type="submit"].film-hover { filter: brightness(1.08); }
 .connect button[type="submit"]:active, .connect button[type="submit"].film-press { filter: brightness(.86); transform: translateY(1px); }
@@ -855,4 +855,15 @@ body.overlay .input { margin-bottom: 10px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+/* Management links share .imore, the existing inspector action. Only placement changes here. */
+.ab > .qa { grid-column: 2 / -1; justify-self: start; }
+.irow .has-qa > .qa { width: fit-content; }
+.qa.inline { display: inline-flex; margin-top: 0; vertical-align: baseline; }
+.err-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* Settings links within receipts keep the surrounding sentence's text metrics and flow. */
+:is(.via, .said, .isub) .set-open {
+  display: inline; margin: 0; padding: 0; border: 0; border-radius: 0;
+  font: inherit; color: inherit; vertical-align: baseline;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
 }

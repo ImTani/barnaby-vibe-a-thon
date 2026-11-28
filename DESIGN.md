@@ -710,3 +710,11 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
 - **Don't** call Barnaby's new tests Theo's: "Theo's 19 and 5 new".
 - **Don't** separate with "·"; use a sentence, a comma, or layout.
 - **Don't** imply an undo button: a receipt says how to revert the commit.
+
+## Settings and management controls
+
+Settings uses the existing app3 surfaces, colour variables and typography. Its action buttons share the exact
+`.card .actions` primary/secondary rules; its fields share `.connect input` rules. Management actions in the
+capability map and Changes list use the existing `.imore` inspector action. Inline Settings links inherit the
+surrounding text metrics. Extend these shared rules when controls need another state; do not create parallel
+button or field styling. New layout rules should position these existing controls without redefining their look.

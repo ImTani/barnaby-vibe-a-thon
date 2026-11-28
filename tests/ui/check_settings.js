@@ -5,7 +5,7 @@ const puppeteer = require(path.join(ROOT, 'video/node_modules/puppeteer-core'));
 const fixture = {
  ready:false, brain:{mode:'provider',provider:{id:'openrouter',model:'test-model'},providers:[{id:'openrouter',label:'OpenRouter',needs_key:true,key_name:'OPENROUTER_API_KEY',installed:true,default_model:'test-model'}]},
  voice:{listen:'whisper',whisper_device:'auto',whisper_model:'large-v3-turbo',whisper_language:'en',kokoro_voice:'bm_george:75,bm_fable:25',speed:1.06,wake:false,bot:{running:false}},
- synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[]
+ synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
 };
 (async()=>{
  const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost').pathname;
@@ -14,7 +14,7 @@ const fixture = {
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await puppeteer.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  try{
- const p=await browser.newPage(),errors=[],writes=[];p.on('pageerror',e=>errors.push(e.message));
+ const p=await browser.newPage(),errors=[],writes=[]; let liveState={systems:[],approvals:[],busy:false};p.on('pageerror',e=>errors.push(e.message));
  await p.setViewport({width:1280,height:800}); await p.setRequestInterception(true);
  p.on('request',r=>{
  const u=new URL(r.url()); if(!u.pathname.startsWith('/api/'))return r.continue();
@@ -24,7 +24,7 @@ const fixture = {
   data=fixture;
  }else if(u.pathname==='/api/setup/secret'){
   const {name,value}=JSON.parse(r.postData()); fixture.keys[name]={set:!!value,hint:value.slice(-4)}; fixture.ready=!!value;data=fixture.keys[name];
- }else if(u.pathname==='/api/state')data={systems:[],approvals:[],busy:false};
+ }else if(u.pathname==='/api/state')data=liveState;
  else if(u.pathname==='/api/voice/options')data={whisper_models:[{id:'tiny',label:'Tiny (75 MB)'},{id:'large-v3-turbo',label:'Large v3 turbo (1.6 GB)'}],voices:[{id:'bm_george',label:'George'},{id:'bm_fable',label:'Fable'}]};
  else if(u.pathname==='/api/events')return r.respond({status:200,contentType:'text/event-stream',body:': ready\n\n'});
  return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});
@@ -43,7 +43,7 @@ const fixture = {
  await p.select('[aria-label="Whisper model"]','tiny');
  await p.waitForFunction(()=>window.BarnabySettings.data.voice.whisper_model==='tiny');
  assert(writes.some(x=>x.voice?.whisper_model==='tiny'));
- for(const s of ['synapse','systems','can','approvals','look','status','brain']){await p.click(`[data-s="${s}"]`);assert(!(await p.$eval('dialog.settings',n=>n.textContent)).includes('couldn’t be shown'),`${s} failed`);}
+ for(const s of ['synapse','systems','can','approvals','look','status','brain']){await p.click(`[data-s="${s}"]`);assert(!(await p.$eval('dialog.settings',n=>n.textContent)).match(/couldn’t be shown|\[object /),`${s} failed`);}
  assert.equal(await p.$eval('dialog.settings',n=>getComputedStyle(n).display),'grid','Settings must have a bounded two-column layout');
  await p.screenshot({path:path.join(ROOT,'.cache/settings-desktop.png')});
  await p.setViewport({width:390,height:760});await p.click('[data-s="voice"]');
@@ -53,6 +53,63 @@ const fixture = {
  await p.keyboard.press('Escape');assert(!(await p.$eval('dialog.settings',n=>n.open)));
  await p.click('button.settings'); await p.waitForSelector('dialog[open]');
  await p.keyboard.press('Tab'); assert(await p.$eval('dialog.settings',n=>n.contains(document.activeElement)));
- assert.deepEqual(errors,[]); console.log('PASS Settings onboarding, masked keys, all sections, voice controls, saves, desktop/mobile layout and keyboard access');
+ await p.evaluate(()=>window.BarnabySettings.close());
+ fixture.brain.providers.push(...['anthropic','openai','google','groq','ollama'].map(id=>({id,label:id,needs_key:id!=='ollama',key_name:id.toUpperCase()+'_API_KEY',installed:true,default_model:'test-model'})));
+ liveState.systems=[{name:'shop',title:'The shop',running:true,exposed:['POST /api/jobs/{job_id}/status'],denied:[],
+  endpoints:[{key:'POST /api/jobs/{job_id}/status',method:'POST',path:'/api/jobs/{job_id}/status',tool:'update_status',description:'Change a job status.',exposed:true,read_only:false}],
+  skills:[{tool:'hand_back',name:'Hand back a bike',chain:['notify','update_status']}]}];
+ await p.evaluate(()=>window.Barnaby.refreshState());
+ await p.click('#toggle-map'); await p.waitForSelector('#map .qa');
+ for(const width of [1280,390]) {
+  await p.setViewport({width,height:800});
+  for(const theme of ['light','dark']) {
+   await p.evaluate(t=>window.Barnaby.app.applyTheme(t,false),theme);
+   const styles=await p.$$eval('#map .qa',nodes=>nodes.map(n=>{
+    const s=getComputedStyle(n),r=n.getBoundingClientRect(),parent=n.parentElement.getBoundingClientRect();
+    return {text:n.textContent,radius:s.borderRadius,border:s.borderTopStyle,column:s.gridColumnStart,
+      fits:r.left>=parent.left && r.right<=parent.right};
+   }));
+   assert(styles.some(s=>s.text==='Take the key back') && styles.some(s=>s.text==='Remove'));
+   assert(styles.every(s=>s.radius==='8px' && s.border==='none' && s.column==='2' && s.fits),JSON.stringify(styles));
+  }
+ }
+ await p.click('#map .qa'); await p.waitForSelector('dialog.settings[open]');
+ assert(!(await p.$eval('dialog.settings',n=>n.textContent)).includes('[object '),'Management lists must render elements, not object strings');
+ await p.waitForSelector('.set-confirm');
+ assert((await p.$eval('.set-confirm',n=>n.textContent)).includes('Take back the key'));
+ for(const width of [1280,390]) {
+  await p.setViewport({width,height:800});
+  for(const theme of ['light','dark']) {
+   await p.evaluate(t=>window.Barnaby.app.applyTheme(t,false),theme);
+   for(const section of ['brain','voice','synapse','systems','can','approvals','look','status']) {
+    await p.click(`[data-s="${section}"]`);
+    const rendered=await p.$eval('dialog.settings',n=>n.textContent);
+    assert(!/\[object |couldn’t be shown/.test(rendered),`${section} renders all elements`);
+    assert(await p.$eval('.set-main',n=>n.scrollWidth<=n.clientWidth+1),`${section} overflows at ${width} ${theme}`);
+    if(section==='can') {
+     assert.equal(await p.$$eval('.set-can .set-row.thing',n=>n.length),2,'Key and shortcut are rendered as real rows');
+     await p.screenshot({path:path.join(ROOT,`.cache/management-${width}-${theme}.png`)});
+    }
+   }
+  }
+ }
+ await p.click('[data-s="brain"]');
+ await p.waitForSelector('[name="set-prov"][value="anthropic"]');
+ await p.focus('[name="set-prov"][value="openrouter"]');await p.keyboard.press('ArrowRight');
+ await p.waitForFunction(()=>window.BarnabySettings.data.brain.provider.id==='anthropic');
+ assert(await p.evaluate(()=>document.activeElement.name==='set-prov' && document.activeElement.value==='anthropic'),'Provider selection preserves keyboard focus');
+ const metrics=await p.evaluate(()=>{
+  const reference=document.createElement('div'); reference.className='card';reference.style.position='fixed';reference.style.left='-9999px';
+  reference.innerHTML='<div class="actions"><button class="secondary">Existing secondary</button></div>';
+  document.body.append(reference);
+  const original=getComputedStyle(reference.querySelector('button')), added=getComputedStyle(document.querySelector('.set-btn:not(.primary)'));
+  const properties=['height','fontFamily','fontSize','fontWeight','borderRadius','backgroundColor','color'];
+  const result=properties.every(k=>original[k]===added[k]);reference.remove();return result;
+ });assert(metrics,'Settings buttons must reuse the existing card button styling');
+ await p.click('[data-s="approvals"]');
+ const control=await p.$('[role="switch"]');await control.focus();await p.keyboard.press('Space');
+ await p.waitForFunction(()=>window.BarnabySettings.data.approvals.voice_yes_for_writes===false);
+ assert(await p.evaluate(()=>document.activeElement.getAttribute('role')==='switch'),'Saving a switch preserves keyboard focus');
+ assert.deepEqual(errors,[]); console.log('PASS Settings onboarding, masked keys, all sections, voice controls, saves, desktop/mobile layout, keyboard access and styled management controls');
  }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

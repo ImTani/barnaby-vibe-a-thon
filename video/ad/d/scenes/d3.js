@@ -10,7 +10,7 @@
  *       in turn while the app scrolls itself: Barnaby's "Theo built the system a way to order. I'd need the key. Shall
  *       I?", the key card rising (ep2_key_card), his hand coming up from the composer to "Give him the key" (the
  *       capture's own hover) on "Go right ahead." (said in the room, not to the app: D's subtitle), the click
- *       (ep2_key_click), the key fitted; his hand off the card while the order card rises (ep2_order_card), back to
+ *       (ep2_key_click) and its held, pressed beat (ep2_hold, the camera still under the VFX cut-in), the key fitted; his hand off the card while the order card rises (ep2_order_card), back to
  *       "Order them" (ep2_order_hand to ep2_order_hover) and the silent click (ep2_order_click); the receipt
  *       (ep2_receipt: order no. 3, with your click). On the blip (ep2_box_in) the pixel text box (gbabox.html) under the
  *       receipt types BARNABY learned ORDER PARTS!, the fanfare on ep2_fanfare.
@@ -37,6 +37,8 @@
       const proof = { x: 640, y: 405, z: 2.4, r: 0 };
       this.run = DS.run(root, [
         DS.shot(S, { at: a, cam: camA, pointer: P, label: 'the app (unlock): the order' }),
+        // (proof: the key card to the click, then the receipt; the held, pressed beat after the click (ep2_hold) is the
+        // VFX cut-in's, over this same still camera, so the proof span ends at the click and leaves the click its hit)
         DS.shot(S, { at: bub, cam: proof, pointer: P, proof: [[card, click], [M('ep2_receipt'), e]], label: 'the app (unlock): the key, the order, the receipt' }),
       ], e, { scene: this.id });
       this.title = DS.slam(root, 'ep2_title', { lite: true, anchor: 'tl', x: 70, y: 34, tilt: -2.2 });

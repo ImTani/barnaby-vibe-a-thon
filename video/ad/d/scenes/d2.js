@@ -13,8 +13,10 @@
  *       centred (z 2.15), held through his whole line.
  *    c  The scouter (a meme beat): a cut on the first chug (ep1_scouter) to the d6 framing (the jobs on the left, the
  *       glass over the right third: scouter.html); it hunts, and on the lock (ep1_lock) a crash zoom onto Anika's row,
- *       rolled -2.5 degrees, the brackets snapping on to it wherever the camera puts it; the readouts type and race;
- *       on the squeal (ep1_caption_in) THE BRAKE PAD LEVEL... IT'S [UNDER TWO!].
+ *       rolled -2.5 degrees, the brackets snapping on to it wherever the camera puts it, and the shot holds firm (no
+ *       drift) to the QUEST CLEARED; the readouts type, only their counts racing. The punchline in the caption face
+ *       (title.html, the scouter's own place and tilt): THE BRAKE PAD LEVEL... sets up on the lock (ep1_caption_in),
+ *       IT'S a beat before the squeal, and the brass [UNDER TWO!] lands with it (ep1_punchline).
  *  6 QUEST CLEARED (qc1_in to qc1_out): README line 2 struck in brass under a crash zoom, the System's banner. */
 (function () {
   'use strict';
@@ -47,20 +49,26 @@
       // the scouter: its own timeline from ep1_scouter_in; the lock on ep1_lock, the punchline on the squeal; the
       // readouts typed by the squeal; the target is Anika's row (the capture's, CSS px) under the camera at t
       const ROW = { x: 299, y: 282, w: 682, h: 92 };          // job 4478's flagged row in the answer (measured)
-      const out = M('ep1_scouter_out'), cap = M('ep1_caption_in');
+      const out = M('ep1_scouter_out'), cap = M('ep1_caption_in'), punch = M('ep1_punchline');
       this.scouter = DS.overlay(root, 'scouter', { z: 50 });
       this.SCOUT = t => {
         if (t < sc - 1e-6 || t >= out - 1e-6) return null;
         const r = DS.rectToFrame(S, DS.fit(S, camC(t)), ROW);
-        return { t: +(t - sc).toFixed(4), in: 0, sweep: .2, hunt: .35, lock: +(lock - sc).toFixed(4), type: .4, cps: 40, capAt: +(cap - sc).toFixed(4),
-          capLite: true, veil: null, target: [r.x, r.y, r.w, r.h].map(v => +v.toFixed(1)) };
+        return { t: +(t - sc).toFixed(4), in: 0, sweep: .2, hunt: .35, lock: +(lock - sc).toFixed(4), type: .4, cps: 40, caption: null, veil: null,
+          target: [r.x, r.y, r.w, r.h].map(v => +v.toFixed(1)) };
       };
+      // the punchline (the scouter's caption, drawn here so its words keep their own marks): the set-up at the
+      // caption's in, word by word at the face's pace; IT'S on the beat before the squeal; the brass block on it
+      const step = .085;
+      this.punch = DS.meme(root, { lines: ['The brake pad level...', "it's [under two!]"], at: cap, out, x: 54, y: 1046, tilt: -2, lite: true, z: 60,
+        words: [cap, cap + step, cap + 2 * step, cap + 3 * step, punch - DS.beat], hit: punch });
       this.flash = DS.flash(root);
     },
     render(t) {
       this.run.render(t);
       this.title.render(t);
       this.scouter.render(this.SCOUT(t));
+      this.punch.render(t);
       this.flash.render(t, M('ep1_lock'), { d: .08, k: .25, color: '#C8FFD6' });
     },
   });

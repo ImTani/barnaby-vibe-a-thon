@@ -93,7 +93,9 @@
  *                        the voice keys given, paged as cues.json -> captions has them. o.place(cap) -> {cx, bottom,
  *                        maxW}. -> {render(t)}
  *   DS.meme(root, o)     the caption face with a brass phrase (title.html size 'c'): o.lines (brackets = the brass),
- *                        o.at / o.out (frame times), o.x, o.y, o.anchor, o.lite, o.tilt. -> {render(t)}
+ *                        o.at / o.out (frame times), o.x, o.y, o.anchor, o.lite, o.tilt; o.words (a frame time per
+ *                        plain word) + o.hit (the brass block lands): a set-up and a punchline on their own marks.
+ *                        -> {render(t)}
  * ---- the pointer -------------------------------------------------------------------------------------------------
  *   DS.pointer(o)        the engine's pointer in an app capture's CSS px (machine 'app', o.rest [t, x, y]); a D shot
  *                        with o.pointer draws its arrow in the capture's px (it scales with the camera)
@@ -458,7 +460,21 @@ DS.meme = (root, o) => {
   const ov = DS.overlay(root, 'title', { z: o.z != null ? o.z : 60 });
   const base = { lines: o.lines, size: 'c', lite: o.lite !== false, anchor: o.anchor || 'bl', step: o.step || .07 };
   if (o.x != null) base.x = o.x; if (o.y != null) base.y = o.y; if (o.tilt != null) base.tilt = o.tilt;
-  return { ov, render(t) { ov.render(t >= o.at - 1e-6 && t < o.out ? Object.assign({ t: +(t - o.at).toFixed(4), at: 0, out: null }, base) : null); } };
+  // o.words (frame times, one per plain word in reading order) and o.hit (when the brass block lands): the comp's own
+  // per-token times, set once its window is up (the block starts its own hit time before o.hit)
+  let times = null;
+  const setup = () => {
+    if (times || !o.words) return;
+    const win = ov.win(), DLw = win.DL, HIT = DLw.SLAM.HIT_D * .55; let wi = 0;
+    times = [];
+    for (const l of o.lines) for (const w of DLw.tokens(l)) times.push(+((w.hl ? o.hit - HIT : o.words[Math.min(wi++, o.words.length - 1)]) - o.at).toFixed(4));
+    base.times = times;
+  };
+  return { ov, render(t) {
+    const on = t >= o.at - 1e-6 && t < o.out;
+    if (on) setup();
+    ov.render(on ? Object.assign({ t: +(t - o.at).toFixed(4), at: 0, out: null }, base) : null);
+  } };
 };
 
 /* ================================================================================================ the pointer ======= */
@@ -537,8 +553,13 @@ DS.flash = root => {
 };
 
 /* ================================================================================ QUEST CLEARED (a whole row) ====== */
-/** README line k + 1 struck in brass under a crash zoom and a roll, the System's banner over it (rows 6, 8, 10, 14).
- * o.all: ALL QUESTS CLEARED (row 14); o.z (the push, default 1.32); o.r (the roll, default -2.5); o.bannerY. */
+/** QUEST CLEARED, a whole row (rows 6, 8, 10, 14), filling its clock (about 2.1 s; ALL QUESTS CLEARED 2.4) in turn:
+ * the cut on the chime to Theo's README, whole, and a crash zoom onto the line it clears (README line k + 1), rolled;
+ * the System's banner from <p>_in (the VFX layer spins it in over its first 0.46 s); the README's brass stroke on
+ * <p>_strike and the banner's own struck line just after it; then the shot holds firm, the banner up, so the struck
+ * line reads, until the VFX star wipe irises onto the banner into the cut (the last 0.3 s: the banner never folds
+ * itself away first). o.all: ALL QUESTS CLEARED (row 14); o.z (the push, default 1.32); o.r (the roll, default
+ * -2.5); o.bannerY. */
 DS.qcScene = (k, o = {}) => {
   const p = 'qc' + k, line = k + 1;
   return {
@@ -553,8 +574,9 @@ DS.qcScene = (k, o = {}) => {
       this.run = DS.run(root, [shot], this.end, { scene: this.id });
       this.banner = DS.overlay(root, 'system', { z: 50 });
       const by = o.bannerY != null ? o.bannerY : 96;
+      // up to the cut (close past it: the comp's own default would fold it at 0.78 s)
       this.bannerAt = t => (t < at || t >= out ? null : { t: +(t - at).toFixed(4), mode: 'cleared', at: 0, line, all: !!o.all, y: by,
-        close: o.close != null ? o.close : +(out - at - .3).toFixed(4) });
+        close: o.close != null ? o.close : +(out - at + 1).toFixed(4) });
       this.k = { at, strike, out };
     },
     render(t) { this.run.render(t); this.banner.render(this.bannerAt(t)); },

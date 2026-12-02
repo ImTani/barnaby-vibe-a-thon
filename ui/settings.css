@@ -114,3 +114,25 @@ select.set-in { text-overflow:ellipsis; }
 /* Keep status and copy icons beside their labels, as in the existing inspector actions. */
 .set-ps .ico { display:inline-block; }
 .set-copy { display:inline-flex; align-items:center; gap:4px; }
+/* Text fields that hold ids and URLs (a model, a base URL, a blend) get half the row, so a long id still reads whole. */
+.set-row.field .set-rc { flex:0 0 52%; max-width:52%; }
+.set-row.field .set-in { width:100%; }
+/* The microphone level: a quiet track, a brass bar that follows the voice. */
+.set-meter { width:140px; height:6px; border-radius:3px; background:var(--surface-2); overflow:hidden; }
+.set-meterbar { display:block; height:100%; width:100%; background:var(--brass-strong); transform:scaleX(0); transform-origin:left; transition:transform 60ms linear; }
+.set-row.meterrow:not(.live) .set-meter { opacity:.45; }
+/* Speed: a slider with its value beside it. */
+.set-range { width:180px; accent-color:var(--brass-strong); }
+.set-readout { min-width:46px; text-align:right; font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:14px; }
+@media(max-width:650px) {
+ .set-row.field .set-rc { flex:1 1 auto; max-width:none; }
+ .set-range { flex:1; width:auto; }
+}
+@media (prefers-reduced-motion: reduce) { .set-meterbar { transition:none; } }
+/* A note that follows a group belongs to it: tucked under, then the usual gap before the next. */
+.set-sec > .set-note { margin:-18px 0 28px; }
+select.set-in { width:260px; }
+/* The connect form, borrowed from "What he can do": its own heading and card frame give way to the group's. */
+.set-connect #connect-form { padding:0; border:0; background:none; box-shadow:none; }
+.set-connect #connect-form > h3 { display:none; }
+.set-connect #connect-form .help { color:var(--ink-3); font-size:14px; margin:0; }

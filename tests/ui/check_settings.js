@@ -5,7 +5,7 @@ const puppeteer = require(path.join(ROOT, 'video/node_modules/puppeteer-core'));
 const fixture = {
  ready:false, brain:{mode:'provider',provider:{id:'openrouter',model:'test-model'},providers:[{id:'openrouter',label:'OpenRouter',needs_key:true,key_name:'OPENROUTER_API_KEY',installed:true,default_model:'test-model'}]},
  voice:{listen:'whisper',whisper_device:'auto',whisper_model:'large-v3-turbo',whisper_language:'en',kokoro_voice:'bm_george:75,bm_fable:25',speed:1.06,wake:false,bot:{running:false}},
- locked:['OPENAI_API_KEY'], synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
+ locked:['OPENAI_API_KEY','WHISPER_MODEL'], synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
 };
 (async()=>{
  const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost').pathname;
@@ -32,8 +32,8 @@ const fixture = {
  await p.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'networkidle0'});
  await p.waitForSelector('dialog.settings[open]');
  assert.equal(await p.$eval('.set-h',n=>n.textContent),'Brain');
- const introGap=await p.evaluate(()=>document.querySelector('.set-intro').getBoundingClientRect().top-document.querySelector('.set-body > .set-note').getBoundingClientRect().bottom);
- assert(introGap>=24,`Environment note crowds setup introduction: ${introGap}px`);
+ // the environment note is scoped: a locked key is said at its own field, so Brain has no note; Voice names WHISPER_MODEL
+ assert(!(await p.$('.set-body > .set-note')),'Brain shows no environment note for a locked key');
  assert.equal(await p.$eval('.set-key input',n=>n.type),'password');
  await p.type('.set-key input','test-secret-123456789');
  await p.click('.set-key .primary');
@@ -41,7 +41,11 @@ const fixture = {
  assert(!(await p.$eval('dialog.settings',n=>n.innerText)).includes('test-secret-123456789'));
  assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('test-secret'));
  await p.click('[data-s="voice"]');
- for(const label of ['Whisper model','Language','Microphone','Speaker','Voice or blend','Speed'])assert(await p.$(`[aria-label="${label}"]`),`Missing ${label} control`);
+ for(const label of ['Whisper model','Language','Microphone','Speaker','His voice','Speaking speed','Echo cancellation','Noise suppression','Hands-free','Wake phrase'])assert(await p.$(`[aria-label="${label}"]`),`Missing ${label} control`);
+ assert((await p.$eval('.set-body > .set-note',n=>n.textContent)).includes('WHISPER_MODEL'),'Voice names its locked setting');
+ assert(!(await p.$eval('.set-body > .set-note',n=>n.textContent)).includes('OPENAI_API_KEY'),'A locked key is not listed in another section');
+ assert.equal(await p.$$eval('[aria-label="Wake phrase"]',n=>n.length),1,'One wake phrase switch');
+ assert(await p.$eval('[aria-label="His voice"]',n=>[...n.options].some(o=>o.textContent==='Barnaby (George and Fable)')),'His voice offers Barnaby’s blend by name');
  await p.select('[aria-label="Whisper model"]','tiny');
  await p.waitForFunction(()=>window.BarnabySettings.data.voice.whisper_model==='tiny');
  assert(writes.some(x=>x.voice?.whisper_model==='tiny'));
@@ -94,6 +98,7 @@ const fixture = {
     assert(!/\[object |couldn’t be shown/.test(rendered),`${section} renders all elements`);
     const gap=await p.evaluate(()=>{
       const note=document.querySelector('.set-body > .set-note');
+      if(!note)return 99;
       const next=note.nextElementSibling;
       return next.getBoundingClientRect().top-note.getBoundingClientRect().bottom;
     });

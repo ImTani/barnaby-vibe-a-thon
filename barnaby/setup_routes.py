@@ -45,7 +45,9 @@ def checks():
     rows.append({'id':'synapse','label':'Synapse CLI','state':'missing' if why else 'ok',
                  'detail':why or 'Local Synapse CLI is installed.','fix':'npm ci' if why else ''})
     for ident, label, path, fix in [('mcp','MCP runtime',MCP_RUNTIME_PY,'uv sync --directory runtime/mcp-servers'),
-                                  ('legacy','Example systems runtime',LEGACY_PY,'uv sync --directory runtime/legacy')]:
+                                  ('legacy','Example systems runtime',LEGACY_PY,
+                                   'From the repo root, run `uv venv runtime/legacy/.venv --python 3.12`, then '
+                                   '`uv pip install --python runtime/legacy/.venv -r systems/spokes-and-sprockets/requirements.txt`.')]:
         rows.append({'id':ident,'label':label,'state':'ok' if path.exists() else 'missing',
                      'detail':str(path),'fix':'' if path.exists() else fix})
     for ident, label, command, fix in [('git','Git','git','Install Git.'),('node','Node.js','node','Install Node.js 20 or later.')]:
@@ -215,8 +217,9 @@ async def test_setup(request: Request):
         elif target == 'voice':
             from .voice_routes import voice_checks
             rows = voice_checks()
-            bad = [c['detail'] for c in rows if c['state'] != 'ok']
-            return {'ok':not bad,'ms':round((time.monotonic()-start)*1000),'detail':'; '.join(bad) or 'Voice dependencies are ready.'}
+            bad = [c['detail'] + (' ' + c['fix'] if c.get('fix') else '') for c in rows if c['state'] != 'ok']
+            return {'ok':not bad,'ms':round((time.monotonic()-start)*1000),
+                    'detail':'; '.join(bad) or 'Voice prerequisites are ready. Start the voice bot and try the microphone to verify listening and speech; this check does not test audio or the selected service connection.'}
         else: raise HTTPException(422,'Unknown test target.')
         return {'ok':True,'ms':round((time.monotonic()-start)*1000),'detail':detail[:500]}
     except HTTPException: raise

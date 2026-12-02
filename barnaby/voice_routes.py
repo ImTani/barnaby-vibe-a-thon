@@ -44,16 +44,29 @@ def voice_status() -> dict:
             'speed': store.get('BARNABY_SPEED'), 'wake': store.get('BARNABY_WAKE') == '1'}
 
 
+_ACCENT = {'a': 'American', 'b': 'British'}
+_GENDER = {'f': 'female', 'm': 'male'}
+
+
+def voice_label(voice_id: str) -> str:
+    """A Kokoro voice id as people say it: bm_george -> "George (British, male)"."""
+    prefix, _, name = voice_id.partition('_')
+    accent, gender = _ACCENT.get(prefix[:1], ''), _GENDER.get(prefix[1:2], '')
+    who = ', '.join(x for x in (accent, gender) if x)
+    return f"{name.title()} ({who})" if who else name.title()
+
+
 def voice_checks() -> list[dict]:
     probe = runtime_probe()
     kokoro = ROOT / 'models' / 'kokoro'
     model = store.get('WHISPER_MODEL', 'large-v3-turbo')
-    listening = store.get('BARNABY_LISTEN') == 'whisper'
+    engine = store.get('BARNABY_LISTEN')
+    listening = engine == 'whisper'
     rows = [
-        ('voice-runtime', 'Voice Python environment', VOICE_PY.is_file(), str(VOICE_PY), 'Run the voice environment setup.'),
-        ('kokoro-model', 'Kokoro model and voices', all((kokoro / f).is_file() for f in ('kokoro-v1.0.onnx', 'voices-v1.0.bin')), 'Local models/kokoro files.', 'Place the Kokoro model and voices files in models/kokoro/.'),
-        ('voice-spacy', 'British pronunciation dictionary', probe.get('spacy', False), 'Misaki uses en_core_web_sm for pronunciation.', 'Install en_core_web_sm in the voice environment.'),
-        ('whisper-package', 'Local Whisper engine', probe.get('whisper', False), 'faster-whisper in the voice environment.', 'Install the voice dependencies.'),
+        ('voice-runtime', 'Voice Python environment', VOICE_PY.is_file(), str(VOICE_PY), 'From the repo root, run `uv sync --directory runtime/voice`.'),
+        ('kokoro-model', 'Kokoro model and voices', all((kokoro / f).is_file() for f in ('kokoro-v1.0.onnx', 'voices-v1.0.bin')), 'Local models/kokoro files.', 'Create models/kokoro/ and download https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx and https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin into it, keeping those exact filenames.'),
+        ('voice-spacy', 'English language model (spaCy)', probe.get('spacy', False), 'Misaki uses en_core_web_sm for pronunciation.', 'After installing the voice runtime, run `uv pip install --python runtime/voice/.venv https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl`.'),
+        ('whisper-package', 'Local Whisper engine', probe.get('whisper', False), 'faster-whisper in the voice environment.', 'From the repo root, run `uv sync --directory runtime/voice`.'),
         ('whisper-model', 'Whisper model', local_whisper_model(model) is not None, model + ' in models/whisper/.', 'Starting Whisper downloads this model into models/whisper/. Use a smaller model for a faster first start.'),
     ]
     checks = [{'id': id, 'label': label, 'state': 'ok' if ok else 'missing', 'detail': detail,
@@ -62,6 +75,19 @@ def voice_checks() -> list[dict]:
         for check in checks:
             if check['id'].startswith('whisper-'):
                 check.update(state='ok', detail='Not needed for the selected listening engine.', fix='')
+    if engine == 'groq':
+        has_key = bool(store.secret('GROQ_API_KEY'))
+        checks.append({'id': 'voice-groq-key', 'label': 'Groq listening key',
+                       'state': 'ok' if has_key else 'missing',
+                       'detail': 'Groq key is saved; the cloud connection has not been tested.' if has_key else 'Groq listening needs a Groq API key.',
+                       'fix': '' if has_key else 'Add your Groq key in Settings / Voice, or choose local Whisper.'})
+    if engine == 'sherpa':
+        address, source, _ = store.lookup('SHERPA_WS_URL')
+        address = address if source else store.get('SHERPA_WS_URL')
+        checks.append({'id': 'voice-sherpa-url', 'label': 'sherpa listening server',
+                       'state': 'ok' if address else 'missing',
+                       'detail': f'sherpa server address: {address}. The server connection has not been tested.' if address else 'sherpa listening needs a server address.',
+                       'fix': '' if address else 'Enter your running sherpa server address (ws:// or wss://) in Settings / Voice, or choose local Whisper.'})
     requested = store.get('WHISPER_DEVICE', 'auto')
     checks.append({'id': 'voice-cuda', 'label': 'Whisper acceleration',
                    'state': 'warn' if requested == 'cuda' and not probe.get('cuda') else 'ok',
@@ -76,7 +102,7 @@ def options():
     return {'listening_engines': [{'id': 'whisper', 'label': 'Whisper (local)'}, {'id': 'sherpa', 'label': 'sherpa (streaming server)'}, {'id': 'groq', 'label': 'Groq (cloud)'}],
             'whisper_models': [{'id': id, 'label': id + ' (' + size + ')', 'size': size, 'downloaded': local_whisper_model(id) is not None} for id, size in WHISPER_MODELS.items()],
             'devices': [{'id': 'auto', 'label': 'Auto (CUDA when available)', 'available': True}, {'id': 'cpu', 'label': 'CPU', 'available': True}, {'id': 'cuda', 'label': 'CUDA GPU', 'available': bool(probe.get('cuda'))}],
-            'voices': [{'id': id, 'label': id.replace('_', ' ').title()} for id in VOICES],
+            'voices': [{'id': id, 'label': voice_label(id)} for id in VOICES],
             'default_voice': DEFAULT_VOICE, 'default_speed': DEFAULT_SPEED}
 
 

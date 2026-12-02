@@ -45,6 +45,10 @@
   const KEY_HINT = { anthropic: 'Get a key from the Anthropic Console.', openai: 'Get a key from the OpenAI Platform.',
     google: 'Get a key from Google AI Studio.', groq: 'Get a key from the GroqCloud console.', openrouter: 'Get a key at openrouter.ai/keys.',
     ollama: 'Runs on this computer. No key needed.' };
+  // settings the server's environment may fix, by section (a key says so at its own field)
+  const LOCKED_IN = { brain: [/^BARNABY_(WORKER_|PROVIDER|BUILDER_)/],
+    voice: [/^BARNABY_(LISTEN|WAKE|KOKORO_VOICE|SPEED|VOICE)$/, /^(SHERPA_WS_URL|WHISPER_|GROQ_STT_MODEL)/],
+    approvals: [/^BARNABY_(VOICE_YES|AUTO_APPROVE)$/], look: [/^BARNABY_THEME$/] };
   const T = { data: null, err: '', section: 'brain', first: false, confirm: null, tests: {}, replacing: {}, busy: {}, models: {},
     opener: null, formHome: null, focusKey: false, voiceOptions: null, devices: null, deviceError: '', preview: null };
 
@@ -134,6 +138,7 @@
   const isOpen = () => dlg.open;
   function go(id) {
     if (T.section === id) return;
+    if (T.meter) stopMeter();
     T.section = id; T.confirm = null; T.first = T.first && id === 'brain';
     render(); main.scrollTop = 0;
     const t = tabs.querySelector(`[data-s="${id}"]`); if (t && document.activeElement && document.activeElement.closest('.set-tabs')) t.focus();
@@ -156,6 +161,7 @@
   }
   function close() { if (dlg.open) dlg.close(); }
   dlg.addEventListener('close', () => {
+    if (T.meter) stopMeter();
     document.body.classList.remove('settings-open');
     T.confirm = null; T.first = false;
     homeForm();
@@ -464,48 +470,109 @@
     }
     if (v.listen !== 'sherpa') listening.push(row('Language', 'Language code, for example en, hi or fr.',
       textField(v.whisper_language, x => patch({ voice: { whisper_language: x } }), {label:'Language'})));
-    listening.push(row('Wake phrase', 'In hands-free mode, require “hey Barnaby” before a request.',
-      toggle(v.wake, 'Require hey Barnaby', x => patch({ voice: { wake: x } }))));
     box.append(group('Listening', listening));
 
     const deviceAPI = window.BarnabyVoice, selected = deviceAPI ? deviceAPI.getDeviceSettings() : {};
     if (T.devices === null && !READONLY) { T.devices = []; loadDevices(); }
-    const devices = Array.isArray(T.devices) ? T.devices : T.devices ? [...(T.devices.microphones || []).map(d => ({...d, kind:'audioinput'})), ...(T.devices.speakers || []).map(d => ({...d, kind:'audiooutput'}))] : [];
-    const makeDevices = kind => [{id:'',label:'System default'}, ...devices.filter(d => d.kind === kind && d.deviceId !== 'default').map((d,i) => ({id:d.deviceId,label:d.label || `${kind === 'audioinput' ? 'Microphone' : 'Speaker'} ${i+1}`}))];
-    const mic = selectField('Microphone', selected.microphone || selected.microphoneId || '', makeDevices('audioinput'), async x => {
-      try { await deviceAPI.setMicrophone(x); saved('Microphone selected'); } catch (e) { problem(e.message); }
+    const devices = Array.isArray(T.devices) ? T.devices : T.devices ? [...(T.devices.microphones || []).map(d => ({ ...d, kind: 'audioinput' })), ...(T.devices.speakers || []).map(d => ({ ...d, kind: 'audiooutput' }))] : [];
+    const named = devices.some(d => d.label);
+    const makeDevices = kind => [{ id: '', label: 'System default' }, ...devices.filter(d => d.kind === kind && d.deviceId !== 'default').map((d, i) => ({ id: d.deviceId, label: d.label || `${kind === 'audioinput' ? 'Microphone' : 'Speaker'} ${i + 1}` }))];
+
+    // the microphone: which one, a live level, and how it's cleaned up
+    const mic = selectField('Microphone', selected.microphone || '', makeDevices('audioinput'), async x => {
+      try { await deviceAPI.setMicrophone(x); saved('Microphone chosen'); if (T.meter) { stopMeter(); startMeter(); } } catch (e) { problem(e.message); }
     });
-    const speaker = selectField('Speaker', selected.speaker || selected.speakerId || '', makeDevices('audiooutput'), async x => {
-      try { await deviceAPI.setSpeaker(x); saved('Speaker selected'); } catch (e) { problem(e.message); }
+    const meterBox = el('div', 'set-meter'); meterBox.setAttribute('aria-hidden', 'true');
+    const bar = el('span', 'set-meterbar'); meterBox.append(bar); T.meterBar = bar;
+    const listenBtn = btn('set-btn', T.meter ? 'Stop' : 'Test the microphone', () => (T.meter ? stopMeter() : startMeter()));
+    listenBtn.disabled = !deviceAPI || READONLY;
+    const micRows = [
+      row('Device', 'Used when you hold to talk.', mic),
+      row('Level', T.meter ? 'Speak normally: the bar should move with your voice.' : 'Checks that sound is coming in.', [meterBox, listenBtn], { cls: 'meterrow' + (T.meter ? ' live' : '') }),
+      row('Echo cancellation', 'Stops him hearing himself through your speakers.',
+        toggle(selected.echoCancellation !== false, 'Echo cancellation', async on => { await deviceAPI.setProcessing({ echoCancellation: on }); render(); })),
+      row('Noise suppression', 'Quietens steady background noise.',
+        toggle(selected.noiseSuppression !== false, 'Noise suppression', async on => { await deviceAPI.setProcessing({ noiseSuppression: on }); render(); })),
+    ];
+    if (!named) micRows.push(row('Device names', T.deviceError || 'Allow the microphone to see your devices by name.', btn('set-btn', 'Allow and list devices', () => loadDevices(true))));
+    box.append(group('Microphone', micRows));
+
+    // the speaker
+    const speaker = selectField('Speaker', selected.speaker || '', makeDevices('audiooutput'), async x => {
+      try { await deviceAPI.setSpeaker(x); saved('Speaker chosen'); } catch (e) { problem(e.message); }
     });
     speaker.disabled = !deviceAPI || !deviceAPI.supportsSpeakerSelection;
-    box.append(group('Audio devices', row('Microphone', 'Used when you hold to talk. Selection stays in this browser.', mic),
-      row('Speaker', speaker.disabled ? 'This browser uses the system output. Change it in your computer’s sound settings.' : 'Used for Barnaby’s replies and voice previews.', speaker),
-      row('Find devices', T.deviceError || 'Allow microphone access to see device names.', btn('set-btn', 'Find audio devices', () => loadDevices(true)))));
+    const chime = btn('set-btn', 'Play a test sound', async () => { try { await deviceAPI.testSound(); } catch (e) { problem(e.message); } });
+    chime.disabled = !deviceAPI || READONLY;
+    box.append(group('Speaker',
+      row('Device', speaker.disabled ? 'Uses your system’s default speaker. Change it in your computer’s sound settings.' : 'Where his replies and previews play.', speaker),
+      row('Test sound', 'A short chime through the chosen speaker.', chime)));
+    box.append(el('p', 'set-note', 'The microphone, the speaker and these switches are saved for this browser.'));
 
-    const voice = textField(v.kokoro_voice, x => patch({ voice: { kokoro_voice: x } }), {label:'Voice or blend',list:'set-voices',placeholder:'bm_george:75,bm_fable:25'});
-    const dl = el('datalist'); dl.id = 'set-voices';
-    for (const item of options.voices || []) { const o = el('option'); o.value = item.id; o.label = item.label || item.id; dl.append(o); }
-    const speed = textField(String(v.speed), x => patch({ voice: { speed: Number(x) } }), {label:'Speed',type:'number'});
-    speed.min = '0.5'; speed.max = '2'; speed.step = '0.05';
+    // how a conversation starts
+    const fromAddress = !!(deviceAPI && deviceAPI.handsfreeFromAddress);
+    const hf = toggle(fromAddress || !!selected.handsfree, 'Hands-free', async on => { try { await deviceAPI.setHandsfree(on); } catch (e) { problem(e.message); } render(); });
+    hf.disabled = fromAddress || !deviceAPI;
+    box.append(group('Conversation',
+      row('Hands-free', fromAddress ? 'On for this page: its address has ?handsfree in it.' : 'Keeps the microphone open, so you needn’t hold the button.', hf),
+      row('Wake phrase', 'In hands-free, he waits for “Hey Barnaby” before he takes a request.',
+        toggle(v.wake, 'Wake phrase', x => patch({ voice: { wake: x } })))));
+
+    // his voice: Barnaby's own blend, or any Kokoro voice; a custom blend for those who want one
+    const BLEND = 'bm_george:75,bm_fable:25';
+    const voices = (options.voices || []).slice().sort((a, b) => String(a.label).localeCompare(String(b.label)));
+    const known = v.kokoro_voice === BLEND || voices.some(x => x.id === v.kokoro_voice);
+    const isCustom = !!T.customVoice || (!known && voices.length > 0);
+    const vsel = selectField('His voice', isCustom ? '__custom' : v.kokoro_voice,
+      [{ id: BLEND, label: 'Barnaby (George and Fable)' }, ...voices, { id: '__custom', label: 'Custom blend…' }],
+      x => { if (x === '__custom') { T.customVoice = true; render(); } else { T.customVoice = false; patch({ voice: { kokoro_voice: x } }); } });
+    const voiceRows = [row('Voice', 'Kokoro, on this computer.', vsel)];
+    if (isCustom) voiceRows.push(row('Blend', 'Voices and their weights, for example bm_george:75,bm_fable:25.',
+      textField(v.kokoro_voice, x => patch({ voice: { kokoro_voice: x } }), { label: 'Voice blend', key: 'blend', mono: true, placeholder: BLEND }), { cls: 'field' }));
+    const speedVal = Number(v.speed) || 1.06;
+    const range = el('input', 'set-range'); range.type = 'range'; range.min = '0.8'; range.max = '1.3'; range.step = '0.02';
+    range.value = String(speedVal); range.setAttribute('aria-label', 'Speaking speed'); range.dataset.field = 'speed';
+    const readout = el('span', 'set-readout', speedVal.toFixed(2) + '×');
+    range.oninput = () => { readout.textContent = Number(range.value).toFixed(2) + '×'; };
+    range.onchange = () => patch({ voice: { speed: Number(range.value) } });
+    voiceRows.push(row('Speed', 'His usual pace is 1.06×.', [range, readout], { cls: 'rangerow' }));
     const preview = btn('set-btn', T.busy.preview ? 'Preparing…' : 'Hear his voice', async () => {
       if (READONLY || T.busy.preview) return;
       T.busy.preview = true; render();
       try {
-        const r = await fetch('/api/voice/preview', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({voice:v.kokoro_voice,speed:v.speed}) });
+        const r = await fetch('/api/voice/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voice: v.kokoro_voice, speed: v.speed }) });
         if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || 'Couldn’t prepare the voice. Check Status.'); }
         await window.BarnabyVoice.playPreview(await r.blob());
       } catch (e) { problem(e.message); }
       T.busy.preview = false; render();
     }); preview.disabled = !!T.busy.preview;
-    box.append(group('Speaking', row('Voice or blend', 'Kokoro on this computer. Choose a voice or mix weighted voices.', [voice,dl]),
-      row('Speed', '1 is normal speed. Barnaby’s default is 1.06.', speed), row('Preview', 'Plays a short line through the selected speaker.', preview)));
+    voiceRows.push(row('Preview', 'A short line, through the chosen speaker.', preview));
+    box.append(group('His voice', voiceRows));
+
+    // the voice service (the Pipecat process)
     const bot = v.bot || {}, run = !!bot.running;
     const st = el('div', 'set-botst'); st.append(stateWord(run ? 'ok' : 'missing', run ? 'Running' : 'Stopped'));
     const go = btn('set-btn' + (run ? '' : ' primary'), T.busy.bot ? 'One moment…' : run ? 'Stop' : 'Start', () => botDo(run ? 'stop' : 'start'));
     go.disabled = !!T.busy.bot;
-    box.append(group('Voice bot', row('Voice bot', st, go), row('Test', 'Checks that he can hear and speak.', testControl('voice', 'Test voice'))));
-    box.append(el('p','set-note','Listening and speaking changes restart the voice bot when it is running.'));
+    box.append(group('Voice service', row('Voice service', st, go),
+      row('Check', 'Checks that everything voice needs is installed.', testControl('voice', 'Check voice'))));
+    box.append(el('p', 'set-note', 'Changes to listening or to his voice restart the voice service if it’s running.'));
+  }
+  // the microphone level, live while Voice is open
+  async function startMeter() {
+    if (T.meter || !window.BarnabyVoice) return;
+    T.meter = 'starting'; render();
+    try {
+      const stop = await window.BarnabyVoice.micLevel(l => { if (T.meterBar) T.meterBar.style.transform = `scaleX(${l.toFixed(3)})`; });
+      if (T.meter !== 'starting') { stop(); return; }
+      T.meter = stop;
+    } catch (e) { T.meter = null; problem(e.message || 'Couldn’t open the microphone.'); }
+    render();
+  }
+  function stopMeter() {
+    const m = T.meter; T.meter = null;
+    if (typeof m === 'function') m();
+    if (dlg.open) render();
   }
   async function botDo(what) {
     if (READONLY) return;
@@ -729,7 +796,8 @@
     body.textContent = '';
     if (READONLY) { const n = el('div', 'set-rec'); n.append(icon('info'), el('p', '', 'This is a recording. Settings are shown as they were, and can’t be changed here.')); body.append(n); }
     body.append(el('p', 'set-lede', LEDE[T.section] || ''));
-    if (T.data && T.data.locked.length && !READONLY) body.append(el('p','set-note','Some settings are fixed by the server’s environment: ' + T.data.locked.join(', ') + '. Change those variables where you start Barnaby.'));
+    const here = T.data && !READONLY ? T.data.locked.filter(n => (LOCKED_IN[T.section] || []).some(re => re.test(n))) : [];
+    if (here.length) body.append(el('p', 'set-note', 'Set where Barnaby was started, so it can’t be changed here: ' + here.join(', ') + '. Change it there and restart him.'));
     if (!T.data) { const e = el('div', 'set-rec bad'); e.append(icon('warn'), el('p', '', T.err || 'Couldn’t load the settings.')); body.append(e); if (!['systems', 'can'].includes(T.section)) return; }
     const box = el('div', 'set-sec set-' + T.section);
     try { (RENDER[T.section] || brainSection)(box); } catch (e) { console.error(e); box.append(el('p', 'set-rd', 'This section couldn’t be shown.')); }

@@ -11,6 +11,9 @@
    with input_type "transcription"; the same words, so one of each pair is dropped). The text is the current segment
    so far; app.js (Barnaby.hear) shows it in the composer, word by word, in a muted grey.
 
+   Settings (Voice) keeps this browser's choices in localStorage: the microphone and speaker, echo cancellation, noise
+   suppression and hands-free. ?handsfree in the address still turns hands-free on for that page.
+
    ?voicesim=1 (or ?voicesim=<a sentence>) stands in for the voice bot when it isn't there (it runs on its own, and
    listens through the home server): holding speaks the sentence's words to the page as partials, at a talking pace,
    and letting go sends the final, in the very messages Pipecat sends, through the same handler. Nothing is sent
@@ -23,18 +26,69 @@
   const label = btn.querySelector('.label');
   const audio = new Audio(); audio.autoplay = true;
   let pc = null, micTrack = null, connecting = null, holding = false, channel = null;
-  const handsfree = params.has('handsfree');
+  let handsfree = params.has('handsfree');
   const APP = /^app3?$/.test(document.documentElement.dataset.skin || '');   // the app looks say "Listening…" on the button while held
   const hear = B.hear || null;                    // app3: what he hears, live in the composer
   const SIM = params.has('voicesim') && !params.has('film');
 
   const deviceKey = 'barnaby.voice.devices';
-  let deviceSettings = { microphone: '', speaker: '' }, previewAudio = null, previewUrl = null;
+  let deviceSettings = { microphone: '', speaker: '', echoCancellation: true, noiseSuppression: true, handsfree: false },
+    previewAudio = null, previewUrl = null;
   try { deviceSettings = { ...deviceSettings, ...JSON.parse(localStorage.getItem(deviceKey) || '{}') }; } catch (_) {}
+  if (deviceSettings.handsfree && !params.has('film') && !params.has('mock')) handsfree = true;
   const supportsSpeakerSelection = typeof audio.setSinkId === 'function';
   function saveDevices() { try { localStorage.setItem(deviceKey, JSON.stringify(deviceSettings)); } catch (_) {} }
-  const micConstraints = id => ({ echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+  const micConstraints = id => ({ echoCancellation: deviceSettings.echoCancellation !== false,
+    noiseSuppression: deviceSettings.noiseSuppression !== false, autoGainControl: true,
     ...(id ? { deviceId: { exact: id } } : {}) });
+  // echo cancellation and noise suppression: kept for this browser, applied to an open microphone at once
+  async function setProcessing(opts) {
+    for (const k of ['echoCancellation', 'noiseSuppression']) if (k in opts) deviceSettings[k] = !!opts[k];
+    saveDevices();
+    if (micTrack && micTrack.applyConstraints) {
+      try { await micTrack.applyConstraints(micConstraints(deviceSettings.microphone)); } catch (_) { /* applies on the next connection */ }
+    }
+  }
+  // hands-free: the microphone stays open (with the wake phrase on, he waits for "hey Barnaby")
+  async function setHandsfree(on) {
+    deviceSettings.handsfree = !!on; saveDevices();
+    if (params.has('handsfree')) return;            // the address wins for this page
+    handsfree = !!on;
+    if (handsfree) { await connect(); if (micTrack) micTrack.enabled = true; if (pc) label.textContent = 'Listening'; }
+    else { if (micTrack && !holding) micTrack.enabled = false; if (label.textContent === 'Listening') label.textContent = 'Hold to talk'; }
+  }
+  // a level meter for Settings: its own short-lived stream on the chosen microphone; returns stop()
+  async function micLevel(onLevel) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceSettings.microphone) });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    let raf = 0, stopped = false;
+    const tick = () => {
+      if (stopped) return;
+      an.getFloatTimeDomainData(buf);
+      let sum = 0; for (const x of buf) sum += x * x;
+      const rms = Math.sqrt(sum / buf.length);
+      onLevel(Math.min(1, Math.max(0, (20 * Math.log10(rms || 1e-6) + 60) / 54)));   // -60 dBFS..-6 dBFS as 0..1
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => { stopped = true; cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); ctx.close().catch(() => {}); };
+  }
+  // a short, soft two-note chime through the chosen speaker
+  async function testSound() {
+    const rate = 24000, n = Math.round(rate * 0.9), data = new Int16Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate, f = t < 0.32 ? 659.25 : 880, t0 = t < 0.32 ? t : t - 0.32;
+      data[i] = Math.round(Math.sin(2 * Math.PI * f * t) * Math.exp(-5 * t0) * Math.min(1, t0 * 200) * 0.32 * 32767);
+    }
+    const head = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((c, k) => head.setUint8(o + k, c.charCodeAt(0)));
+    w(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true);
+    head.setUint16(22, 1, true); head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true);
+    head.setUint16(34, 16, true); w(36, 'data'); head.setUint32(40, n * 2, true);
+    await playPreview(new Blob([head.buffer, data.buffer], { type: 'audio/wav' }));
+  }
   async function enumerateDevices({ requestPermission = false } = {}) {
     if (!navigator.mediaDevices?.enumerateDevices) throw new Error('Audio devices need a secure browser connection.');
     if (requestPermission) {
@@ -190,6 +244,8 @@
   });
   document.addEventListener('keyup', e => { if (e.code === 'Space' && !(e.target && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable))) up(); });
   if (handsfree) connect();
-  window.BarnabyVoice = { connect, onMessage, enumerateDevices, setMicrophone, setSpeaker, playPreview,
-    getDeviceSettings: () => ({ ...deviceSettings }), supportsSpeakerSelection, get channel() { return channel; } };
+  window.BarnabyVoice = { connect, onMessage, enumerateDevices, setMicrophone, setSpeaker, playPreview, setProcessing,
+    setHandsfree, micLevel, testSound, getDeviceSettings: () => ({ ...deviceSettings }), supportsSpeakerSelection,
+    get handsfree() { return handsfree; }, get handsfreeFromAddress() { return params.has('handsfree'); },
+    get channel() { return channel; } };
 })();

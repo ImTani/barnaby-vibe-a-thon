@@ -32,7 +32,8 @@ linked from the submission form (see [`video/ad/d/`](video/ad/d/) for how it was
 |---|---|
 | **Originality and real-world value** | Every small business runs on a system nobody has time to rewrite, and the person who wrote it eventually leaves. Barnaby is a handover: point him at the repo, and the system gets a butler who can answer, act, and grow what's missing. Voice-first, bring-your-own-repo, and an agent that writes its own missing endpoint. See [`docs/WRITEUP.md`](docs/WRITEUP.md). |
 | **How central Synapse is** | Barnaby has **no tools of his own** except growth. Every system tool is a Synapse-generated MCP server. Connect, Unlock, Compose and Build each *are* a Synapse call (table above). Synapse's surface cache is his map of what the system *could* do. See [`docs/MCP_SETUP.md`](docs/MCP_SETUP.md). |
-| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass** in its full run of 26 Nov, on the Claude Code login (below). 198 Python tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards, conversations, the provider worker, Settings, the Build writer and undo, Compose's routes, the local API's guard, key handling and voice (`.venv/Scripts/python -m pytest -q`), and two headless UI suites check the app's cards, live words, conversations and layout, and Settings (`node tests/ui/check_app.js`, `node tests/ui/check_settings.js`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
+| **Technical execution** | [`scripts/demo_check.py`](scripts/demo_check.py) drives the whole story against the real stack (no mocks), in the film's order, and checks every outcome against the shop's own API and git history, plus that nothing Barnaby said aloud used the machine's words: **16/16 pass** on 26 Nov (the run below) and again on 28 Nov, on the Claude Code login; on 3 Dec, on Python 3.14,
+14/16, every check but Compose's (see below). 198 Python tests cover the fix-up pass, the discovery atlas, approval tiers, habit detection, the plain-language cards, conversations, the provider worker, Settings, the Build writer and undo, Compose's routes, the local API's guard, key handling and voice (`.venv/Scripts/python -m pytest -q`), and two headless UI suites check the app's cards, live words, conversations and layout, and Settings (`node tests/ui/check_app.js`, `node tests/ui/check_settings.js`). A fix-up pass repairs known Synapse 0.1.9 output issues (disclosed below). Approvals are tiered; code changes land only after the tests pass and you click to approve. |
 | **Quality of the demo** | The demo video shows all four tiers in 3:14 on the real app's own screens, with the proof landing in the shop's 2009 system each time. What's real and what's staged is in the table [below](#real-vs-staged). |
 
 ### The real run, end to end (`scripts/demo_check.py`, 26 Nov, 18:00 IST)
@@ -60,7 +61,10 @@ model provider set up in **Settings → Brain**, whose key Compose borrows, or e
 hosted route and, while that fails upstream, fails the Compose checks. Otherwise the run hands Tom's bike back the
 long way and reports the step as skipped, with the reason, out of 15 checks instead of 16.
 
-<!-- demo_check 3 Dec result -->
+**3 Dec, on Python 3.14.10 and the current stack: 14 of 16.** Every check passed except Compose's two. Compose was
+ready to take the local route on the model this computer had saved (Ollama's `llama3.2`), but Ollama wasn't
+running, so Synapse couldn't reach it; Barnaby handed the four bikes back the long way and said he couldn't make
+it one step. A run with a model provider key, to compose live on the new route, is still to do.
 
 ---
 

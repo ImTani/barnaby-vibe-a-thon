@@ -12,7 +12,8 @@
 - [x] The local API's Host and Origin guard, the voice bot's per-launch token, and keys kept from the browser, the
       event log and unrelated child processes.
 - [x] 198 Python tests, `tests/ui/check_app.js` and `tests/ui/check_settings.js` pass (3 Dec).
-- [ ] `scripts/demo_check.py` on today's stack (3 Dec): in progress; its result goes in the README's placeholder.
+- [x] `scripts/demo_check.py` on today's stack (3 Dec): 14/16, every check but Compose's two (Ollama, the saved
+  model, wasn't running). Recorded in the README.
 - [ ] Add your provider key in Settings and run a live Ask / Unlock / Compose / Build rehearsal.
 - [ ] Record the walkthrough using docs/WALKTHROUGH.md, including a brief Settings and voice-device setup shot.
 - [ ] Edit and upload the walkthrough, then add its link to README and the submission form.

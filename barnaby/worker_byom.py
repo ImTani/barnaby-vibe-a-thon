@@ -15,6 +15,7 @@ Same public interface (ask / busy / turn) and the same behaviour as worker.Worke
 """
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -181,7 +182,7 @@ class ByomWorker(WorkerState):
                 if nudge:
                     final = await self._run(agent, nudge, turn) or final
             except Exception as e:  # noqa: BLE001 - surface every failure to the display
-                final, why = apology(e)                       # a setup cause is named (kind='setup', its check)
+                final, why = await asyncio.to_thread(apology, e)   # a setup cause is named (kind="setup", its check)
                 bus.emit("log", level="error", text=f"{type(e).__name__}: {e}", **why)
                 bus.emit("say", turn=turn, text=final, final=True, **why)
             finally:

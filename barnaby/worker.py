@@ -10,6 +10,7 @@ The prompt, the tier gate and the growth tools live in toolkit.py, shared with t
 """
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from typing import Any
 
@@ -31,7 +32,7 @@ from claude_agent_sdk import (
 
 from .brain import SetupError, apology
 from .config import STATE, demo_today, settings
-from .events import bus
+from .events import bus, redact
 from .toolkit import (
     MAX_CONTINUATIONS,
     SYSTEM_PROMPT,
@@ -98,10 +99,9 @@ class Worker(WorkerState):
         return self.client
 
     async def close(self) -> None:
-        if self.client:
-            await self.client.disconnect()
-            self.client = None
-            self._servers_key = ()
+        client, self.client, self._servers_key = self.client, None, ()
+        if client:
+            await client.disconnect()
 
     async def refresh(self) -> None:
         """Settings changed the brain (its model or login): the next turn connects afresh, resuming the same chat."""
@@ -159,10 +159,12 @@ class Worker(WorkerState):
                     await client.query(nudge)
                     final = await self._drain(client, turn) or final
             except Exception as e:  # noqa: BLE001 - surface every failure to the display
-                final, why = apology(e)                       # a setup cause is named (kind='setup', its check)
-                if why:                                       # e.g. signed out: the next turn starts a new client
-                    with contextlib.suppress(Exception):
-                        await self.close()
+                # the next turn starts a new client (resuming the session): whatever failed, nothing of this
+                # response can be left in the old one's stream for the next turn to read as its own
+                with contextlib.suppress(Exception):
+                    await self.close()
+                # a setup cause is named (kind='setup', its check); finding it may run `claude auth status`
+                final, why = await asyncio.to_thread(apology, e)
                 bus.emit("log", level="error", text=f"{type(e).__name__}: {e}", **why)
                 bus.emit("say", turn=turn, text=final, final=True, **why)
             finally:
@@ -171,15 +173,22 @@ class Worker(WorkerState):
             return final
 
     async def _drain(self, client: ClaudeSDKClient, turn: int) -> str:
+        """Read one response to its ResultMessage. An error the CLI reports (529, a rate limit, billing, signed out)
+        is kept and raised only once the response has ended: raising at once would leave its ResultMessage in the
+        connection's stream, and the next turn would read that as its own answer (then answer the turn before)."""
         said = ""
+        error: Exception | None = None
         async for msg in client.receive_response():
             if isinstance(msg, AssistantMessage) and msg.error:
                 # the CLI's own error ("Not logged in ... /login") arrives as a message: it is not Barnaby's reply
-                text = " ".join(b.text for b in msg.content if isinstance(b, TextBlock)).strip()
-                if msg.error == "authentication_failed":
-                    raise SetupError("brain", "I'm not signed in to Claude. Open Settings to fix it.",
-                                     text or "authentication_failed")
-                raise RuntimeError(f"Claude Code: {msg.error}: {text}"[:400])
+                if error is None:
+                    text = " ".join(b.text for b in msg.content if isinstance(b, TextBlock)).strip()
+                    if msg.error == "authentication_failed":
+                        error = SetupError("brain", "I'm not signed in to Claude. Open Settings to fix it.",
+                                           text or "authentication_failed")
+                    else:
+                        error = RuntimeError(redact(f"Claude Code: {msg.error}: {text}")[:400])
+                continue
             if isinstance(msg, AssistantMessage):
                 for b in msg.content:
                     if isinstance(b, ToolUseBlock):
@@ -195,8 +204,10 @@ class Worker(WorkerState):
                 self.session_id = (msg.data or {}).get("session_id", self.session_id)
             elif isinstance(msg, ResultMessage):
                 self.session_id = msg.session_id or self.session_id
-                bus.emit("turn.result", turn=turn, ok=not msg.is_error, ms=msg.duration_ms, turns=msg.num_turns,
-                         cost=msg.total_cost_usd)
+                bus.emit("turn.result", turn=turn, ok=not msg.is_error and error is None, ms=msg.duration_ms,
+                         turns=msg.num_turns, cost=msg.total_cost_usd)
+        if error is not None:
+            raise error
         if said:
             bus.emit("say", turn=turn, text=said, final=True)
         return said

@@ -159,17 +159,24 @@ def _probe_claude() -> dict:
 
 
 def claude_code(fresh: bool = False) -> dict:
-    """{found, version, path, bundled, signed_in, auth_method}. Cached for a minute (it runs a process)."""
+    """{found, version, path, bundled, signed_in, auth_method}. Cached for a minute (it runs a process, for up to
+    15 s: call it from a thread, never on the event loop)."""
     if fresh:
         _cache.pop("claude", None)
     return _cached("claude", 60, _probe_claude)
 
 
+def _older_than(key: str, seconds: float) -> bool:
+    hit = _cache.get(key)
+    return hit is None or time.monotonic() - hit[0] > seconds
+
+
 # ── can the brain run? ──
-def brain_state(fresh: bool = False) -> dict:
-    """{ready, state, detail, fix, said}: the doctor's brain check, and what Barnaby says if a turn fails on it."""
+def brain_state(fresh: bool = False, max_age: float | None = None) -> dict:
+    """{ready, state, detail, fix, said}: the doctor's brain check, and what Barnaby says if a turn fails on it.
+    `max_age`: probe Claude Code again if the cached probe is older than that many seconds."""
     if settings.worker_backend == "claude-code":
-        cc = claude_code(fresh)
+        cc = claude_code(fresh or (max_age is not None and _older_than("claude", max_age)))
         if not cc["found"]:
             return {"ready": False, "state": "missing", "detail": "Claude Code isn't installed.",
                     "fix": "uv sync (the Claude Agent SDK brings its own Claude Code), or install Claude Code",
@@ -217,7 +224,7 @@ def setup_problem(exc: BaseException | None = None) -> dict | None:
     if status == 402 and settings.worker_backend == "provider":
         return {"check": "brain", "said": f"{label(settings.provider)} says the account is out of credit. Open "
                 "Settings to check it."}
-    b = brain_state(fresh=True)
+    b = brain_state(max_age=15)     # recent enough to name a sign-out, without a process for every failed turn
     if not b["ready"]:
         return {"check": "brain", "said": b["said"]}
     return None

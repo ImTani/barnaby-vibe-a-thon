@@ -180,13 +180,26 @@ def _rm(path: Path) -> None:
     shutil.rmtree(path, onerror=onerr)
 
 
-def _pytest(cwd: Path) -> tuple[bool, str]:
+def _pytest_report(cwd: Path) -> tuple[int, str, set[str]]:
+    """The system's own checks: pytest's exit code (5: no tests collected), its summary line, and which tests
+    failed or errored (their node ids, from pytest's -rfE lines)."""
     py = str(LEGACY_PY) if LEGACY_PY.exists() else "python"
     env = store.child_env()
     env.pop("SPOKES_DB", None)
-    r = subprocess.run([py, "-m", "pytest", "-q"], cwd=cwd, capture_output=True, text=True, timeout=300, env=env)
-    tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
-    return r.returncode == 0, tail[-1]
+    r = subprocess.run([py, "-m", "pytest", "-q", "-rfE"], cwd=cwd, capture_output=True, text=True, timeout=300,
+                       env=env)
+    out = (r.stdout or "").strip().splitlines()
+    # the summary is stdout's last line (a plugin's warning on stderr mustn't take its place); stderr if pytest
+    # never got that far
+    tail = out[-1:] or (r.stderr or "").strip().splitlines()[-1:] or [""]
+    failed = {line.split(" ", 1)[1].split(" - ", 1)[0].strip() for line in out
+              if line.startswith(("FAILED ", "ERROR "))}
+    return r.returncode, tail[-1], failed
+
+
+def _pytest(cwd: Path) -> tuple[bool, str]:
+    code, tail, _ = _pytest_report(cwd)
+    return code == 0, tail
 
 
 def _commit(wt: Path) -> dict[str, str]:

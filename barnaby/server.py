@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import re
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -25,7 +24,7 @@ from .config import ROOT
 from .events import bus
 from .policy import approvals
 from .profiles import PROFILES
-from .systems import System, registry
+from .systems import NAME_RULE, System, registry, valid_name
 from .workers import get_worker, fresh_worker, matches
 
 UI = ROOT / "ui"
@@ -142,8 +141,8 @@ async def connect(body: ConnectIn):
             raise HTTPException(422, "Unknown system profile.")
         s = PROFILES[body.profile]()
     else:
-        if not body.name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", body.name):
-            raise HTTPException(422, "Use a system name containing letters, digits, underscores or hyphens.")
+        if not valid_name(body.name):
+            raise HTTPException(422, NAME_RULE)
         if not body.repo or not body.base_url:
             raise HTTPException(422, "A repository folder and base URL are required.")
         from .setup_routes import validate_url
@@ -274,7 +273,7 @@ async def rescan(name: str):
 async def disconnect(name: str):
     async with operation():
         s = managed_system(name)
-        return await management_result(s, registry.disconnect(s))
+        return await management_result(s, await registry.disconnect(s))
 
 
 @app.post("/api/systems/{name}/builds/{sha}/undo")

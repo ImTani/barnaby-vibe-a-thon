@@ -80,8 +80,11 @@ Setup and management (setup.py, server.py; never a key's value or hint on the bu
   voice.started {url, pid}   voice.stopped {}   the voice bot, started and stopped from Settings
   growth.key.revoked {system, endpoint, tool, ability, seconds, via}   a key taken back (via "click")
   growth.skill.removed {system, tool, server, name, via}               a shortcut removed
-  growth.build.undone {system, sha, short, message, revert, endpoints, tests, ok, via}
-    revert {sha, short, message}: the new commit that undoes it; tests {passed, result}
+  growth.build.undone {system, sha, short, message, revert, endpoints, tests, ok, via, warning?}
+    revert {sha, short, message}: the new commit that undoes it; tests {passed, result, before?, no_worse?}
+      (passed: pytest passed or collected no tests; before and no_worse when checks that already failed were
+      compared with how they stood before the undo); ok is True once the revert has landed; warning: what didn't
+      follow it, in plain words (the restart, or Synapse's rescan, whose key is dropped anyway)
   system.removed {system, title, stopped, via}   a system disconnected (its repo untouched)
   system.rescanned {system, discovered, exposed, seconds}
 

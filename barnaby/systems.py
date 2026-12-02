@@ -6,6 +6,7 @@ endpoints, Barnaby exposes a starter set of read-only ones, and the generated MC
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -24,6 +25,14 @@ from .events import bus
 from .store import CHILD_STRIP, store
 
 REGISTRY = STATE / "systems.json"
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+NAME_RULE = "Use a system name containing letters, digits, underscores or hyphens."
+DIRTY = ("The system's folder has changes that aren't saved in git. Commit or put them aside first.")
+
+
+def valid_name(name: object) -> bool:
+    """A system's name is also a folder under SERVERS and an MCP server name: letters, digits, _ and -, nothing else."""
+    return isinstance(name, str) and NAME.fullmatch(name) is not None
 
 
 @dataclass
@@ -40,7 +49,9 @@ class System:
     skills: list[dict] = field(default_factory=list)  # composed tools: {server, tool, path, description, name, chain}
     builds: list[dict] = field(default_factory=list)  # what Barnaby built and merged, so a Build can be undone after
                                                 # a restart: {sha, short, message, endpoint, branch, name}
-    pid: int | None = None
+    pid: int | None = None                      # the process Barnaby started for it, with its start time and command
+    pid_started: float | None = None            # line: a pid saved here outlives restarts and reboots, so it only
+    pid_cmdline: list[str] = field(default_factory=list)    # counts while all three still match (process())
     currency: str = ""                          # how its money is written, before the amount ("£"); "" if its
                                                 # profile names none (amounts then go bare, never a guessed symbol)
 
@@ -73,7 +84,7 @@ class System:
         return {"name": self.name, "title": self.title, "repo": self.repo, "base_url": self.base_url,
                 "currency": self.currency, "running": self.is_running(), "exposed": self.exposed,
                 "denied": self.denied, "skills": [{"chain": [], **k} for k in self.skills],
-                "builds": self.builds, "started_by_barnaby": bool(self.pid),
+                "builds": self.builds, "started_by_barnaby": self.process() is not None,
                 "endpoints": [e.brief() | {"exposed": e.key in self.exposed, "denied": e.key in self.denied} for e in eps]}
 
     def is_running(self) -> bool:
@@ -81,6 +92,20 @@ class System:
             return httpx.get(self.base_url + "/", timeout=1.0).status_code < 500
         except httpx.HTTPError:
             return False
+
+    def process(self) -> psutil.Process | None:
+        """The process Barnaby started for this system, while it is still that one: its pid, start time and command
+        line all as recorded when he started it. Anything else (a pid recycled after a restart or a reboot, a record
+        from before these were kept) isn't his to stop."""
+        if not self.pid or self.pid_started is None or not self.pid_cmdline:
+            return None
+        try:
+            proc = psutil.Process(self.pid)
+            if abs(proc.create_time() - self.pid_started) > 1.0 or proc.cmdline() != self.pid_cmdline:
+                return None
+            return proc
+        except (psutil.Error, OSError, ValueError):
+            return None
 
 
 class Registry:
@@ -101,44 +126,56 @@ class Registry:
         return self.systems[name]
 
     # ── processes ──
-    async def ensure_running(self, s: System) -> bool:
-        if s.is_running():
+    async def ensure_running(self, s: System, wait: float = 30) -> bool:
+        if await asyncio.to_thread(s.is_running):
             return True
         if not s.start:
             return False
         STATE.mkdir(parents=True, exist_ok=True)
-        log = open(STATE / f"{s.name}.log", "a", encoding="utf-8")
-        # the system gets the environment without any of Barnaby's keys, plus its own settings
-        proc = subprocess.Popen(s.start, cwd=s.repo, env=store.child_env(extra=s.env), stdout=log,
-                                stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        with open(STATE / f"{s.name}.log", "a", encoding="utf-8") as log:      # the child keeps its own handle
+            # the system gets the environment without any of Barnaby's keys, plus its own settings
+            proc = subprocess.Popen(s.start, cwd=s.repo, env=store.child_env(extra=s.env), stdout=log,
+                                    stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         s.pid = proc.pid
+        try:
+            started = psutil.Process(proc.pid)
+            s.pid_started, s.pid_cmdline = started.create_time(), started.cmdline()
+        except psutil.Error:
+            s.pid_started, s.pid_cmdline = None, []
         self.save()
-        for _ in range(60):
+        deadline = time.monotonic() + wait
+        while time.monotonic() < deadline:
             await asyncio.sleep(0.25)
-            if s.is_running():
+            if await asyncio.to_thread(s.is_running):
                 bus.emit("system.started", system=s.name, base_url=s.base_url, pid=proc.pid)
                 return True
         return False
 
-    def stop(self, s: System) -> None:
-        if s.pid and psutil.pid_exists(s.pid):
-            parent = psutil.Process(s.pid)
-            for child in parent.children(recursive=True):
-                child.kill()
-            parent.kill()
-            psutil.wait_procs([parent], timeout=5)
-        s.pid = None
+    def stop(self, s: System) -> bool:
+        """Stop the system if Barnaby started it (System.process()); a process that isn't his is left alone. True if
+        one was stopped. Blocking (it waits for the process to go): from async code, run it in a thread."""
+        proc = s.process()
+        if proc is not None:
+            try:
+                for child in proc.children(recursive=True):
+                    with contextlib.suppress(psutil.Error):
+                        child.kill()
+                proc.kill()
+                psutil.wait_procs([proc], timeout=5)
+            except psutil.Error:
+                pass
+        s.pid, s.pid_started, s.pid_cmdline = None, None, []
         self.save()
+        return proc is not None
 
     async def restart(self, s: System) -> bool:
         """Stop and start a system we launched (after Barnaby's code lands). Deterministic on Windows, where
         uvicorn --reload hangs: its reloader stops workers with a console Ctrl-C a windowless process never gets."""
         if not s.start:
-            return s.is_running()
-        self.stop(s)
-        for _ in range(40):                        # wait for the port to free up
-            if not s.is_running():
-                break
+            return await asyncio.to_thread(s.is_running)
+        await asyncio.to_thread(self.stop, s)
+        deadline = time.monotonic() + 10           # wait for the port to free up
+        while time.monotonic() < deadline and await asyncio.to_thread(s.is_running):
             await asyncio.sleep(0.25)
         ok = await self.ensure_running(s)
         bus.emit("system.restarted", system=s.name, ok=ok)
@@ -150,13 +187,16 @@ class Registry:
 
         Connecting a system again under the same name and repo keeps what it was given (keys, shortcuts, builds);
         the same name on another repo is refused. A failed first connection leaves nothing behind."""
+        if not valid_name(s.name):
+            return {"ok": False, "error": NAME_RULE}
         before = self.systems.get(s.name)
         if before and os.path.normcase(os.path.abspath(before.repo)) != os.path.normcase(os.path.abspath(s.repo)):
             return {"ok": False, "error": f"A system called '{s.name}' is already connected, to {before.repo}. "
                                           "Disconnect it first, or pick another name."}
         if before:
             s.exposed, s.skills, s.builds = before.exposed, before.skills, before.builds
-            s.pid = s.pid or before.pid
+            if not s.pid:
+                s.pid, s.pid_started, s.pid_cmdline = before.pid, before.pid_started, before.pid_cmdline
         bus.emit("system.connecting", system=s.name, title=s.title, repo=s.repo)
         self.systems[s.name] = s
         if not s.repo_path.is_dir():
@@ -268,15 +308,14 @@ class Registry:
                  via="click")
         return {"ok": True, "skills": [k["tool"] for k in s.skills]}
 
-    def disconnect(self, s: System) -> dict:
+    async def disconnect(self, s: System) -> dict:
         """Forget a system: stop it if Barnaby started it, drop its generated servers. Its repo stays untouched."""
-        stopped = bool(s.pid)
-        if s.pid:
-            self.stop(s)
+        stopped = await asyncio.to_thread(self.stop, s) if s.pid else False
         self.systems.pop(s.name, None)
         self.save()
         gen = SERVERS / s.name
-        if gen.is_dir():
+        # only ever a folder directly in SERVERS: never a name that climbs out of it (`..`, a Windows backslash)
+        if valid_name(s.name) and gen.resolve().parent == SERVERS.resolve() and gen.is_dir():
             shutil.rmtree(gen, ignore_errors=True)
         bus.emit("system.removed", system=s.name, title=s.title, stopped=stopped, via="click")
         return {"ok": True, "stopped": stopped}
@@ -299,8 +338,10 @@ class Registry:
     async def undo_build(self, s: System, sha: str) -> dict:
         """Undo a Build: `git revert` of Barnaby's commit on a worktree, the system's own tests there, then a
         fast-forward into the repo (as a Build lands), a restart, `synapse build --discover`, and its key dropped.
-        Nothing in the repo changes unless the revert applies cleanly and the checks pass."""
-        from .build import _git, _pytest, _rm
+        Nothing in the repo changes unless the revert applies cleanly and the checks still pass: "no tests collected"
+        counts as passing (the Build may have brought the repo's only tests), and checks that already failed before
+        the undo are compared with how they stood, not held against it."""
+        from .build import _git, _rm
         repo = s.repo_path
         if not re.fullmatch(r"[0-9a-fA-F]{4,40}", sha or ""):
             return {"ok": False, "error": "That isn't a commit id."}
@@ -316,6 +357,8 @@ class Registry:
             return {"ok": False, "error": f"{sha[:12]} isn't in {s.title}'s current code."}
         if _git(repo, "log", "--format=%H", f"--grep=This reverts commit {full}", "HEAD", check=False).strip():
             return {"ok": False, "error": "That build has already been undone."}
+        if _dirty(repo):
+            return {"ok": False, "error": DIRTY}
         message = _git(repo, "log", "-1", "--format=%s", full).strip()
         endpoint = (b or {}).get("endpoint") or _endpoint_of(message)
         stamp = time.strftime("%H%M%S")
@@ -329,28 +372,80 @@ class Registry:
             if r.returncode != 0:
                 return {"ok": False, "error": "It can't be undone cleanly: later changes touch the same lines. "
                                               + _last_line(r.stderr or r.stdout)}
-            passed, result = await asyncio.to_thread(_pytest, wt)
-            if not passed:
-                return {"ok": False, "error": f"Undoing it would fail the system's own checks ({result}); "
-                                              "nothing was changed.", "tests": {"passed": False, "result": result}}
-            _git(repo, "merge", "--ff-only", "-q", branch)
+            tests = await _undo_checks(wt, branch)
+            if not tests["passed"] and not tests.get("no_worse"):
+                return {"ok": False, "error": f"Undoing it would fail the system's own checks ({tests['result']}); "
+                                              "nothing was changed.", "tests": tests}
+            if _dirty(repo):                       # changed while the checks ran
+                return {"ok": False, "error": DIRTY}
+            try:
+                _git(repo, "merge", "--ff-only", "-q", branch)
+            except RuntimeError as e:
+                return {"ok": False, "error": "It couldn't be put into the system's folder, so nothing was changed: "
+                                              + _last_line(str(e))}
             revert_sha = _git(repo, "rev-parse", "HEAD").strip()
             rc = {"sha": revert_sha, "short": revert_sha[:7],
                   "message": _git(repo, "log", "-1", "--format=%s", revert_sha).strip()}
+        except RuntimeError as e:                  # git itself failed (a worktree it couldn't make, say)
+            return {"ok": False, "error": "Git couldn't prepare the undo, so nothing was changed: " + _last_line(str(e))}
         finally:
             _git(repo, "worktree", "remove", "--force", str(wt), check=False)
             if wt.exists():
                 _rm(wt)
             _git(repo, "branch", "-D", branch, check=False)
-        await self.restart(s)
-        keep = [k for k in s.exposed if k != endpoint]
-        res = await self.set_exposed(s, keep, discover=True)
+        # the revert has landed: from here the undo is done, whatever else goes wrong, and the record says so
+        warnings = []
+        try:
+            await self.restart(s)
+        except Exception as e:  # noqa: BLE001 - reported, not raised: the code change already happened
+            warnings.append(f"the system didn't restart ({type(e).__name__}); start it again to load the change")
+        try:
+            res = await self.set_exposed(s, [k for k in s.exposed if k != endpoint], discover=True)
+            rediscovered, why = res.ok, "" if res.ok else _last_line(getattr(res, "output", ""))
+        except Exception as e:  # noqa: BLE001
+            rediscovered, why = False, f"{type(e).__name__}: {e}"
+        if not rediscovered:
+            warnings.append("Synapse couldn't read the system again" + (f" ({why})" if why else "")
+                            + "; rescan it in Settings")
+        s.exposed = [k for k in s.exposed if k != endpoint]     # its key goes even if the rescan didn't happen
         s.builds = [x for x in s.builds if x.get("sha") != full]
         self.save()
         out = {"sha": full, "short": full[:7], "message": message, "revert": rc,
-               "endpoints": [endpoint] if endpoint else [], "tests": {"passed": True, "result": result}}
-        bus.emit("growth.build.undone", system=s.name, **out, ok=res.ok, via="click")
-        return {"ok": res.ok, **out}
+               "endpoints": [endpoint] if endpoint else [], "tests": tests}
+        if warnings:
+            out["warning"] = "It's undone, but " + "; and ".join(warnings) + "."
+        bus.emit("growth.build.undone", system=s.name, **out, ok=True, via="click")
+        return {"ok": True, **out}
+
+
+def _dirty(repo: Path) -> bool:
+    """Tracked changes in the live repo that git hasn't saved (a merge into it would fail on, or lose, them)."""
+    from .build import _git
+    return bool(_git(repo, "status", "--porcelain", "--untracked-files=no", check=False).strip())
+
+
+def _checks_pass(code: int) -> bool:
+    return code in (0, 5)                          # 5: pytest collected no tests (none left once a Build's go)
+
+
+async def _undo_checks(wt: Path, branch: str) -> dict:
+    """The system's own checks on the reverted worktree: {passed, result}. If they fail, they're run on the code as
+    it stands before the undo too: if they failed there already and every check failing after the undo was failing
+    before it, the undo adds no failures and may go ahead ({no_worse: True, before})."""
+    from .build import _git, _pytest_report
+    code, result, failing = await asyncio.to_thread(_pytest_report, wt)
+    tests = {"passed": _checks_pass(code), "result": result}
+    if tests["passed"]:
+        return tests
+    _git(wt, "checkout", "-q", "--detach", "HEAD~1")
+    try:
+        base_code, before, failing_before = await asyncio.to_thread(_pytest_report, wt)
+    finally:
+        _git(wt, "checkout", "-q", branch)
+    tests["before"] = before
+    if not _checks_pass(base_code) and failing and failing <= failing_before:
+        tests["no_worse"] = True
+    return tests
 
 
 def _last_line(text: str) -> str:

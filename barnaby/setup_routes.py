@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from . import brain, synapse
-from .config import settings, ROOT, MCP_RUNTIME_PY, LEGACY_PY
+from .config import settings, saved_brain, ROOT, MCP_RUNTIME_PY, LEGACY_PY
 from .events import bus
 from .store import store, PROVIDERS, SECRET_NAMES
 
@@ -58,16 +58,28 @@ def checks():
     return rows
 
 
+def claude_code_state():
+    """Claude Code for Settings, whichever brain is chosen: brain.claude_code()'s probe, cached for a minute (it runs
+    a process; payload() runs in the threadpool, never on the event loop)."""
+    try:
+        cc = brain.claude_code()
+    except Exception:  # noqa: BLE001 - Settings still opens; the group shows Claude Code as not found
+        cc = {}
+    return {'found':bool(cc.get('found')),'signed_in':bool(cc.get('signed_in')),
+            'version':str(cc.get('version') or ''),'auth_method':str(cc.get('auth_method') or '')}
+
+
 def payload():
     from .voice_routes import bot_status
     b = brain.brain_state()
+    saved = saved_brain()           # what Settings saved; a brain change runs from the next turn on
     voice = {field:store.get(name) for field,name in VOICE_FIELDS.items()}
     voice['wake'] = voice['wake'].lower() not in ('0','false','no','off','')
     voice['bot'] = bot_status()
-    return {'ready': b['ready'], 'brain':{'mode':settings.worker_backend,
-      'provider':{'id':settings.provider,'model':settings.provider_model,'base_url':settings.provider_base_url},
+    return {'ready': b['ready'], 'brain':{'mode':saved['mode'],
+      'provider':{'id':saved['provider'],'model':saved['model'],'base_url':saved['base_url']},
       'providers':[{'id':pid,**meta,'needs_key':bool(meta['key_name']),'installed':brain.installed(pid)} for pid,meta in PROVIDERS.items()],
-      'worker_model':settings.worker_model,'builder_model':settings.builder_model_override},
+      'worker_model':saved['worker_model'],'builder_model':saved['builder_model'],'claude_code':claude_code_state()},
       'synapse':{'cli':cli_state(),'compose_key':store.secret_state('SYNAPSE_API_KEY')},
       'voice':voice,'approvals':{'voice_yes_for_writes':settings.voice_yes,'auto_approve':','.join(sorted(settings.auto_approve))},
       'look':{'theme':settings.theme},'keys':{name:store.secret_state(name) for name in SECRET_NAMES},
@@ -103,7 +115,7 @@ def validate_patch(body):
                 if 'id' in value:
                     if not isinstance(value['id'],str) or value['id'] not in PROVIDERS: raise HTTPException(422,'Unknown provider.')
                     out['BARNABY_PROVIDER'] = value['id']
-                    if value['id'] != settings.provider:
+                    if value['id'] != saved_brain()['provider']:
                         out.update(BARNABY_PROVIDER_MODEL='',BARNABY_PROVIDER_BASE_URL='')
                 for sub,name in [('model','BARNABY_PROVIDER_MODEL'),('base_url','BARNABY_PROVIDER_BASE_URL')]:
                     if sub in value:
@@ -129,6 +141,11 @@ def validate_patch(body):
                 from voice.settings import parse_voice
                 try: parse_voice(value)
                 except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+            if path == 'voice.whisper_language':
+                from voice.settings import WHISPER_LANGUAGES
+                value = value.strip().lower()
+                if value and value not in WHISPER_LANGUAGES:
+                    raise HTTPException(422,'Use a language code Whisper knows, such as en, hi or fr, or auto.')
             if path == 'voice.whisper_model':
                 from voice.settings import WHISPER_MODELS
                 if value not in WHISPER_MODELS: raise HTTPException(422,'Unknown Whisper model.')
@@ -156,11 +173,12 @@ async def update_setup(request: Request):
         raise HTTPException(409, 'The process environment controls ' + ', '.join(locked) + '. Remove the exported variable and restart Barnaby to change it here.')
     changed = [f'{s}.{f}' for s,fields in body.items() for f in fields]
     store.update(values)
-    settings.reload()
+    settings.reload(brain=False)    # the brain's settings take effect between turns (server._drain)
     brain.forget()
     if any(x in VOICE_FIELDS.values() for x in values):
         server.restart_voice()
-    applied = await server.apply_setup(any(x.startswith('BARNABY_PROVIDER') or x in ('BARNABY_WORKER_BACKEND','BARNABY_WORKER_MODEL') for x in values))
+    brain_names = ('BARNABY_WORKER_BACKEND','BARNABY_WORKER_MODEL','BARNABY_BUILDER_MODEL')
+    applied = await server.apply_setup(any(x.startswith('BARNABY_PROVIDER') or x in brain_names for x in values))
     bus.emit('setup.changed',changed=changed,applied=applied)
     return await asyncio.to_thread(payload)
 
@@ -216,7 +234,7 @@ async def test_setup(request: Request):
             if code: raise RuntimeError(detail)
         elif target == 'voice':
             from .voice_routes import voice_checks
-            rows = voice_checks()
+            rows = await asyncio.to_thread(voice_checks)    # it may run the voice runtime's probe
             bad = [c['detail'] + (' ' + c['fix'] if c.get('fix') else '') for c in rows if c['state'] != 'ok']
             return {'ok':not bad,'ms':round((time.monotonic()-start)*1000),
                     'detail':'; '.join(bad) or 'Voice prerequisites are ready. Start the voice bot and try the microphone to verify listening and speech; this check does not test audio or the selected service connection.'}

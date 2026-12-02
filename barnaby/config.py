@@ -42,21 +42,31 @@ def _legacy_provider(model: str) -> tuple[str, str]:
 
 def resolve_brain() -> dict[str, str]:
     """Which brain runs, with the old env values still understood: BARNABY_WORKER_BACKEND=byom is the provider path
-    with BARNABY_BYOM_MODEL ("openai:<model>"); =api is the provider path on Anthropic; claude-code stays."""
+    with BARNABY_BYOM_MODEL ("openai:<model>"); =api is the provider path on Anthropic; claude-code stays.
+    The old setting's model stays while its provider is the one chosen and no model has been saved for it, so
+    saving that same provider in Settings keeps it (a new provider starts on its default model)."""
     raw = store.get("BARNABY_WORKER_BACKEND").lower()
     mode = "claude-code" if raw == "claude-code" else "provider"
-    pid, pid_from, _ = store.lookup("BARNABY_PROVIDER")
+    pid, _, _ = store.lookup("BARNABY_PROVIDER")
     model, model_from, _ = store.lookup("BARNABY_PROVIDER_MODEL")
+    legacy_pid, legacy_model = "", ""
     legacy = store.get("BARNABY_BYOM_MODEL")
-    if not pid and legacy:
-        pid, legacy_model = _legacy_provider(legacy)
-        model = model or legacy_model
-    if not pid and raw == "api":
-        pid = "anthropic"
-        model = model or store.lookup("BARNABY_WORKER_MODEL")[0]
-    pid = pid or DEFAULT_PROVIDER
+    if legacy:
+        legacy_pid, legacy_model = _legacy_provider(legacy)
+    elif raw == "api":
+        legacy_pid, legacy_model = "anthropic", store.lookup("BARNABY_WORKER_MODEL")[0]
+    pid = pid or legacy_pid or DEFAULT_PROVIDER
+    if model_from is None and pid == legacy_pid:
+        model = legacy_model
     model = model or PROVIDERS.get(pid, {}).get("default_model", "")
     return {"mode": mode, "provider": pid, "model": model, "base_url": store.get("BARNABY_PROVIDER_BASE_URL")}
+
+
+def saved_brain() -> dict[str, str]:
+    """The brain as Settings has it saved: what the display shows. It runs from the next turn on (server._drain);
+    `settings` holds the brain running now."""
+    return {**resolve_brain(), "worker_model": store.get("BARNABY_WORKER_MODEL"),
+            "builder_model": store.get("BARNABY_BUILDER_MODEL")}
 
 
 @dataclass
@@ -76,13 +86,16 @@ class Settings:
     def __post_init__(self):
         self.reload()
 
-    def reload(self) -> None:
-        """Re-read every setting from the store (Settings in the app calls this after a change)."""
-        b = resolve_brain()
-        self.worker_backend, self.provider, self.provider_model = b["mode"], b["provider"], b["model"]
-        self.provider_base_url = b["base_url"]
-        self.worker_model = store.get("BARNABY_WORKER_MODEL")
-        self.builder_model_override = store.get("BARNABY_BUILDER_MODEL")
+    def reload(self, brain: bool = True) -> None:
+        """Re-read the settings from the store. brain=False leaves the brain (mode, provider, models) as it is: a
+        Settings change reaches those only between turns (server._drain), so a turn, and a Build it starts, keeps
+        the brain it began with."""
+        if brain:
+            b = resolve_brain()
+            self.worker_backend, self.provider, self.provider_model = b["mode"], b["provider"], b["model"]
+            self.provider_base_url = b["base_url"]
+            self.worker_model = store.get("BARNABY_WORKER_MODEL")
+            self.builder_model_override = store.get("BARNABY_BUILDER_MODEL")
         self.voice_yes = store.get("BARNABY_VOICE_YES").lower() not in ("0", "false", "no", "off")
         self.auto_approve = {x.strip() for x in store.get("BARNABY_AUTO_APPROVE").split(",") if x.strip() in TIERS}
         self.theme = store.get("BARNABY_THEME")
@@ -94,11 +107,9 @@ class Settings:
 
     @property
     def builder_model(self) -> str:
-        """The model the Build writer uses: Settings' builder model, else the brain's (the Claude model on the
-        Claude Code login in claude-code mode, else the provider's model)."""
-        if self.builder_model_override:
-            return self.builder_model_override
-        return self.worker_model if self.worker_backend == "claude-code" else self.provider_model
+        """The provider Build writer's model: Settings' builder model (a model of the chosen provider), else the
+        provider's. The Claude Code writer uses worker_model instead: a provider's model id never reaches it."""
+        return self.builder_model_override or self.provider_model
 
     def provider_key(self) -> str:
         key = PROVIDERS.get(self.provider, {}).get("key_name")

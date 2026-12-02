@@ -217,7 +217,7 @@ async def _write_claude(s: System, wt: Path, prompt: str) -> str:
     env["PATH"] = str(LEGACY_PY.parent) + os.pathsep + env.get("PATH", "")
     env.pop("SPOKES_DB", None)
     opts = ClaudeAgentOptions(
-        model=settings.builder_model, cwd=str(wt), env=env,
+        model=settings.worker_model, cwd=str(wt), env=env,     # the builder model setting is the provider writer's
         tools=["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
         allowed_tools=["Read", "Glob", "Grep", "Edit(/**)", "Write(/**)", "Bash(python -m pytest*)"],
         permission_mode="dontAsk", setting_sources=[], max_turns=40, effort="high",

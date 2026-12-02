@@ -152,7 +152,6 @@ async def test_management_reserves_worker_and_defers_settings(monkeypatch):
     w = Worker()
     monkeypatch.setattr(server,'worker',w)
     monkeypatch.setattr(server,'matches',lambda w: True)
-    monkeypatch.setattr(server,'_operation',None)
     monkeypatch.setattr(server,'_setup_pending',False)
     monkeypatch.setattr(server,'_tools_pending',set())
     started, release = asyncio.Event(), asyncio.Event()

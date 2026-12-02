@@ -7,6 +7,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_VOICE = 'bm_george:75,bm_fable:25'
 DEFAULT_SPEED = 1.06
 VOICES = ('af_alloy','af_aoede','af_bella','af_heart','af_jessica','af_kore','af_nicole','af_nova','af_river','af_sarah','af_sky','am_adam','am_echo','am_eric','am_fenrir','am_liam','am_michael','am_onyx','am_puck','am_santa','bf_alice','bf_emma','bf_isabella','bf_lily','bm_daniel','bm_fable','bm_george','bm_lewis')
+# the languages Whisper transcribes (faster-whisper's codes; Pipecat's Language enum has each), and "auto"
+WHISPER_LANGUAGES = frozenset(('auto,af,am,ar,as,az,ba,be,bg,bn,bo,br,bs,ca,cs,cy,da,de,el,en,es,et,eu,fa,fi,fo,fr,gl,gu,ha,'
+                               'haw,he,hi,hr,ht,hu,hy,id,is,it,ja,jw,ka,kk,km,kn,ko,la,lb,ln,lo,lt,lv,mg,mi,mk,ml,mn,mr,ms,'
+                               'mt,my,ne,nl,nn,no,oc,pa,pl,ps,pt,ro,ru,sa,sd,si,sk,sl,sn,so,sq,sr,su,sv,sw,ta,te,tg,th,tk,'
+                               'tl,tr,tt,uk,ur,uz,vi,yi,yo,yue,zh').split(','))
 WHISPER_MODELS = {'tiny': '~75 MB', 'tiny.en': '~75 MB', 'base': '~145 MB', 'base.en': '~145 MB', 'small': '~465 MB', 'small.en': '~465 MB', 'medium': '~1.5 GB', 'medium.en': '~1.5 GB', 'large-v2': '~3.1 GB', 'large-v3': '~3.1 GB', 'large-v3-turbo': '~1.6 GB', 'distil-large-v3': '~1.5 GB'}
 
 

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
-from .config import ROOT
+from .config import ROOT, settings
 from .events import bus
 from .policy import approvals
 from .profiles import PROFILES
@@ -49,26 +49,45 @@ async def shutdown() -> None:
 
 app = FastAPI(title="Barnaby", lifespan=lifespan)
 worker = get_worker()
-_operation: asyncio.Task | None = None
+
+# One operation at a time: a turn, a connection, a management change (Settings, What he can do) or applying a
+# Settings change. Whoever holds the lock applies what waited for it (the drain) before letting go, so nothing that
+# arrives meanwhile is lost. It is only ever taken when free, never waited for: a request that finds Barnaby busy is
+# refused with a 409, not queued.
+_lock = asyncio.Lock()
+_setup_pending = False              # Settings changed the brain: apply it (settings and worker) between operations
+_tools_pending: set[str] = set()    # servers whose tools changed outside a turn: reload them between operations
+_running: asyncio.Task | None = None   # the turn or connection in progress (kept referenced while it runs)
 
 
 def api_busy():
-    return worker.busy or (_operation is not None and not _operation.done())
+    return worker.busy or _lock.locked()
+
+
+async def _take() -> bool:
+    """Take the lock if it is free. It never waits: free, acquire() returns at once, with no await point between
+    the check and the taking."""
+    if api_busy():
+        return False
+    await _lock.acquire()
+    return True
+
+
+async def _let_go() -> None:
+    try:
+        await _drain()
+    finally:
+        _lock.release()
 
 
 @asynccontextmanager
 async def operation():
-    global _operation
-    if api_busy():
+    if not await _take():
         raise HTTPException(409, "Wait for the current operation to finish.")
-    owner = asyncio.current_task()
-    _operation = owner
     try:
         yield
     finally:
-        if _operation is owner:
-            _operation = None
-        await apply_setup(False)
+        await _let_go()
 
 
 
@@ -102,10 +121,10 @@ def state():
 
 @app.post("/api/ask")
 async def ask(body: AskIn):
-    global _operation
-    if api_busy():
+    global _running
+    if not await _take():
         return JSONResponse({"ok": False, "error": "busy"}, status_code=409)
-    _operation = asyncio.create_task(_ask(body.text))
+    _running = asyncio.create_task(_ask(body.text))
     return {"ok": True}
 
 
@@ -135,7 +154,7 @@ def resolve(pid: str, body: ApprovalIn):
 
 @app.post("/api/connect")
 async def connect(body: ConnectIn):
-    global _operation
+    global _running
     if body.profile:
         if body.profile not in PROFILES:
             raise HTTPException(422, "Unknown system profile.")
@@ -149,83 +168,101 @@ async def connect(body: ConnectIn):
         validate_url(body.base_url, ("http", "https"))
         s = System(name=body.name, title=body.title or body.name, repo=body.repo, base_url=body.base_url,
                    start=body.start, env=body.env, starter=body.starter, denied=body.denied, currency=body.currency)
-    if api_busy():
+    if not await _take():
         raise HTTPException(409, "Wait for the current operation to finish.")
-    _operation = asyncio.create_task(_connect(s))
+    _running = asyncio.create_task(_connect(s))
     return {"ok": True, "system": s.name}
 
 
-_setup_pending = False
-_tools_pending: set[str] = set()
-_apply_lock = asyncio.Lock()
-
-
 async def apply_setup(brain_changed: bool = True) -> str:
-    """Apply brain changes between operations and reserve the worker while its clients close."""
-    global worker, _setup_pending, _operation
+    """A Settings change: "now" if it was applied at once, "after_turn" if the operation in progress applies it as
+    it ends. A brain change (mode, provider, model, key) takes effect only here, between turns: until then the turn
+    in progress, and any Build it starts, keeps the brain it began with."""
+    global _setup_pending
     if brain_changed:
         _setup_pending = True
-    owner = asyncio.current_task()
-    if worker.busy or (_operation is not None and _operation is not owner and not _operation.done()):
+    if not await _take():
         return "after_turn"
-    reserved = _operation is None or _operation.done()
-    if reserved:
-        _operation = owner
-    try:
-        async with _apply_lock:
-            if worker.busy:
-                return "after_turn"
-            if _setup_pending:
+    await _let_go()
+    return "now"
+
+
+def _failed_quietly(what: str, exc: BaseException) -> None:
+    bus.emit("log", level="error", text=f"{what}: {type(exc).__name__}: {exc}")
+
+
+async def _drain() -> None:
+    """Apply what waited for Barnaby to be free, while the lock is held: a brain change first (Settings' brain
+    settings take effect here, then the worker refreshes or is replaced), then the servers whose tools changed. It
+    loops until nothing is left, so a change made while it awaits is applied too; each flag is cleared before the
+    await that applies it. Never raises: a failure is logged and the rest goes ahead."""
+    global worker, _setup_pending
+    while _setup_pending or _tools_pending:
+        if _setup_pending:
+            _setup_pending = False
+            try:
+                settings.reload()
                 if matches(worker):
                     await worker.refresh()
                 else:
-                    await worker.close()
-                    worker = fresh_worker()
+                    old, worker = worker, fresh_worker()
                     _contexts.clear()
-                _setup_pending = False
-            if _tools_pending:
-                names = set(_tools_pending)
-                await worker.reload_servers(names)
-                _tools_pending.difference_update(names)
-        return "now"
-    finally:
-        if reserved and _operation is owner:
-            _operation = None
+                    await old.close()
+            except Exception as exc:  # noqa: BLE001 - logged; the next operation goes ahead
+                _failed_quietly("Applying the brain settings failed", exc)
+            continue
+        names = set(_tools_pending)
+        _tools_pending.clear()
+        try:
+            await worker.reload_servers(names)
+        except Exception as exc:  # noqa: BLE001
+            _failed_quietly("Reloading the tools failed", exc)
 
+
+APOLOGY = "I'm terribly sorry, something went wrong on my side."
 
 
 async def _ask(text: str):
-    global _operation
-    await apply_setup(False)
+    """A turn, holding the lock. The display always hears how it ended: the worker reports its own failures; one
+    that got past it still gets a turn.start (if the worker never sent one), the apology and a turn.end."""
     try:
-        await worker.ask(text)
+        await _drain()
+        before = getattr(worker, "turn", 0)
+        try:
+            await worker.ask(text)
+        except Exception as exc:  # noqa: BLE001
+            turn = getattr(worker, "turn", 0)
+            if turn <= before:
+                turn = before + 1
+                with contextlib.suppress(Exception):
+                    worker.turn = turn
+                bus.emit("turn.start", turn=turn, text=text)
+            _failed_quietly("The turn failed", exc)
+            bus.emit("say", turn=turn, text=APOLOGY, final=True)
+            bus.emit("turn.end", turn=turn)
     finally:
-        if _operation is asyncio.current_task():
-            _operation = None
-        await apply_setup(False)
+        await _let_go()
 
 
 async def _connect(s: System):
-    global _operation
     before = registry.systems.get(s.name)
     try:
-        result = await registry.connect(s)
+        try:
+            result = await registry.connect(s)
+        except Exception as exc:  # noqa: BLE001
+            from .store import store
+            text = str(exc)
+            for secret in store.secret_values():
+                text = text.replace(secret, "[redacted]")
+            # Registry failures always emit a terminal event, so the connect form leaves its busy state.
+            registry._failed(s, before, text[:500])
+            return
         if result.get("ok"):
-            _tools_pending.add(s.name)
-            await apply_setup(False)
+            _tools_pending.add(s.name)          # attached as the lock is let go; a failure there is only logged
         else:
             bus.emit("system.failed", system=s.name, title=s.title, error=result.get("error", "Connection failed."))
-    except Exception as exc:
-        from .store import store
-        text = str(exc)
-        for secret in store.secret_values():
-            text = text.replace(secret, "[redacted]")
-        # Registry failures always emit a terminal event, so the connect form leaves its busy state.
-        registry._failed(s, before, text[:500])
     finally:
-        if _operation is asyncio.current_task():
-            _operation = None
-        await apply_setup(False)
+        await _let_go()
 
 
 def managed_system(name):
@@ -236,9 +273,9 @@ def managed_system(name):
 
 
 async def management_result(s, result):
+    """Inside operation(): its servers reload as the operation lets go of the lock."""
     _tools_pending.add(s.name)
     _tools_pending.update(k["server"] for k in s.skills)
-    await apply_setup(False)
     return JSONResponse(result, status_code=200 if result.get("ok") else 400)
 
 

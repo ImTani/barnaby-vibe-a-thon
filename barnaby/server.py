@@ -414,22 +414,28 @@ async def voice_ice(request: Request):
     return await _voice_proxy("PATCH", request, 10)
 
 
+def _page_navigation(request: Request) -> bool:
+    """Following a link to the display from another site: a safe top-level GET of the page, never the API."""
+    path = request.url.path
+    return (request.method in ("GET", "HEAD") and request.headers.get("sec-fetch-mode") == "navigate"
+            and request.headers.get("sec-fetch-dest", "document") == "document"
+            and (path == "/" or path.startswith("/ui/")))
+
+
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    """Only local hosts and same-origin browser requests may access this unauthenticated local API."""
+    """Only local hosts and same-origin browser requests may access this unauthenticated local API. A link from
+    another site may open the display itself (a top-level GET navigation of the page); /api/* stays same-origin."""
     try:
         host = urlsplit("http://" + request.headers.get("host", ""))
-        allowed = {"localhost", "127.0.0.1", "::1"}
-        if request.client and request.client.host == "testclient":
-            allowed.add("testserver")
-        if host.hostname not in allowed or host.username or host.password:
+        if host.hostname not in {"localhost", "127.0.0.1", "::1"} or host.username or host.password:
             raise ValueError()
         origin = request.headers.get("origin")
         if origin:
             parsed = urlsplit(origin)
             if parsed.scheme != request.url.scheme or parsed.hostname != host.hostname or (parsed.port or (443 if parsed.scheme == "https" else 80)) != (host.port or 80):
                 raise ValueError()
-        if request.headers.get("sec-fetch-site") == "cross-site":
+        if request.headers.get("sec-fetch-site") == "cross-site" and not _page_navigation(request):
             raise ValueError()
     except ValueError:
         return JSONResponse({"detail": "Only local, same-origin requests are allowed."}, status_code=403)

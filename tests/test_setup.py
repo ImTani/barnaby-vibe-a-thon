@@ -21,7 +21,7 @@ def client(tmp_path, monkeypatch):
     snapshot = dict(vars(config.settings))
     config.settings.reload()
     monkeypatch.setattr(brain, 'claude_code', lambda *a, **kw: {'found': False, 'signed_in': False})
-    yield TestClient(server.app)
+    yield TestClient(server.app, base_url='http://127.0.0.1')
     config.settings.__dict__.update(snapshot)
 
 
@@ -47,7 +47,7 @@ def test_setup_validation_is_atomic(client):
 def test_api_rejects_foreign_origins_and_rebinding_hosts(client):
     assert client.get('/api/setup', headers={'host': 'evil.example'}).status_code == 403
     assert client.put('/api/setup', headers={'origin': 'https://evil.example'}, json={'look': {'theme': 'dark'}}).status_code == 403
-    assert client.put('/api/setup', headers={'origin': 'http://testserver'}, json={'look': {'theme': 'dark'}}).status_code == 200
+    assert client.put('/api/setup', headers={'origin': 'http://127.0.0.1'}, json={'look': {'theme': 'dark'}}).status_code == 200
 
 
 def test_connect_validates_missing_fields(client):
@@ -136,7 +136,7 @@ def test_ask_reserves_turn_before_worker_marks_busy(client,monkeypatch):
         async def ask(self,text): await asyncio.sleep(60)
     monkeypatch.setattr(server,'worker',Worker())
     monkeypatch.setattr(server,'_setup_pending',False)
-    with TestClient(server.app) as live:
+    with TestClient(server.app, base_url='http://127.0.0.1') as live:
         assert live.post('/api/ask',json={'text':'first'}).status_code == 200
         assert live.post('/api/ask',json={'text':'second'}).status_code == 409
         assert live.post('/api/systems/anything/rescan').status_code == 409

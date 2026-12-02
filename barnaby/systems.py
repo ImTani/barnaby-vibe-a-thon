@@ -47,6 +47,8 @@ class System:
     denied: list[str] = field(default_factory=list)   # never exposed, whoever asks
     starter: list[str] = field(default_factory=list)  # preferred first exposure (else: read-only endpoints)
     skills: list[dict] = field(default_factory=list)  # composed tools: {server, tool, path, description, name, chain}
+    revoked: list[str] = field(default_factory=list)  # keys taken back (Settings): shortcuts using them shut too,
+                                                # until the key is given again (toolkit.closed_step)
     builds: list[dict] = field(default_factory=list)  # what Barnaby built and merged, so a Build can be undone after
                                                 # a restart: {sha, short, message, endpoint, branch, name}
     pid: int | None = None                      # the process Barnaby started for it, with its start time and command
@@ -255,6 +257,7 @@ class Registry:
         if res.ok:
             known = {e.key for e in s.endpoints()}
             s.exposed = [k for k in wanted if k in known]
+            s.revoked = [k for k in s.revoked if k not in s.exposed]     # given again: its shortcuts open again
             self.save()
         return res
 
@@ -286,14 +289,17 @@ class Registry:
         ep = next((e for e in s.endpoints() if e.key == endpoint), None)
         keep = [k for k in s.exposed if k != endpoint]
         s.exposed = keep                                   # shut before the rebuild, so no call slips through
+        s.revoked = list(dict.fromkeys([*s.revoked, endpoint]))     # and every shortcut that uses it
         self.save()
         res = await self.set_exposed(s, keep)
         if not res.ok:
             return {"ok": False, "error": "Synapse couldn't rebuild it: " + _last_line(res.output)}
-        from .toolkit import plain_action
+        from .toolkit import plain_action, skill_name
+        shut = [skill_name(k) for k in s.skills if ep and ep.tool in (k.get("chain") or [])]
         bus.emit("growth.key.revoked", system=s.name, endpoint=endpoint, tool=ep.tool if ep else "",
-                 ability=plain_action(ep.description) if ep else endpoint, seconds=round(res.seconds, 2), via="click")
-        return {"ok": True, "exposed": s.exposed}
+                 ability=plain_action(ep.description) if ep else endpoint, seconds=round(res.seconds, 2), via="click",
+                 shortcuts=shut)
+        return {"ok": True, "exposed": s.exposed, "shortcuts": shut}
 
     def remove_skill(self, s: System, tool: str) -> dict:
         sk = next((k for k in s.skills if k["tool"] == tool), None)

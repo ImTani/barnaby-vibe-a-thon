@@ -557,6 +557,19 @@ def skill_card(k: dict, args: dict[str, Any]) -> dict[str, Any]:
 DECLINED = "The person declined. Don't retry."
 
 
+def closed_step(s: Any, k: dict) -> str:
+    """A shortcut's first step whose key was taken back (Registry.revoke) or is on the deny-list, as a key keeps it
+    shut ("texting or emailing a customer"); "" when none is, or its steps aren't known. A step that was never
+    unlocked doesn't count: Compose joins the system's own functions, not the keys given."""
+    shut = set(getattr(s, "revoked", ()) or ()) | set(s.denied)
+    eps = {e.tool: e for e in s.endpoints()}
+    for step in k.get("chain") or []:
+        ep = eps.get(step)
+        if ep and ep.key in shut:
+            return _shut(ep)
+    return ""
+
+
 async def gate(tool_name: str, tool_input: dict) -> str | None:
     """The tier policy for one tool call, the same for every worker. Returns None to let it run, or the refusal
     the model is shown. Reads pass; writes and composed skills wait for the person; anything else is refused."""
@@ -568,6 +581,10 @@ async def gate(tool_name: str, tool_input: dict) -> str | None:
                   if len(parts) == 3 and k["server"] == parts[1]), None)
     if skill:                                       # composed skills change data: confirm like any write
         s, k = skill
+        closed = closed_step(s, k)
+        if closed:                                  # a key it needs was taken back: the shortcut shuts with it
+            return (f"This shortcut needs the key to {closed}, which was taken back. Say so in plain words; it works "
+                    "again once that key is given back.")
         card = skill_card(k, tool_input)
         ok = await approvals.request(tier="write", kind="call", title=call_title(skill_name(k), tool_input),
                                      detail=asked(),

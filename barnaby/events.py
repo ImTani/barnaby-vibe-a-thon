@@ -78,7 +78,8 @@ Setup and management (setup.py, server.py; never a key's value or hint on the bu
   log {level, text, kind?, check?} and say {turn?, text, final, kind?, check?}: kind "setup" when a turn failed on
     Barnaby's setup (no key, not signed in, a package missing); check names the doctor check (GET /api/doctor) to open
   voice.started {url, pid}   voice.stopped {}   the voice bot, started and stopped from Settings
-  growth.key.revoked {system, endpoint, tool, ability, seconds, via}   a key taken back (via "click")
+  growth.key.revoked {system, endpoint, tool, ability, seconds, via, shortcuts}   a key taken back (via "click");
+    shortcuts: the names of the composed shortcuts that use it, shut with it until the key is given again
   growth.skill.removed {system, tool, server, name, via}               a shortcut removed
   growth.build.undone {system, sha, short, message, revert, endpoints, tests, ok, via, warning?}
     revert {sha, short, message}: the new commit that undoes it; tests {passed, result, before?, no_worse?}

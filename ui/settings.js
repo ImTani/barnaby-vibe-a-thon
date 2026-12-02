@@ -637,7 +637,9 @@
       rows.push(row('Model', 'Leave empty to use the same as the brain.' + (c.uses_model ? ` It uses ${c.uses_model} now.` : ''), model, { for: 'set-compose-model', cls: 'field' }));
       const now = el('div', 'set-cli'); now.append(stateWord(c.state, c.state === 'ok' ? 'Ready' : c.ready ? null : 'Not ready'), el('span', 'set-rd', c.detail || ''));
       const f = c.state !== 'ok' && fixBlock(c.fix);
-      rows.push(row('Runs on', f ? [now, f] : now, null, { stack: true, cls: 'sub' }));
+      // the fix is usually in Brain (a key, a model): a way there, not a sentence about it
+      const toBrain = c.state !== 'ok' && /Brain/.test(String(c.fix || '')) && btn('set-link', 'Open Brain', () => go('brain'));
+      rows.push(row('Runs on', [now, f, toBrain].filter(Boolean), null, { stack: true, cls: 'sub' }));
     }
     if (hosted || c.route === 'hosted') rows.push(row('Compose key', 'Only Synapse’s hosted service needs it.', secretField('SYNAPSE_API_KEY', 'Synapse Compose key'), { stack: true, for: 'set-key-SYNAPSE_API_KEY' }));
     rows.push(row('Test', 'Checks that Compose can run. Nothing is composed and no model is asked.', testControl('compose', 'Test Compose')));

@@ -51,6 +51,24 @@ def git(*args: str, env: dict | None = None) -> None:
                    env={**os.environ, **(env or {})})
 
 
+def ours(proc, saved: dict | None = None) -> bool:
+    """Only a process that is still the one Barnaby started (a saved pid outlives reboots and may now be anyone's),
+    or one serving the shop from this repo, is stopped."""
+    import psutil
+    try:
+        if saved is not None:
+            return (saved.get("pid_started") is not None and abs(proc.create_time() - saved["pid_started"]) <= 1.0
+                    and proc.cmdline() == saved.get("pid_cmdline"))
+        where = [proc.exe()] + proc.cmdline()
+        try:
+            where.append(proc.cwd())
+        except psutil.Error:
+            pass
+        return any(str(ROOT).lower() in str(w).lower() for w in where)
+    except psutil.Error:
+        return False
+
+
 def forget_barnaby(ports=(8101,)) -> None:
     """Barnaby starts from scratch too: stop the shop if an earlier session left it running (by the registry's pid,
     then by whoever still listens on its port), and drop his registry and generated servers. Run this while
@@ -58,18 +76,27 @@ def forget_barnaby(ports=(8101,)) -> None:
     import json
     import psutil
     state = DEMO / "barnaby"
-    pids = set()
+    procs = []
     reg = state / "systems.json"
     if reg.exists():
-        pids |= {s["pid"] for s in json.loads(reg.read_text(encoding="utf-8")) if s.get("pid")}
+        for s in json.loads(reg.read_text(encoding="utf-8")):
+            try:
+                if s.get("pid") and ours(p := psutil.Process(s["pid"]), s):
+                    procs.append(p)
+            except psutil.Error:
+                pass
     try:
-        pids |= {c.pid for c in psutil.net_connections("tcp") if c.laddr and c.laddr.port in ports
-                 and c.status == psutil.CONN_LISTEN and c.pid}
+        for c in psutil.net_connections("tcp"):
+            if c.laddr and c.laddr.port in ports and c.status == psutil.CONN_LISTEN and c.pid:
+                try:
+                    if ours(p := psutil.Process(c.pid)):
+                        procs.append(p)
+                except psutil.Error:
+                    pass
     except psutil.AccessDenied:
         pass
-    for pid in pids:
+    for proc in {p.pid: p for p in procs}.values():
         try:
-            proc = psutil.Process(pid)
             for child in proc.children(recursive=True):
                 child.kill()
             proc.kill()

@@ -6,7 +6,9 @@
      GET  /api/setup                    {ready, brain, synapse, voice, approvals, look, keys, checks}
      PUT  /api/setup                    a partial patch, applied live; returns the whole payload (and setup.changed)
      PUT  /api/setup/secret {name, value}   "" clears it; returns {set, hint} (the last 4). A value is never sent back.
-     POST /api/setup/test {target}      brain | synapse | voice -> {ok, ms, detail}
+     POST /api/setup/test {target}      brain | synapse | compose | voice -> {ok, ms, detail} (compose: readiness only)
+     synapse.compose                    {via: provider | hosted, model ("" = the brain's), ready, detail, state, fix,
+                                        route, uses_model}; PUT {synapse: {compose: {via, model}}}
      GET  /api/setup/models?provider=   tool-capable model ids, as suggestions (optional: a 404 leaves a plain field)
      GET  /api/doctor                   the checks again
      POST /api/voice/start, /api/voice/stop, GET /api/voice/status
@@ -46,7 +48,7 @@
     google: 'Get a key from Google AI Studio.', groq: 'Get a key from the GroqCloud console.', openrouter: 'Get a key at openrouter.ai/keys.',
     ollama: 'Runs on this computer. No key needed.' };
   // settings the server's environment may fix, by section (a key says so at its own field)
-  const LOCKED_IN = { brain: [/^BARNABY_(WORKER_|PROVIDER|BUILDER_)/],
+  const LOCKED_IN = { brain: [/^BARNABY_(WORKER_|PROVIDER|BUILDER_)/], synapse: [/^BARNABY_COMPOSE_/],
     voice: [/^BARNABY_(LISTEN|WAKE|KOKORO_VOICE|SPEED|VOICE)$/, /^(SHERPA_WS_URL|WHISPER_|GROQ_STT_MODEL)/],
     approvals: [/^BARNABY_(VOICE_YES|AUTO_APPROVE)$/], look: [/^BARNABY_THEME$/] };
   // which controls each environment setting drives (by their labels), so a locked one is shown switched off
@@ -58,7 +60,7 @@
     SHERPA_WS_URL: '[aria-label="Sherpa server address"]', GROQ_STT_MODEL: '[aria-label="Groq model"]', BARNABY_WAKE: '[aria-label="Wake phrase"]',
     BARNABY_KOKORO_VOICE: '[aria-label="His voice"], [aria-label="Voice blend"]', BARNABY_SPEED: '[aria-label="Speaking speed"]',
     BARNABY_VOICE_YES: '[aria-label="Accept a spoken yes for orders and records"]', BARNABY_AUTO_APPROVE: '[data-field^="approval:"]',
-    BARNABY_THEME: '[name="set-theme"]',
+    BARNABY_THEME: '[name="set-theme"]', BARNABY_COMPOSE_VIA: '[aria-label="Compose with"]', BARNABY_COMPOSE_MODEL: '[aria-label="Compose model"]',
   };
   const T = { data: null, err: '', section: 'brain', first: false, confirm: null, tests: {}, replacing: {}, busy: {}, models: {},
     opener: null, formHome: null, focusKey: false, voiceOptions: null, devices: null, deviceError: '', preview: null };
@@ -85,8 +87,9 @@
     return {
       ready: d.ready !== false,
       brain: { mode: brain.mode || 'provider', provider: brain.provider || brain.byom || {}, providers: brain.providers || [],
-        builder_model: brain.builder_model || '', worker_model: brain.worker_model || '' },
-      synapse: { cli: (d.synapse || {}).cli || {}, compose_key: (d.synapse || {}).compose_key || {} },
+        builder_model: brain.builder_model || '', worker_model: brain.worker_model || '', claude_code: brain.claude_code || null },
+      synapse: { cli: (d.synapse || {}).cli || {}, compose_key: (d.synapse || {}).compose_key || {},
+        compose: Object.assign({ via: 'provider', model: '', ready: false, detail: '', state: 'warn', fix: '', route: '', uses_model: '' }, (d.synapse || {}).compose || {}) },
       voice: Object.assign({ listen: 'whisper', sherpa_url: '', voice: 'kokoro', whisper_device: 'auto', whisper_model: 'large-v3-turbo', whisper_language: 'en', kokoro_voice: 'bm_george:75,bm_fable:25', speed: 1.06, wake: false, bot: {} }, d.voice || {}),
       approvals: Object.assign({ voice_yes_for_writes: true, auto_approve: '' }, d.approvals || {}),
       look: Object.assign({ theme: 'light' }, d.look || {}),
@@ -95,10 +98,10 @@
     };
   }
   let savedTimer = null;
-  function saved(text) {
+  function saved(text, ms = 1800) {
     const s = dlg.querySelector('.set-saved'); if (!s) return;
     s.textContent = ''; s.append(icon('done'), el('span', '', text || 'Saved')); s.classList.remove('bad'); s.classList.add('on');
-    clearTimeout(savedTimer); savedTimer = setTimeout(() => s.classList.remove('on'), 1800);
+    clearTimeout(savedTimer); savedTimer = setTimeout(() => s.classList.remove('on'), ms);
   }
   async function patch(p) {
     if (READONLY) return;
@@ -407,7 +410,16 @@
     // the Claude Code login, for people who already use it
     const ccRows = [row('Use your Claude Code login instead', 'For people who already use Claude Code on this computer. No key needed.',
       toggle(usingCC, 'Use your Claude Code login instead', on => patch({ brain: { mode: on ? 'claude-code' : 'provider' } })), { cls: 'cc' })];
-    if (cc) {
+    const login = b.claude_code;
+    if (login) {
+      const st = el('div', 'set-ccstate');
+      const how = login.auth_method ? ` (${login.auth_method})` : '';
+      if (!login.found) st.append(stateWord('missing', 'Not found'), el('span', 'set-rd', 'Claude Code isn’t on this computer.'));
+      else if (!login.signed_in) st.append(stateWord(usingCC ? 'error' : 'warn', 'Not signed in'), el('span', 'set-rd', `Claude Code ${login.version || ''} is installed. Sign in to it in a terminal, then come back.`.replace('  ', ' ')));
+      else st.append(stateWord('ok', 'Signed in'), el('span', 'set-rd', `Claude Code ${login.version || ''}${how}.`.replace(' .', '.')));
+      const f = usingCC && cc && cc.state !== 'ok' && fixBlock(cc.fix);
+      ccRows.push(row('Login', f ? [st, f] : st, null, { stack: true, cls: 'sub' }));
+    } else if (cc) {
       const st = el('div', 'set-ccstate'); st.append(stateWord(cc.state, cc.state === 'ok' ? 'Signed in' : null), el('span', 'set-rd', cc.detail || cc.label || ''));
       const f = cc.state !== 'ok' && fixBlock(cc.fix);
       ccRows.push(row('Login', f ? [st, f] : st, null, { stack: true, cls: 'sub' }));
@@ -563,7 +575,8 @@
 
     // the voice service (the Pipecat process)
     const bot = v.bot || {}, run = !!bot.running;
-    const st = el('div', 'set-botst'); st.append(stateWord(run ? 'ok' : 'missing', run ? 'Running' : 'Stopped'));
+    const st = el('div', 'set-botst'); st.append(stateWord(run ? 'ok' : bot.error ? 'warn' : 'missing', run ? 'Running' : bot.error ? 'Port in use' : 'Stopped'));
+    if (!run && bot.error) st.append(el('span', 'set-rd', bot.error));
     const go = btn('set-btn' + (run ? '' : ' primary'), T.busy.bot ? 'One moment…' : run ? 'Stop' : 'Start', () => botDo(run ? 'stop' : 'start'));
     go.disabled = !!T.busy.bot;
     box.append(group('Voice service', row('Voice service', st, go),
@@ -610,8 +623,25 @@
       const f = fixBlock((ch && ch.fix) || ''); if (f) st.append(f);
     }
     box.append(group('Command line', row('Synapse CLI', st, null, { stack: true })));
-    box.append(group('Compose', row('Compose key', 'Optional. Only Compose needs it: joining steps he repeats into one shortcut.', secretField('SYNAPSE_API_KEY', 'Synapse Compose key'), { stack: true, for: 'set-key-SYNAPSE_API_KEY' }),
-      row('Test', 'Checks the CLI, and the key if there is one.', testControl('synapse', 'Test Synapse'))));
+    // Compose: joining steps he repeats into one shortcut, on Barnaby's own model provider (Synapse's local mode) or
+    // on Synapse's hosted service; the model, the same as the brain's unless one is given
+    const c = s.compose, hosted = c.via === 'hosted';
+    const via = selectField('Compose with', c.via, [
+      { id: 'provider', label: 'Barnaby’s model provider (no Synapse key needed)' }, { id: 'hosted', label: 'Synapse’s hosted service (needs a Synapse key)' },
+    ], x => { delete T.tests.compose; patch({ synapse: { compose: { via: x } } }); });
+    const rows = [row('Compose with', hosted ? 'Synapse’s hosted Compose is down upstream just now: it runs on a retired model.'
+      : 'Joining steps he repeats into one shortcut, on the model provider he thinks with.', via, { stack: true, cls: 'field' })];
+    if (!hosted) {
+      const model = textField(c.model, v => { delete T.tests.compose; patch({ synapse: { compose: { model: v } } }); },
+        { id: 'set-compose-model', key: 'compose-model', placeholder: 'Same as the brain', label: 'Compose model' });
+      rows.push(row('Model', 'Leave empty to use the same as the brain.' + (c.uses_model ? ` It uses ${c.uses_model} now.` : ''), model, { for: 'set-compose-model', cls: 'field' }));
+      const now = el('div', 'set-cli'); now.append(stateWord(c.state, c.state === 'ok' ? 'Ready' : c.ready ? null : 'Not ready'), el('span', 'set-rd', c.detail || ''));
+      const f = c.state !== 'ok' && fixBlock(c.fix);
+      rows.push(row('Runs on', f ? [now, f] : now, null, { stack: true, cls: 'sub' }));
+    }
+    if (hosted || c.route === 'hosted') rows.push(row('Compose key', 'Only Synapse’s hosted service needs it.', secretField('SYNAPSE_API_KEY', 'Synapse Compose key'), { stack: true, for: 'set-key-SYNAPSE_API_KEY' }));
+    rows.push(row('Test', 'Checks that Compose can run. Nothing is composed and no model is asked.', testControl('compose', 'Test Compose')));
+    box.append(group('Compose', rows));
   }
 
   // ── Systems ──
@@ -685,7 +715,9 @@
     const s = (A.S.systems || []).find(x => x.name === c.sys) || {};
     if (c.kind === 'key') {
       const e = (s.endpoints || []).find(x => x.key === c.id), what = e ? A.lowerFirst(A.abilityWords(e)) : c.id;
-      return { q: `Take back the key to ${what}?`, w: 'He won’t be able to do it again unless you give him the key. If he needs it, he’ll ask.', verb: 'Take the key back', busy: 'Taking it back…' };
+      const uses = (s.skills || []).filter(k => e && (k.chain || []).includes(e.tool)).map(k => `“${A.skillName(k)}”`);
+      const also = uses.length ? ` ${uses.length > 1 ? 'The shortcuts' : 'The shortcut'} ${uses.join(' and ')} ${uses.length > 1 ? 'use' : 'uses'} it, so ${uses.length > 1 ? 'they stop' : 'it stops'} too.` : '';
+      return { q: `Take back the key to ${what}?`, w: 'He won’t be able to do it again unless you give him the key. If he needs it, he’ll ask.' + also, verb: 'Take the key back', busy: 'Taking it back…' };
     }
     if (c.kind === 'shortcut') {
       const k = (s.skills || []).find(x => x.tool === c.id);
@@ -717,12 +749,15 @@
     T.confirm.busy = true; T.confirm.err = ''; render();
     const sys = encodeURIComponent(c.sys);
     try {
-      if (c.kind === 'key') await api('POST', `/api/systems/${sys}/keys/revoke`, { endpoint: c.id });
-      else if (c.kind === 'shortcut') await api('DELETE', `/api/systems/${sys}/skills/${encodeURIComponent(c.id)}`);
-      else if (c.kind === 'build') await api('POST', `/api/systems/${sys}/builds/${encodeURIComponent(c.id)}/undo`, { confirm: true });
-      else await api('DELETE', `/api/systems/${sys}`);
+      let r;
+      if (c.kind === 'key') r = await api('POST', `/api/systems/${sys}/keys/revoke`, { endpoint: c.id });
+      else if (c.kind === 'shortcut') r = await api('DELETE', `/api/systems/${sys}/skills/${encodeURIComponent(c.id)}`);
+      else if (c.kind === 'build') r = await api('POST', `/api/systems/${sys}/builds/${encodeURIComponent(c.id)}/undo`, { confirm: true });
+      else r = await api('DELETE', `/api/systems/${sys}`);
       T.confirm = null;
-      saved({ key: 'Key taken back', shortcut: 'Shortcut removed', build: 'Undone', system: 'Disconnected' }[c.kind]);
+      const stopped = (r && Array.isArray(r.shortcuts) && r.shortcuts.length) ? ` ${r.shortcuts.length > 1 ? 'Its shortcuts' : 'Its shortcut'} stopped too.` : '';
+      const warn = r && r.warning ? ` ${String(r.warning)}` : '';
+      saved({ key: 'Key taken back.' + stopped, shortcut: 'Shortcut removed', build: 'Undone.' + warn, system: 'Disconnected' }[c.kind].replace(/\.$/, ''), stopped || warn ? 6000 : 1800);
       await A.refreshState().catch(() => {});
     } catch (e) { if (T.confirm) { T.confirm.busy = false; T.confirm.err = e.message; } }
     render();

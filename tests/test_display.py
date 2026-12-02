@@ -327,11 +327,13 @@ def test_the_shops_currency_is_on_its_profile_in_the_state_and_in_its_costs(monk
 
 # ── Compose records the chain it joins ──
 def test_compose_records_the_steps_it_joins(monkeypatch):
-    from barnaby import toolkit
+    from barnaby import synapse, toolkit
     from barnaby.synapse import CustomResult
     s, cards = world(monkeypatch)
     cards.answer = True
     composed = []
+    monkeypatch.setattr(synapse, "compose_route", lambda: synapse.ComposeRoute(     # ready, whatever this computer has
+        "provider", True, "OpenRouter, a model", provider="openrouter", model="a/model"))
 
     async def compose(system, description, name="", chain=None):     # stands in for Registry.compose
         composed.append(chain)

@@ -5,7 +5,8 @@ const puppeteer = require(path.join(ROOT, 'video/node_modules/puppeteer-core'));
 const fixture = {
  ready:false, brain:{mode:'provider',provider:{id:'openrouter',model:'test-model'},providers:[{id:'openrouter',label:'OpenRouter',needs_key:true,key_name:'OPENROUTER_API_KEY',installed:true,default_model:'test-model'}]},
  voice:{listen:'whisper',whisper_device:'auto',whisper_model:'large-v3-turbo',whisper_language:'en',kokoro_voice:'bm_george:75,bm_fable:25',speed:1.06,wake:false,bot:{running:false}},
- locked:['OPENAI_API_KEY','WHISPER_LANGUAGE'], synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
+ locked:['OPENAI_API_KEY','WHISPER_LANGUAGE'], synapse:{cli:{found:true,version:'0.1.9'},compose_key:{set:false},
+  compose:{via:'provider',model:'',ready:true,state:'ok',detail:'OpenRouter, test-model, through Synapse’s local Custom mode; no Synapse key needed.',fix:'',route:'provider',uses_model:'test-model'}}, keys:{},approvals:{voice_yes_for_writes:true,auto_approve:''},look:{theme:'light'},checks:[{id:'claude',label:'Claude Code',state:'missing',detail:'Not signed in.',fix:'claude auth login'}]
 };
 (async()=>{
  const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost').pathname;
@@ -14,14 +15,17 @@ const fixture = {
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await puppeteer.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  try{
- const p=await browser.newPage(),errors=[],writes=[]; let liveState={systems:[],approvals:[],busy:false};p.on('pageerror',e=>errors.push(e.message));
+ const p=await browser.newPage(),errors=[],writes=[],tests=[]; let liveState={systems:[],approvals:[],busy:false};p.on('pageerror',e=>errors.push(e.message));
  await p.setViewport({width:1280,height:800}); await p.setRequestInterception(true);
  p.on('request',r=>{
  const u=new URL(r.url()); if(!u.pathname.startsWith('/api/'))return r.continue();
  let data={}; const method=r.method();
  if(u.pathname==='/api/setup'){
-  if(method==='PUT'){const patch=JSON.parse(r.postData());writes.push(patch);for(const [k,v] of Object.entries(patch))fixture[k]={...fixture[k],...v};}
+  if(method==='PUT'){const patch=JSON.parse(r.postData());writes.push(patch);for(const [k,v] of Object.entries(patch)){
+   if(k==='synapse'&&v.compose)fixture.synapse.compose={...fixture.synapse.compose,...v.compose};else fixture[k]={...fixture[k],...v};}}
   data=fixture;
+ }else if(u.pathname==='/api/setup/test'){
+  const {target}=JSON.parse(r.postData());tests.push(target);data={ok:true,ms:4,detail:'Synapse would compose on OpenRouter, test-model.'};
  }else if(u.pathname==='/api/setup/secret'){
   const {name,value}=JSON.parse(r.postData()); fixture.keys[name]={set:!!value,hint:value.slice(-4)}; fixture.ready=!!value;data=fixture.keys[name];
  }else if(u.pathname==='/api/state')data=liveState;
@@ -51,6 +55,31 @@ const fixture = {
  await p.select('[aria-label="Whisper model"]','tiny');
  await p.waitForFunction(()=>window.BarnabySettings.data.voice.whisper_model==='tiny');
  assert(writes.some(x=>x.voice?.whisper_model==='tiny'));
+ // Synapse: Compose on Barnaby's model provider by default (no Synapse key field), its model the brain's unless one
+ // is given; the hosted service shows the key and says it is down upstream; Test is the readiness check
+ await p.click('[data-s="synapse"]');
+ assert.deepEqual(await p.$eval('[aria-label="Compose with"]',n=>[n.value,[...n.options].map(o=>o.textContent)]),
+  ['provider',['Barnaby’s model provider (no Synapse key needed)','Synapse’s hosted service (needs a Synapse key)']]);
+ assert.equal(await p.$eval('[aria-label="Compose model"]',n=>n.placeholder),'Same as the brain');
+ assert(!(await p.$('[data-secret="SYNAPSE_API_KEY"]')),'No Compose key on the provider route');
+ assert((await p.$eval('.set-synapse',n=>n.textContent)).includes('Ready'),'The provider route says it is ready');
+ await p.click('[aria-label="Test Compose"]');
+ await p.waitForSelector('.set-synapse .set-tout.ok');
+ assert.deepEqual(tests,['compose'],'Test runs the Compose readiness check');
+ await p.type('[aria-label="Compose model"]','test/compose-model'); await p.keyboard.press('Enter');
+ await p.waitForFunction(()=>window.BarnabySettings.data.synapse.compose.model==='test/compose-model');
+ assert(writes.some(x=>x.synapse?.compose?.model==='test/compose-model'));
+ await p.select('[aria-label="Compose with"]','hosted');
+ await p.waitForFunction(()=>window.BarnabySettings.data.synapse.compose.via==='hosted');
+ assert(writes.some(x=>x.synapse?.compose?.via==='hosted'));
+ await p.waitForSelector('[data-secret="SYNAPSE_API_KEY"] input[type="password"]');
+ assert((await p.$eval('.set-synapse',n=>n.textContent)).includes('down upstream'),'Hosted says it is down upstream');
+ assert(!(await p.$('[aria-label="Compose model"]')),'No model field on the hosted route');
+ assert(await p.$eval('[aria-label="Compose with"]',n=>n.scrollWidth<=n.clientWidth+1),'The Compose choice reads whole');
+ await p.screenshot({path:path.join(ROOT,'.cache/settings-compose-hosted.png')});
+ assert(await p.$eval('.set-synapse',n=>[...n.querySelectorAll('.set-rd,.set-rl,.set-state')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=15)),'Compose text keeps the 15px floor');
+ await p.select('[aria-label="Compose with"]','provider');
+ await p.waitForFunction(()=>window.BarnabySettings.data.synapse.compose.via==='provider');
  for(const s of ['synapse','systems','can','approvals','look','status','brain']){await p.click(`[data-s="${s}"]`);assert(!(await p.$eval('dialog.settings',n=>n.textContent)).match(/couldn’t be shown|\[object /),`${s} failed`);}
  assert.equal(await p.$eval('dialog.settings',n=>getComputedStyle(n).display),'grid','Settings must have a bounded two-column layout');
  await p.screenshot({path:path.join(ROOT,'.cache/settings-desktop.png')});

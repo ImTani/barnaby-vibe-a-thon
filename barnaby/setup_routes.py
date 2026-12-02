@@ -44,6 +44,8 @@ def checks():
     why = synapse.missing()
     rows.append({'id':'synapse','label':'Synapse CLI','state':'missing' if why else 'ok',
                  'detail':why or 'Local Synapse CLI is installed.','fix':'npm ci' if why else ''})
+    c = synapse.compose_route()     # optional, so never worse than "warn": nothing else waits on it
+    rows.append({'id':'compose','label':'Compose','state':c.state,'detail':c.detail,'fix':'' if c.state == 'ok' else c.fix})
     for ident, label, path, fix in [('mcp','MCP runtime',MCP_RUNTIME_PY,'uv sync --directory runtime/mcp-servers'),
                                   ('legacy','Example systems runtime',LEGACY_PY,
                                    'From the repo root, run `uv venv runtime/legacy/.venv --python 3.14`, then '
@@ -69,6 +71,16 @@ def claude_code_state():
             'version':str(cc.get('version') or ''),'auth_method':str(cc.get('auth_method') or '')}
 
 
+def compose_state():
+    """Compose for Settings: what's chosen (via, and the model override: "" is the brain's model) and the route it
+    would take now (synapse.compose_route), with key presence only."""
+    c = synapse.compose_route()
+    via = store.get('BARNABY_COMPOSE_VIA').strip().lower()
+    return {'via':via if via in synapse.COMPOSE_VIA else 'provider','model':store.get('BARNABY_COMPOSE_MODEL'),
+            'ready':c.ready,'detail':c.detail,'state':c.state,'fix':c.fix,'route':c.via,'fallback':c.fallback,
+            'provider':c.provider,'uses_model':c.model}
+
+
 def payload():
     from .voice_routes import bot_status
     b = brain.brain_state()
@@ -80,7 +92,7 @@ def payload():
       'provider':{'id':saved['provider'],'model':saved['model'],'base_url':saved['base_url']},
       'providers':[{'id':pid,**meta,'needs_key':bool(meta['key_name']),'installed':brain.installed(pid)} for pid,meta in PROVIDERS.items()],
       'worker_model':saved['worker_model'],'builder_model':saved['builder_model'],'claude_code':claude_code_state()},
-      'synapse':{'cli':cli_state(),'compose_key':store.secret_state('SYNAPSE_API_KEY')},
+      'synapse':{'cli':cli_state(),'compose_key':store.secret_state('SYNAPSE_API_KEY'),'compose':compose_state()},
       'voice':voice,'approvals':{'voice_yes_for_writes':settings.voice_yes,'auto_approve':','.join(sorted(settings.auto_approve))},
       'look':{'theme':settings.theme},'keys':{name:store.secret_state(name) for name in SECRET_NAMES},
       'locked':store.locked(),'checks':checks()}
@@ -101,7 +113,8 @@ def validate_patch(body):
         raise HTTPException(422,'Settings must be an object.')
     out = {}
     mapping = {'brain':{'mode':'BARNABY_WORKER_BACKEND','worker_model':'BARNABY_WORKER_MODEL','builder_model':'BARNABY_BUILDER_MODEL'},
-      'voice':VOICE_FIELDS,'approvals':{'voice_yes_for_writes':'BARNABY_VOICE_YES','auto_approve':'BARNABY_AUTO_APPROVE'},'look':{'theme':'BARNABY_THEME'}}
+      'voice':VOICE_FIELDS,'approvals':{'voice_yes_for_writes':'BARNABY_VOICE_YES','auto_approve':'BARNABY_AUTO_APPROVE'},'look':{'theme':'BARNABY_THEME'},
+      'synapse':{}}
     choices = {'brain.mode':('provider','claude-code'),'voice.listen':('whisper','sherpa','groq'),
       'voice.whisper_device':('auto','cuda','cpu'),'voice.voice':('kokoro',),'look.theme':('light','dark','system')}
     for section,values in body.items():
@@ -122,6 +135,18 @@ def validate_patch(body):
                         if not isinstance(value[sub],str): raise HTTPException(422,f'{sub} must be text.')
                         if sub == 'base_url' and value[sub]: validate_url(value[sub],('http','https'))
                         out[name] = value[sub]
+                continue
+            if path == 'synapse.compose':
+                if not isinstance(value,dict) or set(value)-{'via','model'}:
+                    raise HTTPException(422,'Unknown Compose field.')
+                if 'via' in value:
+                    if value['via'] not in synapse.COMPOSE_VIA: raise HTTPException(422,'Compose runs on "provider" or "hosted".')
+                    out['BARNABY_COMPOSE_VIA'] = value['via']
+                if 'model' in value:
+                    model = value['model'].strip() if isinstance(value['model'],str) else None
+                    if model is None or len(model) > 200 or any(c.isspace() or not c.isprintable() for c in model):
+                        raise HTTPException(422,'A model id is text with no spaces, such as anthropic/claude-sonnet-5.5.')
+                    out['BARNABY_COMPOSE_MODEL'] = model
                 continue
             if field not in mapping[section]: raise HTTPException(422,f'Unknown setting: {path}')
             if path in choices and value not in choices[path]: raise HTTPException(422,f'Invalid {path}.')
@@ -235,6 +260,12 @@ async def test_setup(request: Request):
         elif target == 'synapse':
             code,detail = await synapse._run(['--version'],ROOT,timeout=10)
             if code: raise RuntimeError(detail)
+        elif target == 'compose':       # readiness, not a compose: no model is called
+            route = await asyncio.to_thread(synapse.compose_route)
+            ok, detail = route.state == 'ok', f'{route.detail} {route.fix}'.strip()
+            if ok:
+                ok, detail = await synapse.check_route(route)
+            return {'ok':ok,'ms':round((time.monotonic()-start)*1000),'detail':detail[:500]}
         elif target == 'voice':
             from .voice_routes import voice_checks
             rows = await asyncio.to_thread(voice_checks)    # it may run the voice runtime's probe

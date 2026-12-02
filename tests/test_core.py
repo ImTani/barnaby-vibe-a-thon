@@ -86,10 +86,19 @@ def test_surface_without_cache_is_empty(tmp_path):
 
 
 def test_compose_needs_a_key(monkeypatch, tmp_path):
+    """No model provider key and no Synapse key: Compose isn't ready, says which key, and runs nothing."""
     from barnaby.store import Store
+    from types import SimpleNamespace
     monkeypatch.setattr(synapse, "store", Store(tmp_path / "setup", dotenv=tmp_path / "none", environ={}))
+    monkeypatch.setattr(synapse, "settings", SimpleNamespace(worker_backend="provider", provider="openrouter",
+                                                             provider_model="a/model", provider_base_url=""))
+    monkeypatch.setattr(synapse, "missing", lambda: "")
+
+    async def never(*a, **kw):
+        raise AssertionError("Synapse ran without a key")
+    monkeypatch.setattr(synapse, "_run", never)
     res = asyncio.run(synapse.build_custom("shop", tmp_path, "hand back a bike"))
-    assert not res.ok and "SYNAPSE_API_KEY" in res.output
+    assert not res.ok and "key" in res.reason and res.reason == res.output
 
 
 # ── approval tiers ──

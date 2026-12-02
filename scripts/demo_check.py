@@ -114,7 +114,9 @@ async def main() -> int:
     from barnaby import synapse
     from barnaby.events import bus
     tom = "Tom's bike is done, job 4481. Hand it back: text him it's ready and mark it ready."
-    if synapse.has_key():
+    compose = synapse.compose_route()
+    print(f"  Compose route: {compose.detail}")
+    if compose.ready:
         mark = bus.history()[-1].id if bus.history() else 0
         said = await worker.ask(tom + " And make handing back a bike a single step, would you? I do it a dozen times a day.")
         shop = registry.get("shop")
@@ -124,7 +126,7 @@ async def main() -> int:
         check("4 Compose: Barnaby used the new skill", bool(used), ", ".join(used))
     else:
         said = await worker.ask(tom)
-        check("4 Compose: skipped (no SYNAPSE_API_KEY in .env)", True)
+        check(f"4 Compose: skipped (not ready: {compose.said})", True)
     back = {i: httpx.get(f"{shop_url}/api/jobs/{i}").json().get("job", {}).get("status") for i in (4475, 4490, 4488, 4481)}
     day = (ROOT / ".demo" / "today").read_text().strip()     # texts sent this run (the seeded ones are all older)
     texted = {n["customer"].split()[0] for n in httpx.get(f"{shop_url}/api/notifications/recent").json() if n["sent_at"] >= day}

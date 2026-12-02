@@ -814,13 +814,14 @@ def chain_of(w: WorkerState, s: Any, steps: Any) -> list[str]:
 async def compose(w: WorkerState, args: dict[str, Any]) -> str:
     registry = _registry()
     s = registry.get(args["system"])
-    from .synapse import has_key
-    if not has_key():               # say so before asking: a yes can't make it without the key
-        bus.emit("log", level="warn", text="Compose needs a Synapse key (Settings).", kind="setup",
-                 check="compose_key")
-        return ("Compose needs a Synapse key, and none is set. Don't ask the person to approve anything. Say in one "
-                "plain sentence that you can't join those steps into one just yet, because the joining service needs "
-                "its key, which they can add in Settings.")
+    from .synapse import compose_route
+    route = compose_route()
+    if not route.ready:             # say so before asking: a yes can't make it happen
+        bus.emit("log", level="warn", text=f"Compose can't run: {route.detail} {route.fix}".strip(), kind="setup",
+                 check=route.check)
+        return ("Compose can't run just now. Don't ask the person to approve anything. Say in one plain sentence that "
+                f"you can't join those steps into one just yet, because {route.said}, and that Settings shows how to "
+                "fix it.")
     desc = args["description"].strip()
     name = (args.get("name") or "").strip().rstrip(".") or plain_action(desc) or "One step for a job done often"
     name = name[:1].upper() + name[1:]
@@ -829,12 +830,13 @@ async def compose(w: WorkerState, args: dict[str, Any]) -> str:
     ok = await approvals.request(tier="grow", kind="compose", title=name,
                                  detail=f"One step instead of several, made from things {s.title} already does.",
                                  technical=f"Synapse Custom mode composes {s.title}'s own functions into one tool:\n"
-                                           f"{desc}", **compose_card(name, chain))
+                                           f"{desc}\nOn: {route.detail}", **compose_card(name, chain))
     if not ok:
         return "The person declined. Say that's quite all right."
     res = await registry.compose(s, desc, name=name, chain=chain)
     if not res.ok:
-        return f"Synapse couldn't compose it: {res.output[-300:]}. Say so briefly, in plain words."
+        why = getattr(res, "reason", "") or f"Synapse couldn't compose it: {redact(res.output)[-300:]}"
+        return f"It didn't work. {why} Say so briefly, in plain words."
     sk = s.skills[-1]
     w.reload.add(sk["server"])
     w.grown.append(f"the skill mcp__{sk['server']}__{sk['tool']} ({desc})")

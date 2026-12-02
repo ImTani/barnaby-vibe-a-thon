@@ -32,7 +32,7 @@ dialog.settings::backdrop { background:rgba(20,18,14,.42); }
 .set-ri { width:18px; height:18px; flex-shrink:0; margin-top:2px; }
 .set-rc { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; max-width:55%; }
 .set-row.stack { align-items:stretch; flex-direction:column; gap:12px; }
-.set-row.stack .set-rc { max-width:none; justify-content:flex-start; }
+.set-row.stack .set-rc,.set-row.stack.field .set-rc { max-width:none; justify-content:flex-start; }
 .set-in { width:220px; max-width:100%; min-width:0; }
 select.set-in { text-overflow:ellipsis; }
 .settings button:disabled,.settings input:disabled,.settings select:disabled { opacity:.55; cursor:default; }

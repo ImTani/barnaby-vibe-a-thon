@@ -59,6 +59,8 @@ DEFAULTS: dict[str, str] = {
     "BARNABY_PROVIDER_BASE_URL": "",           # empty: the provider's own
     "BARNABY_WORKER_MODEL": "claude-opus-5-5",  # the model on the Claude Code login (claude-code mode)
     "BARNABY_BUILDER_MODEL": "",               # empty: the brain's model
+    "BARNABY_COMPOSE_VIA": "provider",         # Compose on: "provider" (Synapse --local, the brain's provider) | "hosted"
+    "BARNABY_COMPOSE_MODEL": "",               # Compose's model on the provider route; empty: the brain's model
     "BARNABY_LISTEN": "whisper",               # whisper | sherpa | groq
     "SHERPA_WS_URL": "",                       # the sherpa server's address; no default (it's the person's own server)
     "WHISPER_DEVICE": "auto",                  # cuda | cpu

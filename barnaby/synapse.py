@@ -302,8 +302,9 @@ def compose_route() -> ComposeRoute:
     model = store.get("BARNABY_COMPOSE_MODEL").strip() or model or meta["default_model"]
     base = _synapse_base(pid, base)
     where = f" at {base}" if base and (pid != "ollama" or settings.provider_base_url) else ""
-    borrowed = " (the Claude Code login can't compose, so Compose uses this provider's saved key)" \
-        if claude_code else ""
+    borrowed = "" if not claude_code else (
+        " (the Claude Code login can't compose, so Compose uses this provider's saved key)" if meta["key_name"]
+        else " (the Claude Code login can't compose, so Compose uses this provider)")
     return ComposeRoute("provider", True, f"{meta['label']}, {model}{where}, through Synapse's local Custom mode; no "
                         f"Synapse key needed{borrowed}.", provider=pid, model=model, base_url=base,
                         key_name=meta["key_name"] or "")

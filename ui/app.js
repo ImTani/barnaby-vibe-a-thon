@@ -2333,7 +2333,7 @@
   if (offline) {
     offline.setAttribute('role', 'status'); offline.hidden = true;
     offline.append(icon('warn'), el('span', 'off-t', 'Can’t reach Barnaby. Is the server running?'), el('span', 'off-sub', 'Trying again'));
-    document.body.append(offline);
+    (document.querySelector('footer.input') || document.body).append(offline);   // just above the composer, centred on the column
   }
   function setOffline(on) { if (!offline || offline.hidden === !on) return; offline.hidden = !on; document.body.classList.toggle('is-offline', !!on); }
   async function probe() {

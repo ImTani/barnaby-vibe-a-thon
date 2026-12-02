@@ -868,3 +868,13 @@ body.overlay .input { margin-bottom: 10px; }
   font: inherit; color: inherit; vertical-align: baseline;
   text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
 }
+/* Out of reach: the error note's look, just above the composer and centred on it, until the events come back. */
+.offline { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 16px); padding: 10px 16px; border-radius: 12px;
+  background: var(--bad-tint); color: var(--ink); font: 400 15px/1.4 var(--ui); white-space: nowrap;
+  box-shadow: 0 1px 2px var(--shade), 0 10px 30px -18px var(--shade); animation: rise .22s var(--ease); }
+.offline[hidden] { display: none; }
+.offline .ico { width: 18px; height: 18px; flex: none; color: var(--bad); }
+.off-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.off-sub { color: var(--ink-3); }
+@media (max-width: 600px) { .off-sub { display: none; } .offline { white-space: normal; } }

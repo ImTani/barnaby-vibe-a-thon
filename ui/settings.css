@@ -96,10 +96,6 @@ select.set-in { text-overflow:ellipsis; }
 .set-connect #connect-form { display:block; margin-top:12px; }
 .set-connect #connect-form label { display:block; margin-bottom:12px; font-size:14px; }
 .set-connect #connect-form input { display:block; width:100%; margin-top:4px; }
-.offline { position:fixed; z-index:100; bottom:108px; left:50%; transform:translateX(-50%); background:var(--surface); color:var(--bad); border:1px solid var(--line); border-radius:9px; padding:10px 16px; display:flex; align-items:center; gap:8px; box-shadow:0 3px 16px var(--shade); font-size:14px; max-width:calc(100vw - 24px); }
-.offline[hidden] { display:none; }
-.offline svg { width:16px; height:16px; flex-shrink:0; }
-.off-sub { color:var(--ink-3); }
 @media(max-width:650px) {
  dialog.settings { width:calc(100vw - 16px); height:calc(100dvh - 16px); border-radius:10px; }
  dialog.settings[open] { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); }
@@ -115,7 +111,6 @@ select.set-in { text-overflow:ellipsis; }
  .set-in { width:100%; }
  .set-provs { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .set-saved { left:18px; right:18px; }
- .off-sub { display:none; }
 }
 /* Keep status and copy icons beside their labels, as in the existing inspector actions. */
 .set-ps .ico { display:inline-block; }

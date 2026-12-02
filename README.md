@@ -163,7 +163,7 @@ Synapse's original output is kept beside each fixed server (`server.synapse.py`)
 
 Everything is repo-local: venvs, `node_modules`, model and package caches, Synapse's home. Delete the folder and
 nothing remains (except that, as with any Claude Code session, the Agent SDK's transcripts land in `~/.claude/projects`;
-it runs with `setting_sources=[]`, so your own Claude Code settings, plugins and hooks never load). Windows 11, Python 3.12, Node 20+, [uv](https://docs.astral.sh/uv/).
+it runs with `setting_sources=[]`, so your own Claude Code settings, plugins and hooks never load). Windows 11, Node.js 26 LTS (24 also works) and [uv](https://docs.astral.sh/uv/) (0.13.6 or later fetches the verified Python 3.14.10). The app runs on Python 3.14, which uv fetches into the repo, so you don't install it yourself. `bash scripts/setup.sh` (PowerShell: `.\scripts\setup.ps1`) does all of the steps below in one go; add `--voice` (`-Voice`) for voice.
 
 **What you need.** Choose a model provider in the app’s **Settings → Brain**. OpenRouter is selected for a new
 installation; paste its key and choose a model there. OpenAI, Anthropic, Google Gemini, Groq and local Ollama are
@@ -179,7 +179,7 @@ source scripts/env.sh                         # (PowerShell: . scripts/env.ps1) 
 npm ci                                        # Synapse CLI 0.1.9 as a local devDependency
 uv sync                                       # core (.venv)
 (cd runtime/mcp-servers && uv sync)           # mcp==1.30 for Synapse's generated servers
-uv venv runtime/legacy/.venv --python 3.12    # the 2009 shop app (it has a requirements.txt, not a pyproject)
+uv venv runtime/legacy/.venv --python 3.14    # the 2009 shop app (it has a requirements.txt, not a pyproject)
 uv pip install --python runtime/legacy/.venv/Scripts/python.exe -r systems/spokes-and-sprockets/requirements.txt
 # Optional: copy .env.example to .env for environment-based configuration; Settings works without it
 

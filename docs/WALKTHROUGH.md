@@ -53,7 +53,7 @@ The builder writes the code afresh each time, so the line counts and the number 
 
 ## Setup
 
-Install everything once, as in the README's [Run it](../README.md#run-it) (Windows 11, Python 3.12, Node 20+, uv;
+Install everything once with `bash scripts/setup.sh`, or as in the README's [Run it](../README.md#run-it) (Windows 11, Node.js 26 LTS or 24, uv, and Python 3.14 for the app, which uv fetches;
 add `(cd runtime/voice && uv sync)` for voice). Everything stays inside the repo.
 
 **In-app setup:** open the sliders button in the top bar. A new install opens Settings automatically.

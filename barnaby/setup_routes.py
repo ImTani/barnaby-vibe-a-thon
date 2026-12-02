@@ -46,11 +46,11 @@ def checks():
                  'detail':why or 'Local Synapse CLI is installed.','fix':'npm ci' if why else ''})
     for ident, label, path, fix in [('mcp','MCP runtime',MCP_RUNTIME_PY,'uv sync --directory runtime/mcp-servers'),
                                   ('legacy','Example systems runtime',LEGACY_PY,
-                                   'From the repo root, run `uv venv runtime/legacy/.venv --python 3.12`, then '
+                                   'From the repo root, run `uv venv runtime/legacy/.venv --python 3.14`, then '
                                    '`uv pip install --python runtime/legacy/.venv -r systems/spokes-and-sprockets/requirements.txt`.')]:
         rows.append({'id':ident,'label':label,'state':'ok' if path.exists() else 'missing',
                      'detail':str(path),'fix':'' if path.exists() else fix})
-    for ident, label, command, fix in [('git','Git','git','Install Git.'),('node','Node.js','node','Install Node.js 20 or later.')]:
+    for ident, label, command, fix in [('git','Git','git','Install Git.'),('node','Node.js','node','Install Node.js 24 or later (26 LTS recommended).')]:
         found = shutil.which(command)
         rows.append({'id':ident,'label':label,'state':'ok' if found else 'missing','detail':found or f'{label} is missing.', 'fix':'' if found else fix})
     from .voice_routes import voice_checks

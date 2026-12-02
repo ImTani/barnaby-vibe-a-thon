@@ -1,6 +1,9 @@
 # Runtime for the MCP servers Synapse generates (synapse_auto_server.py / <tool>_server.py).
-# Pinned: Synapse 0.1.9 output imports `mcp.server.fastmcp` and uses `from __future__ import annotations`
-# with `Any` hints, which breaks on mcp 2.x and on 1.12 but works on 1.30 (reported by another team; verified in smoke test).
+# Pinned to mcp 1.30.0, the last 1.x release: every server Synapse 0.1.9 writes (Auto and Custom mode) starts with
+# `from mcp.server.fastmcp import FastMCP`, and mcp 2.x removed that module (FastMCP became
+# mcp.server.mcpserver.MCPServer), so on mcp 2.3.0 they exit with ModuleNotFoundError before listing a tool.
+# Re-checked 3 Dec 2026 on Python 3.12.16 to 3.15.2: on 1.30.0 the generated, fixed-up and composed shop servers
+# start, list their tools and answer calls. Lift the pin when Synapse's output targets mcp 2.x.
 [project]
 name = "barnaby-mcp-runtime"
 version = "0.1.0"

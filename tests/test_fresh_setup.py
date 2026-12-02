@@ -26,7 +26,7 @@ def test_new_clone_diagnostics_give_runnable_runtime_and_model_setup(fresh_setup
     setup, voice, store, client = fresh_setup
     rows = {row['id']: row for row in setup.checks()}
     legacy = rows['legacy']['fix']
-    assert 'uv venv runtime/legacy/.venv --python 3.12' in legacy
+    assert 'uv venv runtime/legacy/.venv --python 3.14' in legacy
     assert 'uv pip install --python runtime/legacy/.venv' in legacy
     assert '-r systems/spokes-and-sprockets/requirements.txt' in legacy
     assert 'uv sync --directory runtime/voice' in rows['voice-runtime']['fix']

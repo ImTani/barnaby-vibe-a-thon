@@ -2,6 +2,9 @@
   "name": "barnaby",
   "private": true,
   "description": "Every system deserves a butler. Node tooling only (Synapse CLI); the app itself is Python.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "synapse": "synapse"
   },

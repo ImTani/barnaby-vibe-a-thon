@@ -1,10 +1,13 @@
 # Voice layer runtime (Pipecat), separate from the core because Pipecat pins its own dependency ranges
 # (e.g. anthropic<2). Listening: sherpa (Tani's server, custom service), Whisper (local) or Groq.
 # Voice: Kokoro (kokoro-onnx, CPU). Front desk LLM (Claude Haiku) plugs in when an API key is present.
+# Python: 3.14 (.python-version). Not 3.15: onnxruntime (Pipecat core, Silero, Kokoro) has no cp315 wheels.
+# misaki-fork declares <3.13 and kokoro-onnx <3.14; uv ignores those upper bounds, and on 3.14.10 (and 3.12.16,
+# 3.13.18) the phonemes and the preview WAV are byte-identical to 3.12, with Silero, Whisper and the bot working.
 [project]
 name = "barnaby-voice"
 version = "0.1.0"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "pipecat-ai[webrtc,silero,kokoro,whisper,groq,anthropic,runner]>=1.17",
     "websockets>=13",

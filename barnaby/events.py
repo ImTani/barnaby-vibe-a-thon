@@ -98,7 +98,7 @@ import itertools
 import json
 import time
 from collections import deque
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any
 
 from .config import STATE
@@ -112,11 +112,15 @@ class Event:
     ts: float = field(default_factory=time.time)
 
     def json(self) -> str:
-        return redact(json.dumps(asdict(self), default=str))
+        # redacted value by value (a key saved since the event was made included), never as JSON text: no key can
+        # change the line's structure
+        return json.dumps({"type": redact(self.type), "data": redact_data(self.data), "id": self.id, "ts": self.ts},
+                          default=str)
 
 
 def redact(text: str) -> str:
-    """No key ever leaves on the bus or in events.jsonl, even inside an error message: each is replaced whole."""
+    """No key ever leaves on the bus or in events.jsonl, even inside an error message: each is replaced whole. Redact
+    before cutting text short: a key cut in half is no longer recognised."""
     from .store import store
     for v in store.secret_values():
         if v in text:

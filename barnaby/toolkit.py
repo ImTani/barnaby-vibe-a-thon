@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from .events import bus
+from .events import bus, redact
 from .policy import approvals, tier_for
 
 if TYPE_CHECKING:
@@ -666,7 +666,7 @@ class WorkerState:
         data = result_data(content) if ok and tier == "read" else None
         extra = {"data": data} if data is not None and len(json.dumps(data, default=str)) <= DATA_LIMIT else {}
         content = content if isinstance(content, str) else json.dumps(content, default=str)
-        bus.emit("tool.result", turn=turn, id=call_id, ok=ok, preview=content[:600], **extra)
+        bus.emit("tool.result", turn=turn, id=call_id, ok=ok, preview=redact(content)[:600], **extra)
 
     def habits(self, system: str, min_times: int = 2) -> list[dict]:
         """Chains of 3-4 tool calls on a system that keep recurring (candidates for Compose)."""

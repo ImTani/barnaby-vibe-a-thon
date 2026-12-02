@@ -21,7 +21,7 @@ import psutil
 
 from . import synapse
 from .config import MCP_RUNTIME_PY, SERVERS, STATE
-from .events import bus
+from .events import bus, redact
 from .store import CHILD_STRIP, store
 
 REGISTRY = STATE / "systems.json"
@@ -231,7 +231,7 @@ class Registry:
             self.systems[s.name] = before
         self.save()
         bus.emit("system.failed", system=s.name, title=s.title, error=why)
-        return {"ok": False, "error": why, "output": output[-800:]}
+        return {"ok": False, "error": why, "output": redact(output)[-800:]}
 
     async def compose(self, s: System, description: str, name: str = "",
                       chain: list[str] | None = None) -> synapse.CustomResult:
@@ -450,7 +450,7 @@ async def _undo_checks(wt: Path, branch: str) -> dict:
 
 def _last_line(text: str) -> str:
     lines = [ln.strip() for ln in (text or "").strip().splitlines() if ln.strip()]
-    return lines[-1][:300] if lines else ""
+    return redact(lines[-1])[:300] if lines else ""
 
 
 def _endpoint_of(message: str) -> str:

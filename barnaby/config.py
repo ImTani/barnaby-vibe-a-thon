@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .store import CHILD_STRIP, DEFAULT_PROVIDER, PROVIDERS, ROOT, store
+from .store import CHILD_STRIP, DEFAULT_PROVIDER, PROVIDERS, ROOT, secretish, store
 
 store.load_env()                                    # .env's other variables (not the managed ones) into os.environ
 
@@ -119,8 +119,10 @@ class Settings:
         """Env for Agent SDK subprocesses (the claude-code worker and the SDK Build writer): the local Claude Code
         login, never a key (store.child_env drops every key Barnaby holds, the process environment's included)."""
         env = store.child_env()
-        # the SDK lays these over its own copy of os.environ, so a key exported in the shell is blanked, not dropped
+        # the SDK lays these over its own copy of os.environ, so a key there is blanked, not dropped: Barnaby's keys,
+        # and credential-named variables .env put there (store.load_env)
         env.update({k: "" for k in CHILD_STRIP if os.environ.get(k)})
+        env.update({k: "" for k in store.dotenv if secretish(k) and os.environ.get(k)})
         oauth = store.secret("CLAUDE_CODE_OAUTH_TOKEN")
         if oauth:
             env["CLAUDE_CODE_OAUTH_TOKEN"] = oauth

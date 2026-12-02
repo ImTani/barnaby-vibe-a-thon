@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from .config import ROOT, settings
-from .events import bus
+from .events import bus, redact
 from .policy import approvals
 from .profiles import PROFILES
 from .systems import NAME_RULE, System, registry, valid_name
@@ -250,12 +250,8 @@ async def _connect(s: System):
         try:
             result = await registry.connect(s)
         except Exception as exc:  # noqa: BLE001
-            from .store import store
-            text = str(exc)
-            for secret in store.secret_values():
-                text = text.replace(secret, "[redacted]")
             # Registry failures always emit a terminal event, so the connect form leaves its busy state.
-            registry._failed(s, before, text[:500])
+            registry._failed(s, before, redact(str(exc))[:500])
             return
         if result.get("ok"):
             _tools_pending.add(s.name)          # attached as the lock is let go; a failure there is only logged

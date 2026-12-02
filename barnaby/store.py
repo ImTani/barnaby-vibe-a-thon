@@ -46,6 +46,10 @@ SECRET_NAMES = ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GO
 _KEY_ALIASES = {"GOOGLE_API_KEY": ("GEMINI_API_KEY",)}
 # never handed to a child process unless it is the one that child needs
 CHILD_STRIP = SECRET_NAMES + ("GEMINI_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")
+# any variable named like a credential (.env's ELEVENLABS_API_KEY, say) is a secret too: kept from the children that
+# inherit Barnaby's environment, and redacted wherever it would be shown
+SECRET_SUFFIXES = ("_API_KEY", "_TOKEN", "_SECRET")
+MIN_KEY = 8         # shorter isn't a key; redacting one ("e", a quote) would rewrite ordinary text
 
 # Non-secret settings, by env-var name, with their defaults.
 DEFAULTS: dict[str, str] = {
@@ -121,6 +125,20 @@ def _write_json(path: Path, data: dict[str, str], secret: bool = False) -> None:
         raise
 
 
+def secretish(name: str) -> bool:
+    """A variable holding a credential: one of Barnaby's keys, or any *_API_KEY, *_TOKEN or *_SECRET."""
+    return name in CHILD_STRIP or name.upper().endswith(SECRET_SUFFIXES)
+
+
+def check_key(value: str) -> str:
+    """A key as typed into Settings, trimmed; ValueError (in words) for something that can't be one. "" clears."""
+    value = (value or "").strip()
+    if value and (len(value) < MIN_KEY or any(c.isspace() or not c.isprintable() for c in value)):
+        raise ValueError(f"That doesn't look like a key: keys are at least {MIN_KEY} characters, with no spaces or "
+                         "control characters.")
+    return value
+
+
 def hint(value: str) -> str:
     """What the display may see of a key: its last four characters ("…abcd"); nothing of a short one."""
     return "…" + value[-4:] if len(value) >= 12 else "…"
@@ -186,9 +204,14 @@ class Store:
         return sorted(n for n in (*DEFAULTS, *LEGACY, *SECRET_NAMES) if any((self.environ.get(alias) or "").strip() for alias in (n, *_KEY_ALIASES.get(n, ()))))
 
     def secret_values(self) -> list[str]:
-        """Every key value in play (for redaction), the environment's included."""
-        self._known_secrets.update(v.strip() for layer in (self.environ, self.secrets, self.dotenv)
-                                   for n in CHILD_STRIP if (v := layer.get(n, "")).strip())
+        """Every key value in play (for redaction): Barnaby's keys and any credential-named variable, in the
+        environment, Settings or .env, longest first. A value replaced by a new one is still redacted (an error from
+        a call made with it may still arrive); a cleared one is forgotten (set_secret)."""
+        for layer in (self.environ, self.secrets, self.dotenv):
+            for n, v in list(layer.items()):
+                v = (v or "").strip()
+                if len(v) >= MIN_KEY and secretish(n):
+                    self._known_secrets.add(v)
         return sorted(self._known_secrets, key=len, reverse=True)
 
 
@@ -211,23 +234,30 @@ class Store:
         """Keep a key ("" clears it). Returns {set, hint, source} as the display may see it."""
         if name not in SECRET_NAMES:
             raise KeyError(f"not a key Barnaby keeps: {name}")
+        value = check_key(value)
         data = _read_json(self.secrets_file)
         self.secret_values()
-        value = (value or "").strip()
+        old = (data.get(name) or "").strip()
         if value:
             self._known_secrets.add(value)
             data[name] = value
         else:
             data[name] = ""
+            self._known_secrets.discard(old)          # forgotten, unless it's still in play elsewhere (below)
         _write_json(self.secrets_file, data, secret=True)
         self.secrets = data
+        self.secret_values()
         return self.secret_state(name)
 
     # ── processes ──
     def child_env(self, base: dict[str, str] | None = None, keys: tuple[str, ...] = (),
                   extra: dict[str, str] | None = None) -> dict[str, str]:
-        """An environment for a child process: the current one without any key, then only the `keys` it needs."""
-        env = {k: v for k, v in (base if base is not None else self.environ).items() if k not in CHILD_STRIP}
+        """An environment for a child process: the current one without any key or credential-named variable (or the
+        `base` given, without Barnaby's keys), then only the `keys` it needs."""
+        if base is None:
+            env = {k: v for k, v in self.environ.items() if not secretish(k)}
+        else:
+            env = {k: v for k, v in base.items() if k not in CHILD_STRIP}
         for k in keys:
             v = self.secret(k)
             if v:

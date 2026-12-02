@@ -191,7 +191,10 @@ async def update_secret(request: Request):
         raise HTTPException(422,'Provide a supported key name and a text value.')
     if body['name'] in store.locked():
         raise HTTPException(409, 'The process environment controls this key. Remove the exported variable and restart Barnaby to change it here.')
-    result = store.set_secret(body['name'],body['value'])
+    try:
+        result = store.set_secret(body['name'],body['value'])
+    except ValueError as exc:       # under 8 characters, or with spaces or control characters
+        raise HTTPException(422, str(exc)) from exc
     if body['name'] == 'GROQ_API_KEY' and store.get('BARNABY_LISTEN') == 'groq':
         server.restart_voice()
     brain.forget()

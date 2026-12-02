@@ -63,6 +63,7 @@ function stop(child) { if (!child || child.exitCode != null) return; try { execF
     // Barnaby's server, stood in for: the page, the offer proxy, /api/ask and the event stream
     const sse = new Set(), asked = [];
     const botPort = await freePort();
+    const botToken = require('crypto').randomBytes(24).toString('hex');   // only the core may use the bot (voice/guard.py)
     srv = http.createServer((rq, rs) => {
       let u = decodeURIComponent(new URL(rq.url, 'http://x').pathname);
       let body = ''; rq.on('data', c => (body += c));
@@ -79,7 +80,7 @@ function stop(child) { if (!child || child.exitCode != null) return; try { execF
           return json({ ok: true });
         }
         if (u === '/api/voice/offer') {        // as barnaby/server.py: the same origin, proxied to the bot
-          const p = http.request({ host: '127.0.0.1', port: botPort, path: '/api/offer', method: rq.method, headers: { 'Content-Type': 'application/json' } }, r => {
+          const p = http.request({ host: '127.0.0.1', port: botPort, path: '/api/offer', method: rq.method, headers: { 'Content-Type': 'application/json', 'X-Barnaby-Voice-Token': botToken } }, r => {
             let b = ''; r.on('data', c => (b += c)); r.on('end', () => { rs.writeHead(r.statusCode, { 'Content-Type': 'application/json' }); rs.end(b); });
           });
           p.on('error', e => json({ error: String(e) }, 502)); p.end(body); return;
@@ -93,7 +94,7 @@ function stop(child) { if (!child || child.exitCode != null) return; try { execF
     await new Promise(r => srv.listen(0, '127.0.0.1', r));
     const BASE = `http://127.0.0.1:${srv.address().port}`;
     // the real voice bot, listening through the stand-in, its core this script
-    const env = { ...process.env, BARNABY_LISTEN: 'sherpa', SHERPA_WS_URL: `ws://127.0.0.1:${sherpaPort}`, BARNABY_CORE: BASE, BARNABY_WAKE: '0', PYTHONUTF8: '1' };
+    const env = { ...process.env, BARNABY_LISTEN: 'sherpa', SHERPA_WS_URL: `ws://127.0.0.1:${sherpaPort}`, BARNABY_CORE: BASE, BARNABY_WAKE: '0', PYTHONUTF8: '1', BARNABY_VOICE_TOKEN: botToken };
     const bot = spawn(PY, ['-u', path.join(ROOT, 'voice/bot.py'), '-t', 'webrtc', '--host', '127.0.0.1', '--port', String(botPort)], { cwd: ROOT, env });
     procs.push(bot);
     bot.stdout.on('data', d => (logs.bot += d)); bot.stderr.on('data', d => (logs.bot += d));

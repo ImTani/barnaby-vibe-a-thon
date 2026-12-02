@@ -56,7 +56,7 @@ DEFAULTS: dict[str, str] = {
     "BARNABY_WORKER_MODEL": "claude-opus-5-5",  # the model on the Claude Code login (claude-code mode)
     "BARNABY_BUILDER_MODEL": "",               # empty: the brain's model
     "BARNABY_LISTEN": "whisper",               # whisper | sherpa | groq
-    "SHERPA_WS_URL": "ws://127.0.0.1:6007",
+    "SHERPA_WS_URL": "",                       # the sherpa server's address; no default (it's the person's own server)
     "WHISPER_DEVICE": "auto",                  # cuda | cpu
     "WHISPER_MODEL": "large-v3-turbo",
     "WHISPER_LANGUAGE": "en",

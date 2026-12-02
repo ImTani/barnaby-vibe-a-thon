@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import asyncio
-import os
+import contextlib
 import re
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -29,7 +29,26 @@ from .systems import System, registry
 from .workers import get_worker, fresh_worker, matches
 
 UI = ROOT / "ui"
-app = FastAPI(title="Barnaby")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await shutdown()
+
+
+async def shutdown() -> None:
+    """Barnaby stops: the voice bot he started goes with him (one started by hand stays), and his MCP servers close.
+    The systems he started keep running, as they do across his restarts (scripts/demo_reset.py stops those)."""
+    from .voicebot import voicebot
+    if voicebot.ours():
+        with contextlib.suppress(Exception):
+            await voicebot.stop()
+    with contextlib.suppress(Exception):
+        await worker.close()
+
+
+app = FastAPI(title="Barnaby", lifespan=lifespan)
 worker = get_worker()
 _operation: asyncio.Task | None = None
 
@@ -332,26 +351,35 @@ async def voice_start():
 async def voice_stop():
     from .voicebot import voicebot
     async with _voice_lock:
-        result = await asyncio.to_thread(voicebot.stop)
+        result = await voicebot.stop()
     return JSONResponse(result, status_code=200 if result.get("ok") else 400)
 
 
-VOICE = os.environ.get("BARNABY_VOICE_URL", "http://127.0.0.1:7860")
+async def _voice_proxy(method: str, request: Request, timeout: float):
+    """Same-origin proxy for the voice bot's WebRTC offer (Pipecat SmallWebRTC on :7860). The bot only answers the
+    core: the proxy adds its token (voice/guard.py), so no web page can reach the bot itself."""
+    from .voicebot import URL, voicebot
+    try:
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as c:
+            r = await c.request(method, f"{URL}/api/offer", content=await request.body(),
+                                headers={"Content-Type": "application/json", **voicebot.headers()})
+    except httpx.HTTPError:
+        return JSONResponse({"detail": "The voice bot isn't answering. Start it in Settings."}, status_code=503)
+    try:
+        body = r.json()
+    except ValueError:
+        body = {"detail": r.text[:300]}
+    return JSONResponse(body, status_code=r.status_code)
 
 
 @app.post("/api/voice/offer")
 async def voice_offer(request: Request):
-    """Same-origin proxy for the voice bot's WebRTC offer (Pipecat SmallWebRTC on :7860)."""
-    async with httpx.AsyncClient(timeout=20) as c:
-        r = await c.post(f"{VOICE}/api/offer", content=await request.body(), headers={"Content-Type": "application/json"})
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return await _voice_proxy("POST", request, 20)
 
 
 @app.patch("/api/voice/offer")
 async def voice_ice(request: Request):
-    async with httpx.AsyncClient(timeout=10) as c:
-        r = await c.patch(f"{VOICE}/api/offer", content=await request.body(), headers={"Content-Type": "application/json"})
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return await _voice_proxy("PATCH", request, 10)
 
 
 @app.middleware("http")

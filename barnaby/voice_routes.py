@@ -82,8 +82,7 @@ def voice_checks() -> list[dict]:
                        'detail': 'Groq key is saved; the cloud connection has not been tested.' if has_key else 'Groq listening needs a Groq API key.',
                        'fix': '' if has_key else 'Add your Groq key in Settings / Voice, or choose local Whisper.'})
     if engine == 'sherpa':
-        address, source, _ = store.lookup('SHERPA_WS_URL')
-        address = address if source else store.get('SHERPA_WS_URL')
+        address = store.get('SHERPA_WS_URL')         # set in Settings, the environment or .env; there's no default
         checks.append({'id': 'voice-sherpa-url', 'label': 'sherpa listening server',
                        'state': 'ok' if address else 'missing',
                        'detail': f'sherpa server address: {address}. The server connection has not been tested.' if address else 'sherpa listening needs a server address.',

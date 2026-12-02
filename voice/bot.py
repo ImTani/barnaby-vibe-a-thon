@@ -7,6 +7,9 @@ Layers are picked by env (see .env.example):
   BARNABY_VOICE  = kokoro (local, CPU, British male 'bm_george')
   BARNABY_WAKE   = 1 to require "hey Barnaby" (otherwise push-to-talk in the display gates the mic)
 Model files live in models/ inside the repo (nothing goes to ~/.cache).
+
+Only Barnaby's core may use it (voice/guard.py): every request must reach a loopback host name and carry the token
+the core gave it (BARNABY_VOICE_TOKEN); started by hand, it makes one and leaves it in the state folder for the core.
 """
 from __future__ import annotations
 
@@ -111,6 +114,28 @@ async def bot(runner_args: RunnerArguments):
     await run_bot(transport, runner_args)
 
 
+def _port() -> int:
+    for flag, value in zip(sys.argv, sys.argv[1:]):
+        if flag == "--port" and value.isdigit():
+            return int(value)
+    return 7860
+
+
+def guard() -> None:
+    """Put voice/guard.py in front of the runner's app before it starts: the core's token, else one made here and
+    written where the core looks for it. Pipecat's CORS list is the core's origin, never "*"."""
+    import secrets
+    from pipecat.runner.run import app
+    from voice.guard import HAND, VoiceGuard, core_origins, state_dir, write_record
+    token = os.environ.pop("BARNABY_VOICE_TOKEN", "").strip()
+    if not token:
+        token = secrets.token_urlsafe(32)
+        write_record(state_dir(ROOT) / HAND, {"pid": os.getpid(), "token": token, "port": _port()})
+    os.environ.setdefault("PIPECAT_ALLOWED_ORIGINS", core_origins(CORE))
+    app.add_middleware(VoiceGuard, token=token)
+
+
 if __name__ == "__main__":
     from pipecat.runner.run import main
+    guard()
     main()

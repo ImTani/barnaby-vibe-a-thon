@@ -204,3 +204,65 @@ def test_independent_build_checks_receive_no_provider_keys(tmp_path, monkeypatch
         "    assert 'ANTHROPIC_API_KEY' not in os.environ\n")
     ok, output = build._pytest(tmp_path)
     assert ok, output
+
+
+@pytest.mark.parametrize("call, said", [
+    (ToolCallPart("read_file", {"path": "missing.py"}), "no file at missing.py"),
+    (ToolCallPart("edit_file", {"path": "README.md", "old": "x = 1", "new": "x = 2"}), "occurs 2 times"),
+    (ToolCallPart("edit_file", {"path": "README.md", "old": "y = 9", "new": "x = 2"}), "isn't in README.md"),
+    (ToolCallPart("edit_file", {"path": "nofile.py", "old": "a", "new": "b"}), "create it with write_file"),
+    (ToolCallPart("read_file", {"path": "../outside.txt"}), "parent paths are unavailable"),
+    (ToolCallPart("write_file", {"path": "../outside.txt", "content": "bad"}), "parent paths are unavailable"),
+    (ToolCallPart("read_file", {"path": "logo.png"}), "isn't UTF-8 text"),
+    (ToolCallPart("list_files", {"path": "nowhere"}), "no directory at nowhere"),
+])
+async def test_a_tool_failure_goes_back_to_the_model_and_the_build_carries_on(tmp_path, call, said):
+    from pydantic_ai import ToolReturnPart
+    from barnaby.build_writer import ProviderWriter
+    wt = tmp_path / "worktree"
+    wt.mkdir()
+    (wt / "README.md").write_text("x = 1\nx = 1\n")
+    (wt / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n\xff\xfe\x00")
+    steps = iter([[call], [TextPart("done")]])
+    seen = []
+
+    def respond(messages, info):
+        seen.append(messages)
+        return ModelResponse(parts=next(steps))
+    writer = ProviderWriter(wt, "shop", model=FunctionModel(respond),
+                            check_command=[sys.executable, "-c", "print('1 passed')"])
+    assert await writer.run("go") == "done"
+    results = [p for m in seen[-1] for p in getattr(m, "parts", []) if isinstance(p, ToolReturnPart)]
+    assert results and results[-1].outcome == "failed" and said in str(results[-1].content)
+    assert not (tmp_path / "outside.txt").exists()                   # refusals are still refusals
+    assert (wt / "README.md").read_text() == "x = 1\nx = 1\n"
+
+
+def test_one_step_per_tool_call_however_many_files_it_reads(tmp_path):
+    from barnaby.build_writer import ProviderWriter
+    from barnaby.events import bus
+    for i in range(300):
+        (tmp_path / f"f{i}.py").write_text("print(1)\n")
+    (tmp_path / "f7.py").write_text("needle = 1\n")
+    writer = ProviderWriter(tmp_path, "shop")
+    q = bus.subscribe(replay=0)
+    try:
+        assert writer.grep("needle") == "f7.py:1:needle = 1\n"
+        writer.list_files()
+        steps = []
+        while not q.empty():
+            steps.append(q.get_nowait())
+    finally:
+        bus.unsubscribe(q)
+    assert [(e.type, e.data["tool"]) for e in steps] == [("growth.build.step", "grep"),
+                                                          ("growth.build.step", "list_files")]
+
+
+def test_openai_with_its_own_base_url_uses_chat_completions():
+    from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
+    from barnaby.brain import build_model
+    local = build_model("openai", "my-model", "http://127.0.0.1:1234/v1", api_key="test-only-key")
+    assert isinstance(local, OpenAIChatModel) and not isinstance(local, OpenAIResponsesModel)
+    assert isinstance(build_model("openai", "gpt-x", "", api_key="test-only-key"), OpenAIResponsesModel)
+    assert isinstance(build_model("openai", "gpt-x", "https://api.openai.com/v1", api_key="test-only-key"),
+                      OpenAIResponsesModel)

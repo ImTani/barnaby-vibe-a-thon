@@ -79,8 +79,11 @@ def build_model(provider: str | None = None, model: str | None = None, base_url:
             kw["base_url"] = url
         return infer_provider_class(name)(**kw)
 
+    kind = provider
+    if provider == "openai" and base_url and base_url.rstrip("/") != meta["default_base_url"].rstrip("/"):
+        kind = "openai-chat"        # an OpenAI-compatible server: chat completions (most have no Responses API)
     try:
-        return infer_model(f"{provider}:{model}", provider_factory=factory)
+        return infer_model(f"{kind}:{model}", provider_factory=factory)
     except ImportError as e:
         raise SetupError("brain", f"the {label(provider)} package isn't installed on this computer. Settings shows "
                          "how to add it.", str(e)) from e

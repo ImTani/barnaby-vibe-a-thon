@@ -860,7 +860,8 @@ body.overlay .input { margin-bottom: 10px; }
 .ab > .qa { grid-column: 2 / -1; justify-self: end; }
 .irow .has-qa > .qa { width: fit-content; }
 .qa.inline { display: inline-flex; margin-top: 0; vertical-align: baseline; }
-.err-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.err-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-left: 28px; }
+.msg.error .err-acts .set-btn:not(.primary) { background: var(--surface); }
 /* Settings links within receipts keep the surrounding sentence's text metrics and flow. */
 :is(.via, .said, .isub) .set-open {
   display: inline; margin: 0; padding: 0; border: 0; border-radius: 0;

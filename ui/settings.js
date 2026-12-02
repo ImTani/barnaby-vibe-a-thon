@@ -49,6 +49,17 @@
   const LOCKED_IN = { brain: [/^BARNABY_(WORKER_|PROVIDER|BUILDER_)/],
     voice: [/^BARNABY_(LISTEN|WAKE|KOKORO_VOICE|SPEED|VOICE)$/, /^(SHERPA_WS_URL|WHISPER_|GROQ_STT_MODEL)/],
     approvals: [/^BARNABY_(VOICE_YES|AUTO_APPROVE)$/], look: [/^BARNABY_THEME$/] };
+  // which controls each environment setting drives (by their labels), so a locked one is shown switched off
+  const ENV_CONTROL = {
+    BARNABY_WORKER_BACKEND: '[aria-label="Use your Claude Code login instead"], .set-link', BARNABY_PROVIDER: '[name="set-prov"]',
+    BARNABY_PROVIDER_MODEL: '[aria-label="Model"]', BARNABY_PROVIDER_BASE_URL: '[aria-label="Base URL"]',
+    BARNABY_BUILDER_MODEL: '[aria-label="Build writer model"]', BARNABY_LISTEN: '[aria-label="Listening engine"]',
+    WHISPER_MODEL: '[aria-label="Whisper model"]', WHISPER_DEVICE: '[aria-label="Whisper device"]', WHISPER_LANGUAGE: '[aria-label="Language"]',
+    SHERPA_WS_URL: '[aria-label="Sherpa server address"]', GROQ_STT_MODEL: '[aria-label="Groq model"]', BARNABY_WAKE: '[aria-label="Wake phrase"]',
+    BARNABY_KOKORO_VOICE: '[aria-label="His voice"], [aria-label="Voice blend"]', BARNABY_SPEED: '[aria-label="Speaking speed"]',
+    BARNABY_VOICE_YES: '[aria-label="Accept a spoken yes for orders and records"]', BARNABY_AUTO_APPROVE: '[data-field^="approval:"]',
+    BARNABY_THEME: '[name="set-theme"]',
+  };
   const T = { data: null, err: '', section: 'brain', first: false, confirm: null, tests: {}, replacing: {}, busy: {}, models: {},
     opener: null, formHome: null, focusKey: false, voiceOptions: null, devices: null, deviceError: '', preview: null };
 
@@ -348,7 +359,7 @@
       const intro = el('div', 'set-intro');
       intro.append(A.markSVG(false));
       const w = el('div', 'set-introw');
-      w.append(el('p', 'set-says', 'Barnaby needs a model to think with. Choose a provider and paste an API key; it stays on this computer.'));
+      w.append(el('p', 'set-says', 'I need a model to think with. Choose a provider and paste its key here; it stays on this computer.'));
       const alt = btn('set-link', 'Already use Claude Code? Use its login instead.', () => patch({ brain: { mode: 'claude-code' } }));
       if (!usingCC) w.append(alt);
       intro.append(w); box.append(intro);
@@ -363,10 +374,11 @@
       const k = p.key_name ? keyStatus(p.key_name) : {};
       const sub = el('span', 'set-ps');
       if (p.installed === false) sub.append('Not installed');
+      else if (p.id === 'ollama') sub.append('On this computer');
       else if (!p.needs_key) sub.append('No key needed');
       else if (k.set) { sub.classList.add('ok'); sub.append(icon('done'), 'Key saved'); }
       else sub.append('Needs a key');
-      grid.append(radioCard('set-prov', p.id, !usingCC && prov && p.id === prov.id, p.label || p.id, sub,
+      grid.append(radioCard('set-prov', p.id, !usingCC && prov && p.id === prov.id, p.id === 'ollama' ? 'Ollama' : (p.label || p.id), sub,
         v => patch({ brain: { mode: 'provider', provider: { id: v } } }), 'prov'));
     }
     g.append(grid);
@@ -802,6 +814,10 @@
     const box = el('div', 'set-sec set-' + T.section);
     try { (RENDER[T.section] || brainSection)(box); } catch (e) { console.error(e); box.append(el('p', 'set-rd', 'This section couldn’t be shown.')); }
     body.append(box);
+    // a setting the server's environment fixes can't be changed here: its control is shown, but off
+    if (T.data && !READONLY) for (const name of T.data.locked) {
+      for (const n of body.querySelectorAll(ENV_CONTROL[name] || '[data-env-none]')) { n.disabled = true; n.title = 'Set where Barnaby was started'; }
+    }
     if (READONLY) body.querySelectorAll('input, select, textarea, button').forEach(n => { if (!n.dataset.keep && !n.closest('#connect-form')) n.disabled = true; });
     if (READONLY) { const form = document.getElementById('connect-form'); if (form && body.contains(form)) form.querySelectorAll('input, button').forEach(n => (n.disabled = true)); }
     main.scrollTop = scroll;

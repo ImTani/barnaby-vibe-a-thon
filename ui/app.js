@@ -131,7 +131,7 @@
     if (APP && /\berror\b/.test(kind)) {
       const [head, next] = plainError(who, cause);
       li.append(el('div', 'who', head), el('div', 'text', next));
-      if (APP3 && cause && SETUP_AT[cause]) { const acts = el('div', 'err-acts'); acts.append(settingsLink('Open Settings', SETUP_AT[cause])); li.append(acts); }
+      if (APP3 && cause && SETUP_AT[cause]) { const acts = el('div', 'err-acts'), open = settingsLink('Open Settings', SETUP_AT[cause]); open.className = 'set-btn set-open'; acts.append(open); li.append(acts); }
       if (text) li.append(fold('tech', 'Details', el('pre', 'technical-body', String(text))));
     } else li.append(el('div', 'who', who), el('div', 'text', text));
     if (APP) li.dataset.who = who;
@@ -216,7 +216,7 @@
     const li = addMsg('error note voice-note', 'Voice', off ? '' : String(raw || ''), off ? 'voiceoff' : APP3 && !/permission|notallowed|denied/i.test(String(raw)) ? 'voice' : '');
     if (off && APP3) {
       const acts = li.querySelector('.err-acts') || li.appendChild(el('div', 'err-acts'));
-      const go = el('button', 'imore err-btn', 'Start voice'); go.type = 'button';
+      const go = el('button', 'set-btn primary err-btn', 'Start voice'); go.type = 'button';
       go.onclick = async () => {
         go.disabled = true; go.textContent = 'Starting…';
         try {
@@ -2107,6 +2107,7 @@
           if (!S.changes.some(c => c.key === 'connect:' + d.system)) addChange('connect', d.title, null, 'connect:' + d.system);
         } else if (S.connectRow) setStep(S.connectRow, 'done', `Read ${d.title}`, `${d.discovered} things it can do`);
         else stepRow('done', `Read ${d.title}`, `${d.discovered} things it can do`, null, 'plan');
+        if (APP3 && !S.turnLive) setStatus(null);        // a connection from the form has no turn to end: the bar settles here
         refreshState(); break;
       }
       case 'turn.end':
@@ -2150,6 +2151,7 @@
         if (plan) { const r = plan.rows.find(x => x.state === 'doing'); if (r) planStep(plan, r.key, 'err', 'Synapse couldn’t read it'); finishPlan(plan, 'Stopped: Synapse couldn’t read it'); }
         if (APP3) connectProgress('error', { text: why, cause });
         addMsg('error note', 'Synapse', why, cause);
+        if (APP3 && !S.turnLive) setStatus(null);
         if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
         break;
       }

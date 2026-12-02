@@ -426,8 +426,9 @@ and reads in about two seconds:
   tick badge, what happened as the title, how you answered ("With your click", "With your spoken yes") and the time.
   - **Order:** "Order no. 3 placed", Item, From, Each, and the total at the right.
   - **New piece:** "Added to the shop's back office", the tally, Reads, Changes, Files (each with its +/− counts) and
-    **To undo:** "Revert commit `3f2a1c9` “Add GET /api/reports/workload/{day}”". There is no undo in the app, so
-    the receipt says how whoever looks after the code reverts it; nothing implies a button.
+    **To undo:** "Revert commit `3f2a1c9` “Add GET /api/reports/workload/{day}”", for whoever looks after the code,
+    and in the live app a quiet **Undo** after it, which opens Settings at What he can do with its confirm (see
+    Settings). The replay has no Undo.
 - **One kept line** replaces every other card: an icon, the decision in bold, a colon, the thing, and the time at the
   right. "**Key given**: ordering parts from your suppliers", "**Sent to Sofia Ferreira**: “Hi Sofia, your Giant
   Defy…”", "**You said yes**: Mark job 4475 ready", "**You said yes to a shortcut**: Hand back a bike in one step",
@@ -706,15 +707,67 @@ one" (Synapse composing, made from the system's own code), "Fitting the new key"
   rise, the column's glide, what they replace fading out.
 - **Don't** redraw the mark: no outline version, no tie without the cut-out, no ring arcs when he is idle.
 - **Don't** put a kicker above a heading or a capsule around a state word.
-- **Don't** promise what the app can't do: there is no way to take a key back yet, so no card says there is.
+- **Don't** promise what the app can't do. A key can be taken back and a build undone only in Settings, What he can
+  do, each behind a confirm that says what will happen; a card says no more than that.
 - **Don't** call Barnaby's new tests Theo's: "Theo's 19 and 5 new".
 - **Don't** separate with "·"; use a sentence, a comma, or layout.
-- **Don't** imply an undo button: a receipt says how to revert the commit.
+- **Don't** undo, take back or disconnect in one click: every one goes through Settings' confirm (Not now, and the
+  verb).
 
 ## Settings and management controls
 
-Settings uses the existing app3 surfaces, colour variables and typography. Its action buttons share the exact
-`.card .actions` primary/secondary rules; its fields share `.connect input` rules. Management actions in the
-capability map and Changes list use the existing `.imore` inspector action. Inline Settings links inherit the
-surrounding text metrics. Extend these shared rules when controls need another state; do not create parallel
-button or field styling. New layout rules should position these existing controls without redefining their look.
+Settings is the app's one place for setting Barnaby up and for taking back what he was given. It is a modal sheet in
+the manner of the Claude desktop app's settings: the section list down the side on the ground, the section on the
+surface, a fixed header with the section's name and the close button, the rows scrolling under it.
+
+**Sections.** Brain, Voice, Synapse and Systems are for whoever sets him up and may name technical things (a model id,
+a key's name, a command to copy). What he can do and Approvals are in the household's words, as the rest of the app.
+Look and Status close the list.
+
+**The rules it keeps** (the same as everywhere else in the app):
+- **Brass** only for the decision (Save, Start, the brass verb in a confirm), a control's own "on" mark (a switch, a
+  radio dot, the slider's fill), the microphone level (it is the listening level) and focus. The section you are on,
+  a chosen provider and the chosen theme are neutral: a surface-2 fill and ink for the section, a firmer ink edge for
+  a provider, a raised surface in the theme's segmented control. Never a brass fill on a surface.
+- **The floor**: descriptions, notes, fixes, state words and links are 15px; 14px only for the 600-weight group
+  labels ("Model provider", "Microphone"). Code to copy is mono 13px in a 10px block with **Copy**.
+- **Two voices**: everything is the sans except his own words. The first run is him speaking: his mark in the margin
+  and, in the serif, "I need a model to think with. Choose a provider and paste its key here; it stays on this
+  computer." with the quiet link "Already use Claude Code? Use its login instead."
+- **Shapes**: the sheet 16, grouped tiles (a provider, a confirm, a note) 12, fields 9, buttons the card buttons'
+  (44px, 600 16px), code blocks 10. No blur behind the sheet: a plain scrim.
+- **States** carry an icon and a word (Running, Stopped, Missing, OK), never a capsule, never colour alone; a section
+  that needs a look carries a small warning sign in the list, in the bad colour, with "Needs attention" for a reader.
+
+**Rows.** A label (15px, 500) and a line under it (15px, ink 3) on the left; the control on the right, or under them
+when it needs the width (a key, a fix). Text fields that hold ids and addresses (a model, a base URL, a blend) take
+half the row so a long id reads whole. A setting the server's environment fixes is shown switched off, and the
+section says so once: "Set where Barnaby was started, so it can't be changed here: WHISPER_LANGUAGE." A key fixed
+that way says it at its own field.
+
+**Keys.** Saved: a padlock, "Saved, ends in …abcd", **Replace** and **Clear**. Typing: a password field and **Save**.
+A value never comes back from the server, and nothing is kept in the browser.
+
+**Voice** groups: Listening (the engine; Whisper's model, device and language, a sherpa address, or Groq and its
+key), Microphone (the device, a live level from "Test the microphone", echo cancellation, noise suppression),
+Speaker (the device, "Play a test sound"), Conversation (Hands-free, the wake phrase), His voice (Barnaby's blend by
+name, each Kokoro voice as "Daniel (British, male)", a custom blend behind "Custom blend…", a speed slider with its
+value, "Hear his voice"), and the voice service (Running or Stopped, Start or Stop, Check). The devices and the
+switches are kept in this browser; the rest on the server.
+
+**Management.** What he can do lists the keys given, the shortcuts and the things he built, each with its verb (Take
+the key back, Remove, Undo); Systems has Re-scan and Disconnect. Every one opens a confirm in place: the question in
+bold ("Take back the key to changing a job's status?"), what will happen in a line ("Reverts commit `f4322e1` in
+Theo's repo and runs its checks."), then **Not now** and the brass verb. The same actions sit, quieter, where those
+things already appear (the floor plan's list in What he can do, the build receipt): the inspector's `.imore` action,
+which opens Settings at the confirm.
+
+**Where setup meets the thread.** A failure whose cause is setup (no brain, no key, Synapse missing, voice off) is
+the usual error note, with its plain heading and what to do, and under it the app's own buttons, aligned with the
+note's text: **Open Settings** (secondary) at the section that fixes it, and for voice **Start voice** (brass). An
+answer allowed by the developer option reads "allowed by your settings", linked to Approvals.
+
+**Code.** `ui/settings.js` and `ui/settings.css` build on app3's variables and components: `.set-btn` is the card
+buttons' rule, fields share `.connect input`. Extend those shared rules for a new state; don't add parallel button
+or field styles. `tests/ui/check_settings.js` checks the sections, keys, voice controls, locked settings, layout at
+1280 and 390 in both themes, and the buttons' shared styling.

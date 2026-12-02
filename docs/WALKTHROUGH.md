@@ -7,7 +7,8 @@ answers, acts with your say-so, and grows what the system is missing. This page 
 script for recording a walkthrough of the real app, live, on Theo's 2009 bike-shop back office.
 
 Barnaby is a real agent, so his wording changes from run to run. His lines quoted here come from a real run on 28 Nov
-(`scripts/demo_check.py`, 16/16). Labels in "quotes" are the app's exact text (`ui/index.html`, `ui/app.js`).
+(`scripts/demo_check.py`, 16/16). Labels in "quotes" are the app's exact text (`ui/index.html`, `ui/app.js`,
+`ui/settings.js`).
 
 ## What's in it for developers
 
@@ -16,17 +17,17 @@ Barnaby is a real agent, so his wording changes from run to run. His lines quote
 | **Bring your own repo** | Give him a repo path and the URL its API runs at ("Connect a system", or just tell him). Synapse reads the code and generates an MCP server for that system. Barnaby has no system tools of his own: only Synapse-made ones, plus his growth tools. | `barnaby/synapse.py`, `barnaby/systems.py` |
 | **Ask** | To start, he gets only the read-only tools (6 of the shop's 23). | `barnaby/systems.py` (`connect`) |
 | **Unlock** | Synapse already found an endpoint that would do it: he asks for the key, then rebuilds the server with `--endpoints`. Under a second. | `barnaby/systems.py` (`expose`) |
-| **Compose** | Hosted Synapse Custom mode (`build --custom -q`) fuses a chain of the repo's own functions into one skill, served as its own MCP server. When the same chain repeats, he offers it (habit detection). | `build_custom` in `barnaby/synapse.py`; `habits` in `barnaby/toolkit.py` |
+| **Compose** | Synapse's local Custom mode (`build --custom --local -q`) fuses a chain of the repo's own functions into one skill, served as its own MCP server. It runs on Barnaby's own model provider and model, with no Synapse key and no `synapse init`; Synapse's hosted Custom mode is the other choice in Settings, and fails upstream for now. When the same chain repeats, he offers it (habit detection). | `compose_route` and `build_custom` in `barnaby/synapse.py`; `habits` in `barnaby/toolkit.py` |
 | **Build** | Nothing in the code can do it: a git worktree on a new branch, the repo's own tests first (the baseline), then a builder agent confined to the worktree (pytest is the only command it may run) writes the endpoint and new tests. Every test runs again, he explains it in plain words, and it merges (`--ff-only`) only on your click. Then a restart and `synapse build --discover`. The receipt says how to undo it: "Revert commit …". | `barnaby/build.py` |
 | **The approval policy** | Tiers, below. Every card is plain words first, with the endpoint and arguments folded under "Technical detail". A card's wording is worked out from the endpoint, its docstring and the records he has seen, never by a model. | `barnaby/policy.py`, `barnaby/toolkit.py`, the cards in `ui/app.js` |
 | **The Synapse 0.1.9 fix-up pass** | Restores parameter types and required flags, returns the API's error body instead of hiding it, redirects Synapse's home into this repo, moves the generated servers out of the repo it reads, and runs them on a pinned runtime (`mcp==1.30`). Auditable: Synapse's original output is kept beside each fixed server (`server.synapse.py`). | `fixup` in `barnaby/synapse.py`; `runtime/mcp-servers` |
-| **Voice** | A Pipecat bot with sherpa-onnx streaming speech recognition and a Kokoro British voice. While you hold to talk, your words appear in the composer as he hears them: partial transcripts travel as RTVI messages over the WebRTC data channel. The core works text-only too. | `voice/bot.py`, `voice/sherpa_stt.py`, `voice/bridge.py`, `ui/voice.js` |
-| **Bring your own model** | OpenRouter is selected in Settings on a new install; the Pydantic AI worker and Build writer use the chosen provider. OpenAI, Anthropic, Gemini, Groq and Ollama are also available. A Claude Code login is an optional alternative. Scripted-model tests exercise real MCP and git boundaries; a live provider run needs your key. | `barnaby/worker.py`, `barnaby/worker_byom.py`, `barnaby/toolkit.py` |
+| **Voice** | A Pipecat bot that listens with local Whisper by default (or a sherpa streaming server, or Groq) and speaks with a Kokoro British voice. Only the core may use it: a per-launch token and a loopback Host. While you hold to talk, your words appear in the composer: word by word as he hears them with sherpa (partial transcripts travel as RTVI messages over the WebRTC data channel), a phrase at a time with Whisper or Groq. The core works text-only too. | `voice/bot.py`, `voice/guard.py`, `voice/sherpa_stt.py`, `voice/bridge.py`, `ui/voice.js` |
+| **Bring your own model** | OpenRouter is selected in Settings on a new install; the Pydantic AI worker, the Build writer and Compose use the chosen provider. OpenAI, Anthropic, Gemini, Groq and Ollama are also available. A Claude Code login is an optional alternative. Keys stay in the gitignored `.barnaby/secrets.json`; the browser sees only whether each is saved and, at most, its last four characters. Scripted-model tests exercise real MCP and git boundaries; a live provider run needs your key. | `barnaby/worker.py`, `barnaby/worker_byom.py`, `barnaby/build_writer.py`, `barnaby/toolkit.py`, `barnaby/store.py` |
 | **Everything is an event** | Every step goes on an event bus, streamed over SSE to the display and the voice bridge. So the app shows the request pinned above its answer ("You asked"), labelled waits, the build as a live checklist, receipts, result stickers, and **Changes**: every change to what he can do, with when and whose yes. | `barnaby/events.py`, `barnaby/server.py` (`/api/events`), `ui/app.js` |
 | **"What he can do"** | Opens on a floor plan of the system: each area a room with an open-of-total count, locked rooms hatched with a padlock, a key at the door of each room you gave him a key to, "New" on a piece he built, a dashed passage for a shortcut. The shop has a hand-drawn plan; any other system is laid out automatically, one room per area. | `ui/plans.js`, `floorPlan` in `ui/app.js` |
 | **Conversations** | "New conversation" keeps the chat context of the one you leave and restores one you reopen (`POST /api/conversation`); keys, shortcuts and Changes stay. | `barnaby/server.py`, `ui/app.js` |
 | **Replay and film modes** | `?mock=1` replays a recorded real run with no agent and no shop; `?film` is the deterministic frame-by-frame mode the demo video was captured in. | `ui/mock.js`, `ui/fixtures/demo-run.json`, `ui/app.js` |
-| **Tests** | Unit tests for core, providers, settings, Build and voice, plus headless UI suites, a live-words end-to-end check, and `scripts/demo_check.py`: the whole story on the real stack, no mocks, checked against the shop's own API and git history, plus that nothing he said aloud used the machine's words. 16/16 on 28 Nov. | `tests/`, `tests/ui/check_app.js`, `tests/voice/e2e_live_words.js`, `scripts/demo_check.py` |
+| **Tests** | 198 Python tests for core, providers, Settings, Build and undo, Compose, keys, the guards and voice, plus headless UI suites for the app and Settings, a live-words end-to-end check, and `scripts/demo_check.py`: the whole story on the real stack, no mocks, checked against the shop's own API and git history, plus that nothing he said aloud used the machine's words. 16/16 on 28 Nov, on the Claude Code login. | `tests/`, `tests/ui/check_app.js`, `tests/ui/check_settings.js`, `tests/voice/e2e_live_words.js`, `scripts/demo_check.py` |
 
 **The tiers** (`barnaby/policy.py`):
 
@@ -44,7 +45,7 @@ Barnaby is a real agent, so his wording changes from run to run. His lines quote
 |---|---|---|
 | Endpoints found / open to start | 23 / 6 | 23 / 6 |
 | Unlock rebuilds | 0.33 to 0.36 s | 0.37 to 0.50 s |
-| Compose (Synapse Custom) | 45 s | 15 s |
+| Compose (Synapse's hosted Custom mode, before its model was retired on 30 Nov) | 45 s | 15 s |
 | Build: checks | 23 pass: Theo's 19 and 4 new | 23 pass: Theo's 19 and 4 new |
 | Build: the change | 3 files, +100 lines | 3 files, +135 lines |
 | Build beat, end to end | 94.6 s | 103.0 s |
@@ -53,22 +54,32 @@ The builder writes the code afresh each time, so the line counts and the number 
 
 ## Setup
 
-Install everything once with `bash scripts/setup.sh`, or as in the README's [Run it](../README.md#run-it) (Windows 11, Node.js 26 LTS or 24, uv, and Python 3.14 for the app, which uv fetches;
-add `(cd runtime/voice && uv sync)` for voice). Everything stays inside the repo.
+Install everything once with `bash scripts/setup.sh --voice` (PowerShell: `.\scripts\setup.ps1 -Voice`), or by hand
+as in the README's [Run it](../README.md#run-it). You need Windows 11 with Git, Node.js 26 LTS (24 is the floor) and
+uv 0.13.6 or later, which fetches Python 3.14.10 for the app into the repo. `--voice` adds the voice runtime, spaCy's
+English model and Kokoro's files; `--dry-run` shows what would run, and `--reset` recreates the demo world. Everything
+stays inside the repo.
 
 **In-app setup:** open the sliders button in the top bar. A new install opens Settings automatically.
 
 - **Brain:** choose a provider (OpenRouter is selected initially), paste your key and choose a model. Test sends a
   short question. A Claude Code login is available as an optional alternative.
-- **Synapse:** add `SYNAPSE_API_KEY` for the Compose beat. Without it, hand Tom’s bike back the long way and skip
-  “make it a single step”.
-- **Voice:** choose local Whisper, a sherpa server or Groq. Pick Whisper’s model, language and Auto/CPU/CUDA device;
-  the microphone and speaker; Kokoro’s voice/blend and speed; and the wake phrase. Preview his voice, then Start.
-  Local Whisper downloads the selected model into the repo on first use; Status describes missing dependencies.
+- **Synapse:** nothing to add for the Compose beat: "Compose with" is "Barnaby’s model provider (no Synapse key
+  needed)", on the brain's model unless you set a "Compose model". Its "Test" checks that Compose can run without
+  composing anything. If it says "Not ready", hand Tom’s bike back the long way and skip “make it a single step”.
+  Compose on a provider is tested only up to the provider request, so rehearse this beat before you record.
+- **Voice:** choose the "Listening engine" ("Whisper on this computer", "A sherpa server", or "Groq in the cloud"),
+  and for Whisper its model, device (Auto, CUDA or CPU) and language. Pick the microphone ("Test the microphone"
+  shows its level), echo cancellation and noise suppression, the speaker ("Play a test sound"), "Hands-free" and the
+  "Wake phrase", his voice by name (or "Custom blend…") and his speed. "Hear his voice" previews it; then, under
+  "Voice service", "Start" (the "Check" row's "Test" says whether everything voice needs is installed). Local Whisper
+  downloads the selected model into the repo on first use.
 - **Approvals:** leave “Approve without asking” off while recording. Orders and records can accept a spoken yes;
   keys, shortcuts and code still require a click.
-- **Status:** resolve any missing runtime or voice files before recording. Settings also lets you re-scan or
-  disconnect systems, take back keys, remove shortcuts and undo approved builds with checks.
+- **Status:** resolve any missing runtime or voice files before recording ("Check again" re-runs the checks).
+  Settings also lets you "Re-scan" or "Disconnect" a system (Systems), and "Take the key back", "Remove" a shortcut
+  or "Undo" something he built (What he can do). All but Re-scan ask for a confirm; an undo runs the system's checks
+  first.
 
 An optional `.env` can still configure everything; exported process variables override in-app settings.
 
@@ -85,8 +96,10 @@ source scripts/env.sh                                          # keeps every cac
 http://127.0.0.1:8101 when you introduce it (beat 1).
 
 **Voice is optional.** Start it with **Settings → Voice → Start** after installing its separate runtime and
-Kokoro files. Without it, type; the app still works. If you start `voice/bot.py` manually in another terminal,
-stop and restart it there when settings change (Barnaby only manages processes he started).
+Kokoro files. Without it, type; the app still works. You can also start the bot by hand in another terminal
+(`runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860`): it makes its own token and writes it to
+`.demo/barnaby/voicebot-hand.json`, where the core finds it. Barnaby uses that bot but never stops or restarts it,
+so stop and restart it there when voice settings change.
 
 ## Recording plan
 
@@ -114,8 +127,8 @@ system audio, on separate tracks if your recorder can. His voice comes out of th
 
 1. **Sound check first**, because anything you say to him lands in the thread: reload the app, hold Space and say
    "Barnaby, are you there?". The first hold asks for the microphone and the button reads "Connecting…".
-2. **Reset:** Ctrl+C `serve`, run `demo_reset.py --today 2026-11-23`, start `serve` again. The voice bot can keep
-   running.
+2. **Reset:** Ctrl+C `serve`, run `demo_reset.py --today 2026-11-23`, start `serve` again. A voice bot Barnaby
+   started stops with `serve`: start it again in **Settings → Voice**. One started by hand can keep running.
 3. **Reload** http://127.0.0.1:8700. You should see his mark, "Good day. What can I look into?", "Hold the button
    below, or the space bar, and ask out loud.", "Or type your question and press Enter." and "Connect a system". The
    top bar says "No system yet" and "At your service"; the side panel is closed.
@@ -138,8 +151,9 @@ In your own words, to camera:
 
 Say the lines below, or your own words: keep the names and job numbers. Hold Space (or the "Hold to talk" button) for
 the whole sentence: the button reads "Listening…", and your words appear in grey in the composer as he hears them
-(show this off once, in beat 2); let go and they land as your bubble. On voice he acknowledges at once ("Let me
-look.", "Right away." and so on). Times are his work time on 28 Nov; your answers and his speech add to them.
+(word by word with a sherpa server, a phrase at a time with Whisper or Groq; show this off once, in beat 2); let go
+and they land as your bubble. On voice he acknowledges at once ("Let me look.", "Right away." and so on). Times are
+his work time on 28 Nov; your answers and his speech add to them.
 
 #### Beat 1: Arrive (about 20 s)
 
@@ -212,13 +226,14 @@ ability with its word ("Can use", "Asks first", "Kept shut", "Key given today").
 - He may offer to make it one step (on 28 Nov: "That's the second time today we've done the same two steps, so shall
   I make it a single step for next time?"). Carry on with the next bike; you'll ask for it with Tom's.
 
-**4c, Tom, in one step** (about 35 s, including about 15 to 45 s while it's made):
+**4c, Tom, in one step** (about 35 s on 28 Nov, including 15 s while Synapse's hosted service made it; on your model
+provider the making time depends on the model):
 - **Say:** "Tom's bike is done, job 4481. Hand it back: text him it's ready and mark it ready. And make handing back a
   bike a single step, would you? I do it a dozen times a day."
 - **Click:** a card, "A shortcut": "Make “Hand back a bike in one step” a shortcut?", "One step instead of several,
   made from things the shop's back office already does.", its steps as nodes joined by arrows, and "A new step like
   this needs a click, not a spoken yes." Click **"Yes, make it"**. The wait is labelled "Joining the steps into one",
-  made from the shop's own code (this is Synapse Custom mode); let it run.
+  made from the shop's own code (this is Synapse's Custom mode, on your model provider); let it run.
 - **Answer:** "Hand back a bike in one step for job 4481?": **"Yes"** or **"Yes, go ahead"**.
 - **He said:** "I've texted Tom that his Brompton is ready to collect, and marked it ready. From now on a job number
   is all I need to hand a bike back."
@@ -245,7 +260,8 @@ ability with its word ("Can use", "Asks first", "Kept shut", "Key given today").
 - **Then:** the plan ticks "Add it and restart" and "Find it again" ("It can do 24 things now"). The card becomes a
   receipt, "Added to the shop's back office", "A weekly workload report, with your click", with Reads, Changes, Files
   (each with its +/− counts) and **To undo**: "Revert commit `1ab9ae4` “Add GET /api/reports/workload/{day}”" (a new
-  commit each run). Point at it: there's no undo button, only an honest instruction. Then a sticker, "Booked this week,
+  commit each run). Point at it: beside the instruction, "Undo" opens Settings on What he can do, where a confirm
+  reverts the commit and runs the checks (don't click it in this take). Then a sticker, "Booked this week,
   Mon 23 Nov to Sat 28 Nov": a bar per mechanic, Dev's over his capacity in red, "31 h of 20, 11 h over".
 - **He said:** "Dev's overloaded, with thirty-one hours booked against his twenty, so he's eleven over. Ravi has
   nineteen and a half hours spare, and Priya has nothing booked at all."
@@ -322,18 +338,19 @@ can be done." The side panel's Changes stays: what he can do belongs to no conve
 
 | What you see | What to do |
 |---|---|
-| A note: "Voice isn’t available just now" | The voice bot isn't running on port 7860. Start terminal 2 and reload the page, or type. |
-| You hold to talk but no words appear | The bot can't reach the listening server (`SHERPA_WS_URL`). Check terminal 2, or set `BARNABY_LISTEN=whisper` in `.env` and restart the bot. |
+| A note: "Voice needs setting up" | The voice bot isn't answering: it isn't running on port 7860, or something it needs is missing. Click "Open Settings": under Voice, "Start" the voice service, or use the "Check" row's "Test" to see what's missing. Or type. |
+| A note: "Voice isn’t available just now" | The browser was refused the microphone. Allow it for http://127.0.0.1:8700 and reload the page, or type. |
+| You hold to talk but no words appear | Check the microphone in **Settings → Voice** ("Test the microphone"). With a sherpa server, the bot may not reach it: choose "Whisper on this computer" as the "Listening engine" (a voice service Barnaby started restarts by itself). With Whisper or Groq, your words appear a phrase at a time, not word by word. |
 | Space types a space, or does nothing | The cursor is in the text box. Click an empty part of the page first. |
 | A card didn't appear | He may still be working (the live line and timer are running): wait. If he answered with a question instead, answer him. If kept lines say "Allowed by your settings", `BARNABY_AUTO_APPROVE` is set in `.env`: remove it and restart `serve`. |
 | A spoken "yes" didn't answer a card | Keys, shortcuts and new pieces need a click ("That one needs a look and a click on the display, I'm afraid." in the thread). Typing "yes" doesn't answer a card either: click the button. |
 | "One moment, I am still on the last request." | A card is waiting or he's mid-request. Answer the card first. |
-| No shortcut is made in beat 4c | No `SYNAPSE_API_KEY` in `.env`. Hand Tom's bike back the long way, or add the key and start over. |
+| No shortcut is made in beat 4c | Compose isn't ready, or it failed: he says why in plain words, and **Settings → Synapse** shows where it runs and the fix ("Test" checks it). Hand Tom's bike back the long way, or fix it and start over. If "Compose with" is Synapse's hosted service, it fails upstream for now: choose "Barnaby’s model provider (no Synapse key needed)". |
 | The build stops ("Stopped: some checks didn’t pass", or "Stopped: he couldn’t write it") | Ask again, or start over. |
 | "Something went wrong" | Its Details holds the raw message. Ask again, or start over. |
 | http://127.0.0.1:8101 doesn't load | The shop starts when you introduce it in beat 1. |
 | "New conversation" is greyed out | He's working or a card is waiting ("New conversation (once he has finished)"). |
 | The last take's thread comes back after a reload | Reloading replays the session's recent events. Restart `serve` for a clean page. |
-| **Start over** | Ctrl+C `serve`; `.venv/Scripts/python scripts/demo_reset.py --today 2026-11-23` (it stops a shop left running on :8101, clears Barnaby's registry and generated servers, makes a fresh copy of Theo's repo with its history and reseeds the shop); start `serve`; reload the page; hold Space once without speaking. Run the reset while `serve` is stopped, because `serve` keeps the registry in memory. |
+| **Start over** | Ctrl+C `serve`; `.venv/Scripts/python scripts/demo_reset.py --today 2026-11-23` (it stops a shop left running on :8101, clears Barnaby's registry and generated servers, makes a fresh copy of Theo's repo with its history and reseeds the shop); start `serve` (and the voice service, if Barnaby started it); reload the page; hold Space once without speaking. Run the reset while `serve` is stopped, because `serve` keeps the registry in memory. |
 
 The shop, its people and its data are fictional (see the README's [Real vs staged](../README.md#real-vs-staged)).

@@ -9,7 +9,7 @@ they're built and attached, and how to use the same servers from Claude Code, Cl
 | Server (MCP name) | What it is | Built by | Runs in |
 |---|---|---|---|
 | `<system>` (e.g. `shop`) | One passthrough HTTP tool per exposed endpoint of the system | `synapse build --auto --local --endpoints "…"` | `runtime/mcp-servers/.venv` (`mcp==1.30`), stdio |
-| `<system>-k<N>` (e.g. `shop-k1`) | One composed skill: several of the system's internal functions fused into one tool | `synapse build --custom -q "…"` (hosted Custom mode) | same runtime, stdio, with the repo on `PYTHONPATH` |
+| `<system>-k<N>` (e.g. `shop-k1`) | One composed skill: several of the system's internal functions fused into one tool | `synapse build --custom --local -q "…"` (Custom mode on Barnaby's model provider; or hosted, below) | same runtime, stdio, with the repo on `PYTHONPATH` |
 | `barnaby` | Barnaby's growth tools: `capabilities`, `unlock`, `compose`, `build`, `connect` | hand-written ([`barnaby/toolkit.py`](../barnaby/toolkit.py)) | in-process (Agent SDK `create_sdk_mcp_server`, or Pydantic AI function tools) |
 
 Tools are addressed as `mcp__<server>__<tool>`, for example `mcp__shop__jobs_due` or
@@ -32,13 +32,14 @@ Where they live (all generated files stay out of the target repo, so its diffs s
 
 All calls go through [`barnaby/synapse.py`](../barnaby/synapse.py). It runs the pinned local CLI
 (`node_modules/@2ndbrainlabs-ai/synapse-cli`, 0.1.9) with `HOME`/`USERPROFILE` redirected to `.cache/synapse-home`
-(Synapse otherwise writes `~/.synapse`), `SYNAPSE_TELEMETRY=0`, and no stdin.
+(Synapse otherwise writes `~/.synapse`), `SYNAPSE_TELEMETRY=0`, and no stdin. Of Barnaby's keys, a run gets only
+Synapse's own key, if one is saved (Auto, hosted Compose), or, for Compose on a provider, that provider's key.
 
 | Moment | Command (run in the target repo) | Then |
 |---|---|---|
 | **Connect** | `synapse build --auto --local --all-endpoints`, then `--endpoints "<starter set>"` | read `.synapse/surface_cache.json`; expose the read-only starters |
 | **Unlock** | `synapse build --auto --local --endpoints "<exposed>,<new>"` (under a second: 0.3–0.8 s in our runs) | reconnect the `<system>` server; the turn continues with the new tool |
-| **Compose** | `synapse init` (once per repo), then `synapse build --custom -q "<one-sentence job>"` (16–40 s) | register `<system>-k<N>`; the turn continues with the skill |
+| **Compose** | `synapse build --custom --local -q "<one-sentence job>"`, with `SYNAPSE_LLM_PROVIDER`, `SYNAPSE_LLM_MODEL` (the brain's model, or the Compose model from Settings), `SYNAPSE_LLM_BASE_URL` when one applies, and that provider's key in its environment; no `synapse init` and no Synapse key. Hosted instead (a choice in Settings, failing upstream for now): `synapse init` once per repo, then `synapse build --custom -q "…"` with `SYNAPSE_API_KEY` (15 to 45 s in our hosted runs) | register `<system>-k<N>`; the turn continues with the skill |
 | **Build** | after Barnaby's code is merged and the system restarted: `synapse build --auto --local --endpoints "…,<new>" --discover` | the new endpoint appears in the atlas and as a tool |
 
 After every Auto build Barnaby applies a small, disclosed fix-up pass (`fixup()`), for issues we confirmed in
@@ -63,7 +64,8 @@ Synapse 0.1.9:
 
 ## How the worker attaches them
 
-[`barnaby/worker.py`](../barnaby/worker.py) builds the Claude Agent SDK options from the registry:
+The optional Claude Code worker, [`barnaby/worker.py`](../barnaby/worker.py), builds the Claude Agent SDK options from
+the registry:
 
 ```python
 ClaudeAgentOptions(
@@ -92,23 +94,25 @@ ClaudeAgentOptions(
 - When a growth step changes a server, the worker reconnects it (`reconnect_mcp_server`), or starts a new client on
   the same session when the set of servers changes (a new system or a new skill), and continues the turn.
 
-The bring-your-own-model worker ([`barnaby/worker_byom.py`](../barnaby/worker_byom.py), `BARNABY_WORKER_BACKEND=byom`)
-attaches the very same stdio servers as Pydantic AI `MCPToolset`s, names their tools `mcp__<server>__<tool>` the same
-way, and puts every call through the same `gate()`. The growth tools are plain function tools wrapping the same
-functions, so the prompt, the cards and the events are identical whichever model is thinking.
+The default provider worker ([`barnaby/worker_byom.py`](../barnaby/worker_byom.py), `BARNABY_WORKER_BACKEND=provider`,
+on the provider chosen in Settings → Brain) attaches the very same stdio servers as Pydantic AI `MCPToolset`s, names
+their tools `mcp__<server>__<tool>` the same way, and puts every call through the same `gate()`. The growth tools
+are plain function tools wrapping the same functions, so the prompt, the cards and the events are identical whichever
+model is thinking.
 
 ## Use the same servers from your own MCP client
 
 The generated servers are ordinary stdio MCP servers. With the system running (for the shop:
 `.venv/Scripts/python scripts/demo_reset.py`, then `.venv/Scripts/python -m barnaby connect shop`, which also starts
-the shop on port 8101), add them to any client. Use absolute paths.
+the shop on port 8101), add them to any client. Use absolute paths: below, `<barnaby>` stands for the absolute path of
+your clone of this repo, with forward slashes.
 
 **Claude Code**
 
 ```bash
 claude mcp add shop --env ENDPOINT_BASE_URL=http://127.0.0.1:8101 -- \
-  X:/DevProjects/vibe-a-thon/runtime/mcp-servers/.venv/Scripts/python.exe \
-  X:/DevProjects/vibe-a-thon/.demo/barnaby/servers/shop/server.py
+  <barnaby>/runtime/mcp-servers/.venv/Scripts/python.exe \
+  <barnaby>/.demo/barnaby/servers/shop/server.py
 ```
 
 **Claude Desktop / Cursor** (`claude_desktop_config.json` / `.cursor/mcp.json`)
@@ -117,16 +121,16 @@ claude mcp add shop --env ENDPOINT_BASE_URL=http://127.0.0.1:8101 -- \
 {
   "mcpServers": {
     "shop": {
-      "command": "X:/DevProjects/vibe-a-thon/runtime/mcp-servers/.venv/Scripts/python.exe",
-      "args": ["X:/DevProjects/vibe-a-thon/.demo/barnaby/servers/shop/server.py"],
+      "command": "<barnaby>/runtime/mcp-servers/.venv/Scripts/python.exe",
+      "args": ["<barnaby>/.demo/barnaby/servers/shop/server.py"],
       "env": { "ENDPOINT_BASE_URL": "http://127.0.0.1:8101" }
     },
     "shop-k1": {
-      "command": "X:/DevProjects/vibe-a-thon/runtime/mcp-servers/.venv/Scripts/python.exe",
-      "args": ["X:/DevProjects/vibe-a-thon/.demo/barnaby/servers/shop/skills/hand_back_finished_bike_server.py"],
+      "command": "<barnaby>/runtime/mcp-servers/.venv/Scripts/python.exe",
+      "args": ["<barnaby>/.demo/barnaby/servers/shop/skills/hand_back_finished_bike_server.py"],
       "env": {
-        "PYTHONPATH": "X:/DevProjects/vibe-a-thon/.demo/spokes-and-sprockets",
-        "SPOKES_DB": "X:/DevProjects/vibe-a-thon/.demo/spokes-and-sprockets/shop.db"
+        "PYTHONPATH": "<barnaby>/.demo/spokes-and-sprockets",
+        "SPOKES_DB": "<barnaby>/.demo/spokes-and-sprockets/shop.db"
       }
     }
   }
@@ -145,5 +149,7 @@ Barnaby works on any repo Synapse can scan (Python FastAPI/Flask/aiohttp and Nod
   and the API's URL; or
 - by voice or text: *"Barnaby, this is our inventory service, in D:/code/inventory, running on port 9000."*
 
-For Compose, put a free Synapse key in `.env` as `SYNAPSE_API_KEY` (hosted Custom mode). Everything else runs locally
-with no account.
+Compose needs no Synapse account: it runs Synapse's local Custom mode on the model provider chosen in **Settings →
+Brain** (**Settings → Synapse** can give it a model of its own, and its "Test" checks the route without composing
+anything). Synapse's hosted Compose, with a Synapse key, is the other choice there; it fails upstream for now, because
+the model behind it was retired on 30 Nov 2026. Nothing else in Synapse needs an account.

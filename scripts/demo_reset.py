@@ -1,6 +1,7 @@
 """Reset the demo world: a fresh copy of Theo's 2009 repo with its history and a freshly seeded database.
 
   .venv/Scripts/python scripts/demo_reset.py [--today YYYY-MM-DD]
+  (.venv/bin/python on macOS and Linux)
 
 - Copies systems/spokes-and-sprockets (the pristine source, tracked in our repo) to .demo/spokes-and-sprockets
   (gitignored). Barnaby only ever touches the copy, so his code changes and worktrees never land in our repo.
@@ -22,10 +23,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from barnaby.config import LEGACY_PY  # noqa: E402  (the shop's venv Python, on Windows or macOS and Linux)
+
 SRC = ROOT / "systems" / "spokes-and-sprockets"
 DEMO = ROOT / ".demo"
 DST = DEMO / "spokes-and-sprockets"
-LEGACY_PY = ROOT / "runtime" / "legacy" / ".venv" / "Scripts" / "python.exe"
 IGNORE = shutil.ignore_patterns("shop.db", "__pycache__", ".pytest_cache", ".synapse", "synapse_auto_server*.py",
                                 "*_server.py", ".env.example", ".git")
 

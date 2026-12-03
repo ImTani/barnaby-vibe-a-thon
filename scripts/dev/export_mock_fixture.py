@@ -1,6 +1,7 @@
 """Turn the last real run in .demo/barnaby/events.jsonl into the display's mock-mode fixture.
 
   .venv/Scripts/python scripts/dev/export_mock_fixture.py [--out ui/fixtures/demo-run.json]
+  (.venv/bin/python on macOS and Linux)
 
 Takes every event from the last `system.connecting` onwards (one demo_check run), trims bulky payloads,
 and adds a `state_before` snapshot (the system's endpoints with only the starter set exposed) so the

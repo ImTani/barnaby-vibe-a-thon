@@ -4,7 +4,7 @@ Barnaby never edits Synapse's job; he wraps it:
 - runs the pinned local CLI (node_modules) non-interactively, with its home redirected into the repo
   (Synapse 0.1.9 otherwise writes ~/.synapse even with telemetry off);
 - composes (Custom mode) on Barnaby's own model provider through --local by default (compose_route());
-- reads .synapse/surface_cache.json as the capability atlas (every endpoint Synapse discovered);
+- reads .synapse/surface_cache.json, Synapse's list of every endpoint it discovered (Barnaby's map);
 - moves the generated server out of the target repo into .demo/barnaby/servers/<system>/server.py so the
   repo stays clean (and the Build tier's diffs never include generated files);
 - applies a small, disclosed fix-up pass (fixup()) for known 0.1.9 issues.
@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import brain
 from .config import ROOT, SERVERS, SYNAPSE_HOME, SYNAPSE_JS, settings
 from .events import bus, redact
 from .store import PROVIDERS, store
@@ -259,9 +260,10 @@ def _hosted(why_not_provider: str = "") -> ComposeRoute:
 def compose_route() -> ComposeRoute:
     """Compose's route and readiness, from Settings: BARNABY_COMPOSE_VIA (provider, the default, or hosted), the
     brain's provider, model and base URL, BARNABY_COMPOSE_MODEL (empty: the brain's model) and which keys are saved.
-    Runs nothing. In Claude Code mode the brain has no provider key of its own, so Compose takes the Brain section's
-    provider if its key is saved, else any provider with a saved key (at its default model); with none, the hosted
-    route if there's a Synapse key."""
+    Runs nothing; on Ollama it asks Ollama whether it is running and has the model (brain.ollama_trouble(): cached,
+    but it may wait a second or two, so call it from a thread). In Claude Code mode the brain has no provider key of
+    its own, so Compose takes the Brain section's provider if its key is saved, else any provider with a saved key (at
+    its default model); with none, the hosted route if there's a Synapse key."""
     why = missing()
     via = store.get("BARNABY_COMPOSE_VIA").strip().lower()
     via = via if via in COMPOSE_VIA else "provider"
@@ -299,8 +301,16 @@ def compose_route() -> ComposeRoute:
                             said="there's no model provider key for the joining to use yet",
                             fix="Add a model provider key in Settings (Brain), or a Synapse key in Settings (Synapse).")
     meta = PROVIDERS[pid]
-    model = store.get("BARNABY_COMPOSE_MODEL").strip() or model or meta["default_model"]
+    own = store.get("BARNABY_COMPOSE_MODEL").strip()
+    model = own or model or meta["default_model"]
     base = _synapse_base(pid, base)
+    if pid == "ollama":             # no key to check: whether Ollama answers, and has the model, is what decides
+        trouble = brain.ollama_trouble(model, base, choose_in="Synapse" if own else "Brain")
+        if trouble:                 # Compose's own model is chosen in Synapse; the address, and the brain's model, in Brain
+            return ComposeRoute("provider", False, f"Compose runs on Barnaby's model provider. {trouble['detail']}",
+                                said=trouble["said"], fix=trouble["fix"],
+                                check="compose" if own and trouble["state"] == "missing" else "brain",
+                                provider=pid, model=model, base_url=base)
     where = f" at {base}" if base and (pid != "ollama" or settings.provider_base_url) else ""
     borrowed = "" if not claude_code else (
         " (the Claude Code login can't compose, so Compose uses this provider's saved key)" if meta["key_name"]
@@ -360,6 +370,9 @@ def failure_reason(code: int, out: str, route: ComposeRoute) -> tuple[str, bool]
             return (f"{label} doesn't offer the model {route.model} (it may have been retired). Choose another model "
                     "for Compose in Settings (Synapse)."), True
         if http == "429":
+            from .ratelimit import says_daily
+            if says_daily(flat):
+                return f"{label}'s allowance for today is used up.", False
             return f"{label} is limiting requests just now. Try again in a minute.", False
         if http.startswith("5"):
             return f"{label} had a problem on its side ({http}). Try again shortly.", False
@@ -406,7 +419,7 @@ async def build_custom(system: str, repo: Path, query: str, route: ComposeRoute 
     repo stays clean and later Custom builds don't scan earlier outputs (a known 0.1.9 issue).
     """
     t0 = time.perf_counter()
-    route = route or compose_route()
+    route = route or await asyncio.to_thread(compose_route)     # on Ollama it asks Ollama, for up to a second or two
     if not route.ready:
         return CustomResult(False, None, None, 0, route.detail, reason=route.detail)
     if route.via == "hosted" and not await ensure_init(repo):
@@ -418,6 +431,16 @@ async def build_custom(system: str, repo: Path, query: str, route: ComposeRoute 
     bus.emit("synapse.run", system=system, args=args)
     code, out = await _run(args, repo, timeout=600 if route.via == "provider" else 420, env=_env(route))
     out = redact(out)               # before any of it is cut short (a provider's error may quote the key)
+    if code != 0 and route.via == "provider":
+        from .ratelimit import compose_wait, waiting
+        wait = compose_wait(out)    # a per-minute limit at the provider: wait as asked, then compose once more
+        if wait is not None:
+            who = PROVIDERS.get(route.provider, {}).get("label", route.provider)
+            bus.emit("brain.waiting", **waiting(who, route.provider, None, wait, why="limit"))
+            await asyncio.sleep(wait)
+            bus.emit("brain.waited", provider=route.provider, who=who, seconds=round(wait, 1))
+            code, out = await _run(args, repo, timeout=600, env=_env(route))
+            out = redact(out)
     if not had_env_example and (repo / ".env.example").exists():
         (repo / ".env.example").unlink()
     m = re.search(r"Tool\s+(\w+)", out)

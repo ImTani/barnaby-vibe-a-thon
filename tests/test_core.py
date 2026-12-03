@@ -65,7 +65,7 @@ def test_fixup_leaves_unknown_tools_alone():
     assert fixup(src, ENDPOINTS).endswith(src)
 
 
-# ── the discovery atlas ──
+# ── Synapse's endpoint list (surface_cache.json) ──
 def test_surface_reads_synapse_cache(tmp_path):
     (tmp_path / ".synapse").mkdir()
     (tmp_path / ".synapse" / "surface_cache.json").write_text(json.dumps({"files": {
@@ -274,11 +274,14 @@ def test_unlock_card_asks_in_the_households_words(monkeypatch):
 
 
 def test_compose_card_names_the_skill_plainly_and_its_calls_use_that_name(monkeypatch):
+    from barnaby import synapse
     from barnaby.toolkit import compose, gate
     skill = {"server": "shop-k1", "tool": "hand_back_finished_bike", "path": "x.py",
              "name": "Hand back a bike in one step",
              "description": "Hand back a finished bike: given a job_id, text the customer and mark the job ready."}
     _, cards = shop_world(monkeypatch, skills=[skill])
+    monkeypatch.setattr(synapse, "compose_route", lambda: synapse.ComposeRoute(     # ready, whatever this computer has
+        "provider", True, "OpenRouter, a model", provider="openrouter", model="a/model"))
     asyncio.run(compose(Worker(), {"system": "shop", "description": skill["description"],
                                    "name": "hand back a bike in one step"}))
     asyncio.run(gate("mcp__shop-k1__hand_back_finished_bike", {"job_id": 4481}))

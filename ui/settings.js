@@ -362,7 +362,10 @@
       const intro = el('div', 'set-intro');
       intro.append(A.markSVG(false));
       const w = el('div', 'set-introw');
-      w.append(el('p', 'set-says', 'I need a model to think with. Choose a provider and paste its key here; it stays on this computer.'));
+      // a provider with no key (Ollama) that can't think yet: there's no key to paste, and its own row says why
+      const keyless = !T.data.ready && !usingCC && prov && !prov.needs_key && b.provider.id === prov.id;
+      w.append(el('p', 'set-says', keyless ? 'I need a model to think with, and I can’t use the one chosen just now. What to do is below.'
+        : 'I need a model to think with. Choose a provider and paste its key here; it stays on this computer.'));
       const alt = btn('set-link', 'Already use Claude Code? Use its login instead.', () => patch({ brain: { mode: 'claude-code' } }));
       if (!usingCC) w.append(alt);
       intro.append(w); box.append(intro);
@@ -402,6 +405,13 @@
         const base = textField(cur.base_url || '', v => patch({ brain: { mode: 'provider', provider: { id: prov.id, base_url: v } } }),
           { id: 'set-base', key: 'base:' + prov.id, placeholder: prov.default_base_url || 'https://…', label: 'Base URL' });
         list.append(row('Base URL', prov.id === 'ollama' ? 'Where Ollama runs.' : 'For any OpenAI-compatible server. Leave empty for the default.', base, { for: 'set-base', cls: 'field' }));
+      }
+      // Ollama has no key to show: whether it answers and has the model is the brain check, with its fix (Compose's
+      // Open Brain lands here too)
+      const bc = prov.id === 'ollama' && !usingCC && b.provider.id === prov.id && prov.installed !== false && checkOf(/^brain$/i);
+      if (bc && bc.state !== 'ok') {
+        const st = el('div', 'set-cli'); st.append(stateWord(bc.state, bc.state === 'error' ? 'Not running' : null), el('span', 'set-rd', bc.detail || ''));
+        list.append(row('Ollama', [st, fixBlock(bc.fix)].filter(Boolean), null, { stack: true, cls: 'sub' }));
       }
       if (!usingCC) list.append(row('Test', 'Sends a short question to this model.', testControl('brain', 'Test the brain')));
       g.append(list);

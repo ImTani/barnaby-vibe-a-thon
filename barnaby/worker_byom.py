@@ -41,6 +41,7 @@ from pydantic_ai.toolsets import AbstractToolset, FunctionToolset, PrefixedTools
 from .brain import apology, build_model
 from .config import STATE, demo_today
 from .events import bus
+from .ratelimit import patience
 from .toolkit import (
     MAX_CONTINUATIONS,
     SYSTEM_PROMPT,
@@ -105,9 +106,10 @@ class ByomWorker(WorkerState):
             # Settings' provider, model, base URL and key (passed explicitly; keys never go into os.environ); a
             # missing model, package or key raises SetupError, which the turn says in plain words
             model = self.model or build_model()
-            # retries=3: smaller models get a few goes at a tool's argument schema before the turn fails
+            # retries=3: smaller models get a few goes at a tool's argument schema before the turn fails;
+            # patience(): a per-minute limit or a busy provider is waited out (a labelled wait), not the turn's end
             self._agent = Agent(model, name="barnaby", instructions=_instructions, retries=3,
-                                toolsets=[self._growth_toolset()], defer_model_check=True)
+                                toolsets=[self._growth_toolset()], defer_model_check=True, capabilities=patience())
         return self._agent
 
     # ── MCP servers ──

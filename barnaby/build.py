@@ -22,7 +22,7 @@ from pathlib import Path
 
 import httpx
 
-from .config import LEGACY_PY, settings
+from .config import LEGACY_PY, SYSTEM_PY, settings
 from .events import bus
 from .policy import approvals
 from .systems import System, registry
@@ -183,7 +183,7 @@ def _rm(path: Path) -> None:
 def _pytest_report(cwd: Path) -> tuple[int, str, set[str]]:
     """The system's own checks: pytest's exit code (5: no tests collected), its summary line, and which tests
     failed or errored (their node ids, from pytest's -rfE lines)."""
-    py = str(LEGACY_PY) if LEGACY_PY.exists() else "python"
+    py = str(LEGACY_PY) if LEGACY_PY.exists() else SYSTEM_PY
     env = store.child_env()
     env.pop("SPOKES_DB", None)
     r = subprocess.run([py, "-m", "pytest", "-q", "-rfE"], cwd=cwd, capture_output=True, text=True, timeout=300,

@@ -22,6 +22,7 @@ Used by the film's voice-line renderer (video/audio/voices.py, which picks the s
 target) and by the live voice bot (voice/barnaby_tts.py).
 
   runtime/voice/.venv/Scripts/python voice/tts.py "Text to say" out.wav [--voice bm_george] [--speed 1.06]
+  (runtime/voice/.venv/bin/python on macOS and Linux)
 """
 from __future__ import annotations
 

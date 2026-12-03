@@ -37,8 +37,10 @@ def test_a_saved_pid_counts_only_while_its_start_time_and_command_match():
 
 def test_a_port_listener_counts_only_when_it_runs_from_this_repo():
     with tempfile.TemporaryDirectory() as elsewhere:
-        # someone else's program: not from this repo, not run in it
-        outside = subprocess.Popen(["ping", "-n", "30", "127.0.0.1"], cwd=elsewhere, stdout=subprocess.DEVNULL,
+        # someone else's program: not from this repo, not run in it. A system one, since this repo's Python lives in
+        # the repo: Windows has no `sleep`, and its ping counts with -n where POSIX ping uses -c
+        program = ["ping", "-n", "30", "127.0.0.1"] if sys.platform == "win32" else ["sleep", "30"]
+        outside = subprocess.Popen(program, cwd=elsewhere, stdout=subprocess.DEVNULL,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         inside = _sleeper(ROOT)
         try:

@@ -4,7 +4,7 @@ Starts sandbox/smoke_app (FastAPI) on 127.0.0.1:8765, launches its synapse_auto_
 pinned mcp==1.30 runtime venv over stdio, then lists and calls every tool through the FastMCP 4 client
 (the one Pydantic AI's MCPToolset wraps). Prints one PASS/FAIL/NOTE line per check.
 
-Run from the repo root:  .venv/Scripts/python scripts/smoke/smoke_mcp.py
+Run from the repo root:  .venv/Scripts/python scripts/smoke/smoke_mcp.py   (.venv/bin/python on macOS and Linux)
 """
 from __future__ import annotations
 
@@ -20,10 +20,12 @@ from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from barnaby.config import MCP_RUNTIME_PY as RUNTIME_PY, venv_python  # noqa: E402
+
 APP_DIR = ROOT / "sandbox" / "smoke_app"
 SERVER = APP_DIR / "synapse_auto_server.py"
-RUNTIME_PY = ROOT / "runtime" / "mcp-servers" / ".venv" / "Scripts" / "python.exe"
-CORE_PY = ROOT / ".venv" / "Scripts" / "python.exe"
+CORE_PY = venv_python(ROOT / ".venv")
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
 

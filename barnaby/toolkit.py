@@ -815,7 +815,7 @@ async def compose(w: WorkerState, args: dict[str, Any]) -> str:
     registry = _registry()
     s = registry.get(args["system"])
     from .synapse import compose_route
-    route = compose_route()
+    route = await asyncio.to_thread(compose_route)      # on Ollama it asks Ollama, for up to a second or two
     if not route.ready:             # say so before asking: a yes can't make it happen
         bus.emit("log", level="warn", text=f"Compose can't run: {route.detail} {route.fix}".strip(), kind="setup",
                  check=route.check)

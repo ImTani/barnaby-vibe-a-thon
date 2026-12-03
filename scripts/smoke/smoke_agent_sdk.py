@@ -5,7 +5,7 @@ MCP server for sandbox/smoke_app attached over stdio, built-in tools off, the us
 not loaded (setting_sources=[]), and our approval hook (can_use_tool) in the loop: reads are allowed,
 the write (create_order) is denied as if June hadn't approved it yet.
 
-Run from the repo root:  .venv/Scripts/python scripts/smoke/smoke_agent_sdk.py
+Run from the repo root:  .venv/Scripts/python scripts/smoke/smoke_agent_sdk.py   (.venv/bin/python on macOS and Linux)
 """
 from __future__ import annotations
 
@@ -29,10 +29,12 @@ from claude_agent_sdk import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from barnaby.config import MCP_RUNTIME_PY as RUNTIME_PY, venv_python  # noqa: E402
+
 APP_DIR = ROOT / "sandbox" / "smoke_app"
 SERVER = APP_DIR / "synapse_auto_server.py"
-RUNTIME_PY = ROOT / "runtime" / "mcp-servers" / ".venv" / "Scripts" / "python.exe"
-CORE_PY = ROOT / ".venv" / "Scripts" / "python.exe"
+CORE_PY = venv_python(ROOT / ".venv")
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
 

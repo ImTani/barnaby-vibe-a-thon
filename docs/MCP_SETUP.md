@@ -25,7 +25,7 @@ Where they live (all generated files stay out of the target repo, so its diffs s
   servers/shop/server.py               Synapse's server after Barnaby's fix-up pass (what actually runs)
   servers/shop/server.synapse.py       Synapse's original output, kept for audit
   servers/shop/skills/<tool>_server.py composed skills (Synapse Custom output, unmodified)
-<repo>/.synapse/surface_cache.json     Synapse's discovery atlas: every endpoint it found (Barnaby's map)
+<repo>/.synapse/surface_cache.json     Synapse's list of every endpoint it found (Barnaby's map)
 ```
 
 ## How Barnaby drives Synapse
@@ -40,7 +40,7 @@ Synapse's own key, if one is saved (Auto, hosted Compose), or, for Compose on a 
 | **Connect** | `synapse build --auto --local --all-endpoints`, then `--endpoints "<starter set>"` | read `.synapse/surface_cache.json`; expose the read-only starters |
 | **Unlock** | `synapse build --auto --local --endpoints "<exposed>,<new>"` (under a second: 0.3–0.8 s in our runs) | reconnect the `<system>` server; the turn continues with the new tool |
 | **Compose** | `synapse build --custom --local -q "<one-sentence job>"`, with `SYNAPSE_LLM_PROVIDER`, `SYNAPSE_LLM_MODEL` (the brain's model, or the Compose model from Settings), `SYNAPSE_LLM_BASE_URL` when one applies, and that provider's key in its environment; no `synapse init` and no Synapse key. Hosted instead (a choice in Settings, failing upstream for now): `synapse init` once per repo, then `synapse build --custom -q "…"` with `SYNAPSE_API_KEY` (15 to 45 s in our hosted runs) | register `<system>-k<N>`; the turn continues with the skill |
-| **Build** | after Barnaby's code is merged and the system restarted: `synapse build --auto --local --endpoints "…,<new>" --discover` | the new endpoint appears in the atlas and as a tool |
+| **Build** | after Barnaby's code is merged and the system restarted: `synapse build --auto --local --endpoints "…,<new>" --discover` | the new endpoint appears in Synapse's endpoint list and as a tool |
 
 After every Auto build Barnaby applies a small, disclosed fix-up pass (`fixup()`), for issues we confirmed in
 Synapse 0.1.9:

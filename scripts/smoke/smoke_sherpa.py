@@ -5,6 +5,7 @@ PCM at 16 kHz, then the text frame "Done"; the server replies with JSON per deco
 Sends one second of silence, so it's harmless.
 
 Run from the repo root:  .venv/Scripts/python scripts/smoke/smoke_sherpa.py [ws://host:port]
+(.venv/bin/python on macOS and Linux)
 """
 from __future__ import annotations
 

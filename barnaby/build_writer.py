@@ -22,14 +22,15 @@ from pydantic_ai import Agent, ToolFailed
 from pydantic_ai.usage import UsageLimits
 
 from .brain import build_model
-from .config import LEGACY_PY, settings
+from .config import LEGACY_PY, SYSTEM_PY, settings
 from .events import bus
+from .ratelimit import patience
 from .store import store
 
 
 def _check_command() -> list[str]:
     """The same interpreter and fixed command used by Build's independent gate."""
-    return [str(LEGACY_PY) if LEGACY_PY.exists() else "python", "-m", "pytest", "-q"]
+    return [str(LEGACY_PY) if LEGACY_PY.exists() else SYSTEM_PY, "-m", "pytest", "-q"]
 
 
 def _failure(error: BaseException) -> str:
@@ -240,7 +241,8 @@ class ProviderWriter:
         started = time.perf_counter()
         model = self.model if self.model is not None else build_model(model=settings.builder_model)
         agent = Agent(model, tools=[as_tool(t) for t in (self.list_files, self.read_file, self.grep, self.write_file,
-                                                         self.edit_file, self.run_checks)], retries=1)
+                                                         self.edit_file, self.run_checks)], retries=1,
+                      capabilities=patience())     # a per-minute limit is waited out, as in the brain worker
         try:
             async with asyncio.timeout(self.timeout):
                 result = await agent.run(prompt + "\nUse run_checks for the fixed test command; no shell is available.",

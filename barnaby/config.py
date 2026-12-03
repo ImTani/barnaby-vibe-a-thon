@@ -27,6 +27,7 @@ SYNAPSE_JS = ROOT / "node_modules" / "@2ndbrainlabs-ai" / "synapse-cli"
 MCP_RUNTIME_PY = venv_python(ROOT / "runtime" / "mcp-servers" / ".venv")
 LEGACY_PY = venv_python(ROOT / "runtime" / "legacy" / ".venv")
 VOICE_PY = venv_python(ROOT / "runtime" / "voice" / ".venv")
+SYSTEM_PY = "python" if sys.platform == "win32" else "python3"   # when a venv is missing: macOS and Linux often have only python3
 DEMO_TODAY_FILE = ROOT / ".demo" / "today"
 HOST = "127.0.0.1"                                  # the server only ever binds loopback (see server.guard)
 

@@ -2,6 +2,7 @@
 the Pipecat bot, is transcribed (sherpa by default), reaches Barnaby, and Barnaby's answer is spoken by Kokoro.
 
   .venv/Scripts/python scripts/smoke/voice_e2e.py [--wav .demo/voice-samples/owner-question.wav] [--seconds 60]
+  (.venv/bin/python on macOS and Linux)
 
 Starts Barnaby's server (:8700) and the voice bot (:7860) if they aren't running, opens the display in
 hands-free mode with the WAV as the mic, then checks the event log for: a turn whose text came from speech,
@@ -22,7 +23,15 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
-CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+sys.path.insert(0, str(ROOT))
+from barnaby.config import VOICE_PY, venv_python  # noqa: E402
+
+CORE_PY = venv_python(ROOT / ".venv")
+# $CHROME, else Chrome where its installer puts it on Windows or macOS, else one on PATH (Linux)
+CHROME = os.environ.get("CHROME") or next(
+    (p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if Path(p).exists()),
+    None) or shutil.which("google-chrome") or shutil.which("chromium") or "chrome"
 EVENTS = ROOT / ".demo" / "barnaby" / "events.jsonl"
 
 
@@ -51,10 +60,10 @@ def main() -> int:
     logs = ROOT / ".demo" / "barnaby" / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     if not up("http://127.0.0.1:8700/api/state"):
-        procs.append(subprocess.Popen([str(ROOT / ".venv" / "Scripts" / "python.exe"), "-m", "barnaby", "serve"], cwd=ROOT,
+        procs.append(subprocess.Popen([str(CORE_PY), "-m", "barnaby", "serve"], cwd=ROOT,
                                       stdout=open(logs / "core.log", "a"), stderr=subprocess.STDOUT))
     if not up("http://127.0.0.1:7860/"):
-        procs.append(subprocess.Popen([str(ROOT / "runtime" / "voice" / ".venv" / "Scripts" / "python.exe"), "voice/bot.py",
+        procs.append(subprocess.Popen([str(VOICE_PY), "voice/bot.py",
                                        "-t", "webrtc", "--port", "7860"], cwd=ROOT,
                                       stdout=open(logs / "voice.log", "a"), stderr=subprocess.STDOUT))
     ok_core, ok_voice = wait("http://127.0.0.1:8700/api/state"), wait("http://127.0.0.1:7860/", 90)

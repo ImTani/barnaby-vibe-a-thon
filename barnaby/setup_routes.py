@@ -276,6 +276,10 @@ async def test_setup(request: Request):
         return {'ok':True,'ms':round((time.monotonic()-start)*1000),'detail':detail[:500]}
     except HTTPException: raise
     except Exception as exc:
+        if target == 'brain' and settings.worker_backend == 'provider':     # a limit or a busy provider, in plain words
+            from .ratelimit import words_for_test
+            said = words_for_test(exc, brain.label(settings.provider))
+            if said: return {'ok':False,'ms':round((time.monotonic()-start)*1000),'detail':said}
         detail = str(exc)
         for key in store.secret_values(): detail = detail.replace(key,'[redacted]')
         return {'ok':False,'ms':round((time.monotonic()-start)*1000),'detail':detail[:500] or type(exc).__name__}

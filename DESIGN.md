@@ -474,6 +474,9 @@ pinned at the top of the column, so the request and its result share a frame at 
 Every wait has a present-tense live line and a stopwatch: "Reading the shop's back office", "Joining the steps into
 one" (Synapse composing, made from the system's own code), "Fitting the new key", "Adding it to the system",
 "Restarting". After a yes the status moves on at once ("Going ahead", "Placing the order", "Sending the text").
+When the model provider asks for a pause (a per-minute limit) or is busy, the wait is named too: "Waiting for Google
+Gemini", with why as its step's sub-line ("It limits how often I may ask, so I'm trying again in 17 seconds"); once it
+answers, the step stays as "Waited for Google Gemini". In a build, the step under way says it instead.
 
 ### Composer
 - A white rounded slab (22px). The placeholder teaches: "Ask Barnaby anything, or hold Space to talk"; on a touch
@@ -733,7 +736,9 @@ Look and Status close the list.
   labels ("Model provider", "Microphone"). Code to copy is mono 13px in a 10px block with **Copy**.
 - **Two voices**: everything is the sans except his own words. The first run is him speaking: his mark in the margin
   and, in the serif, "I need a model to think with. Choose a provider and paste its key here; it stays on this
-  computer." with the quiet link "Already use Claude Code? Use its login instead."
+  computer." with the quiet link "Already use Claude Code? Use its login instead." When the chosen provider takes
+  no key (Ollama) and can't think yet, he says instead "I need a model to think with, and I can't use the one chosen
+  just now. What to do is below.", and the provider's own row (Ollama: Not running, or Missing) carries the fix.
 - **Shapes**: the sheet 16, grouped tiles (a provider, a confirm, a note) 12, fields 9, buttons the card buttons'
   (44px, 600 16px), code blocks 10. No blur behind the sheet: a plain scrim.
 - **States** carry an icon and a word (Running, Stopped, Missing, OK), never a capsule, never colour alone; a section

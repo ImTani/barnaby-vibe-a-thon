@@ -21,6 +21,8 @@
  *      column's foot staying on it; it closes back to one line as the bubble lands; live, the same by CSS
  *  10. what an arrival replaces stays until it is replaced: the welcome fades out under the connecting plan as it rises
  *      (never an empty column for a frame); Hold to talk hovered with no press (the hand resting on it)
+ *  11. a wait for the model provider (a per-minute limit) is a labelled wait: the bar and the live line say whom he
+ *      waits for, the step why ("trying again in 17 seconds"); once it answers it is kept as "Waited for …"
  *   and on every page: no script errors, no middle dots in visible text.
  * (The live words end to end, with the real voice bot and WebRTC: tests/voice/e2e_live_words.js.)
  *
@@ -502,6 +504,42 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const darkGrey = await lw.evaluate(() => getComputedStyle(document.querySelector('.heard')).color);
   ok('dark: the words heard in its muted grey', darkGrey === 'rgb(154, 148, 136)', darkGrey);
   await F(lw, 'listen', false); await F(lw, 'interim', null);
+
+  // 11. a wait for the model provider (barnaby/ratelimit.py: a per-minute limit, or a busy provider) is a labelled
+  // wait: the bar and the live line say whom he waits for, the step why; once it answers the step is kept as done
+  {
+    const waitSse = evs => evs.map(([type, data], i) => `data: ${JSON.stringify({ id: i + 1, type, data, ts: 1764790000 + i })}\n\n`).join('');
+    const livePage = async evs => {
+      const q = await page(1280, 800);
+      await q.setRequestInterception(true);
+      let n = 0;
+      q.on('request', r => {
+        const u = r.url();
+        if (u.includes('/api/state')) return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(finalState) });
+        if (u.includes('/api/events')) return n++ ? r.respond({ status: 204, body: '' }) : r.respond({ status: 200, contentType: 'text/event-stream', body: waitSse(evs) });
+        r.continue();
+      });
+      await q.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+      return q;
+    };
+    const asked = ['turn.start', { turn: 1, text: 'Which repairs are due tomorrow?' }];
+    const waits = ['brain.waiting', { provider: 'google', who: 'Google Gemini', why: 'limit', seconds: 17, retry: 1, retries: 3,
+      text: 'Waiting for Google Gemini', detail: 'It limits how often I may ask, so I’m trying again in 17 seconds',
+      technical: 'ModelRateLimitError 429 from google: retry 1 of 3 after 17.0s' }];
+    const w1 = await livePage([asked, waits]);
+    await w1.waitForFunction(() => /Waiting for Google Gemini/.test(document.getElementById('status-text').textContent), { timeout: 10000 }).catch(() => {});
+    const s1 = await w1.evaluate(() => ({ status: document.getElementById('status-text').textContent,
+      live: (document.querySelector('.act.live .act-text') || {}).textContent || '',
+      why: [...document.querySelectorAll('.tr.step.doing .sub')].map(n => n.textContent).join(' | ') }));
+    ok('a provider’s wait: the bar and the live line say whom he waits for, the step why', s1.status === 'Waiting for Google Gemini' && s1.live === 'Waiting for Google Gemini' && /trying again in 17 seconds/.test(s1.why), JSON.stringify(s1));
+    const w2 = await livePage([asked, waits, ['brain.waited', { provider: 'google', who: 'Google Gemini', seconds: 17 }],
+      ['say', { turn: 1, text: 'Two repairs are due tomorrow.', final: true }], ['turn.end', { turn: 1 }]]);
+    await w2.waitForFunction(() => /Two repairs/.test(document.getElementById('messages').innerText), { timeout: 10000 }).catch(() => {});
+    const s2 = await w2.evaluate(() => [...document.querySelectorAll('.tr.step')].map(n => `${n.className}: ${(n.querySelector('.say') || {}).textContent}`));
+    ok('…once it answers, the step is kept as done: “Waited for Google Gemini”', s2.some(t => /\bdone\b/.test(t) && /: Waited for Google Gemini$/.test(t)), s2.join(' | '));
+    for (const q of [w1, w2]) { const d = await dots(q); ok('a provider’s wait: no middle dots', !d.length, d.join(' | ')); }
+  }
+
   for (const q of pages) if (q.errors.length) ok(`no script errors on ${q.url().replace(BASE, '')}`, false, q.errors.join(' / '));
   for (const q of [top, narrow]) { const d = await dots(q); ok(`no middle dots (${q.url().replace(BASE, '').slice(0, 60)})`, !d.length, d.join(' | ')); }
   await b.close(); srv.close();

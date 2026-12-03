@@ -2077,6 +2077,25 @@
       case 'synapse.composed':
         if (APP3 && S.waitRow) { setStep(S.waitRow, 'done', 'Joined the steps into one', d.seconds ? `in ${fmtDur(d.seconds)}` : ''); S.waitRow = null; }
         break;
+      // the model provider asked for a pause (a per-minute limit) or is busy: a labelled wait, as Synapse's are; in a
+      // build, the step under way says it
+      case 'brain.waiting': {
+        if (!APP3) break;
+        const text = d.text || 'Waiting for the model';
+        const row = plan && plan.kind === 'build' ? plan.rows.find(r => r.state === 'doing') : null;
+        if (row) { if (!S.planWait) S.planWait = { row, sub: row.sub }; row.sub = text; renderPlan(plan); }
+        else if (S.brainWait && S.brainWait.isConnected) setStep(S.brainWait, 'doing', text, d.detail || '');
+        else S.brainWait = stepRow('doing', text, d.detail || '', d.technical || '', 'brain');
+        S.brainWho = d.who || 'the model';
+        setStatus('thinking', text); break;
+      }
+      case 'brain.waited': {
+        if (!APP3) break;
+        if (S.planWait) { S.planWait.row.sub = S.planWait.sub; S.planWait = null; if (plan) renderPlan(plan); }
+        if (S.brainWait) { setStep(S.brainWait, 'done', `Waited for ${d.who || S.brainWho}`, d.seconds >= 1 ? fmtDur(d.seconds) : ''); S.brainWait = null; }
+        const now = plan && plan.rows.find(r => r.state === 'doing');
+        setStatus('thinking', now ? now.doing : S.waitRow ? 'Joining the steps into one' : 'Thinking'); break;
+      }
       case 'system.started':
         if (plan && plan.kind === 'connect') { planStep(plan, 'start', 'done'); planStep(plan, 'read', 'doing'); }
         else if (plan && plan.kind === 'build') { plan.rows[7].sub = 'Restarting it'; renderPlan(plan); }
@@ -2113,6 +2132,8 @@
       case 'turn.end':
         setStatus(null); if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
         if (APP3) {
+          if (S.planWait) { S.planWait.row.sub = S.planWait.sub; S.planWait = null; }
+          if (S.brainWait) { setStep(S.brainWait, 'err', `Stopped waiting for ${S.brainWho}`, ''); S.brainWait = null; }   // his apology says why
           closeBatch(); S.turnLive = false; updatePin();
           const chain = [...new Set(S.turnTools || [])]; if (chain.length > 1) S.lastChain = chain;
         }

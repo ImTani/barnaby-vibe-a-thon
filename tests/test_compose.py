@@ -39,7 +39,12 @@ def sx(tmp_path, monkeypatch):
     snapshot = dict(vars(config.settings))
     config.settings.reload()
     monkeypatch.setattr(synapse, "missing", lambda: "")
+    # no network: Ollama "answers" without a model list, so its readiness can't be told and Compose goes ahead
+    # (tests/test_ollama_ready.py asks a real loopback stub)
+    monkeypatch.setattr(brain, "_probe_ollama", lambda root: {"up": True, "models": None, "error": ""})
+    brain.forget()
     yield s
+    brain.forget()
     config.settings.__dict__.update(snapshot)
 
 

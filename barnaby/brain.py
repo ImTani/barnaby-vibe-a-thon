@@ -6,6 +6,8 @@
   whether it is signed in, found without spending a token (`claude auth status`, then the credentials file).
 - brain_state(): can the chosen brain run right now? The doctor's brain check, Settings' `ready`, and the plain
   words a failed turn says instead of a bare apology (setup_problem()).
+- ollama(), ollama_trouble(): for Ollama, which needs no key, whether it answers and has the model pulled (one short,
+  cached GET of its /api/tags); brain_state() and Compose's route (synapse.compose_route()) both ask.
 """
 from __future__ import annotations
 
@@ -18,6 +20,9 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
 
 from .config import settings
 from .store import PROVIDERS, store
@@ -52,7 +57,8 @@ def label(pid: str) -> str:
 
 def build_model(provider: str | None = None, model: str | None = None, base_url: str | None = None,
                 api_key: str | None = None):
-    """The provider brain as a Pydantic AI Model. Raises SetupError when it can't be built."""
+    """The provider brain as a Pydantic AI Model. Raises SetupError when it can't be built. An Agent on it runs with
+    ratelimit.patience(), which waits out a per-minute limit (a 429) or an overloaded provider (503, 529)."""
     provider = provider or settings.provider
     model = settings.provider_model if model is None else model
     base_url = settings.provider_base_url if base_url is None else base_url
@@ -174,10 +180,79 @@ def _older_than(key: str, seconds: float) -> bool:
     return hit is None or time.monotonic() - hit[0] > seconds
 
 
+# ── Ollama: is it running, and has it the model? ──
+OLLAMA_TIMEOUT = 1.5    # seconds: Settings asks on every refresh, so an Ollama that isn't running has to fail fast
+OLLAMA_CONNECT = 1.0    # per address tried: Windows doesn't refuse a closed port at once, it lets it time out, and
+                        # "localhost" is tried twice (::1, then 127.0.0.1)
+OLLAMA_TTL = 5          # seconds a probe is trusted: one refresh asks several times, and a started Ollama shows soon
+
+
+def ollama_root(base_url: str = "") -> str:
+    """Ollama's own API root (where /api/tags is) from the OpenAI-compatible base URL the brain uses; no base URL is
+    Ollama's default, http://127.0.0.1:11434/v1."""
+    root = (base_url or PROVIDERS["ollama"]["default_base_url"]).strip().rstrip("/")
+    return root[:-3] if root.endswith("/v1") else root
+
+
+def _probe_ollama(root: str) -> dict:
+    try:
+        r = httpx.get(root + "/api/tags", timeout=httpx.Timeout(OLLAMA_TIMEOUT, connect=OLLAMA_CONNECT))
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:     # refused, timed out, no such host
+        return {"up": False, "models": None, "error": type(e).__name__}
+    try:
+        listed = r.json().get("models") if r.status_code == 200 else None
+        models = [str(m.get("name") or m.get("model") or "") for m in listed] if isinstance(listed, list) else None
+    except (ValueError, AttributeError):
+        models = None
+    return {"up": True, "models": models, "error": ""}
+
+
+def ollama(base_url: str = "", fresh: bool = False) -> dict:
+    """{up, models, root, error}: whether Ollama answers at the brain's base URL, and the models it has pulled
+    ("llama3.2:latest", ...; None when something answered without Ollama's model list, so the model can't be told).
+    One GET of /api/tags, cached for OLLAMA_TTL seconds. It may wait a second or two: call it from a thread,
+    never on the event loop."""
+    root = ollama_root(base_url)
+    key = "ollama " + root
+    if fresh:
+        _cache.pop(key, None)
+    return {**_cached(key, OLLAMA_TTL, lambda: _probe_ollama(root)), "root": root}
+
+
+def ollama_has(models: list[str], model: str) -> bool:
+    """Ollama lists "llama3.2:latest"; a model asked for without a tag means that one."""
+    want, have = model.strip().lower(), {m.strip().lower() for m in models}
+    return want in have or (":" not in want and f"{want}:latest" in have)
+
+
+def ollama_trouble(model: str, base_url: str = "", fresh: bool = False, choose_in: str = "Brain") -> dict | None:
+    """Why Ollama can't run `model` just now, as {state, detail, fix, said} ("said": a clause in the household's
+    words, no full stop), or None when it can. Something that answers without Ollama's model list counts as able (an
+    OpenAI-compatible server put in Ollama's place): there is no telling, and the brain's own call will say.
+    `choose_in`: the Settings section where another model is chosen (Brain; Synapse for Compose's own model)."""
+    o = ollama(base_url, fresh)
+    if not o["up"]:
+        here = urlsplit(o["root"]).hostname in ("127.0.0.1", "localhost", "::1")
+        return {"state": "error", "detail": f"Ollama isn't answering at {o['root']}.",
+                "fix": "Start Ollama: open the Ollama app, or run `ollama serve` in a terminal. If it runs at another "
+                       "address, set it under Base URL in Settings (Brain).",
+                "said": "Ollama isn't running on this computer" if here else "Ollama isn't answering"}
+    if o["models"] is None or ollama_has(o["models"], model):
+        return None
+    has = ", ".join(o["models"][:6]) + (" and more" if len(o["models"]) > 6 else "")
+    return {"state": "missing",
+            "detail": f"Ollama is running, but {model} isn't downloaded"
+                      + (f" (it has {has})." if has else " (it has no models yet)."),
+            "fix": f"Download it: run `ollama pull {model}` in a terminal. Or choose a model Ollama already has in "
+                   f"Settings ({choose_in}).",
+            "said": f"the model {model} isn't downloaded in Ollama yet"}
+
+
 # ── can the brain run? ──
 def brain_state(fresh: bool = False, max_age: float | None = None) -> dict:
     """{ready, state, detail, fix, said}: the doctor's brain check, and what Barnaby says if a turn fails on it.
-    `max_age`: probe Claude Code again if the cached probe is older than that many seconds."""
+    `fresh`: probe Claude Code, or Ollama, again. `max_age`: probe Claude Code again if the cached probe is older than
+    that many seconds. On Ollama it may wait a second or two for an answer: call it from a thread."""
     if settings.worker_backend == "claude-code":
         cc = claude_code(fresh or (max_age is not None and _older_than("claude", max_age)))
         if not cc["found"]:
@@ -213,6 +288,12 @@ def brain_state(fresh: bool = False, max_age: float | None = None) -> dict:
         return {"ready": False, "state": "missing", "detail": f"{name}: no key yet ({key}).",
                 "fix": f"Paste your {name} key in Settings (Brain).",
                 "said": f"there's no {name} key yet. Open Settings to add one."}
+    if pid == "ollama":             # no key to check: whether it answers, and has the model, is what decides
+        trouble = ollama_trouble(settings.provider_model, settings.provider_base_url, fresh)
+        if trouble:
+            how = "start it" if trouble["state"] == "error" else "get it"
+            return {"ready": False, "state": trouble["state"], "detail": trouble["detail"], "fix": trouble["fix"],
+                    "said": f"{trouble['said']}. Settings shows how to {how}."}
     where = f" at {settings.provider_base_url}" if settings.provider_base_url else ""
     return {"ready": True, "state": "ok", "detail": f"{name}, {settings.provider_model}{where}", "fix": "", "said": ""}
 
@@ -227,6 +308,11 @@ def setup_problem(exc: BaseException | None = None) -> dict | None:
     if status == 402 and settings.worker_backend == "provider":
         return {"check": "brain", "said": f"{label(settings.provider)} says the account is out of credit. Open "
                 "Settings to check it."}
+    if settings.worker_backend == "provider":      # the allowance spent for today, or for longer than he'll wait
+        from .ratelimit import used_up
+        spent = used_up(exc, label(settings.provider))
+        if spent:
+            return {"check": "brain", "said": spent}
     b = brain_state(max_age=15)     # recent enough to name a sign-out, without a process for every failed turn
     if not b["ready"]:
         return {"check": "brain", "said": b["said"]}
@@ -240,4 +326,9 @@ def apology(exc: BaseException | None) -> tuple[str, dict]:
     if problem:
         return f"I'm terribly sorry, I can't think just now: {problem['said']}", {"kind": "setup",
                                                                                   "check": problem["check"]}
+    if settings.worker_backend == "provider":      # still limited, or still busy, after every retry (ratelimit.py)
+        from .ratelimit import busy
+        said = busy(exc, label(settings.provider))
+        if said:
+            return f"I'm terribly sorry, {said}", {}
     return "I'm terribly sorry, something went wrong on my side.", {}

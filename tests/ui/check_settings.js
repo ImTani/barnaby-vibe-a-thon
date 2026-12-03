@@ -172,6 +172,25 @@ const fixture = {
  });assert(closeLayout.inHeader && closeLayout.aboveContent && closeLayout.headingVisible,`Close button needs its own fixed header: ${JSON.stringify(closeLayout)}`);
  await p.screenshot({path:path.join(ROOT,`.cache/settings-header-scrolled-${width}.png`)});
  }
+ // Ollama chosen but not running: Brain says so in its own row with the command to copy (no key to paste), and
+ // Compose's fix, which is in Brain, offers Open Brain
+ const startOllama='Start Ollama: open the Ollama app, or run `ollama serve` in a terminal. If it runs at another address, set it under Base URL in Settings (Brain).';
+ fixture.ready=false; fixture.brain={...fixture.brain,mode:'provider',provider:{id:'ollama',model:'llama3.2',base_url:''}};
+ fixture.checks=[...fixture.checks,{id:'brain',label:'Brain',state:'error',detail:"Ollama isn't answering at http://127.0.0.1:11434.",fix:startOllama}];
+ fixture.synapse.compose={...fixture.synapse.compose,via:'provider',model:'',ready:false,state:'warn',uses_model:'llama3.2',
+  detail:"Compose runs on Barnaby's model provider. Ollama isn't answering at http://127.0.0.1:11434.",fix:startOllama};
+ await p.evaluate(()=>window.BarnabySettings.open('brain'));
+ await p.waitForFunction(()=>window.BarnabySettings.data.brain.provider.id==='ollama'&&[...document.querySelectorAll('.set-rl')].some(n=>n.textContent==='Ollama'));
+ const brainText=await p.$eval('.set-body',n=>n.textContent);
+ assert(brainText.includes('Not running')&&brainText.includes("Ollama isn't answering at http://127.0.0.1:11434."),'Brain shows Ollama not running');
+ assert(await p.$$eval('.set-cmd code',n=>n.some(c=>c.textContent==='ollama serve')),'The start command is code to copy');
+ assert((await p.$eval('.set-says',n=>n.textContent)).startsWith('I need a model to think with, and I can’t use'),'No key to paste for Ollama');
+ await p.$eval('.set-rl',()=>{const r=[...document.querySelectorAll('.set-rl')].find(n=>n.textContent==='Ollama');r.scrollIntoView({block:'center'});});
+ await p.screenshot({path:path.join(ROOT,'.cache/settings-brain-ollama.png')});
+ await p.click('[data-s="synapse"]');
+ await p.waitForSelector('[data-field="action:set-link:Open Brain"]');
+ await p.click('[data-field="action:set-link:Open Brain"]');
+ assert.equal(await p.$eval('.set-h',n=>n.textContent),'Brain','Open Brain goes to Brain');
  await p.click('.set-close');assert(!(await p.$eval('dialog.settings',n=>n.open)));
  assert.deepEqual(errors,[]); console.log('PASS Settings onboarding, masked keys, all sections, voice controls, saves, desktop/mobile layout, keyboard access and styled management controls');
  }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

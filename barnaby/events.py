@@ -9,6 +9,15 @@ Turns and words
   conversation.switched {stash, open}   POST /api/conversation: the chat context of conversation `stash` is kept and
     `open`'s is restored (None: a fresh one). Only the chat changes; what he can do and every change stay.
 
+Waiting for the model provider (ratelimit.py; the provider brain, its Build writer and Compose's one retry)
+  brain.waiting {provider, who, why, seconds, retry, retries, text, detail, technical}
+    the provider asked for a pause (a per-minute limit, 429) or is busy (503, 529), so he waits before asking again:
+    text is the live line ("Waiting for Google Gemini"), detail says why ("It limits how often I may ask, so I'm
+    trying again in 17 seconds"); why "limit" | "busy" | "unreachable"; retry is which retry this is, of retries
+  brain.waited {provider, who, seconds}   the wait is over: the provider answered (Compose: it tries again)
+  A daily allowance, or a stated wait beyond ratelimit.MAX_DELAY, isn't waited out: the turn ends with a setup
+  apology (say {kind: "setup", check: "brain"}) saying it's used up and, when known, when it starts again.
+
 His calls
   tool.call {turn, id, system, tool, input, tier}
     tier: "read" | "write" | "denied" for a system's tool (a composed skill is "write"); None for his own tools

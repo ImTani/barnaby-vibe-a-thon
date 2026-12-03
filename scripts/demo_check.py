@@ -1,10 +1,21 @@
 """End-to-end check of the real demo path (no mocks): one PASS/FAIL line per check, with timing.
 
-  .venv/Scripts/python scripts/demo_check.py [--until N] [--no-reset]
+  Windows (PowerShell or cmd):  .venv\\Scripts\\python scripts\\demo_check.py [--until N] [--no-reset] [--claude-code]
+  Git Bash on Windows:          .venv/Scripts/python scripts/demo_check.py [...]
+  macOS and Linux:              .venv/bin/python scripts/demo_check.py [...]
+  (from the repo root, with the repo's own venv, which scripts/setup.ps1 or scripts/setup.sh makes)
 
 Resets the demo world, connects Theo's repo through Synapse, then drives the story's beats as typed requests
 in one conversation, in the film's order, auto-approving the gates (as if Martin clicked), and verifies each outcome
-against the shop's own API and git history. Runs on the local Claude Code login (no API key needed).
+against the shop's own API and git history.
+
+It runs on the brain configured in Settings, exactly as the app does (barnaby/workers.py picks): by default the
+provider brain (barnaby/worker_byom.py) on Settings' provider, model and saved key, the provider Build writer
+(barnaby/build_writer.py) on the builder model, and Compose on the same provider (Synapse's local Custom mode). It
+first prints which brain and model it runs on (never a key), and stops if that brain isn't ready. A per-minute limit
+at the provider is waited out (barnaby/ratelimit.py); a daily allowance used up ends the turn with his apology.
+--claude-code runs the old way: the Claude Agent SDK worker and Build writer on the local Claude Code login (no API
+key; Compose then uses a saved provider key, or Synapse's hosted service).
 
   1 Arrival   connect: Synapse discovers 23 endpoints, 6 read-only tools exposed
   2 Ask       "which repairs are due tomorrow, short on parts?"  -> answer names the brake-pad shortfall
@@ -46,11 +57,14 @@ async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--until", type=int, default=6)
     ap.add_argument("--no-reset", action="store_true")
+    ap.add_argument("--claude-code", action="store_true",
+                    help="run on the local Claude Code login (the Claude Agent SDK worker and writer), not Settings' brain")
     a = ap.parse_args()
-    # This historical benchmark uses the optional Claude Code worker and writer explicitly.
-    # The application default is the provider configured in Settings.
-    settings.worker_backend = "claude-code"
+    if a.claude_code:
+        settings.worker_backend = "claude-code"
     settings.auto_approve = {"write", "grow", "build"}
+    if not brain_ready("--claude-code" if a.claude_code else "Settings, Brain"):
+        return 1
 
     if not a.no_reset:
         from barnaby.systems import registry as old
@@ -67,11 +81,10 @@ async def main() -> int:
     importlib.reload(systems_mod)
     from barnaby import profiles
     importlib.reload(profiles)
-    import barnaby.worker as worker_mod
-    worker_mod.registry = systems_mod.registry
     import barnaby.build as build_mod
     build_mod.registry = systems_mod.registry
-    registry, worker = systems_mod.registry, worker_mod.worker
+    from barnaby.workers import fresh_worker
+    registry, worker = systems_mod.registry, fresh_worker()     # the kind Settings asks for (or --claude-code)
     shop_url = "http://127.0.0.1:8101"
     global HEARD
     from barnaby.events import bus
@@ -163,6 +176,22 @@ async def main() -> int:
     return report()
 
 
+def brain_ready(chosen_by: str) -> bool:
+    """Say which brain the run thinks with (never a key), and whether it can; False stops the run."""
+    from barnaby import brain, synapse
+    state = brain.brain_state(fresh=True)
+    if settings.worker_backend == "claude-code":
+        print(f"Brain: the Claude Code login, model {settings.worker_model} ({chosen_by}); the Build writer too")
+    else:
+        where = f" at {settings.provider_base_url}" if settings.provider_base_url else ""
+        print(f"Brain: {brain.label(settings.provider)}, model {settings.provider_model}{where} ({chosen_by})")
+        print(f"Build writer: {brain.label(settings.provider)}, model {settings.builder_model}")
+    print(f"Compose: {synapse.compose_route().detail}")
+    if not state["ready"]:
+        print(f"The brain isn't ready: {state['detail']} Fix: {state['fix']}")
+    return bool(state["ready"])
+
+
 def speech_check() -> None:
     """Everything Barnaby said this run (each `say`, spoken or final) is in the household's words, unless the
     person used the word first."""
@@ -192,8 +221,8 @@ async def run() -> int:
     try:
         return await main()
     finally:                                   # close the agent's subprocesses cleanly (else Windows prints noise)
-        import barnaby.worker as worker_mod
-        await worker_mod.worker.close()
+        from barnaby.workers import get_worker
+        await get_worker().close()
 
 
 if __name__ == "__main__":

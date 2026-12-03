@@ -1,6 +1,7 @@
 """Barnaby's voice: a Pipecat bot. Browser mic (WebRTC) -> listening layer -> Barnaby's core -> Kokoro -> speaker.
 
   runtime/voice/.venv/Scripts/python voice/bot.py -t webrtc --port 7860
+  (runtime/voice/.venv/bin/python on macOS and Linux)
 
 Layers are picked by env (see .env.example):
   BARNABY_LISTEN = whisper (local faster-whisper, default) | sherpa (a streaming server at SHERPA_WS_URL) | groq (free tier)

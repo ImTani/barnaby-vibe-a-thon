@@ -753,6 +753,11 @@ that way says it at its own field.
 **Keys.** Saved: a padlock, "Saved, ends in …abcd", **Replace** and **Clear**. Typing: a password field and **Save**.
 A value never comes back from the server, and nothing is kept in the browser.
 
+**Brain** groups: Model provider (each provider as a tile; the chosen one's key, Model and Base URL), Claude Code
+(the switch "Use your Claude Code login instead", the login's state, and while it is on, Model, the one model the
+login uses for conversation and for Build, cleared for the default, and Test), and Advanced (the Build writer model,
+for a model provider).
+
 **Voice** groups: Listening (the engine; Whisper's model, device and language, a sherpa address, or Groq and its
 key), Microphone (the device, a live level from "Test the microphone", echo cancellation, noise suppression),
 Speaker (the device, "Play a test sound"), Conversation (Hands-free, the wake phrase), His voice (Barnaby's blend by

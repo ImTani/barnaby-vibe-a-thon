@@ -71,6 +71,15 @@ def test_child_environment_never_inherits_keys(tmp_path):
     assert s.child_env(keys=('GROQ_API_KEY',))['GROQ_API_KEY'] == 'groq-key-secret'
 
 
+def test_the_claude_code_model_is_a_setting_and_clears_to_its_default(client):
+    assert client.get('/api/setup').json()['brain']['worker_model'] == 'claude-opus-5-5'
+    assert client.put('/api/setup', json={'brain': {'worker_model': 'claude-sonnet-5-5'}}).json()['brain']['worker_model'] == 'claude-sonnet-5-5'
+    assert client.put('/api/setup', json={'brain': {'worker_model': ''}}).json()['brain']['worker_model'] == 'claude-opus-5-5'
+    for bad in ('claude sonnet', 'a\tb', 'x' * 201):
+        assert client.put('/api/setup', json={'brain': {'worker_model': bad}}).status_code == 422
+    assert client.put('/api/setup', json={'brain': {'builder_model': 'two words'}}).status_code == 422
+
+
 def test_voice_validation_prevents_invalid_runtime_config(client):
     assert client.put('/api/setup', json={'voice':{'kokoro_voice':'not-a-voice'}}).status_code == 422
     assert client.put('/api/setup', json={'voice':{'whisper_model':'unknown'}}).status_code == 422

@@ -44,6 +44,19 @@ const fixture = {
  await p.waitForFunction(()=>document.querySelector('.set-keysaved'));
  assert(!(await p.$eval('dialog.settings',n=>n.innerText)).includes('test-secret-123456789'));
  assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('test-secret'));
+ // the Claude Code login's model: a field of its own, shown only while the login is on; the Build writer model says
+ // it isn't used then
+ assert(!(await p.$('[aria-label="Claude Code model"]')),'No Claude Code model while a model provider is the brain');
+ fixture.brain.worker_model='claude-opus-5-5';
+ await p.click('[aria-label="Use your Claude Code login instead"]');
+ await p.waitForSelector('[aria-label="Claude Code model"]');
+ assert.equal(await p.$eval('[aria-label="Claude Code model"]',n=>n.value),'claude-opus-5-5');
+ assert((await p.$eval('.set-adv',n=>n.textContent)).includes('On the Claude Code login, Build uses the Claude Code model above.'));
+ await p.$eval('[aria-label="Claude Code model"]',n=>{n.value='';}); await p.type('[aria-label="Claude Code model"]','claude-sonnet-5-5'); await p.keyboard.press('Enter');
+ await p.waitForFunction(()=>window.BarnabySettings.data.brain.worker_model==='claude-sonnet-5-5');
+ assert(writes.some(x=>x.brain?.worker_model==='claude-sonnet-5-5'),'The model is saved as brain.worker_model');
+ await p.click('[aria-label="Use your Claude Code login instead"]');
+ await p.waitForFunction(()=>!document.querySelector('[aria-label="Claude Code model"]'));
  await p.click('[data-s="voice"]');
  for(const label of ['Whisper model','Language','Microphone','Speaker','His voice','Speaking speed','Echo cancellation','Noise suppression','Hands-free','Wake phrase'])assert(await p.$(`[aria-label="${label}"]`),`Missing ${label} control`);
  assert((await p.$eval('.set-body > .set-note',n=>n.textContent)).includes('WHISPER_LANGUAGE'),'Voice names its locked setting');

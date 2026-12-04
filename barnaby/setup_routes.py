@@ -174,6 +174,9 @@ def validate_patch(body):
             if path == 'voice.whisper_model':
                 from voice.settings import WHISPER_MODELS
                 if value not in WHISPER_MODELS: raise HTTPException(422,'Unknown Whisper model.')
+            if path in ('brain.worker_model','brain.builder_model'):     # empty: back to the default
+                if len(value) > 200 or any(c.isspace() or not c.isprintable() for c in value.strip()):
+                    raise HTTPException(422,'A model id is text with no spaces, such as claude-sonnet-5-5.')
             out[mapping[section][field]] = value
     return out
 

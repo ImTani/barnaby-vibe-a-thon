@@ -55,7 +55,7 @@
   const ENV_CONTROL = {
     BARNABY_WORKER_BACKEND: '[aria-label="Use your Claude Code login instead"], .set-link', BARNABY_PROVIDER: '[name="set-prov"]',
     BARNABY_PROVIDER_MODEL: '[aria-label="Model"]', BARNABY_PROVIDER_BASE_URL: '[aria-label="Base URL"]',
-    BARNABY_BUILDER_MODEL: '[aria-label="Build writer model"]', BARNABY_LISTEN: '[aria-label="Listening engine"]',
+    BARNABY_BUILDER_MODEL: '[aria-label="Build writer model"]', BARNABY_WORKER_MODEL: '[aria-label="Claude Code model"]', BARNABY_LISTEN: '[aria-label="Listening engine"]',
     WHISPER_MODEL: '[aria-label="Whisper model"]', WHISPER_DEVICE: '[aria-label="Whisper device"]', WHISPER_LANGUAGE: '[aria-label="Language"]',
     SHERPA_WS_URL: '[aria-label="Sherpa server address"]', GROQ_STT_MODEL: '[aria-label="Groq model"]', BARNABY_WAKE: '[aria-label="Wake phrase"]',
     BARNABY_KOKORO_VOICE: '[aria-label="His voice"], [aria-label="Voice blend"]', BARNABY_SPEED: '[aria-label="Speaking speed"]',
@@ -434,14 +434,21 @@
       const f = cc.state !== 'ok' && fixBlock(cc.fix);
       ccRows.push(row('Login', f ? [st, f] : st, null, { stack: true, cls: 'sub' }));
     }
-    if (usingCC) ccRows.push(row('Test', 'Sends a short question through your Claude Code login.', testControl('brain', 'Test the brain')));
+    if (usingCC) {
+      // the login's model, for conversation and for Build; cleared, the default applies again (the server shows it)
+      const wm = textField(b.worker_model, v => patch({ brain: { worker_model: v } }), { id: 'set-ccmodel', key: 'ccmodel', label: 'Claude Code model' });
+      ccRows.push(row('Model', 'The model he uses through your Claude Code login, for conversation and for Build. Clear it for the default.', wm, { for: 'set-ccmodel', cls: 'field' }));
+      ccRows.push(row('Test', 'Sends a short question through your Claude Code login.', testControl('brain', 'Test the brain')));
+    }
     box.append(group('Claude Code', ccRows));
     // Advanced: the Build tier's writer model (empty: the same as the brain)
     const adv = el('details', 'set-adv'); adv.open = !!b.builder_model || !!T.advOpen;
     adv.addEventListener('toggle', () => { T.advOpen = adv.open; });
     adv.append(el('summary', '', 'Advanced'));
     const bm = textField(b.builder_model, v => patch({ brain: { builder_model: v } }), { id: 'set-builder', key: 'builder', placeholder: 'Same as the brain', label: 'Build writer model' });
-    adv.append(group('', row('Build writer model', 'The model that writes new pieces of a system. Leave empty to use the same as the brain.', bm, { for: 'set-builder', cls: 'field' })));
+    adv.append(group('', row('Build writer model', usingCC
+      ? 'Used with a model provider. On the Claude Code login, Build uses the Claude Code model above.'
+      : 'The model that writes new pieces of a system. Leave empty to use the same as the brain.', bm, { for: 'set-builder', cls: 'field' })));
     box.append(adv);
   }
   // model ids the provider can use with tools, as suggestions (only if the server offers them)

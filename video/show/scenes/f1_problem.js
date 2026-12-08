@@ -1,17 +1,23 @@
-/* F1 and F2 as one, "The problem" (SHOW_PLAN.md, after the presenter's review). One step (F1.problem), about 15 s,
- * three parts in a row:
- *   the old code types in; its author's line fades, the code stays: "Software outlives the people who wrote it."
- *   the code steps away; three panels at three sizes, each "The people who built it moved on."
- *   a repo's files flow into a box marked Synapse, which puts out a column of tools, with "Synapse makes your systems
- *   agent-ready."; then Barnaby's mark arrives with "Barnaby is the agent." (it rings once), and it holds.
+/* F1 and F2 as one, "The problem" (SHOW_PLAN.md, after the presenter's review). Four beats, a step each, so the
+ * presenter moves it on as he says it: each plays its part and holds, and the next one moves at once.
+ *   F1.code      the old code types in; its author's line fades, the code stays: "Software outlives the people who
+ *                wrote it."
+ *   F1.panels    the code steps away; three panels at three sizes, each "The people who built it moved on."
+ *   F1.synapse   a repo's files flow into a box marked Synapse, which puts out a column of tools
+ *   F1.barnaby   "Synapse makes your systems agent-ready."; then Barnaby's mark arrives with "Barnaby is the agent."
+ *                (it rings once), and it holds.
  * A pure function of t: build() makes the DOM once; render() sets every animated property every frame. */
 (function () {
-  const START = 11.7, END = 26.2;
-  const T = { type: 12.1, cps: 110, nl: .05, author: 14.9, caption: 15.0, codeOut: 16.6,
-    panels: 16.9, gap: .3, panelsOut: 20.0,
-    folder: 20.4, box: 20.6, flow: 20.9, flowGap: .25, flowD: 1.0, link: 22.2, chips: 22.3, chipGap: .15,
-    line1: 22.9, line2: 24.4, ring: 24.6, hold: 25.6 };
-  LOOK.beat('F1.problem', 11.1, T.hold);               // from F3's held end: the tracks step away as this comes in
+  const START = 11.7, END = 25.6;
+  const T = { type: 12.1, cps: 110, nl: .05, author: 14.9, caption: 15.0, codeOut: 16.1,
+    panels: 16.4, gap: .3, panelsOut: 18.3,
+    folder: 18.7, box: 18.9, flow: 19.2, flowGap: .25, flowD: 1.0, link: 20.5, chips: 20.6, chipGap: .15,
+    line1: 22.3, line2: 23.8, ring: 24.0,
+    hold: [16.0, 18.2, 22.2, 25.0] };                  // each beat's held frame: everything in it settled
+  LOOK.beat('F1.code', 11.1, T.hold[0]);               // from F3's held end: the tracks step away as this comes in
+  LOOK.beat('F1.panels', T.hold[0], T.hold[1]);
+  LOOK.beat('F1.synapse', T.hold[1], T.hold[2]);
+  LOOK.beat('F1.barnaby', T.hold[2], T.hold[3]);
 
   const CODE = [
     'IDENTIFICATION DIVISION.',

@@ -29,13 +29,14 @@
  *    replay   a recorded run (ui/mock.js), held until its step comes up (paused=1), cards approved by themselves
  *             (auto=1), so it plays with no click. fixture=<name> is ui/fixtures/<name>.json: compose-ghar is the
  *             Ghar run, and turn=4 starts it at the replies and resolves (turns 1 to 3 already on screen, as they
- *             will be in the live app by then), so it plays on into the habit and Compose; speed=1.25 makes its
- *             41.5 s about 33 s.
+ *             will be in the live app by then), so it plays on into the habit and Compose. pace=talk paces it for
+ *             the audience to read along: each message 2.5 s and a little a word, each card 3.2 s before it says
+ *             yes, the Compose wait short; speed=2 only hurries the steps in between. About 57 s to "Done.".
  *    mock:*   the pages in video/show/mocks/ (1920x1080; {type: 'replay'} or R plays them again, {type: 'end'} or
  *             ?at=end is the settled last frame). One not written yet shows as blank paper. */
 window.SHOW_LIVE = {
   app: 'http://127.0.0.1:8700/',
-  replay: 'http://127.0.0.1:8700/?mock=1&fixture=compose-ghar&turn=4&paused=1&auto=1&speed=1.25',
+  replay: 'http://127.0.0.1:8700/?mock=1&fixture=compose-ghar&turn=4&paused=1&auto=1&speed=2&pace=talk',
   'mock:fabric': 'mocks/fabric.html',
   'mock:people': 'mocks/people.html',
   'mock:apispec': 'mocks/apispec.html',
@@ -50,32 +51,41 @@ window.SHOW_STEPS = (B => [
   { title: 'Who and what', film: B['F0.intro'],
     say: '"I\'m Tani, and this is Barnaby."\nHe\'s a voice-first agent that looks after the software a business already runs and grows it, with your yes.\nBuilt on Synapse, for Track 4, open innovation.' },
 
-  // 2 to 5. F3, the four tracks, one at a time
+  // 2 to 5b. F3, the four tracks, one at a time, then connected
   { title: 'Track 1', film: B['F3.track1'],
     say: 'Track 1: make a legacy app agent-ready, with Synapse\'s Auto mode.' },
   { title: 'Track 2', film: B['F3.track2'],
     say: 'Track 2: fuse many small functions into one smart tool, with Custom mode.' },
   { title: 'Track 3', film: B['F3.track3'],
     say: 'Track 3: a copilot across two systems, updated live with --discover.' },
-  { title: 'Track 4, all four connected', film: B['F3.track4'],
-    say: 'Each of these is a real job. A real business needs all of them, again and again: every time the system changes or someone asks for something new.\n"So I built Barnaby to do all four, connected, by himself, when the system needs it, and he asks first."' },
+  { title: 'Track 4, all four', film: B['F3.track4'],
+    say: 'Track 4: open innovation, something new on Synapse.\nEach of these is a real job. A real business needs all of them, again and again: every time the system changes or someone asks for something new.' },
+  // 5b. the four drawn together, and the line, only when the presenter says it
+  { title: 'All four, connected', film: B['F3.connected'],
+    say: '"So I built Barnaby to do all four, connected, by himself, when the system needs it, and he asks first."' },
 
-  // 6. F1 and F2 as one: the problem
-  { title: 'The problem', film: B['F1.problem'],
-    say: 'Software outlives the people who wrote it: COBOL in bank ATMs, a retailer\'s orders service, your own side project from 2019.\nSynapse makes it agent-ready; someone still has to work it.\n"Synapse makes your systems agent-ready. Barnaby is the agent. Let me show you."' },
+  // 6a to 6d. F1 and F2 as one: the problem, a step per beat, each held while it's said
+  { title: 'The problem: old code', film: B['F1.code'],
+    say: 'Software outlives the people who wrote it.' },
+  { title: 'The problem: three systems', film: B['F1.panels'],
+    say: 'COBOL in bank ATMs, a retailer\'s orders service, your own side project from 2019.' },
+  { title: 'The problem: Synapse', film: B['F1.synapse'],
+    say: 'Synapse makes it agent-ready; someone still has to work it.' },
+  { title: 'The problem: Barnaby', film: B['F1.barnaby'],
+    say: '"Synapse makes your systems agent-ready. Barnaby is the agent. Let me show you."' },
 
   // 7 to 11, live
   { title: 'Connect', live: 'app',
-    do: 'Click into Barnaby, then hold Space: "Barnaby, these are Ghar and Co.\'s orders service and helpdesk. Look after them."',
+    do: 'Click into Barnaby, then hold Space: "Barnaby, these are our orders service and our helpdesk. Look after them." (Not "Ghar and Co.": the listener mishears it.)',
     say: 'While he connects: Ghar & Co., two separate codebases. Synapse is reading both right now.\nHe starts with only what looks something up.' },
   { title: 'Ask, across both', live: 'app',
     do: 'Hold Space: "The Delhivery shipment to Bengaluru is three days late. Which customers are affected, and have any of them raised a ticket?"',
     say: 'That\'s the example question from your Track 3 problem statement.\nOne answer, from both systems.' },
   { title: 'Unlock', live: 'app',
-    do: 'Hold Space: "Refund their shipping charges." Click "Give him the key". Say "yes" to each refund.',
+    do: 'Hold Space: "Refund their shipping charges." Click "Yes, allow it". Say "yes" to each refund, or click each.',
     say: 'He knew a refund endpoint existed because Synapse had listed every endpoint.\nHe asks for that one key, and the rebuild takes under a second.\nMoney moves only with a yes.' },
   { title: 'Compose', live: 'replay',
-    do: 'Nothing: it plays.',
+    do: 'Nothing: it plays. About a minute, slow enough to read along.',
     say: '"This one\'s mocked: I can\'t run Compose on this machine today, and I\'ll tell you why in a minute."\nTwo replies, two resolves, and he notices the habit.\nSynapse\'s Custom mode fuses the helpdesk\'s own functions into one tool. That\'s Track 2, started by the agent.' },
   { title: 'Build, the ask', live: 'app',
     do: 'Click into Barnaby, then hold Space: "Which carrier has been late most often this month?"',

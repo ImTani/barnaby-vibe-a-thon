@@ -102,8 +102,8 @@ function blankPNG(buf) {
     ok('/ opens the show page', pj.url() === `${BASE}/video/show/show.html`, pj.url());
     ok('…and it connects to the show server', await until(() => window.SHOW && SHOW.online()));
     const steps = await pj.evaluate(() => SHOW.STEPS.map(s => ({ title: s.title, film: s.film || null, live: s.live || null })));
-    ok('the running order: 21 steps (the plan\'s 20, F5 in two), film and live where the plan says',
-      steps.length === 21 && steps.map(s => s.film ? 'F' : s.live === 'app' ? 'A' : s.live === 'replay' ? 'R' : 'M').join('') === 'FFFFFFAAARAFAAFFMMMMF',
+    ok('the running order: 25 steps (the plan\'s 20; F3\'s "connected" its own step, F1 in four, F5 in two), film and live where the plan says',
+      steps.length === 25 && steps.map(s => s.film ? 'F' : s.live === 'app' ? 'A' : s.live === 'replay' ? 'R' : 'M').join('') === 'FFFFFFFFFFAAARAFAAFFMMMMF',
       steps.map(s => s.title).join(' | '));
     ok('every film step has its segment from the scenes (no step left without one)', steps.filter(s => !s.live).every(s => s.film && s.film[1] > s.film[0]));
     let s = await T();
@@ -114,8 +114,8 @@ function blankPNG(buf) {
     ok('every live view a step uses is loading already, hidden and inert: the app, the replay, four mocks',
       Object.keys(s.views).join() === 'app,replay,mock:fabric,mock:people,mock:apispec,mock:slack' && Object.values(s.views).every(v => !v.on && v.inert && v.op === 0 && !v.shown), JSON.stringify(s.views));
     const srcs = await pj.evaluate(() => Object.fromEntries(Object.entries(SHOW.LIVES).map(([k, V]) => [k, { src: V.frame.getAttribute('src'), missing: !!V.missing }])));
-    ok('…the app at http://127.0.0.1:8700/; the replay by fixture name, held until its step, cards approving themselves',
-      srcs.app.src === `${LIVE}/` && /^http:\/\/127\.0\.0\.1:8700\/\?mock=1&fixture=[\w-]+(&turn=\d+)?&paused=1&auto=1(&speed=[\d.]+)?$/.test(srcs.replay.src), JSON.stringify(srcs));
+    ok('…the app at http://127.0.0.1:8700/; the replay by fixture name, held until its step, cards approving themselves, paced to be read (pace=talk)',
+      srcs.app.src === `${LIVE}/` && /^http:\/\/127\.0\.0\.1:8700\/\?mock=1&fixture=[\w-]+(&turn=\d+)?&paused=1&auto=1(&speed=[\d.]+)?&pace=talk$/.test(srcs.replay.src), JSON.stringify(srcs));
     ok('…each mock written so far loading from mocks/, none taken for missing', ['fabric', 'people', 'apispec', 'slack'].every(n => {
       const V = srcs['mock:' + n]; return written.has(n) ? V.src === `mocks/${n}.html` || V.src === `${BASE}/video/show/mocks/${n}.html` || V.src.endsWith(`mocks/${n}.html`) : V.missing && !V.src; }), JSON.stringify(srcs));
     ok('GET /api/mocks lists the mock pages written', JSON.stringify((await (await fetch(`${BASE}/api/mocks`)).json()).mocks) === JSON.stringify([...written].sort()));
@@ -165,20 +165,52 @@ function blankPNG(buf) {
     await pj.keyboard.press('ArrowLeft'); await pj.keyboard.press('ArrowRight');
     ok('…and the keys still drive the show (back, then next to step 2)', await until(() => SHOW.P.cur === 1 && !!SHOW.P.play), JSON.stringify(await T()));
 
-    const PROB = at('The problem');
+    // F3's last two beats: all four lit with no line yet; then, on its own step, the four connected and the line
+    const claimOn = () => pj.evaluate(() => { const e = [...document.querySelectorAll('#scene-f3-tracks .read')].find(x => x.textContent === 'Barnaby does all four, connected.');
+      return !!e && getComputedStyle(e).visibility === 'visible' && +getComputedStyle(e).opacity > .99; });
+    const T4 = at('Track 4, all four'), CONN = at('All four, connected');
+    ok('"All four, connected" is its own step, right after "Track 4, all four", continuing its segment', CONN === T4 + 1 && F(CONN)[0] === F(T4)[1], JSON.stringify([F(T4), F(CONN)]));
+    await goto(T4);
+    ok('…on "Track 4, all four", all four cards lit and the line not in yet', await until(b => SHOW.P.t === b && !SHOW.P.play, F(T4)[1], 6000) && !(await claimOn()) && await pj.evaluate(() => {
+      const cards = [...document.querySelectorAll('#scene-f3-tracks .pg > div')].filter(e => /^Track \d/.test((e.querySelector('.caps') || {}).textContent || ''));
+      return cards.length === 4 && cards.every(c => +getComputedStyle(c).opacity === 1) && cards[3].textContent.includes('Open innovation'); }));
+    await pj.keyboard.press('ArrowRight');
+    ok('…Next plays on to "All four, connected" (no fade through) and holds with the line in',
+      await until(i => SHOW.P.cur === i && !!SHOW.P.play, CONN) && !(await T()).fade && await until(b => SHOW.P.t === b && !SHOW.P.play, F(CONN)[1], 6000) && await claimOn(), JSON.stringify(await T()));
+
+    const PROB = at('The problem: old code');
     await goto(PROB - 1);
     await until(b => SHOW.P.t === b, F(PROB - 1)[1]);
     await pj.keyboard.press('ArrowRight');
-    ok('"The problem" plays on from Track 4\'s held frame (one step, no fade through)', await until(i => SHOW.P.cur === i && !!SHOW.P.play, PROB) && !(await T()).fade);
+    ok('"The problem: old code" plays on from the four tracks\' held frame (no fade through)', await until(i => SHOW.P.cur === i && !!SHOW.P.play, PROB) && !(await T()).fade);
     await wait(1800);
     s = await T();
     const typed = await pj.evaluate(() => document.querySelector('#scene-f1-problem .code').textContent.trim().length);
     ok('…the old code typing in', s.playing && s.t > F(PROB)[0] + 1.4 && s.t < F(PROB)[0] + 3 && typed > 20, JSON.stringify({ t: s.t, typed }));
+    // the problem, a step per beat, each held while it's said: Next plays on from the held frame (no fade through)
+    const f1 = q => pj.evaluate(q => [...document.querySelectorAll('#scene-f1-problem ' + q)].map(e => +(+getComputedStyle(e).opacity).toFixed(2)).join(), q);
+    ok('…then holds on the old code, with "Software outlives the people who wrote it."', await until(b => SHOW.P.t === b && !SHOW.P.play, F(PROB)[1], 6000) && await pj.evaluate(() => {
+      const c = [...document.querySelectorAll('#scene-f1-problem .read')].find(e => e.textContent === 'Software outlives the people who wrote it.'); return !!c && getComputedStyle(c).opacity === '1'; }), JSON.stringify(await T()));
+    for (const [k, title, held, what] of [
+      [1, 'The problem: three systems', async () => await f1('.read.b') === '1,1,1', 'the three panels in'],
+      [2, 'The problem: Synapse', async () => await f1('.abs.code') === '1,1,1,1,1,1' && await f1('.read.i2') === '0', 'Synapse and its six tools in, its line not yet'],
+      [3, 'The problem: Barnaby', async () => await f1('.read.i2') === '1' && await pj.evaluate(() => getComputedStyle(document.querySelector('#scene-f1-problem .hero').parentElement).opacity === '1'),
+        '"Synapse makes your systems agent-ready." and "Barnaby is the agent." in'],
+    ]) {
+      await pj.keyboard.press('ArrowRight');
+      ok(`Next to "${title}": plays on from the last beat's held frame (no fade through), then holds: ${what}`, at(title) === PROB + k
+        && await until(i => SHOW.P.cur === i && !!SHOW.P.play, PROB + k) && !(await T()).fade && await until(b => SHOW.P.t === b && !SHOW.P.play, F(PROB + k)[1], 6000) && await held(),
+        JSON.stringify({ ...(await T()), views: undefined }));
+    }
+    await pj.keyboard.press('ArrowLeft');
+    await until(i => SHOW.P.cur === i, PROB + 2);
+    await pj.keyboard.press('ArrowRight');                         // Barnaby again, playing this time when Next comes
+    await until(i => SHOW.P.cur === i && !!SHOW.P.play, PROB + 3);
     const replayBefore = await replay.evaluate(() => document.querySelectorAll('#messages > *').length);
+    const CONNECT = at('Connect'), PROB_END = CONNECT - 1;          // the problem's last step, playing when Next comes
     await POST('next');
-    const CONNECT = at('Connect');
     ok('POST next to Connect (app): its view fades in, no longer inert; the film under it snapped to its held end', await until(i => SHOW.P.cur === i && SHOW.P.live === 'app', CONNECT)
-      && await wait(500).then(T).then(x => x.views.app.on && !x.views.app.inert && x.views.app.op === 1 && !x.views.replay.on && x.t === F(PROB)[1]), JSON.stringify(await T()));
+      && await wait(500).then(T).then(x => x.views.app.on && !x.views.app.inert && x.views.app.op === 1 && !x.views.replay.on && x.t === F(PROB_END)[1]), JSON.stringify(await T()));
     const rendered = await app.waitForFunction(() => { const m = document.querySelector('main.grid'), t = document.querySelector('header.top');
       return document.readyState === 'complete' && m && t && m.getBoundingClientRect().height > 300 && document.body.innerText.trim().length > 20; }, { timeout: 8000, polling: 100 }).then(() => true, () => false);
     const ainfo = await app.evaluate(() => ({ w: innerWidth, h: innerHeight, title: document.title }));
@@ -308,11 +340,11 @@ function blankPNG(buf) {
       say: document.getElementById('say').textContent, next: document.getElementById('next-up').textContent, timer: document.getElementById('timer').textContent,
       list: [...document.querySelectorAll('#list button')].map(x => x.className.includes('cur') ? '*' + x.textContent : x.textContent), nextBtn: document.getElementById('next').firstChild.textContent }));
     const pvUntil = (fn, arg, ms = 4000) => pv.waitForFunction(fn, { timeout: ms, polling: 50 }, arg).then(() => true, () => false);
-    await pvUntil(n => document.getElementById('dot').classList.contains('ok') && document.getElementById('pos').textContent === `Step ${n} of 21`, COMPOSE + 1);
+    await pvUntil(n => document.getElementById('dot').classList.contains('ok') && document.getElementById('pos').textContent === `Step ${n} of 25`, COMPOSE + 1);
     let v = await V();
-    ok('presenter view: connected, on Compose: its position, kind, cue and notes', v.dot && v.pos === `Step ${COMPOSE + 1} of 21` && v.title === 'Compose' && v.kind === 'REPLAY' && v.do.includes('Nothing: it plays.') && /This one.s mocked/.test(v.say), JSON.stringify(v));
+    ok('presenter view: connected, on Compose: its position, kind, cue and notes', v.dot && v.pos === `Step ${COMPOSE + 1} of 25` && v.title === 'Compose' && v.kind === 'REPLAY' && v.do.includes('Nothing: it plays.') && /This one.s mocked/.test(v.say), JSON.stringify(v));
     ok('…the next step\'s title and the first line of its notes', /Next \(live app\): Build, the ask/.test(v.next) && /nothing in its code can\.$/.test(v.next), v.next);
-    ok('…all 21 steps to jump to, this one marked, the mocks named MOCK', v.list.length === 21 && v.list[COMPOSE].startsWith(`*${COMPOSE + 1}Compose`) && v.list.filter(x => /MOCK$/.test(x)).length === 4, JSON.stringify(v.list));
+    ok('…all 25 steps to jump to, this one marked, the mocks named MOCK', v.list.length === 25 && v.list[COMPOSE].startsWith(`*${COMPOSE + 1}Compose`) && v.list.filter(x => /MOCK$/.test(x)).length === 4, JSON.stringify(v.list));
     ok('…the timer against 7:00', /^\d+:\d\d \/ 7:00$/.test(v.timer), v.timer);
     const tc = await pv.evaluate(() => [0, 359, 360, 404, 405, 500].map(x => PRESENTER.timerClass(x)));
     ok('…amber from 6:00, red from 6:45', tc.join() === ',,warn,warn,over,over', tc.join());
@@ -370,7 +402,7 @@ function blankPNG(buf) {
       if (!held) ok(`film step ${i + 1} (${st.title}) lands on its held end`, false, JSON.stringify(await T()));
       shots.push(name);
     }
-    ok(`every film step's held frame screenshotted (${shots.length})`, shots.length === 10, shots.join(', '));
+    ok(`every film step's held frame screenshotted (${shots.length})`, shots.length === 14, shots.join(', '));
 
     // a mock not written yet: a show page whose slack mock points at a page that isn't there
     const pm = await b.newPage(); watch(pm);

@@ -29,7 +29,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 from voice.talk import TalkEndFrame
 
-WAKE = re.compile(r"^\s*(hey|hi|okay|ok)?[\s,]*(barnaby|barney|barnab[ey]e?)[\s,.!?]*", re.I)
+WAKE = re.compile(r"^\s*(hey|hi|okay|ok)?[\s,]*(barnaby|barney|barny|barnab[ey]e?)[\s,.!?]*", re.I)
 YES = re.compile(r"^\s*(yes|yeah|yep|yup|sure|please do|do it|go ahead|go on|approve[d]?|confirm(ed)?|that'?s fine|ok(ay)?)\b", re.I)
 NO = re.compile(r"^\s*(no|nope|don'?t|do not|cancel|not now|stop|decline|leave it)\b", re.I)
 
@@ -96,7 +96,7 @@ class BarnabyBridge(FrameProcessor):
             logger.info(f"bridge: let go (held={self._held}), heard {self._heard!r}")
             self._held, self._heard = False, []
             if text:
-                self._spawn(self._on_utterance(text))
+                self._spawn(self._on_utterance(text, held=True))
             return
         elif isinstance(frame, TranscriptionFrame) and direction == FrameDirection.DOWNSTREAM:
             if self._held:
@@ -112,19 +112,22 @@ class BarnabyBridge(FrameProcessor):
         self._requests.add(task)
         task.add_done_callback(self._requests.discard)
 
-    async def _on_utterance(self, text: str):
+    async def _on_utterance(self, text: str, held: bool = False):
         try:
-            await self._utterance(text)
+            await self._utterance(text, held)
         except asyncio.CancelledError:
             logger.warning(f"bridge: passing on {text!r} was cancelled")
             raise
         except Exception as e:  # noqa: BLE001  (never silently: a lost request is the worst failure here)
             logger.exception(f"bridge: couldn't pass on {text!r}: {e!r}")
 
-    async def _utterance(self, text: str):
+    async def _utterance(self, text: str, held: bool = False):
         woke = bool(WAKE.match(text))
         text = WAKE.sub("", text).strip()
-        if (self._require_wake and not woke) or not text:
+        if not text:
+            return
+        if self._require_wake and not woke and not held:    # holding to talk is the gate; the phrase is for open mic
+            logger.info(f"bridge: no wake phrase, ignored {text!r}")
             return
         async with httpx.AsyncClient(timeout=10) as c:
             pending = (await c.get(f"{self._core}/api/state")).json().get("approvals", [])

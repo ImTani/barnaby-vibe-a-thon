@@ -132,9 +132,10 @@ body.s-growing .status .dot, body.s-listening .status .dot { display: block; }
 .icon-btn { width: 32px; padding: 0; justify-content: center; }
 body.no-system .icon-btn.panel { display: none; }   /* first run: nothing for the side panel to show yet */
 
-/* ── the column: his words, his work and the cards, in time order ── */
+/* ── the column: his words, his work and the cards, in time order (its scrollbar space is always kept, on both
+   sides, so opening a long row never pushes the column sideways) ── */
 main.grid {
-  grid-area: main; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+  grid-area: main; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; display: flex; flex-direction: column;
   padding: 28px max(var(--pad), calc((100% - var(--col)) / 2)) 0;
 }
 main.grid::after { content: ""; flex: none; height: 28px; order: 2147483600; }   /* the gap above the composer, as content */
@@ -860,6 +861,11 @@ body.overlay .input { margin-bottom: 10px; }
 .ab > .qa { grid-column: 2 / -1; justify-self: end; }
 .irow .has-qa > .qa { width: fit-content; }
 .qa.inline { display: inline-flex; margin-top: 0; vertical-align: baseline; }
+/* …and they look like what they are: a small outlined button under the row's words (Take the key back, Undo), not a
+   heading floating below it */
+.qa { width: fit-content; margin-top: 6px; padding: 3px 11px; border: 1px solid var(--line); border-radius: 999px;
+  font: 500 13.5px/1.4 var(--ui); color: var(--ink-2); }
+.qa:hover { background: var(--surface-2); color: var(--ink); }
 .err-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-left: 28px; }
 .msg.error .err-acts .set-btn:not(.primary) { background: var(--surface); }
 /* Settings links within receipts keep the surrounding sentence's text metrics and flow. */

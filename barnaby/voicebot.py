@@ -132,7 +132,7 @@ class VoiceBot:
         extra = {"BARNABY_LISTEN": listen, "WHISPER_DEVICE": store.get("WHISPER_DEVICE"),
                  "BARNABY_VOICE": store.get("BARNABY_VOICE"), "PYTHONIOENCODING": "utf-8",
                  "BARNABY_CORE": core, "PIPECAT_ALLOWED_ORIGINS": core_origins(core), "BARNABY_STATE": str(STATE)}
-        for name in ("WHISPER_MODEL", "WHISPER_LANGUAGE", "GROQ_STT_MODEL", "BARNABY_KOKORO_VOICE", "BARNABY_SPEED", "BARNABY_WAKE"):
+        for name in ("WHISPER_MODEL", "WHISPER_LANGUAGE", "GROQ_STT_MODEL", "BARNABY_KOKORO_VOICE", "BARNABY_SPEED", "BARNABY_WAKE", "BARNABY_SPEAK"):
             extra[name] = store.get(name)
         if store.get("SHERPA_WS_URL"):
             extra["SHERPA_WS_URL"] = store.get("SHERPA_WS_URL")

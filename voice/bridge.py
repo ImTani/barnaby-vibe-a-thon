@@ -54,15 +54,18 @@ NARRATE = {
 
 
 class BarnabyBridge(FrameProcessor):
-    def __init__(self, core: str = "http://127.0.0.1:8700", require_wake: bool = False, acknowledge: bool = True, **kwargs):
+    def __init__(self, core: str = "http://127.0.0.1:8700", require_wake: bool = False, acknowledge: bool = True,
+                 speak: bool = True, **kwargs):
         super().__init__(**kwargs)
         self._core = core.rstrip("/")
         self._require_wake = require_wake
         self._acknowledge = acknowledge
+        self._speak = speak                             # Settings > Voice > Speak his replies (off: he only shows them)
         self._listener: asyncio.Task | None = None
         self._since = time.time()
         self._last_spoke = 0.0
         self._rot = {k: itertools.count() for k in [i[0] for i in INTENTS] + [str(k) for k in NARRATE]}
+        self._requests: set[asyncio.Task] = set()       # spoken requests on their way to the core
         self._held = False                              # hold-to-talk (voice/talk.py): pauses don't send, letting go does
         self._heard: list[str] = []
 
@@ -77,6 +80,8 @@ class BarnabyBridge(FrameProcessor):
 
     async def _say(self, text: str):
         self._last_spoke = time.time()
+        if not self._speak:
+            return
         await self.push_frame(TTSSpeakFrame(text))
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
@@ -88,18 +93,35 @@ class BarnabyBridge(FrameProcessor):
             self._listener.cancel()
         elif isinstance(frame, TalkEndFrame):           # you let go and every word is in: one request
             text = " ".join(t.strip() for t in self._heard if t.strip())
+            logger.info(f"bridge: let go (held={self._held}), heard {self._heard!r}")
             self._held, self._heard = False, []
             if text:
-                await self._on_utterance(text)
+                self._spawn(self._on_utterance(text))
             return
         elif isinstance(frame, TranscriptionFrame) and direction == FrameDirection.DOWNSTREAM:
             if self._held:
                 self._heard.append(frame.text)
             else:
-                await self._on_utterance(frame.text)
+                self._spawn(self._on_utterance(frame.text))
         await self.push_frame(frame, direction)
 
+    def _spawn(self, coro):
+        """Pass a request on in a task of its own, outside the frame being processed: the pipeline may cancel a
+        frame's processing (an interruption), and that must never take a spoken request with it."""
+        task = asyncio.create_task(coro)
+        self._requests.add(task)
+        task.add_done_callback(self._requests.discard)
+
     async def _on_utterance(self, text: str):
+        try:
+            await self._utterance(text)
+        except asyncio.CancelledError:
+            logger.warning(f"bridge: passing on {text!r} was cancelled")
+            raise
+        except Exception as e:  # noqa: BLE001  (never silently: a lost request is the worst failure here)
+            logger.exception(f"bridge: couldn't pass on {text!r}: {e!r}")
+
+    async def _utterance(self, text: str):
         woke = bool(WAKE.match(text))
         text = WAKE.sub("", text).strip()
         if (self._require_wake and not woke) or not text:
@@ -108,10 +130,12 @@ class BarnabyBridge(FrameProcessor):
             pending = (await c.get(f"{self._core}/api/state")).json().get("approvals", [])
             if pending and (YES.match(text) or NO.match(text)):
                 card = pending[-1]
-                await c.post(f"{self._core}/api/approvals/{card['id']}",
-                             json={"approved": bool(YES.match(text)), "via": "voice"})
+                r = await c.post(f"{self._core}/api/approvals/{card['id']}",
+                                 json={"approved": bool(YES.match(text)), "via": "voice"})
+                logger.info(f"bridge: answered card {card['id']} by voice ({text!r}) -> {r.status_code}")
                 return
             r = await c.post(f"{self._core}/api/ask", json={"text": text})
+            logger.info(f"bridge: asked {text!r} -> {r.status_code} {r.text[:200] if r.status_code >= 400 else ''}")
             if r.status_code == 409:
                 await self._say("One moment, I'm still on the last request.")
                 return

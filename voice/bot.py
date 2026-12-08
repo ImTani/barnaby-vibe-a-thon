@@ -89,7 +89,8 @@ def make_tts():
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     stt, tts = make_stt(), make_tts()
-    bridge = BarnabyBridge(core=CORE, require_wake=store.get("BARNABY_WAKE", "0") == "1")
+    bridge = BarnabyBridge(core=CORE, require_wake=store.get("BARNABY_WAKE", "0") == "1",
+                           speak=store.get("BARNABY_SPEAK", "1").lower() not in ("0", "false", "no", "off"))
     processors = [transport.input()]
     if store.get("BARNABY_LISTEN") in ("whisper", "groq"):
         from pipecat.audio.vad.silero import SileroVADAnalyzer

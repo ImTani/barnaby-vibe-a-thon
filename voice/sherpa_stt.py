@@ -84,6 +84,7 @@ class SherpaSTTService(STTService):
         async with self._finish_lock:
             await asyncio.sleep(0.25)                    # the last audio still in flight reaches the server first
             ws, task = self._ws, self._recv_task
+            logger.info(f"sherpa STT finish: connection {'open' if ws and task and not task.done() else 'none'}")
             if ws and task and not task.done():
                 self._finishing = True
                 try:
@@ -100,6 +101,7 @@ class SherpaSTTService(STTService):
             if self._last_partial:                       # words the server never marked final are still words
                 text, self._last_partial = self._last_partial, ""
                 await self.push_frame(TranscriptionFrame(text, self._user_id, time_now_iso8601(), finalized=True))
+            logger.info("sherpa STT finish: done, TalkEndFrame pushed")
             await self.push_frame(TalkEndFrame())
 
     async def run_stt(self, audio: bytes):

@@ -68,6 +68,7 @@ DEFAULTS: dict[str, str] = {
     "WHISPER_LANGUAGE": "en",
     "GROQ_STT_MODEL": "whisper-large-v3-turbo",
     "BARNABY_WAKE": "0",
+    "BARNABY_SPEAK": "1",                      # he says his replies aloud (0: he only shows them; he still listens)
     "BARNABY_KOKORO_VOICE": "bm_george:75,bm_fable:25",
     "BARNABY_SPEED": "1.06",
     "BARNABY_VOICE": "kokoro",

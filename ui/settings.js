@@ -90,7 +90,7 @@
         builder_model: brain.builder_model || '', worker_model: brain.worker_model || '', claude_code: brain.claude_code || null },
       synapse: { cli: (d.synapse || {}).cli || {}, compose_key: (d.synapse || {}).compose_key || {},
         compose: Object.assign({ via: 'provider', model: '', ready: false, detail: '', state: 'warn', fix: '', route: '', uses_model: '' }, (d.synapse || {}).compose || {}) },
-      voice: Object.assign({ listen: 'whisper', sherpa_url: '', voice: 'kokoro', whisper_device: 'auto', whisper_model: 'large-v3-turbo', whisper_language: 'en', kokoro_voice: 'bm_george:75,bm_fable:25', speed: 1.06, wake: false, bot: {} }, d.voice || {}),
+      voice: Object.assign({ listen: 'whisper', sherpa_url: '', voice: 'kokoro', whisper_device: 'auto', whisper_model: 'large-v3-turbo', whisper_language: 'en', kokoro_voice: 'bm_george:75,bm_fable:25', speed: 1.06, wake: false, speak: true, bot: {} }, d.voice || {}),
       approvals: Object.assign({ voice_yes_for_writes: true, auto_approve: '' }, d.approvals || {}),
       look: Object.assign({ theme: 'light' }, d.look || {}),
       keys: d.keys || {}, locked: d.locked || [],
@@ -567,7 +567,8 @@
     const vsel = selectField('His voice', isCustom ? '__custom' : v.kokoro_voice,
       [{ id: BLEND, label: 'Barnaby (George and Fable)' }, ...voices, { id: '__custom', label: 'Custom blend…' }],
       x => { if (x === '__custom') { T.customVoice = true; render(); } else { T.customVoice = false; patch({ voice: { kokoro_voice: x } }); } });
-    const voiceRows = [row('Voice', 'Kokoro, on this computer.', vsel)];
+    const voiceRows = [row('Speak his replies', 'He says his replies aloud. Off, he only shows them, and still listens.',
+      toggle(v.speak !== false, 'Speak his replies', x => patch({ voice: { speak: x } }))), row('Voice', 'Kokoro, on this computer.', vsel)];
     if (isCustom) voiceRows.push(row('Blend', 'Voices and their weights, for example bm_george:75,bm_fable:25.',
       textField(v.kokoro_voice, x => patch({ voice: { kokoro_voice: x } }), { label: 'Voice blend', key: 'blend', mono: true, placeholder: BLEND }), { cls: 'field' }));
     const speedVal = Number(v.speed) || 1.06;

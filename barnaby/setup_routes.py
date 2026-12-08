@@ -24,7 +24,7 @@ async def json_body(request):
 
 VOICE_FIELDS = {'listen':'BARNABY_LISTEN','sherpa_url':'SHERPA_WS_URL','whisper_device':'WHISPER_DEVICE',
  'voice':'BARNABY_VOICE','whisper_model':'WHISPER_MODEL','whisper_language':'WHISPER_LANGUAGE',
- 'groq_model':'GROQ_STT_MODEL','kokoro_voice':'BARNABY_KOKORO_VOICE','speed':'BARNABY_SPEED','wake':'BARNABY_WAKE'}
+ 'groq_model':'GROQ_STT_MODEL','kokoro_voice':'BARNABY_KOKORO_VOICE','speed':'BARNABY_SPEED','wake':'BARNABY_WAKE','speak':'BARNABY_SPEAK'}
 
 
 def cli_state():
@@ -87,6 +87,7 @@ def payload():
     saved = saved_brain()           # what Settings saved; a brain change runs from the next turn on
     voice = {field:store.get(name) for field,name in VOICE_FIELDS.items()}
     voice['wake'] = voice['wake'].lower() not in ('0','false','no','off','')
+    voice['speak'] = voice['speak'].lower() not in ('0','false','no','off')
     voice['bot'] = bot_status()
     return {'ready': b['ready'], 'brain':{'mode':saved['mode'],
       'provider':{'id':saved['provider'],'model':saved['model'],'base_url':saved['base_url']},
@@ -150,7 +151,7 @@ def validate_patch(body):
                 continue
             if field not in mapping[section]: raise HTTPException(422,f'Unknown setting: {path}')
             if path in choices and value not in choices[path]: raise HTTPException(422,f'Invalid {path}.')
-            if path in ('voice.wake','approvals.voice_yes_for_writes'):
+            if path in ('voice.wake','voice.speak','approvals.voice_yes_for_writes'):
                 if not isinstance(value,bool): raise HTTPException(422,f'{path} must be true or false.')
                 value = '1' if value else '0'
             elif path == 'voice.speed':

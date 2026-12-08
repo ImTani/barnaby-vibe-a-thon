@@ -733,7 +733,8 @@
     if (cat === 'message' && /mail/i.test(String((techArgs(a) || {}).channel || ''))) return 'An email to a customer';
     return CATS[cat].tier;
   }
-  const verbLabel = (a, cat) => { const v = a.verb || CATS[cat].verb; return cat === 'key' ? upperFirst(v) : `Yes, ${v}`; };
+  // a key's button says what you're agreeing to in your own words ("Yes, allow it"); the film keeps "Give him the key"
+  const verbLabel = (a, cat) => { const v = a.verb || CATS[cat].verb; return cat === 'key' ? (FILM ? upperFirst(v) : 'Yes, allow it') : `Yes, ${v}`; };
   // what a key opens and what stays locked: from the approval (opens, stays_locked), else from the system's own list
   function endpointOfCard(a) {
     const m = /^(GET|POST|PUT|PATCH|DELETE) (\S+)/.exec(a.technical || ''); if (!m) return null;
@@ -1313,7 +1314,17 @@
     },
     get words() { return [H.done, H.part].filter(Boolean).join(' '); },
   };
-  function quiet(ms) { if (FILM) return; clearTimeout(H.quiet); H.quiet = setTimeout(hearClear, ms); }
+  // nothing landed a few seconds after you stopped (he was busy, or the words never reached him): what he heard isn't
+  // lost; it moves into the ask field, ready to send with Enter or to edit, unless you've already typed something there
+  function quiet(ms) { if (FILM) return; clearTimeout(H.quiet); H.quiet = setTimeout(hearExpire, ms); }
+  function hearExpire() {
+    const words = [H.done, H.part].filter(Boolean).join(' ').trim(), field = $('#ask-input');
+    hearClear();
+    if (!words || !field || field.value.trim() || H.held) return;
+    field.value = words;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.focus(); field.setSelectionRange(words.length, words.length);
+  }
   // film: the words of a line as the actor speaks them. tokens: the line as written ("Right. Barnaby, is it?"); timed:
   // the voice's words with their times ([["right", 0, .48], …], video/v2/audio/voice/words.json). Each written word
   // gets the start of the spoken word it matches, in order; one with no match (a word the aligner missed) is spaced

@@ -1,12 +1,13 @@
 # Barnaby's stage show: the show server (127.0.0.1:9000), then two Chrome windows: the show (monitor 1, full screen)
 # and the presenter view (a normal window: drag it to monitor 2). It never starts or stops Barnaby: start him first
 # (serve, on :8700). The presenter view's pre-flight says whether he answers.
-#   .\scripts\show.ps1            the show in kiosk mode (full screen on the main monitor, no browser UI; Alt+F4 closes)
+#   .\scripts\show.ps1            the show server only: open the show and presenter URLs in your own browser
+#   .\scripts\show.ps1 -Browser   the show in kiosk mode (full screen on the main monitor, no browser UI; Alt+F4 closes)
 #   .\scripts\show.ps1 -Window    the show in a normal window (rehearsal, or to share it in Meet as a tab; F: full screen)
 #   .\scripts\show.ps1 -Default   both as new windows of your everyday Chrome (no profile of their own, no kiosk), so
 #                                 Meet in that Chrome can share the show as a tab, sound and all. Its autoplay rule
 #                                 holds sound until a first click: click the show once (pre-flight says when it's armed)
-#   .\scripts\show.ps1 -NoBrowser the show server only
+#   .\scripts\show.ps1 -NoBrowser the show server only (the default now; kept so old commands still work)
 #   .\scripts\show.ps1 -Stop      stop the show server and both windows (Barnaby is left running)
 # Each window is its own Chrome, with its own profile under .cache (chrome-show, chrome-presenter), so kiosk mode
 # can't take the presenter view full screen too. The show's Chrome allows autoplay, so Barnaby's voice needs no click.
@@ -14,7 +15,7 @@
 # profile keeps the answer. To share the show in Meet as a tab (with its sound), Meet must run in the show's Chrome:
 # use -Window and open Meet in that Chrome (Ctrl+N), or use -Default (the Chrome Meet already runs in).
 # -Stop never closes your everyday Chrome: close the two -Default windows yourself.
-param([switch]$Stop, [switch]$Window, [switch]$Default, [switch]$NoBrowser, [int]$Port = 9000)
+param([switch]$Stop, [switch]$Browser, [switch]$Window, [switch]$Default, [switch]$NoBrowser, [int]$Port = 9000)
 $ErrorActionPreference = "Stop"
 
 $root    = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -67,7 +68,7 @@ catch { Write-Warning "Barnaby isn't answering at http://127.0.0.1:8700. Start h
 
 $showUrl = "http://127.0.0.1:$Port/video/show/show.html"
 $presenterUrl = "http://127.0.0.1:$Port/presenter"
-if (-not $NoBrowser) {
+if (($Browser -or $Window -or $Default) -and -not $NoBrowser) {   # opening windows is opt-in: your own browser has the mic allowed
   if (-not $chrome) { throw "Chrome not found; open $showUrl and $presenterUrl yourself." }
   if ($Default) {
     # your everyday Chrome, as it is: new windows in it (a running Chrome takes them over; flags that need a fresh

@@ -82,7 +82,7 @@ window.SHOW_STEPS = (B => [
   // 7 to 11, live
   { title: 'Connect', live: 'app', at: '1:00',
     do: 'Click into Barnaby, hold Space: "Barnaby, these are our orders service and our helpdesk. Can you look after them?" Let go and it sends. (Not "Ghar and Co.": the listener mishears it.)',
-    say: 'His brain is whatever model you give him. Today it\'s Claude, through my Claude Code login.\nWhile he connects: two separate codebases, Ghar & Co.\'s orders service and its helpdesk. Synapse is reading both right now.\nHe starts with only what looks things up.\n→ So let\'s ask him something that needs both.' },
+    say: 'His brain is whatever model you give him. Today it\'s Claude, through my Claude Code login.\nWhile he connects: two separate codebases, Ghar & Co.\'s orders service and its helpdesk. Synapse is reading both right now.\nAt first he can only look things up. Anything that changes something needs a key from me.\n→ So let\'s ask him something that needs both.' },
   { title: 'Ask, across both', live: 'app', at: '1:35',
     do: 'Hold Space: "The Delhivery shipment to Bengaluru is three days late. Which customers are affected, and have any of them raised a ticket?"',
     say: 'That\'s the example question from the Track 3 problem statement.\nThe late shipments, the three customers on them, who has written in, and whose desk each ticket is on. One answer, from both systems.\n→ They\'re owed something. Let\'s refund them.' },

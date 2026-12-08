@@ -1,0 +1,30 @@
+/* Ghar & Co. internal pages */
+:root { --ink: #1f2933; --muted: #616e7c; --line: #e4e7eb; --bg: #f7f7f5; --accent: #9a3412; --warn: #b42318; --ok: #1b6e3a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 28px; background: #fff; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; font-size: 18px; color: var(--accent); }
+.brand span { color: var(--ink); font-weight: 500; margin-left: 6px; }
+.meta { color: var(--muted); font-size: 13px; }
+.meta .live { margin-left: 10px; }
+main { padding: 20px 28px 40px; max-width: 1280px; }
+h2 { font-size: 15px; margin: 28px 0 8px; }
+.stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.stats div { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
+.stats b { display: block; font-size: 22px; }
+.stats span { color: var(--muted); font-size: 12px; }
+.stats .warn b { color: var(--warn); }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); background: #fbfbfa; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.empty { color: var(--muted); font-style: italic; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #eef0f2; color: var(--ink); white-space: nowrap; }
+.chip.late, .chip.open { background: #fde8e7; color: var(--warn); }
+.chip.delivered, .chip.resolved { background: #e5f4ea; color: var(--ok); }
+.chip.pending, .chip.processing { background: #fdf3dc; color: #8a5a00; }
+.chip.closed, .chip.cancelled, .chip.returned { background: #eef0f2; color: var(--muted); }
+tr.late td { background: #fffafa; }
+.msg { color: var(--muted); font-size: 13px; }

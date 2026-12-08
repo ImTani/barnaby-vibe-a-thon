@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block system %}Orders{% endblock %}
+{% block content %}
+<section class="stats">
+  <div><b>{{ summary.orders_today }}</b><span>orders today</span></div>
+  <div><b>{{ summary.orders_processing }}</b><span>waiting to ship</span></div>
+  <div><b>{{ summary.shipments_in_transit }}</b><span>shipments on the way</span></div>
+  <div class="{{ 'warn' if summary.shipments_delayed }}"><b>{{ summary.shipments_delayed }}</b><span>delayed</span></div>
+  <div><b>{{ summary.refunds_today }}</b><span>refunds today ({{ summary.refunded_today | rupees }})</span></div>
+</section>
+
+<h2>Shipments on the way</h2>
+<table>
+  <thead><tr><th>Shipment</th><th>Carrier</th><th>AWB</th><th>Route</th><th>Dispatched</th><th>Promised by</th><th>Orders</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for s in shipments %}
+  <tr class="{{ 'late' if s.days_late }}">
+    <td>{{ s.shipment_id }}</td><td>{{ s.carrier }}</td><td class="mono">{{ s.awb }}</td>
+    <td>{{ s.origin }} &rarr; {{ s.destination }}</td><td>{{ s.dispatched_on }}</td><td>{{ s.promised_by }}</td>
+    <td>{{ s.orders }}</td>
+    <td>{% if s.days_late %}<span class="chip late">{{ s.days_late }} day{{ 's' if s.days_late != 1 }} late</span>{% else %}<span class="chip">{{ s.status }}</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="empty">Nothing on the way.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Recent orders</h2>
+<table>
+  <thead><tr><th>Order</th><th>Placed</th><th>Customer</th><th>City</th><th>Item</th><th class="num">Total</th><th class="num">Shipping</th><th class="num">Refunded</th><th>Shipment</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr>
+    <td>{{ o.order_id }}</td><td>{{ o.placed_on }}</td><td>{{ o.customer }}</td><td>{{ o.city }}</td><td>{{ o.item }}</td>
+    <td class="num">{{ o.total | rupees }}</td><td class="num">{{ o.shipping_charge | rupees }}</td>
+    <td class="num">{{ o.refunded | rupees if o.refunded else '' }}</td>
+    <td>{{ o.shipment_id or '' }}</td><td><span class="chip {{ o.status }}">{{ o.status }}</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Refunds</h2>
+<table>
+  <thead><tr><th>Refund</th><th>When</th><th>Order</th><th>Customer</th><th class="num">Amount</th><th>Reason</th></tr></thead>
+  <tbody>
+  {% for r in refunds %}
+  <tr><td>{{ r.refund_id }}</td><td>{{ r.created_at }}</td><td>{{ r.order_id }}</td><td>{{ r.customer }}</td>
+      <td class="num">{{ r.amount | rupees }}</td><td>{{ r.reason }}</td></tr>
+  {% else %}
+  <tr><td colspan="6" class="empty">No refunds yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

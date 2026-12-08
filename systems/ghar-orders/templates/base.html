@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="4">
+<title>{% block title %}{% endblock %} | Ghar &amp; Co.</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">Ghar &amp; Co. <span>{% block system %}{% endblock %}</span></div>
+  <div class="meta">{{ today }} <span class="live">refreshes every few seconds</span></div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Helpdesk{% endblock %}
+{% block system %}Helpdesk{% endblock %}
+{% block content %}
+<section class="stats">
+  <div class="{{ 'warn' if summary.open }}"><b>{{ summary.open }}</b><span>open</span></div>
+  <div><b>{{ summary.pending }}</b><span>waiting on the customer</span></div>
+  <div><b>{{ summary.resolved }}</b><span>resolved</span></div>
+  <div><b>{{ summary.closed }}</b><span>closed</span></div>
+  <div><b>{{ summary.opened_today }}</b><span>new today</span></div>
+  <div><b>{{ summary.unassigned }}</b><span>with nobody on them</span></div>
+</section>
+
+<h2>Tickets</h2>
+<table>
+  <thead><tr><th>Ticket</th><th>Status</th><th>Customer</th><th>Email</th><th>Subject</th><th>Order</th><th>Priority</th><th>Assigned to</th><th>Channel</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+  <tr>
+    <td>{{ t.ticket_id }}</td><td><span class="chip {{ t.status }}">{{ t.status }}</span></td>
+    <td>{{ t.customer }}</td><td>{{ t.email }}</td><td>{{ t.subject }}</td><td>{{ t.order_id or '' }}</td>
+    <td>{{ t.priority }}</td><td>{{ t.assignee or '' }}</td><td>{{ t.channel }}</td><td>{{ t.updated_at }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" class="empty">No tickets.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Latest messages</h2>
+<table>
+  <thead><tr><th>When</th><th>Ticket</th><th>From</th><th>Message</th></tr></thead>
+  <tbody>
+  {% for r in replies %}
+  <tr><td>{{ r.created_at }}</td><td>{{ r.ticket_id }}</td>
+      <td>{{ r.author }}{% if not r.from_customer %} <span class="msg">to {{ r.customer }}</span>{% endif %}</td>
+      <td>{{ r.message }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

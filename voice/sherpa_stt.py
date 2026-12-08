@@ -9,6 +9,7 @@ This is the only hand-written piece of the listening layer: Pipecat has no sherp
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 
 import numpy as np
@@ -27,6 +28,8 @@ from pipecat.services.stt_service import STTService
 from pipecat.transcriptions.language import Language
 from pipecat.utils.time import time_now_iso8601
 
+from voice.talk import TalkEndFrame
+
 
 class SherpaSTTService(STTService):
     def __init__(self, *, url: str, sample_rate: int = 16000, user_id: str = "user", **kwargs):
@@ -38,6 +41,8 @@ class SherpaSTTService(STTService):
         self._ws = None
         self._recv_task: asyncio.Task | None = None
         self._last_partial = ""
+        self._finishing = False                          # let go: this connection is finishing, send it no more audio
+        self._finish_lock = asyncio.Lock()
 
     async def start(self, frame: StartFrame):
         await super().start(frame)
@@ -72,7 +77,35 @@ class SherpaSTTService(STTService):
                 pass
             self._ws = None
 
+    async def finish(self):
+        """You let go: end the sentence now rather than at the server's next pause. "Done" makes the server finalize
+        what it has (about a second), then say "Done!". The last words become a TranscriptionFrame. TalkEndFrame
+        follows it, and the next audio opens a fresh connection."""
+        async with self._finish_lock:
+            await asyncio.sleep(0.25)                    # the last audio still in flight reaches the server first
+            ws, task = self._ws, self._recv_task
+            if ws and task and not task.done():
+                self._finishing = True
+                try:
+                    await ws.send("Done")
+                    await asyncio.wait_for(asyncio.shield(task), 3.0)
+                except Exception as e:  # noqa: BLE001  (timeout or a dropped connection: keep what was heard)
+                    logger.warning(f"sherpa STT finish: {e!r}")
+                    task.cancel()
+                with contextlib.suppress(Exception):
+                    await ws.close()
+                if self._ws is ws:
+                    self._ws, self._recv_task = None, None
+                self._finishing = False
+            if self._last_partial:                       # words the server never marked final are still words
+                text, self._last_partial = self._last_partial, ""
+                await self.push_frame(TranscriptionFrame(text, self._user_id, time_now_iso8601(), finalized=True))
+            await self.push_frame(TalkEndFrame())
+
     async def run_stt(self, audio: bytes):
+        if self._finishing:                              # the old connection is finishing; this is the silence after
+            yield None
+            return
         if not self._ws:
             await self._connect()
         if self._ws:

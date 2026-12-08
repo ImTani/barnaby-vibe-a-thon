@@ -353,7 +353,7 @@ body.touch .talk-hint { display: none; }
 .talk.on .wave i:nth-child(2) { animation-delay: .12s; } .talk.on .wave i:nth-child(3) { animation-delay: .24s; }
 .talk.on .wave i:nth-child(4) { animation-delay: .36s; } .talk.on .wave i:nth-child(5) { animation-delay: .48s; }
 #ask-form button {
-  grid-area: act; display: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; place-items: center;
+  grid-area: act; display: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; place-items: center; justify-content: center;   /* flex: the hidden "Ask" takes no row of its own */
   background: var(--brass-strong); color: var(--on-brass); font-size: 0;
 }
 #ask-form button .ico { width: 19px; height: 19px; }
@@ -378,7 +378,7 @@ body.touch .talk-hint { display: none; }
 @keyframes heard-leave { to { opacity: 0; transform: translateY(-6px); } }
 /* typing turns the primary control from Hold to talk into Send */
 .input:has(#ask-input:not(:placeholder-shown)) .talk, .input:has(#ask-input:not(:placeholder-shown)) .talk-hint { display: none; }
-.input:has(#ask-input:not(:placeholder-shown)) #ask-form button { display: grid; }
+.input:has(#ask-input:not(:placeholder-shown)) #ask-form button { display: flex; }
 
 /* what an arrival replaced (the welcome as the connecting plan rises, the thread as New conversation's welcome rises):
    a copy over the column where it was, fading out over the rise, so the column is never empty for a frame */

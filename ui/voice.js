@@ -190,6 +190,13 @@
     finally { connecting = null; }
   }
 
+  // hold-to-talk, told to the bot (voice/talk.py): while you hold, a pause doesn't send what you've said; letting go does
+  function tell(state) {
+    if (handsfree || !channel) return;
+    const ch = channel, send = () => { try { ch.send(JSON.stringify({ type: 'barnaby-talk', state })); } catch (_) { /* the connection is going */ } };
+    if (ch.readyState === 'open') send();
+    else if (ch.readyState === 'connecting') ch.addEventListener('open', send, { once: true });   // the first press opens it
+  }
   async function down() {
     if (holding) return;
     holding = true;
@@ -197,14 +204,14 @@
     if (hear) hear.start(); else B.setStatus('listening');
     await connect();
     if (SIM && holding) { if (APP && !handsfree) label.textContent = 'Listening…'; sim.start(); return; }
-    if (micTrack && holding) { micTrack.enabled = true; if (APP && !handsfree) label.textContent = 'Listening…'; }
+    if (micTrack && holding) { tell('down'); micTrack.enabled = true; if (APP && !handsfree) label.textContent = 'Listening…'; }
   }
   function up() {
     if (!holding) return;
     holding = false;
     btn.classList.remove('on');
     if (APP && label.textContent === 'Listening…') label.textContent = 'Hold to talk';
-    if (micTrack && !handsfree) setTimeout(() => { if (!holding) micTrack.enabled = false; }, 350); // keep the tail of the word
+    if (micTrack && !handsfree) setTimeout(() => { if (!holding) { micTrack.enabled = false; tell('up'); } }, 350); // keep the tail of the word
     if (hear) hear.stop(); else B.setStatus(null);
     if (SIM) sim.stop();
   }
@@ -239,10 +246,17 @@
   btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
   btn.addEventListener('pointerup', up);
   btn.addEventListener('pointerleave', up);
+  // Space talks anywhere but a field you're typing in. The ask field counts as free while it's empty: a space can't
+  // start a question, so holding it there talks too.
+  const askInput = document.getElementById('ask-input');
+  const spaceTalks = t => !(t && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable)) ||
+    (t === askInput && !t.value.trim());
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !e.repeat && !(e.target && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable))) { e.preventDefault(); down(); }
+    if (e.code !== 'Space') return;
+    if (holding) { e.preventDefault(); return; }               // held: no spaces typed meanwhile
+    if (!e.repeat && spaceTalks(e.target)) { e.preventDefault(); down(); }
   });
-  document.addEventListener('keyup', e => { if (e.code === 'Space' && !(e.target && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable))) up(); });
+  document.addEventListener('keyup', e => { if (e.code === 'Space' && holding) { e.preventDefault(); up(); } });
   if (handsfree) connect();
   window.BarnabyVoice = { connect, onMessage, enumerateDevices, setMicrophone, setSpeaker, playPreview, setProcessing,
     setHandsfree, micLevel, testSound, getDeviceSettings: () => ({ ...deviceSettings }), supportsSpeakerSelection,

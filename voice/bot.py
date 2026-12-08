@@ -14,6 +14,7 @@ the core gave it (BARNABY_VOICE_TOKEN); started by hand, it makes one and leaves
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -44,6 +45,7 @@ from pipecat.workers.runner import WorkerRunner  # noqa: E402
 from voice.barnaby_tts import BarnabyKokoroTTS  # noqa: E402
 from voice.bridge import BarnabyBridge  # noqa: E402
 from voice.sherpa_stt import SherpaSTTService  # noqa: E402
+from voice.talk import TALK  # noqa: E402
 
 MODELS = ROOT / "models"
 CORE = os.environ.get("BARNABY_CORE", "http://127.0.0.1:8700")
@@ -100,6 +102,21 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
         logger.info("voice client connected")
+
+    finishing: set[asyncio.Task] = set()
+
+    @transport.event_handler("on_app_message")
+    async def on_app_message(transport, message, sender):
+        """Hold-to-talk (voice/talk.py): pressing keeps what he hears, and letting go sends it as one request. Only
+        sherpa can finish a sentence on demand; with Whisper or Groq a pause still ends it, as before."""
+        if not (isinstance(message, dict) and message.get("type") == TALK and isinstance(stt, SherpaSTTService)):
+            return
+        if message.get("state") == "down":
+            bridge.hold()
+        elif message.get("state") == "up":
+            task = asyncio.create_task(stt.finish())
+            finishing.add(task)
+            task.add_done_callback(finishing.discard)
 
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport, client):

@@ -27,6 +27,8 @@ from loguru import logger
 from pipecat.frames.frames import CancelFrame, EndFrame, Frame, StartFrame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from voice.talk import TalkEndFrame
+
 WAKE = re.compile(r"^\s*(hey|hi|okay|ok)?[\s,]*(barnaby|barney|barnab[ey]e?)[\s,.!?]*", re.I)
 YES = re.compile(r"^\s*(yes|yeah|yep|yup|sure|please do|do it|go ahead|go on|approve[d]?|confirm(ed)?|that'?s fine|ok(ay)?)\b", re.I)
 NO = re.compile(r"^\s*(no|nope|don'?t|do not|cancel|not now|stop|decline|leave it)\b", re.I)
@@ -61,6 +63,14 @@ class BarnabyBridge(FrameProcessor):
         self._since = time.time()
         self._last_spoke = 0.0
         self._rot = {k: itertools.count() for k in [i[0] for i in INTENTS] + [str(k) for k in NARRATE]}
+        self._held = False                              # hold-to-talk (voice/talk.py): pauses don't send, letting go does
+        self._heard: list[str] = []
+
+    def hold(self):
+        """You pressed: keep what you say until you let go. (Pressing again before the last release ends adds to it.)"""
+        if not self._held:
+            self._heard = []
+        self._held = True
 
     def _pick(self, key: str, options: list[str]) -> str:
         return options[next(self._rot.setdefault(key, itertools.count())) % len(options)]
@@ -76,8 +86,17 @@ class BarnabyBridge(FrameProcessor):
             self._listener = asyncio.create_task(self._listen())
         elif isinstance(frame, (EndFrame, CancelFrame)) and self._listener:
             self._listener.cancel()
+        elif isinstance(frame, TalkEndFrame):           # you let go and every word is in: one request
+            text = " ".join(t.strip() for t in self._heard if t.strip())
+            self._held, self._heard = False, []
+            if text:
+                await self._on_utterance(text)
+            return
         elif isinstance(frame, TranscriptionFrame) and direction == FrameDirection.DOWNSTREAM:
-            await self._on_utterance(frame.text)
+            if self._held:
+                self._heard.append(frame.text)
+            else:
+                await self._on_utterance(frame.text)
         await self.push_frame(frame, direction)
 
     async def _on_utterance(self, text: str):

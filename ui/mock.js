@@ -8,10 +8,14 @@
    A bare name (?fixture=compose-ghar) is ui/fixtures/<name>.json.
    ?speed=2 replays faster; ?auto=1 approves each card after 1.2 s (divided by ?speed), or after ?hold=<seconds>;
    ?turn=N&paused=1 holds the replay at the start of turn N (K resumes).
-   ?pace=talk paces it for an audience reading along (the pitch show's Compose step): each new message (yours or his)
-   stays 2.5 s plus 50 ms a word before the next message or card arrives, a card stays 3.2 s before ?auto approves it
-   (unless ?hold says otherwise), and a held wait in the fixture (replay.hold) passes in 0.3 s steps. Those times are
-   as written; ?speed still divides every other gap.
+   ?pace=talk paces it for the pitch show's Compose step, where the presenter talks over it, in two parts. Up to the
+   shortcut card (kind compose; in compose-ghar its yes reads "Yes, make it") it is brisk: each new message (yours
+   or his) stays 0.8 s plus 20 ms a word before the next message or card arrives, and every other card stays 1.5 s
+   before ?auto approves it (?hold still overrides that). The shortcut card itself never approves by itself: the replay waits there for the
+   presenter's click on its yes button (or Y). After that yes it is read along: a message stays 2.5 s plus 50 ms a
+   word, and a held wait in the fixture (replay.hold, the Compose wait) passes in 0.75 s steps (0.3 s before the yes).
+   From turn 4 of compose-ghar at speed=2: about 21 s to the card, and about 10 s from the click to "Done.". Those
+   times are as written; ?speed still divides every other gap.
 
    Film mode (?film, implies the replay): nothing plays by itself and nothing ticks. A capture script drives it through
    window.barnabyFilm (see the API at the foot of this file, and DESIGN.md, "Film mode"). */
@@ -26,9 +30,12 @@
   const FIXTURE = !FX ? '/ui/fixtures/demo-run.json' : /^[\w-]+$/.test(FX) ? `/ui/fixtures/${FX}.json` : FX;
   const MAX_GAP = 1600, MIN_GAP = 140;
   const TALK = params.get('pace') === 'talk' && !FILM;
-  const HOLD_MS = params.has('hold') ? Math.max(0, parseFloat(params.get('hold')) || 0) * 1000 : TALK ? 3200 : 1200 / speed;
-  const READ_MS = 2500, READ_WORD_MS = 50, WAIT_STEP_MS = 300;          // ?pace=talk
+  const HOLD_MS = params.has('hold') ? Math.max(0, parseFloat(params.get('hold')) || 0) * 1000 : TALK ? 1500 : 1200 / speed;
+  // ?pace=talk: brisk up to the shortcut card the presenter answers himself, read along after his yes
+  const PACE = { brisk: { read: 800, word: 20, wait: 300 }, along: { read: 2500, word: 50, wait: 750 } };
+  const presenterCard = d => TALK && d.kind === 'compose';     // talk: the card ?auto leaves for the presenter's click
   let said = '', readUntil = 0;                  // talk: the last message's text, and until when it is being read
+  let pace = PACE.brisk, presenterId = null;     // talk: brisk until the presenter's card (presenterId) is answered
 
   let run = null, i = 0, playing = !FILM, timer = null, waitingFor = null, stopAt = null, stopped = null;
   const open = new Set();                        // approvals asked and not yet answered
@@ -86,6 +93,7 @@
   function resolveApproval(id, approved, via) {
     if (!open.has(id)) return;
     clicked.add(id); held.delete(id); open.delete(id);
+    if (TALK && id === presenterId) pace = PACE.along;   // the presenter's yes: from here it is read along
     B.onEvent({ type: 'approval.resolved', data: { id, approved: !!approved, via: via || 'click' } });
     if (waitingFor === id) { waitingFor = null; if (playing) schedule(250); }
   }
@@ -106,18 +114,19 @@
     if (skipped(ev)) return schedule(MIN_GAP);
     const fresh = TALK && message(ev);
     apply(ev); split(i - 1);
-    if (fresh) readUntil = Date.now() + READ_MS + READ_WORD_MS * words(ev.data.text);
+    if (fresh) readUntil = Date.now() + pace.read + pace.word * words(ev.data.text);
     if (stopAt != null && ev === stopAt) { stopAt = null; pause(); if (stopped) { stopped(ev); stopped = null; } return; }
     if (ev.type === 'approval.requested') {
       const next = run.events[i];
       if (FILM && next && next.type === 'approval.resolved' && next.data.id === ev.data.id && !held.has(ev.data.id)) return schedule(MIN_GAP);
       waitingFor = ev.data.id;
-      if (autoApprove) setTimeout(() => resolveApproval(ev.data.id, true), HOLD_MS);
+      if (presenterCard(ev.data)) presenterId = ev.data.id;            // talk: left for the presenter's click, even with ?auto
+      else if (autoApprove) setTimeout(() => resolveApproval(ev.data.id, true), HOLD_MS);
       return;                                  // wait for the click
     }
     if (ev.type === 'approval.resolved') return schedule(MIN_GAP);
     const next = run.events[i];
-    if (TALK && next && (ev.type === 'replay.hold' || next.type === 'replay.hold')) return schedule(WAIT_STEP_MS, true);
+    if (TALK && next && (ev.type === 'replay.hold' || next.type === 'replay.hold')) return schedule(pace.wait, true);
     const gap = next ? Math.min(MAX_GAP, Math.max(MIN_GAP, (next.ts - ev.ts) * 1000)) : 0;
     schedule(gap);
   }
@@ -132,7 +141,7 @@
     else { ['messages', 'trace', 'cards'].forEach(id => (document.getElementById(id).textContent = '')); }
     startState();
     i = 0; waitingFor = null; stopAt = null; open.clear(); clicked.clear();
-    builtName = ''; said = ''; readUntil = 0;
+    builtName = ''; said = ''; readUntil = 0; pace = PACE.brisk; presenterId = null;
   }
   function startState() {                        // the state before the run, less the systems the run itself connects
     const connects = new Set(run.events.filter(e => e.type === 'system.connecting').map(e => e.data.system));

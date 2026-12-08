@@ -10,7 +10,8 @@
  *   4. a hidden live view can't keep the keys; a live step shows Barnaby and his page renders; the next step on the
  *      same view keeps the page; with it focused, keys go to Barnaby; the bottom strip gives them back
  *   5. the replay plays by itself as its step comes up (framed, from :9000), and not on a page of its own
- *   6. a film step after a live one plays at once under it (no fade through); F5's last row has span#issue-no
+ *   6. a film step after a live one plays at once under it (no fade through); F5's live card has span#issue-no, the
+ *      issue's screenshot (video/show/assets/issue69.png) beside it
  *   7. each mock is sent {type: 'replay'} as its step comes up, {type: 'end'} when come back to; one not written yet
  *      is blank paper, quietly
  *   8. B blanks; the stage fits other windows; the strip is 12 screen pixels at any scale
@@ -288,8 +289,11 @@ function blankPNG(buf) {
       && await until(b => SHOW.P.t === b && !SHOW.P.play, F(F5)[1], 6000), JSON.stringify(await T()));
     await pj.keyboard.press('ArrowRight');
     ok('next to "What we learned on 0.1.9": plays on, then holds', await until(i => SHOW.P.cur === i && !!SHOW.P.play, F5 + 1) && await until(b => SHOW.P.t === b && !SHOW.P.play, F(F5 + 1)[1], 6000));
-    const filed = await pj.evaluate(() => { const n = document.getElementById('issue-no'); return { span: !!n, text: n && n.textContent, row: n && n.parentElement.textContent.trim() }; });
-    ok('…its last row: "Filed today." and a span#issue-no for the issue\'s number', filed.span && /^Filed today\./.test(filed.row), JSON.stringify(filed));
+    const filed = await pj.evaluate(() => { const n = document.getElementById('issue-no'), i = document.querySelector('#stage img[src="assets/issue69.png"]');
+      return { span: !!n, text: n && n.textContent, row: n && n.parentElement.textContent.trim(),
+        shot: !!i && i.complete && i.naturalWidth > 0 && getComputedStyle(i.parentElement).visibility === 'visible' }; });
+    ok('…its live card: "Filed today" and a span#issue-no with the issue\'s number; beside it the issue\'s screenshot, loaded and on screen',
+      filed.span && /^Filed today\b/.test(filed.row) && /^Issue #\d+$/.test(filed.text) && filed.shot, JSON.stringify(filed));
 
     // 7. the mocks
     const cues = f => f.evaluate(() => window.__cues.join());
@@ -337,13 +341,13 @@ function blankPNG(buf) {
     await pv.goto(`${BASE}/presenter`, { waitUntil: 'load' });
     const V = () => pv.evaluate(() => ({ dot: document.getElementById('dot').classList.contains('ok'), pos: document.getElementById('pos').textContent,
       kind: document.getElementById('kind').textContent, title: document.getElementById('title').textContent, do: document.getElementById('do').textContent,
-      say: document.getElementById('say').textContent, next: document.getElementById('next-up').textContent, timer: document.getElementById('timer').textContent,
+      say: document.getElementById('say').textContent, next: document.getElementById('next-up').textContent, timer: document.getElementById('timer').textContent, by: document.getElementById('by').textContent,
       list: [...document.querySelectorAll('#list button')].map(x => x.className.includes('cur') ? '*' + x.textContent : x.textContent), nextBtn: document.getElementById('next').firstChild.textContent }));
     const pvUntil = (fn, arg, ms = 4000) => pv.waitForFunction(fn, { timeout: ms, polling: 50 }, arg).then(() => true, () => false);
     await pvUntil(n => document.getElementById('dot').classList.contains('ok') && document.getElementById('pos').textContent === `Step ${n} of 25`, COMPOSE + 1);
     let v = await V();
-    ok('presenter view: connected, on Compose: its position, kind, cue and notes', v.dot && v.pos === `Step ${COMPOSE + 1} of 25` && v.title === 'Compose' && v.kind === 'REPLAY' && v.do.includes('Nothing: it plays.') && /This one.s mocked/.test(v.say), JSON.stringify(v));
-    ok('…the next step\'s title and the first line of its notes', /Next \(live app\): Build, the ask/.test(v.next) && /nothing in its code can\.$/.test(v.next), v.next);
+    ok('presenter view: connected, on Compose: its position, kind, cue and notes', v.dot && v.pos === `Step ${COMPOSE + 1} of 25` && v.title === 'Compose' && v.kind === 'REPLAY' && v.do.includes('make it one step') && /replay of a real run/.test(v.say) && /^Be here by 3:10$/.test(v.by), JSON.stringify(v));
+    ok('…the next step\'s title and the first line of its notes', /Next \(live app\): Build, the ask/.test(v.next) && /Nothing in its code can\.$/.test(v.next), v.next);
     ok('…all 25 steps to jump to, this one marked, the mocks named MOCK', v.list.length === 25 && v.list[COMPOSE].startsWith(`*${COMPOSE + 1}Compose`) && v.list.filter(x => /MOCK$/.test(x)).length === 4, JSON.stringify(v.list));
     ok('…the timer against 7:00', /^\d+:\d\d \/ 7:00$/.test(v.timer), v.timer);
     const tc = await pv.evaluate(() => [0, 359, 360, 404, 405, 500].map(x => PRESENTER.timerClass(x)));

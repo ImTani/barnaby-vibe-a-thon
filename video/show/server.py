@@ -90,12 +90,12 @@ def local_url(u) -> bool:
 
 @app.post("/api/steps")
 async def set_steps(req: Request):
-    """The show page registers its steps (title, say, do, live, skip), the timer's marks and its live views on load."""
+    """The show page registers its steps (title, say, do, live, skip, at), the timer's marks and its live views on load."""
     body = await body_of(req)
     steps = body.get("steps")
     if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
         return JSONResponse({"detail": "steps: a list of objects"}, status_code=400)
-    state["steps"] = [{k: s.get(k) for k in ("title", "say", "do", "live", "skip")} for s in steps]
+    state["steps"] = [{k: s.get(k) for k in ("title", "say", "do", "live", "skip", "at")} for s in steps]
     state["count"] = max(1, len(steps))
     state["step"] = min(state["step"], state["count"] - 1)
     timer = body.get("timer")

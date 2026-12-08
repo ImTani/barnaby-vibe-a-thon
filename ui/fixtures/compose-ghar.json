@@ -2154,7 +2154,7 @@
     "voice_ok": false,
     "ask": "Make \u201cReply and resolve a ticket in one step\u201d a shortcut?",
     "thing": "Reply and resolve a ticket in one step",
-    "verb": "make it",
+    "verb": "make it one step",
     "category": "shortcut",
     "chain": [
      "Look up the ticket",

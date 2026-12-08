@@ -19,6 +19,7 @@
  *   do     the presenter's cue for a live step: what to click or say in the app, and when
  *   skip   true for a backup step: Next and Back pass over it; reach it from the presenter view's step list
  *   cut    true: a film step that jumps plays at once instead of fading through
+ *   at     the clock time (m:ss) to be at when the step starts; the presenter view shows it beside the timer
  *
  * The first Next starts the show (step 1 plays) and the presenter view's timer. Before that the show page holds step
  * 1's first frame (Barnaby's title on the paper). Nothing on the show page ever names a step's kind. */
@@ -29,9 +30,9 @@
  *    replay   a recorded run (ui/mock.js), held until its step comes up (paused=1), cards approved by themselves
  *             (auto=1), so it plays with no click. fixture=<name> is ui/fixtures/<name>.json: compose-ghar is the
  *             Ghar run, and turn=4 starts it at the replies and resolves (turns 1 to 3 already on screen, as they
- *             will be in the live app by then), so it plays on into the habit and Compose. pace=talk paces it for
- *             the audience to read along: each message 2.5 s and a little a word, each card 3.2 s before it says
- *             yes, the Compose wait short; speed=2 only hurries the steps in between. About 57 s to "Done.".
+ *             will be in the live app by then), so it plays on into the habit and Compose. pace=talk keeps it
+ *             brisk up to the "make it one step" card (about 21 s; other cards say yes after 1.5 s), holds that card
+ *             until the presenter clicks its yes (or presses Y in the replay), then reads along: about 10 s to "Done.".
  *    mock:*   the pages in video/show/mocks/ (1920x1080; {type: 'replay'} or R plays them again, {type: 'end'} or
  *             ?at=end is the settled last frame). One not written yet shows as blank paper. */
 window.SHOW_LIVE = {
@@ -47,82 +48,86 @@ window.SHOW_LIVE = {
 window.SHOW_TIMER = { target: 7 * 60, warn: 6 * 60, limit: 6 * 60 + 45 };
 
 window.SHOW_STEPS = (B => [
-  // 1. F0, who and what
-  { title: 'Who and what', film: B['F0.intro'],
-    say: '"I\'m Tani, and this is Barnaby."\nHe\'s a voice-first agent that looks after the software a business already runs and grows it, with your yes.\nBuilt on Synapse, for Track 4, open innovation.' },
+  // The notes are in Tani's own words from the rehearsals, cut to what sells Barnaby: the live run gets the time.
+  // at: where the clock should be when the step starts (the presenter view shows it). A line starting "→" is the
+  // segue: say it, then press Next.
 
-  // 2 to 5b. F3, the four tracks, one at a time, then connected
+  // 1. F0, who and what
+  { title: 'Who and what', film: B['F0.intro'], at: '0:00',
+    say: 'Hello everybody, I\'m Tani, and this is Barnaby.\nHe\'s a voice-first agent that looks after the software a business already runs, and grows it. And he actually listens to you.\nBuilt on Synapse, for Track 4.\n→ Here\'s why Track 4.' },
+
+  // 2 to 5b. F3, the four tracks, one at a time, then connected: a phrase each, no more
   { title: 'Track 1', film: B['F3.track1'],
-    say: 'Track 1: make a legacy app agent-ready, with Synapse\'s Auto mode.' },
+    say: 'Track 1: make a legacy app agent-ready.' },
   { title: 'Track 2', film: B['F3.track2'],
-    say: 'Track 2: fuse many small functions into one smart tool, with Custom mode.' },
+    say: 'Track 2: fuse small functions into one smart tool.' },
   { title: 'Track 3', film: B['F3.track3'],
-    say: 'Track 3: a copilot across two systems, updated live with --discover.' },
+    say: 'Track 3: a copilot across two systems, updated live.' },
   { title: 'Track 4, all four', film: B['F3.track4'],
-    say: 'Track 4: open innovation, something new on Synapse.\nEach of these is a real job. A real business needs all of them, again and again: every time the system changes or someone asks for something new.' },
+    say: 'Track 4: something new.\nEach of these is a real job, and a real business needs all of them, again and again.' },
   // 5b. the four drawn together, and the line, only when the presenter says it
-  { title: 'All four, connected', film: B['F3.connected'],
-    say: '"So I built Barnaby to do all four, connected, by himself, when the system needs it, and he asks first."' },
+  { title: 'All four, connected', film: B['F3.connected'], at: '0:30',
+    say: 'So Barnaby does all four, connected, by himself, when the system needs it. And he asks first.\n→ Why does that matter?' },
 
   // 6a to 6d. F1 and F2 as one: the problem, a step per beat, each held while it's said
-  { title: 'The problem: old code', film: B['F1.code'],
-    say: 'Software outlives the people who wrote it.' },
+  { title: 'The problem: old code', film: B['F1.code'], at: '0:40',
+    say: 'Because software outlives the people who wrote it.' },
   { title: 'The problem: three systems', film: B['F1.panels'],
-    say: 'COBOL in bank ATMs, a retailer\'s orders service, your own side project from 2019.' },
+    say: 'COBOL in bank ATMs, a retailer\'s orders service, your own side project from a few years back.' },
   { title: 'The problem: Synapse', film: B['F1.synapse'],
-    say: 'Synapse makes it agent-ready; someone still has to work it.' },
+    say: 'Synapse makes it agent-ready. Someone still has to use it.' },
   { title: 'The problem: Barnaby', film: B['F1.barnaby'],
-    say: '"Synapse makes your systems agent-ready. Barnaby is the agent. Let me show you."' },
+    say: 'That\'s Barnaby.\n→ Let\'s see him live.' },
 
   // 7 to 11, live
-  { title: 'Connect', live: 'app',
-    do: 'Click into Barnaby, then hold Space: "Barnaby, these are our orders service and our helpdesk. Look after them." (Not "Ghar and Co.": the listener mishears it.)',
-    say: 'While he connects: Ghar & Co., two separate codebases. Synapse is reading both right now.\nHe starts with only what looks something up.' },
-  { title: 'Ask, across both', live: 'app',
+  { title: 'Connect', live: 'app', at: '1:00',
+    do: 'Click into Barnaby, hold Space: "Barnaby, these are our orders service and our helpdesk. Can you look after them?" Let go and it sends. (Not "Ghar and Co.": the listener mishears it.)',
+    say: 'His brain is whatever model you give him. Today it\'s Claude, through my Claude Code login.\nWhile he connects: two separate codebases, Ghar & Co.\'s orders service and its helpdesk. Synapse is reading both right now.\nHe starts with only what looks things up.\n→ So let\'s ask him something that needs both.' },
+  { title: 'Ask, across both', live: 'app', at: '1:35',
     do: 'Hold Space: "The Delhivery shipment to Bengaluru is three days late. Which customers are affected, and have any of them raised a ticket?"',
-    say: 'That\'s the example question from your Track 3 problem statement.\nOne answer, from both systems.' },
-  { title: 'Unlock', live: 'app',
-    do: 'Hold Space: "Refund their shipping charges." Click "Yes, allow it". Say "yes" to each refund, or click each.',
-    say: 'He knew a refund endpoint existed because Synapse had listed every endpoint.\nHe asks for that one key, and the rebuild takes under a second.\nMoney moves only with a yes.' },
-  { title: 'Compose', live: 'replay',
-    do: 'Nothing: it plays. About a minute, slow enough to read along.',
-    say: '"This one\'s mocked: I can\'t run Compose on this machine today, and I\'ll tell you why in a minute."\nTwo replies, two resolves, and he notices the habit.\nSynapse\'s Custom mode fuses the helpdesk\'s own functions into one tool. That\'s Track 2, started by the agent.' },
-  { title: 'Build, the ask', live: 'app',
-    do: 'Click into Barnaby, then hold Space: "Which carrier has been late most often this month?"',
-    say: 'The system can\'t answer that; nothing in its code can.\nSo he writes it.' },
+    say: 'That\'s the example question from the Track 3 problem statement.\nThe late shipments, the three customers on them, who has written in, and whose desk each ticket is on. One answer, from both systems.\n→ They\'re owed something. Let\'s refund them.' },
+  { title: 'Unlock', live: 'app', at: '2:10',
+    do: 'Hold Space: "Barnaby, can we refund their shipping charges, please?" Click "Yes, allow it". Then say "yes" to each refund, or click each.',
+    say: 'He can\'t refund yet, but Synapse listed every endpoint, so he knows the orders service can.\nHe asks me for that one key, in plain words. I allow it, and the rebuild takes under a second.\nMoney still moves only with a yes, every time.\nNow look at the end: he hasn\'t told the customers yet, and Rahul\'s ticket has nobody on it. That\'s context across both systems. A butler, not an API wrapper.\n→ So let\'s have him tell the customers.' },
+  { title: 'Compose', live: 'replay', at: '3:10',
+    do: 'It plays by itself, then stops at the "make it one step" card: click its yes yourself. It finishes on its own.',
+    say: 'This part is a replay of a real run. I\'ll say why in a second.\nHe can\'t reply or close tickets yet, so he asks for those keys. Then he notices the habit: every reply is followed by a resolve.\nSynapse\'s Custom mode fuses a system\'s own functions into one new tool. Compose is Barnaby asking for that tool, himself. That\'s Track 2.\nWhy a replay: hosted Custom mode is down since the 30th of November, its model was retired. The local one needs a model API key, and today his brain is my Claude Code login.\nAt the card: a new tool needs a click, not just a spoken yes. Yes, make it one step.\n→ Back to live, with something the system can\'t answer at all.' },
+  { title: 'Build, the ask', live: 'app', at: '3:50',
+    do: 'Click into Barnaby, hold Space: "Barnaby, which carrier has been late most often this month?"',
+    say: 'The system can\'t answer that. Nothing in its code can.\nSo he writes the code himself. He doesn\'t just use what Synapse gives him, he builds on it.\n→ That takes a minute, so here\'s how it works.' },
 
   // 12. F4, while the build runs
   { title: 'Build explainer', film: B['F4.build'],
-    do: 'Back to live when ready.',
-    say: 'He works on a copy, so yours stays as it is.\nThe system\'s own tests run first, then he writes the code and its tests, then every test runs again.\nPlain words, and code needs a click, never a spoken yes.\nIt\'s one commit, and one click undoes it.' },
+    do: 'Next: Settings while he\'s still working. If his card is already up, press Next twice.',
+    say: 'He works on a copy, so yours stays as it is.\nThe old tests run first, then he writes the code and its tests, and every test runs again.\nHe tells you in plain words. And code needs a click, never a spoken yes. One click undoes it.' },
 
-  // 12b. live, while the build still runs: it's an app, not a demo
+  // 12b. live, while the build still runs: it's an app, not a demo. Pass it if the card is already up.
   { title: 'A real app', live: 'app',
-    do: 'Open Settings (the sliders, top right). Click Brain, Voice, What he can do, Approvals, Status. Close it.',
-    say: 'While he works: this is an app you can install and use today, not a demo.\nBrain: your Claude Code login, an API key, or a model on your own machine.\nVoice: your mic and speaker, how he listens, and his own voice, run locally.\nWhat he can do: every key he\'s been given, and you can take any of it back.\nApprovals: what a spoken yes may do. Code always needs a click.\nStatus checks everything he needs. One command sets him up, and he\'s on GitHub.' },
+    do: 'Only while he\'s still working: open Settings (the sliders, top right), click Brain, Voice, What he can do, Approvals. Close it.',
+    say: 'While he works: this is a real app you can install today.\nBrain: Claude Code, an API key, or a model on your own machine.\nVoice: how he listens and speaks, run locally.\nWhat he can do: every key he holds, and you can take any of it back.\nApprovals: what a spoken yes may do.' },
 
   // 13. live
-  { title: 'Build, the card', live: 'app',
+  { title: 'Build, the card', live: 'app', at: '5:00',
     do: 'Open "See the change", then click "Yes, add it".',
-    say: 'Merged, restarted, and Synapse\'s --discover found it.\nThat\'s Track 3\'s live update, and nobody pressed rebuild.\nThen the answer: Delhivery, with its late count.' },
+    say: 'A monthly courier lateness report. The old tests pass, his new ones pass, and the diff is right here.\nYes, add it.\nMerged, restarted, and Synapse\'s --discover picked up the new tool by itself. That\'s Track 3\'s live update.\nAnd there\'s our answer.\n→ So where does Synapse sit in all this?' },
 
   // 14. F5, Synapse at the centre (two beats, a step each)
-  { title: 'Synapse at the centre', film: B['F5.rungs'],
-    say: 'He has no tools of his own; every one comes from Synapse.' },
+  { title: 'Synapse at the centre', film: B['F5.rungs'], at: '5:30',
+    say: 'Barnaby has no tools of his own. Every one comes from Synapse: Auto, endpoints, Custom mode, and --discover.\n→ And building on it this deep, we learned a few things.' },
   { title: 'What we learned on 0.1.9', film: B['F5.learned'],
-    say: 'Building this deep, we found seven edges in 0.1.9, each with a workaround that uses Synapse\'s own options.\nOne is live today: hosted Custom mode has returned a 404 since 30 Nov because its model was retired.\n"We filed it this afternoon."\nBarnaby can send Compose to Synapse\'s local Custom mode on your own model instead: same Synapse, your model. "That\'s your design doing its job."' },
+    say: 'Seven edges in Synapse 0.1.9, each worked around with Synapse\'s own options.\nOne is live today: that hosted Custom mode 404. We filed it on the Synapse repo this afternoon.\n→ That\'s today. Here\'s what\'s next.' },
 
-  // 15 to 18, what's next (mocks)
-  { title: 'One front door', live: 'mock:fabric',
-    say: 'Today it\'s two systems for one person.\nNext, he\'s the front door to every system a company runs.' },
+  // 15 to 18, the roadmap (mocks): a line each
+  { title: 'One front door', live: 'mock:fabric', at: '6:00',
+    say: 'Next, he\'s the front door to every system a company runs.' },
   { title: 'Keys per person', live: 'mock:people',
-    say: 'Rohan can refund up to ₹500; above that, Asha decides.' },
+    say: 'People get their own keys: Rohan refunds up to ₹500, above that Asha decides.' },
   { title: 'Any API', live: 'mock:apispec',
-    say: 'Systems you don\'t have the code for, with just their API description.\nIt grows as you use it.' },
+    say: 'Systems you don\'t have the code for, from just their API description.' },
   { title: 'Where teams talk', live: 'mock:slack',
-    say: 'And in the chat your team already uses.' },
+    say: 'And in the chat your team already uses.\n→ So, to wrap up.' },
 
   // 19. F6, the close
-  { title: 'Close', film: B['F6.close'],
-    say: '"Synapse makes your systems agent-ready. Barnaby is the agent."\n"Every system deserves a butler. Even the old ones."\n"Thank you."' },
+  { title: 'Close', film: B['F6.close'], at: '6:35',
+    say: 'Synapse makes your systems agent-ready. Barnaby is the agent it makes them ready for.\nEvery system deserves a butler. Even the old ones.\nThank you.' },
 ])(window.BEATS || {});

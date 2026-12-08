@@ -219,7 +219,7 @@ function apply(st) {
 
 function connect() {
   if (!/^https?:$/.test(location.protocol)) { apply(L); return; }
-  const meta = STEPS.map(s => ({ title: s.title || '', say: s.say || '', do: s.do || '', live: s.live || '', skip: !!s.skip }));
+  const meta = STEPS.map(s => ({ title: s.title || '', say: s.say || '', do: s.do || '', live: s.live || '', skip: !!s.skip, at: s.at || '' }));
   const lives = Object.fromEntries(Object.entries(LIVES).map(([k, V]) => [k, new URL(V.url, location.href).href]));
   post('/api/steps', { steps: meta, timer: window.SHOW_TIMER || null, lives }).then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

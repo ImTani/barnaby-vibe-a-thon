@@ -26,6 +26,8 @@ header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; fon
 #timer { margin-left: auto; font: 700 40px var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; }
 #timer small { font-size: 22px; color: var(--muted); font-weight: 600; }
 #timer.warn { color: var(--warn); } #timer.over { color: #ff7a7a; }
+#by { margin-left: auto; margin-right: 22px; font: 600 22px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+#by b { color: var(--sub); } #by.late, #by.late b { color: var(--warn); } #by + #timer { margin-left: 0; }
 
 main { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 14px; min-height: 0; }
 #title { font: 700 40px/1.12 var(--ui); color: #fff; }
@@ -70,7 +72,7 @@ aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 </style></head>
 <body>
 <header><span class="dot" id="dot" title="connected to the show server"></span><span id="pos">–</span><span class="chip" id="kind"></span>
-  <span class="chip" id="blankchip">BLANK</span><span id="timer">0:00 <small>/ 7:00</small></span></header>
+  <span class="chip" id="blankchip">BLANK</span><span id="by"></span><span id="timer">0:00 <small>/ 7:00</small></span></header>
 <main>
   <div id="title">Connecting…</div>
   <div id="do"></div>
@@ -106,6 +108,7 @@ function render() {
   $('title').textContent = s.title || `Step ${st.step + 1}`;
   $('do').textContent = s.do || ''; $('do').className = s.do ? 'on' : '';
   $('say').textContent = s.say || '';
+  tickTimer();                                   // the pace mark follows the step at once
   // next: the step Next goes to (before the start, Start plays the step above, and this one follows it)
   const n = steps[nextOf(st.step)], up = $('next-up');
   up.replaceChildren();
@@ -140,6 +143,13 @@ function tickTimer() {
   el.firstChild.textContent = mmss(s) + ' ';
   el.lastChild.textContent = target ? `/ ${mmss(target)}` : '';
   el.className = st.timer_start ? timerClass(s) : '';
+  // the pace mark: this step's or the next marked step's "be here by" (steps.js, at), amber once the clock is past it
+  const by = $('by'), i = steps.findIndex((x, j) => j >= (st.step || 0) && x.at), m = steps[i];
+  if (!m) { by.replaceChildren(); return; }
+  const [mm, ss] = m.at.split(':').map(Number), b = document.createElement('b');
+  b.textContent = m.title;
+  if (i === (st.step || 0)) by.replaceChildren(`Be here by ${m.at}`); else by.replaceChildren('Next mark: ', b, ` by ${m.at}`);
+  by.className = st.timer_start && s > mm * 60 + ss ? 'late' : '';
 }
 setInterval(tickTimer, 250);
 

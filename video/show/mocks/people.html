@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-skin="app3" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Barnaby: keys per person, with limits</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app3.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Settings, as a sheet over the app (a scrim of its own, so it can fade as it closes) */
+.m-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(20, 18, 14, .42); transition: opacity .22s var(--ease); }
+dialog.settings[open] { z-index: 41; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+dialog.settings.m-gone { transform: translateY(6px); }
+.m-out { display: none !important; }
+/* People and keys: each person, what they may ask him to do, and how far */
+.pk-person { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.pk-person:last-child { border-bottom: 0; }
+.pk-person .m-who { width: 40px; height: 40px; font-size: 14px; }
+.pk-name { font-weight: 600; font-size: 16px; line-height: 1.35; }
+.pk-role { font-size: 15px; color: var(--ink-3); }
+.pk-person .set-btn { align-self: start; height: 36px; padding: 0 14px; font-size: 15px; }
+.pk-keys { grid-column: 2 / -1; list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; }
+.pk-keys li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; font-size: 15px; line-height: 1.4; }
+.pk-keys li + li { border-top: 1px solid var(--hair); }
+.pk-keys .ico { width: 17px; height: 17px; color: var(--ink-3); }
+.pk-keys .lim { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pk-keys .lim b { font-weight: 600; color: var(--ink); }
+.pk-keys li.fresh { background: color-mix(in srgb, var(--brass-tint) 45%, var(--surface)); }
+.pk-field { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--ink-2); }
+.pk-field .set-in { width: 104px; height: 34px; padding: 0 10px; font-size: 15px; font-variant-numeric: tabular-nums; outline: 2px solid var(--brass); outline-offset: -1px; border-color: transparent; }
+.set-saved { left: 232px; }
+/* the thread: a request from someone else in the team carries their name */
+.msg.user .from { display: block; position: absolute; right: 4px; bottom: calc(100% + 4px); font-size: 14px; color: var(--ink-3); white-space: nowrap; }
+/* a refund, waiting on someone else's yes */
+.m-wait { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 4px; font: 600 16px/1 var(--ui); color: var(--brass-strong); }
+.m-wait .ico { width: 18px; height: 18px; }
+.m-said { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 4px; font: 600 16px/1 var(--ui); color: var(--ok); }
+.m-said .ico { width: 19px; height: 19px; }
+.msg.decision.kept .via .ico { display: inline-block; width: 15px; height: 15px; margin: 0 2px -2px 0; }
+/* People in the side panel: initials, a name, what they may do */
+.irow .m-who { width: 24px; height: 24px; font-size: 11px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"></div>
+  <div class="status" id="status"><span class="dot"></span><span id="status-text">At your service</span></div>
+  <div class="systems-chips" id="systems-chips"><button class="sys-chip" type="button" aria-expanded="false"><b>Ghar &amp; Co., 6 systems</b><span>He can use 53 of their 130 things</span></button></div>
+  <button class="ghost" id="toggle-map" type="button" aria-expanded="false"></button>
+  <div class="tbar-tools"></div>
+</header>
+
+<main class="grid">
+  <section class="convo" aria-label="Conversation">
+    <ol id="messages" class="messages">
+      <li class="msg user past"><span class="from">Priyanka Nair</span><div class="who">Priyanka Nair</div><div class="text">How many of the stoneware dinner sets are left in Pune?</div></li>
+      <li class="act past"><button class="act-line" type="button"><span class="m-slot-mark"></span><span class="act-text">Looked at stock for the stoneware dinner set</span><span class="act-time">2s</span><span class="m-slot-chev"></span></button></li>
+      <li class="msg barnaby past"><div class="who">Barnaby</div><div class="text">Eleven on the shelf, and four of those are already picked for today’s Ekart collection.</div></li>
+      <li class="msg user" id="ask"><span class="from">Rohan Mehta</span><div class="who">Rohan Mehta</div><div class="text">Kavya Reddy’s order came six days late. Refund her the ₹1,499.</div></li>
+    </ol>
+    <div id="cards" class="cards"></div>
+  </section>
+</main>
+
+<aside class="inspector" id="inspector" aria-label="Barnaby at a glance">
+  <section class="isec"><h2>System</h2><ul class="irows">
+    <li class="irow"><span data-icon="plug"></span><span class="ilabel">Ghar &amp; Co., 6 systems</span></li>
+    <li class="irow"><span data-icon="can"></span><span class="ilabel">He can use</span><span class="ivalue meter">53 of 130<b class="bar"><i style="width: 40.8%;"></i></b></span></li>
+    <li class="irow shut"><span data-icon="shut"></span><span class="ilabel">Kept shut<span class="isub">payroll, in the HR system</span></span><span class="ivalue">10</span></li>
+  </ul></section>
+  <section class="isec"><h2>People and keys</h2><ul class="irows">
+    <li class="irow"><span class="m-who">AK</span><span class="ilabel">Asha Kulkarni<span class="isub">Refunds up to ₹10,000, and the yes over anyone’s limit</span></span></li>
+    <li class="irow"><span class="m-who">RM</span><span class="ilabel">Rohan Mehta<span class="isub" id="rohan-sub">Replying to and resolving tickets</span></span></li>
+    <li class="irow"><span class="m-who">PN</span><span class="ilabel">Priyanka Nair<span class="isub">Updating stock</span></span></li>
+  </ul></section>
+  <section class="isec"><h2>Changes</h2><ul class="irows" id="changes">
+    <li class="irow change"><span data-icon="key"></span><span class="ilabel">Key given to Rohan: replying to and resolving tickets<span class="isub">Mon 11:20, Asha’s click</span></span></li>
+    <li class="irow change"><span data-icon="key"></span><span class="ilabel">Key given to Priyanka: updating stock<span class="isub">Mon 11:24, Asha’s click</span></span></li>
+  </ul></section>
+  <button class="imore" type="button">What he can do<span data-icon="chev"></span></button>
+  <p class="ifoot">Hold Space to talk. A spoken yes works for orders and changes; keys and new pieces need a click.</p>
+</aside>
+
+<footer class="input">
+  <button class="plus" type="button" aria-label="Connect a system"></button>
+  <button id="talk" class="talk" type="button"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="label">Hold to talk</span></button>
+  <span class="talk-hint" aria-hidden="true">Space</span>
+  <form id="ask-form" class="ask"><input id="ask-input" autocomplete="off" placeholder="Ask Barnaby anything, or hold Space to talk" aria-label="Ask Barnaby"><button type="submit" aria-label="Ask">Ask</button></form>
+</footer>
+
+<div class="m-scrim" id="scrim"></div>
+<dialog class="settings" id="settings" aria-labelledby="set-h" open>
+  <nav class="set-nav" aria-label="Settings sections"><h2 class="set-title">Settings</h2><div class="set-tabs">
+    <button class="set-tab" type="button"><span data-icon="brain"></span><span>Brain</span></button>
+    <button class="set-tab" type="button"><span data-icon="mic"></span><span>Voice</span></button>
+    <button class="set-tab" type="button"><span data-icon="plan"></span><span>Synapse</span></button>
+    <button class="set-tab" type="button"><span data-icon="plug"></span><span>Systems</span></button>
+    <button class="set-tab" type="button"><span data-icon="key"></span><span>What he can do</span></button>
+    <button class="set-tab" type="button" aria-current="page"><span data-icon="people"></span><span>People and keys</span></button>
+    <button class="set-tab" type="button"><span data-icon="can"></span><span>Approvals</span></button>
+    <button class="set-tab" type="button"><span data-icon="sun"></span><span>Look</span></button>
+    <button class="set-tab" type="button"><span data-icon="pulse"></span><span>Status</span></button>
+  </div></nav>
+  <div class="set-content">
+    <div class="set-head"><h2 class="set-h" id="set-h">People and keys</h2><button class="icon-btn set-close" type="button" aria-label="Close settings" title="Close"><span data-icon="no"></span></button></div>
+    <div class="set-main"><div class="set-body">
+      <p class="set-lede">Who may ask Barnaby for what, and how far he may go for each of them. Anything over someone’s limit goes to a person who can say yes.</p>
+      <section class="set-group"><h3 class="set-gh">People</h3><div class="set-list" id="people">
+        <div class="pk-person"><span class="m-who">AK</span><div><div class="pk-name">Asha Kulkarni</div><div class="pk-role">Operations lead</div></div><button class="set-btn" type="button">Change</button>
+          <ul class="pk-keys">
+            <li><span data-icon="key"></span><span>Refunds</span><span class="lim">up to <b>₹10,000</b></span></li>
+            <li><span data-icon="key"></span><span>Saying yes when someone is over their limit</span></li>
+          </ul></div>
+        <div class="pk-person"><span class="m-who">RM</span><div><div class="pk-name">Rohan Mehta</div><div class="pk-role">Support</div></div><button class="set-btn" type="button">Change</button>
+          <ul class="pk-keys" id="rohan-keys">
+            <li><span data-icon="key"></span><span>Replying to and resolving tickets</span></li>
+          </ul></div>
+        <div class="pk-person"><span class="m-who">PN</span><div><div class="pk-name">Priyanka Nair</div><div class="pk-role">Warehouse</div></div><button class="set-btn" type="button">Change</button>
+          <ul class="pk-keys">
+            <li><span data-icon="key"></span><span>Updating stock</span></li>
+          </ul></div>
+      </div></section>
+    </div></div>
+  </div>
+  <div class="set-saved" role="status" id="saved"></div>
+</dialog>
+
+<script src="mock.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const M = window.Mock, $ = M.$;
+  const glide = () => M.glide('main.grid');
+  const status = (text, brass) => { $('#status-text').textContent = text; document.body.classList.toggle('s-growing', !!brass); };
+
+  const CARD = `<section class="card choice cat-refund" id="card-r1" aria-label="Refund ₹1,499 to Kavya Reddy?">
+    <div class="head"><span class="tile">${M.icon('refund')}</span><div class="hd"><h3 class="title ask">Refund ₹1,499 to Kavya Reddy?</h3><span class="kind-line">A refund to a customer</span></div></div>
+    <div class="body"><div class="slip"><dl class="facts">
+      <div class="fact"><dt>Order</dt><dd>50362, a handwoven cotton throw</dd></div>
+      <div class="fact"><dt>Why</dt><dd>Delivered six days late, by Blue Dart</dd></div>
+      <div class="fact"><dt>Back to</dt><dd>Her UPI, the way she paid</dd></div></dl>
+      <div class="slip-total"><span class="k">Refund</span><b class="v">₹1,499</b><span class="each">The whole order</span></div></div></div>
+    <details class="fold technical"><summary>Technical detail</summary><div class="technical-body">POST /v1/payments/pay_PkR82xQe/refund (payments)
+{ "amount": 149900, "notes": { "order": "50362" } }</div></details>
+    <div class="actions"><span class="hint">Rohan can refund up to ₹500.</span><button class="secondary" type="button">Not now</button><span class="m-wait">${M.icon('doing', 'm-spin')}Waiting for Asha</span></div>
+  </section>`;
+
+  M.play(function setup() {
+    window.Shell.fill();
+    $('main.grid').scrollTop = 1e5;
+  }, [
+    // Settings: Rohan gets the key to refunds, up to a limit
+    [0.9, () => {
+      M.add('#rohan-keys', `<li class="fresh m-rise">${M.icon('key')}<span>Refunds</span><span class="pk-field">up to ₹<input class="set-in" id="lim" value="" aria-label="Rohan’s refund limit"></span></li>`);
+    }],
+    [1.3, () => M.type('#lim', '500', .55)],
+    [2.25, () => {
+      const f = $('#rohan-keys .pk-field'); f.outerHTML = '<span class="lim">up to <b>₹500</b></span>';
+      const s = $('#saved'); s.innerHTML = `${M.icon('done')}<span>Saved. Rohan can refund up to ₹500; anything more goes to Asha.</span>`; s.classList.add('on');
+      $('#rohan-sub').textContent = 'Tickets, and refunds up to ₹500';
+      M.add('#changes', `<li class="irow change m-rise">${M.icon('key')}<span class="ilabel">Limit set: Rohan may refund up to ₹500<span class="isub">16:38, Asha’s click</span></span></li>`);
+    }],
+    // the sheet closes on the conversation, where Rohan has just asked
+    [3.6, () => { $('#settings').classList.add('m-gone'); $('#scrim').classList.add('m-gone'); }],
+    [3.85, () => { $('#settings').classList.add('m-out'); $('#scrim').classList.add('m-out'); }],
+    [4.15, () => { M.add('#messages', `<li class="act m-rise"><button class="act-line" type="button">${M.mark(true)}<span class="act-text">Looked at order 50362 and its Blue Dart shipment</span><span class="act-time">3s</span>${M.icon('chev', 'act-chev')}</button></li>`); glide(); }],
+    [4.6, () => { M.add('#messages', '<li class="msg barnaby"><div class="who">Barnaby</div><div class="text">Blue Dart delivered it yesterday, six days after the date we promised, so Kavya is owed the whole ₹1,499.</div></li>'); glide(); }],
+    [5.2, () => { M.add('#messages', CARD); status('Waiting for Asha’s say-so', true); glide(); }],
+    [5.95, () => { M.add('#messages', '<li class="msg barnaby"><div class="who">Barnaby</div><div class="text">This is over Rohan’s ₹500 limit, so I’ve asked Asha.</div></li>'); glide(); }],
+    // Asha's yes, from her phone
+    [7.7, () => {
+      const w = $('#card-r1 .actions'); w.querySelector('.secondary').remove();
+      w.querySelector('.m-wait').outerHTML = `<span class="m-said">${M.icon('can')}Asha said yes</span>`;
+      M.add('#messages', `<li class="msg decision kept yes"><div class="text"><b class="said">With Asha’s yes, from her phone</b><span class="sep">: </span><span class="thing">refunded ₹1,499 to Kavya Reddy</span></div><span class="stamp">16:42</span></li>`);
+      status('Refunding Kavya Reddy', false); glide();
+    }],
+    [8.45, () => {
+      M.add('#messages', '<li class="msg barnaby"><div class="who">Barnaby</div><div class="text">It’s on its way back to her UPI, and I’ve told her on her ticket.</div></li>');
+      status('At your service', false); glide();
+    }],
+  ]);
+})();
+</script>
+</body>
+</html>

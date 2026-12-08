@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en" data-skin="app3" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Barnaby: any API, even without its code</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app3.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* the connect form, with a second way to read a system: its API description */
+.connect .m-from { display: grid; gap: 8px; }
+.connect .m-from .set-pick { display: flex; align-items: center; gap: 12px; font: 400 15px/1.35 var(--ui); color: var(--ink); }
+.connect .m-from .set-pick input { appearance: auto; width: 18px; height: 18px; margin: 0; padding: 0; border: 0; flex: none; accent-color: var(--brass-strong); }
+.connect .m-from .set-pick .ico { flex: none; width: 22px; height: 22px; color: var(--ink-3); }
+.connect .m-from .set-pick.on .ico { color: var(--brass-strong); }
+.connect .m-from .set-pt { color: var(--ink); }
+.connect .m-from .set-ps { font-weight: 400; }
+.connect .m-legend { font: 600 15px/1.3 var(--ui); color: var(--ink-2); }
+.connect input.m-focus { outline: 2px solid var(--brass); outline-offset: -1px; border-color: transparent; }
+.connect .m-key { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--ground); font: 400 16px var(--ui); color: var(--ink-2); }
+.connect .m-key .ico { width: 17px; height: 17px; color: var(--ok); }
+.connect .m-key .set-btn { margin-left: auto; height: 32px; padding: 0 12px; font-size: 15px; }
+.connect button[type="submit"].film-press { filter: brightness(.86); transform: translateY(1px); }
+.m-hide { display: none !important; }
+.card .actions .primary.film-press { filter: brightness(.86); }
+</style>
+</head>
+<body class="insp-closed">
+
+<header class="top">
+  <div class="brand"></div>
+  <div class="status" id="status"><span class="dot"></span><span id="status-text">At your service</span></div>
+  <div class="systems-chips" id="systems-chips"><button class="sys-chip" type="button" aria-expanded="false"><b id="chip">Ghar &amp; Co., 2 systems</b><span>He can use 21 of their 28 things</span></button></div>
+  <button class="ghost" id="toggle-map" type="button" aria-expanded="true"></button>
+  <div class="tbar-tools"></div>
+</header>
+
+<main class="grid">
+  <section class="convo" aria-label="Conversation">
+    <ol id="messages" class="messages">
+      <li class="msg user past"><div class="who">You</div><div class="text">Did the three late Bengaluru orders get their shipping back?</div></li>
+      <li class="act past"><button class="act-line" type="button"><span class="m-slot-mark"></span><span class="act-text">Looked at orders 50402, 50405 and 50408</span><span class="act-time">2s</span><span class="m-slot-chev"></span></button></li>
+      <li class="msg barnaby past"><div class="who">Barnaby</div><div class="text">The orders service says yes, ₹277 between them, but whether the money has reached them is in payments, and I can’t see that yet.</div></li>
+      <li class="msg user"><div class="who">You</div><div class="text">Connect payments. We don’t have its code, only its API.</div></li>
+      <li class="msg barnaby"><div class="who">Barnaby</div><div class="text">Then I’ll read its API description instead. Choose that in the form and give me its address.</div></li>
+    </ol>
+    <div id="cards" class="cards"></div>
+  </section>
+</main>
+
+<aside class="inspector" id="inspector" aria-label="Barnaby at a glance"></aside>
+
+<aside class="map" id="map" aria-label="What he can do">
+  <div class="panel-head"><h2>What he can do</h2><button class="ghost" id="close-map" type="button">Close</button></div>
+  <div id="map-body">
+    <section class="sys">
+      <h3>Ghar &amp; Co.’s orders service</h3>
+      <p class="sub">He can use 12 of the 16 things it can do.</p>
+      <h4 class="area"><span class="an">Refunds</span><span class="aa">Money back on an order</span><span class="ac">2 of 2</span></h4>
+      <ul class="abilities">
+        <li class="ab use"><span data-icon="can"></span><span class="what">Refunds on an order</span><span class="state">Can use</span></li>
+        <li class="ab use"><span data-icon="can"></span><span class="what">Refund the shipping on an order</span><span class="state">Can use</span></li>
+      </ul>
+    </section>
+    <section class="sys">
+      <h3>Ghar &amp; Co.’s helpdesk</h3>
+      <p class="sub">He can use 9 of the 12 things it can do.</p>
+      <h4 class="area"><span class="an">Tickets</span><span class="aa">Customers’ questions and complaints</span><span class="ac">7 of 10</span></h4>
+      <ul class="abilities">
+        <li class="ab use"><span data-icon="can"></span><span class="what">Open tickets, newest first</span><span class="state">Can use</span></li>
+        <li class="ab use"><span data-icon="can"></span><span class="what">One ticket, with the whole conversation</span><span class="state">Can use</span></li>
+        <li class="ab use"><span data-icon="can"></span><span class="what">Tickets about an order</span><span class="state">Can use</span></li>
+        <li class="ab use"><span data-icon="can"></span><span class="what">Reply to a customer on their ticket</span><span class="state">Can use</span></li>
+        <li class="ab use"><span data-icon="can"></span><span class="what">Mark a ticket resolved</span><span class="state">Can use</span></li>
+        <li class="ab key"><span data-icon="key"></span><span class="what">Hand a ticket to someone else</span><span class="state">Asks first</span></li>
+        <li class="ab key"><span data-icon="key"></span><span class="what">Merge two tickets</span><span class="state">Asks first</span></li>
+        <li class="ab key"><span data-icon="key"></span><span class="what">Close a ticket without replying</span><span class="state">Asks first</span></li>
+      </ul>
+    </section>
+  </div>
+  <form id="connect-form" class="connect" onsubmit="return false">
+    <h3>Connect a system</h3>
+    <p class="help">Barnaby reads its code, or its API description, and lists everything it can do. To begin, he only uses the things that look something up.</p>
+    <div class="m-from" role="radiogroup" aria-label="How he reads it">
+      <span class="m-legend">How he reads it</span>
+      <label class="set-pick on" id="pick-code"><input type="radio" name="from" value="code" checked><span data-icon="folder"></span><span class="set-pw"><span class="set-pt">Its code (a folder)</span><span class="set-ps">On this computer, for a system you build</span></span></label>
+      <label class="set-pick" id="pick-api"><input type="radio" name="from" value="openapi"><span data-icon="api"></span><span class="set-pw"><span class="set-pt">Its API description (OpenAPI)</span><span class="set-ps">From a web address, when you don’t have its code</span></span></label>
+    </div>
+    <label>Its name <input name="name" id="f-name" placeholder="e.g. Warehouse"></label>
+    <label class="m-code">Its code (folder) <input name="repo" placeholder="e.g. C:\Code\warehouse"></label>
+    <label class="m-code">Where it runs (web address) <input name="base_url" placeholder="e.g. http://127.0.0.1:8000"></label>
+    <label class="m-api m-hide">Its API description (web address) <input name="spec" id="f-spec" placeholder="e.g. https://api.example.com/openapi.json"></label>
+    <div class="m-api m-hide" style="display:grid;gap:6px"><span class="m-legend">Its access key</span><span class="m-key"><span data-icon="lock"></span><span>Saved in Settings, ends in 9F3K</span><button class="set-btn" type="button">Change</button></span></div>
+    <button type="submit" id="f-go">Connect</button>
+  </form>
+</aside>
+
+<footer class="input">
+  <button class="plus" type="button" aria-label="Connect a system"></button>
+  <button id="talk" class="talk" type="button"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="label">Hold to talk</span></button>
+  <span class="talk-hint" aria-hidden="true">Space</span>
+  <form id="ask-form" class="ask"><input id="ask-input" autocomplete="off" placeholder="Ask Barnaby anything, or hold Space to talk" aria-label="Ask Barnaby"><button type="submit" aria-label="Ask">Ask</button></form>
+</footer>
+
+<script src="mock.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const M = window.Mock, $ = M.$;
+  const glide = () => M.glide('main.grid');
+  const status = (text, brass) => { $('#status-text').textContent = text; document.body.classList.toggle('s-growing', !!brass); };
+  const chip = (n, use, of) => { $('#chip').textContent = `Ghar & Co., ${n} systems`; $('#chip').nextElementSibling.textContent = `He can use ${use} of their ${of} things`; };
+
+  /* payments, as he reads it from its API description: its areas drawn as rooms (360 x 256 units), with a plot kept
+     beside it for something new. A room is [name, about, x, y, w, h, open, of]. */
+  const W = 360, H = 256;
+  const ROOMS = [
+    ['Payments', 'Taking and looking up payments', 0, 0, 100, 100, 4, 9],
+    ['Refunds', 'Money going back to customers', 100, 0, 84, 100, 2, 6],
+    ['Orders', 'Payments grouped by order', 184, 0, 80, 100, 3, 5],
+    ['Settlements', 'Money reaching the bank', 264, 0, 96, 100, 3, 5],
+    ['Disputes', 'Chargebacks and their evidence', 0, 100, 110, 90, 2, 6],
+    ['Payouts', 'Transfers to Ghar & Co.’s bank', 110, 100, 78, 90, 2, 5],
+    ['Customers', 'Saved customers and how they pay', 188, 100, 90, 90, 1, 3],
+    ['Webhooks', 'Where it sends its news', 278, 100, 82, 90, 0, 2],
+  ];
+  const ANNEX = [214, 190, 146, 66];
+  const pct = (v, of) => `${(100 * v / of).toFixed(3)}%`;
+  const P = segs => segs.map(s => `M${s[0]} ${s[1]}L${s[2]} ${s[3]}`).join('');
+  // a wall with its openings left out: [x1, y1, x2, y2] minus gaps [from, to] along it
+  const wall = (x1, y1, x2, y2, gaps = []) => {
+    const vert = x1 === x2, a = vert ? y1 : x1, b = vert ? y2 : x2, out = []; let at = a;
+    for (const [g0, g1] of gaps) { if (g0 > at) out.push([at, g0]); at = g1; }
+    if (at < b) out.push([at, b]);
+    return out.map(([p, q]) => vert ? [x1, p, x1, q] : [p, y1, q, y1]);
+  };
+  const INNER = [
+    ...wall(100, 0, 100, 100, [[60, 78]]), ...wall(184, 0, 184, 100, [[64, 82]]), ...wall(264, 0, 264, 100, [[62, 80]]),
+    ...wall(0, 100, 360, 100, [[30, 48], [140, 158], [214, 232], [300, 318]]),
+    ...wall(110, 100, 110, 190, [[150, 168]]), ...wall(188, 100, 188, 190, [[140, 158]]), ...wall(278, 100, 278, 190, [[120, 138]]),
+  ];
+  const OUTER = annex => [...wall(0, 0, 360, 0), ...wall(360, 0, 360, 190), ...wall(0, 0, 0, 190),
+    ...wall(0, 190, 360, 190, annex ? [[36, 66], [236, 256]] : [[36, 66]])];
+  const ANNEX_WALLS = [...wall(214, 190, 214, 256), ...wall(214, 256, 360, 256), ...wall(360, 190, 360, 256)];
+  const room = (r, cls, extra) => {
+    const [name, about, x, y, w, h, open, of] = r, locked = !open;
+    return `<button class="fp-room${locked ? ' locked' : ''}${cls ? ' ' + cls : ''}" type="button" title="${about}" style="left:${pct(x, W)};top:${pct(y, H)};width:${pct(w, W)};height:${pct(h, H)}">` +
+      `<span class="fp-floor"></span><span class="fp-name">${name}</span><span class="fp-count">${locked ? M.icon('lock') : ''}<b>${open}</b> of ${of}</span>${extra || ''}</button>`;
+  };
+  const plan = () => `<div class="fp" role="group" aria-label="Plan of Ghar & Co.’s payments"><div class="fp-draw" id="pay-draw" style="aspect-ratio: ${W} / ${H};">` +
+      ROOMS.map(r => room(r)).join('') +
+      `<div class="fp-spare" id="pay-spare" title="Room for something new" style="left:${pct(ANNEX[0], W)};top:${pct(ANNEX[1], H)};width:${pct(ANNEX[2], W)};height:${pct(ANNEX[3], H)}">${M.icon('room')}</div>` +
+      `<svg class="fp-lines over" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="fp-wall" d="${P(INNER)}"></path><path class="fp-wall out" id="pay-outer" d="${P(OUTER(false))}"></path><path class="fp-wall out m-hide" id="pay-annex" d="${P(ANNEX_WALLS)}"></path></svg>` +
+    `</div><div class="fp-foot"><p class="fp-walk hint">Click a room to see what’s in it.</p></div></div>`;
+  const row = (cls, ico, what, state) => `<li class="ab ${cls}">${M.icon(ico)}<span class="what">${what}</span>${state}</li>`;
+  const PAYMENTS = `<section class="sys m-rise" id="sys-pay">
+      <h3>Ghar &amp; Co.’s payments</h3>
+      <p class="sub" id="pay-sub">He can use 17 of the 41 things it can do.</p>
+      ${plan()}
+      <div class="changes"><h4 class="area"><span class="an">Changes</span><span class="aa">What changed, when, and whose yes</span></h4><ul class="abilities" id="pay-changes">
+        <li class="ab change">${M.icon('plug')}<span class="what">Connected Ghar &amp; Co.’s payments</span><span class="who">11:05, you connected it</span></li></ul></div>
+      <button class="tech-toggle" type="button" aria-pressed="false">Show technical names</button>
+      <div id="pay-areas">
+      <h4 class="area"><span class="an">Payments</span><span class="aa">Taking and looking up payments</span><span class="ac">4 of 9</span></h4>
+      <ul class="abilities">
+        ${row('use', 'can', 'Find a payment by its order number', '<span class="state">Can use</span>')}
+        ${row('use', 'can', 'One payment: the amount, how it was paid, and where it is now', '<span class="state">Can use</span>')}
+        ${row('key', 'key', 'Capture a payment the bank has only held', '<span class="state">Asks first</span>')}
+      </ul>
+      <h4 class="area"><span class="an">Refunds</span><span class="aa">Money going back to customers</span><span class="ac">2 of 6</span></h4>
+      <ul class="abilities">
+        ${row('use', 'can', 'Refunds on a payment', '<span class="state">Can use</span>')}
+        ${row('key', 'key', 'Refund a payment, in full or in part', '<span class="state">Asks first</span>')}
+      </ul></div>
+    </section>`;
+
+  const CARD = `<section class="card choice cat-build" id="card-h1" aria-label="Add a helper beside payments?">
+    <div class="head"><span class="tile">${M.icon('room')}</span><div class="hd"><h3 class="title ask">Add a helper beside payments?</h3><span class="kind-line">A new piece beside the system</span></div></div>
+    <div class="body"><p class="lede">It would do in one step what I’ve done in three, nine times today.</p>
+      <dl class="facts">
+        <div class="fact opens"><dt>Adds</dt><dd>Settle a refund in one step<br>Refunds still waiting to settle</dd></div>
+        <div class="fact"><dt>Made from</dt><dd>Find the payment, refund it, check that it settled</dd></div>
+        <div class="fact"><dt>In payments</dt><dd>Nothing changes. It only uses what payments already offers.</dd></div>
+      </dl></div>
+    <div class="actions"><span class="hint">A change like this needs a click, not a spoken yes.</span><button class="secondary" type="button">Not now</button><button class="primary" type="button" id="h-yes">Yes, add it</button></div>
+  </section>`;
+  const RECEIPT = `<section class="receipt cat-build m-rise" aria-label="Added a helper beside payments">
+    <div class="head"><span class="tile">${M.icon('room')}${M.icon('done', 'badge')}</span><div class="hd"><h3 class="title">Added a helper beside payments</h3><span class="kind-line">Settle a refund in one step, with your click</span></div><div class="r-right"><span class="stamp">16:10</span></div></div>
+    <div class="tally ok"><div class="tally-big">${M.icon('done')}<b>8 of 8 checks pass</b></div><span class="tally-sub">Each against payments’ test mode</span></div>
+    <dl class="facts">
+      <div class="fact"><dt>Adds</dt><dd>Settle a refund in one step, and refunds still waiting to settle.</dd></div>
+      <div class="fact"><dt>Changes</dt><dd>Nothing in payments.</dd></div>
+      <div class="fact undo"><dt>To undo</dt><dd>Remove the helper; payments stays as it is.</dd></div>
+    </dl>
+  </section>`;
+
+  function pick(id) {
+    M.$$('.m-from .set-pick').forEach(p => { const on = p.id === id; p.classList.toggle('on', on); p.querySelector('input').checked = on; });
+    const api = id === 'pick-api';
+    M.$$('.connect .m-code').forEach(n => n.classList.toggle('m-hide', api));
+    M.$$('.connect .m-api').forEach(n => { n.classList.toggle('m-hide', !api); if (api) n.classList.add('m-rise'); });
+  }
+  const focus = sel => { M.$$('.connect input.m-focus').forEach(i => i.classList.remove('m-focus')); if (sel) $(sel).classList.add('m-focus'); };
+  function prog(cls, html) {
+    const f = $('#connect-form'); let p = f.querySelector('.cprog');
+    const fresh = !p;
+    if (!p) { p = M.html('<div class="cprog" role="status"></div>'); f.append(p); }
+    f.classList.add('has-prog'); f.classList.toggle('busy', cls !== 'done');
+    p.className = `cprog ${cls}${cls !== 'done' ? ' live' : ''}`; p.innerHTML = html;
+    // the progress row answers the press of Connect: the sheet brings it into view, as the app does
+    if (fresh) { const map = $('#map'); M.scrollTo(map, map.scrollHeight - map.clientHeight, .3); }
+  }
+  const PLAN = `<li class="plan live plan-connect m-rise" id="plan-pay"><button class="plan-head" type="button" aria-expanded="true">${M.mark(true)}<span class="plan-title"><b class="plan-name">Connecting Ghar &amp; Co.’s payments</b><span class="plan-now">Reading its API description</span></span><span class="plan-side"><span class="plan-time">0:00</span><span class="plan-step">Step 1 of 2</span></span>${M.icon('chev', 'plan-chev')}</button>` +
+    `<div class="plan-bar" aria-hidden="true"><i class="doing"></i><i></i></div><ol class="plan-steps">` +
+    `<li class="ps doing" id="ps1"><span class="ps-mark">${M.icon('doing')}</span><span class="ps-label">Reading its API description</span><span class="ps-sub"></span><span class="ps-time">0:00</span></li>` +
+    `<li class="ps todo" id="ps2"><span class="ps-mark"><svg class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span><span class="ps-label">Open what only looks things up</span><span class="ps-sub"></span><span class="ps-time"></span></li></ol></li>`;
+  let tick = null;
+  function clock(on) {
+    clearInterval(tick); if (!on || M.instant) return;
+    let s = 0; tick = setInterval(() => { s++; const t = `0:0${s}`; const a = $('#plan-pay .plan-time'), b = $('#plan-pay .ps.doing .ps-time'); if (a) a.textContent = t; if (b) b.textContent = t; }, 1000); M.timers.push(tick);
+  }
+  const press = (sel, then) => { const b = $(sel); b.classList.add('film-press'); M.later(.16, () => { b.classList.remove('film-press'); then(); }); };
+
+  M.play(function setup() {
+    window.Shell.fill({ chipOpen: true });
+    $('main.grid').scrollTop = 1e5;
+    $('#map').scrollTop = 1e5;
+    M.pointerAt(1760, 1040);
+  }, [
+    // the second way in: its API description, from a web address
+    [0.45, () => M.pointTo('#pick-api .set-pt', .6)],
+    [1.15, () => { pick('pick-api'); }],
+    [1.45, () => M.pointTo('#f-name', .4)],
+    [1.85, () => { focus('#f-name'); M.type('#f-name', 'payments', .4); }],
+    [2.35, () => M.pointTo('#f-spec', .35)],
+    [2.7, () => { focus('#f-spec'); M.type('#f-spec', 'https://api.payments.example/openapi.json', .75); }],
+    [3.55, () => M.pointTo('#f-go', .45)],
+    // Connect: he reads the description and finds what it can do
+    [4.05, () => press('#f-go', () => {
+      focus(null); $('.m-cursor').classList.remove('on');
+      prog('reading', `${M.mark(true)}<span>Reading payments…</span>`);
+      M.add('#messages', PLAN); glide(); clock(true);
+      status('Connecting Ghar & Co.’s payments', true);
+    })],
+    [4.95, () => {
+      prog('found', `${M.mark(true)}<span>Reading payments… found 41 things it can do</span>`);
+      const a = $('#ps1'); a.className = 'ps done'; a.querySelector('.ps-mark').innerHTML = M.icon('done'); a.querySelector('.ps-label').textContent = 'Read its API description';
+      a.querySelector('.ps-sub').textContent = 'Found 41 things it can do'; a.querySelector('.ps-time').textContent = '';
+      const b = $('#ps2'); b.className = 'ps doing'; b.querySelector('.ps-mark').innerHTML = M.icon('doing'); b.querySelector('.ps-label').textContent = 'Opening what only looks things up'; b.querySelector('.ps-time').textContent = '0:00';
+      M.$$('#plan-pay .plan-bar i').forEach((i, k) => { i.className = k ? 'doing' : 'done'; });
+      $('#plan-pay .plan-now').textContent = 'Opening what only looks things up'; $('#plan-pay .plan-step').textContent = 'Step 2 of 2';
+    }],
+    [5.75, () => {
+      clock(false);
+      prog('done', `${M.icon('can')}<span>Connected. Payments can do 41 things; to start, he may use the 17 that only look something up.</span>`);
+      M.$$('#connect-form input:not([type=radio])').forEach(i => { i.value = ''; });
+      const p = $('#plan-pay'); p.classList.remove('live');
+      p.querySelector('.plan-head > .bmark').outerHTML = M.mark(false);
+      p.querySelector('.plan-name').textContent = 'Connected Ghar & Co.’s payments';
+      p.querySelector('.plan-now').textContent = 'It can do 41 things. To start, Barnaby may use the 17 that only look something up.';
+      p.querySelector('.plan-time').textContent = '6s'; p.querySelector('.plan-step').textContent = '2 of 2 steps';
+      const b = $('#ps2'); b.className = 'ps done'; b.querySelector('.ps-mark').innerHTML = M.icon('done'); b.querySelector('.ps-label').textContent = 'Open what only looks things up';
+      b.querySelector('.ps-sub').textContent = '17 of 41, to start'; b.querySelector('.ps-time').textContent = '';
+      M.$$('#plan-pay .plan-bar i').forEach(i => { i.className = 'done'; });
+      status('At your service', false); chip(3, 38, 69);
+      $('.m-cursor').classList.remove('on');
+    }],
+    // payments, as he can use it: its rooms, and a plot kept beside it
+    [6.45, () => {
+      M.add('#map-body', PAYMENTS);
+      const s = $('#sys-pay'), map = $('#map');
+      M.scrollTo(map, s.offsetTop - 60, .6);
+    }],
+    // later that day: the same three calls for every refund, so he offers to keep them as one step
+    [7.2, () => {
+      $('#plan-pay').classList.add('shut'); $('#plan-pay .plan-head').setAttribute('aria-expanded', 'false');
+      M.add('#messages', '<li class="msg barnaby"><div class="who">Barnaby</div><div class="text">Since this morning I’ve made nine refunds in payments, and each took the same three calls. I could keep them as one step, in a small helper beside payments, without changing payments itself.</div></li>');
+      glide();
+    }],
+    [7.75, () => { M.add('#messages', CARD); glide(); }],
+    [8.35, () => M.pointTo('#h-yes', .55)],
+    [9.0, () => press('#h-yes', () => {
+      $('#card-h1').replaceWith(M.html(RECEIPT)); glide();
+      $('.m-cursor').classList.remove('on');
+      // the helper takes the plot beside payments
+      $('#pay-spare').remove();
+      $('#pay-outer').setAttribute('d', P(OUTER(true))); $('#pay-annex').classList.remove('m-hide');
+      $('#pay-draw').insertAdjacentHTML('afterbegin', room(['Payments helper', 'Beside payments: what he made from calls he kept repeating', ...ANNEX, 2, 2], 'm-pop', '<span class="fp-new">New</span>'));
+      $('#pay-sub').textContent = 'He can use 19 of the 43 things it and its helper can do.';
+      M.add('#pay-changes', `<li class="ab change m-rise">${M.icon('room')}<span class="what">A new helper beside payments: settle a refund in one step</span><span class="who">16:10, your click</span></li>`);
+      M.add('#pay-areas', `<div class="m-rise"><h4 class="area"><span class="an">Payments helper</span><span class="aa">Beside payments</span><span class="ac">2 of 2</span></h4><ul class="abilities">
+        ${row('use new', 'can', 'Settle a refund in one step', '<span class="today">New today</span>')}
+        ${row('use new', 'can', 'Refunds still waiting to settle', '<span class="today">New today</span>')}</ul></div>`, 'first');
+      chip(3, 40, 71);
+    })],
+  ]);
+})();
+</script>
+</body>
+</html>

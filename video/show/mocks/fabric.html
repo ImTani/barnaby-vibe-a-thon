@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-skin="app3" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Barnaby: one front door to every system</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app3.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* "What he can do" for a whole company: the sheet widens to hold the map, the conversation narrows beside it */
+:root { --map-w: 1100px; }
+.map .sys h3 { transition: opacity .2s var(--ease); }
+.fx-draw { position: relative; isolation: isolate; margin: 14px 3px 0; aspect-ratio: 1064 / 470; }
+/* the hall between the buildings, and his front door at its end */
+.fx-hall { position: absolute; z-index: 0; background: color-mix(in srgb, var(--surface-2) 55%, var(--insp)); }
+.fx-entry { position: absolute; z-index: 1; padding: 10px 10px 0 12px; background: var(--surface); }
+.fx-entry .who { display: flex; align-items: center; gap: 8px; font: 600 15px/1.3 var(--ui); color: var(--ink); }
+.fx-entry .bmark { width: 24px; height: 24px; color: var(--brass); }
+.fx-entry p { margin-top: 6px; font-size: 15px; line-height: 1.35; color: var(--ink-3); }
+/* a building: its rooms (the real .fp-room), its sign by the door, its walls */
+.fx-b { position: absolute; z-index: 1; }
+.fx-band { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.fx-band .fn { font: 600 15px/1.3 var(--ui); color: var(--ink); }
+.fx-band .fp-count { box-shadow: none; }
+.fx-walls { z-index: 3; }
+.fx-pass { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fx-draw .fp-key { z-index: 6; }
+/* the one system it starts from, drawn as the real single plan; it shrinks into its place on the company's map */
+.fx-one { position: absolute; z-index: 7; top: 0; transform-origin: 0 0; transition: transform .75s var(--ease), opacity .32s linear .38s; }
+.fx-one .fp-room { --floor: var(--surface); }
+.fx-one .fp-wall { vector-effect: non-scaling-stroke; stroke-width: 1.9; }
+.fx-one .fp-wall.out { stroke-width: 3.8; }
+.fx-one.away { transform: translateX(14.956%) scale(.36384); opacity: 0; pointer-events: none; }
+.fx-co { opacity: 0; transition: opacity .34s var(--ease) .34s; }
+.fx-on .fx-co { opacity: 1; }
+.fx-b.wait, .fx-later.wait { opacity: 0; }
+.fx-pass .fp-passage { transition: stroke-dashoffset .7s var(--ease); }
+/* the systems, listed under the map in the order they came */
+.fx-list { margin-top: 2px; }
+.fx-list .ab { grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; }
+.fx-list .ab .ico { grid-row: auto; margin-top: 0; color: var(--ink-3); }
+.fx-list .ab .state b { font-weight: 600; color: var(--ink); }
+.fx-list .ab .state { font-size: 15px; color: var(--ink-2); }
+.fx-list .ab .when { margin-left: 10px; color: var(--ink-3); font-size: 15px; }
+.map .fp-foot { margin-top: 12px; }
+.map .fp-legend { gap: 6px 26px; }
+#map-body .sys .sub { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body class="insp-closed">
+
+<header class="top">
+  <div class="brand"></div>
+  <div class="status" id="status"><span class="dot"></span><span id="status-text">At your service</span></div>
+  <div class="systems-chips" id="systems-chips"><button class="sys-chip" type="button" aria-expanded="true"><b id="chip">Ghar &amp; Co.’s orders service</b><span>He can use 12 of its 16 things</span></button></div>
+  <button class="ghost" id="toggle-map" type="button" aria-expanded="true"></button>
+  <div class="tbar-tools"></div>
+</header>
+
+<main class="grid">
+  <section class="convo" aria-label="Conversation">
+    <ol id="messages" class="messages">
+      <li class="msg user past"><div class="who">You</div><div class="text">Which orders went out with Delhivery to Bengaluru on Thursday?</div></li>
+      <li class="act past"><button class="act-line" type="button"><span class="m-slot-mark"></span><span class="act-text">Looked at shipments in transit and 3 orders</span><span class="act-time">4s</span><span class="m-slot-chev"></span></button></li>
+      <li class="msg barnaby past"><div class="who">Barnaby</div><div class="text">Three, all in one Delhivery shipment that has sat at their Hoskote hub since Saturday: Ananya Krishnan’s bedsheets, Rahul Menon’s planters and Divya Hegde’s brass diyas. Ananya and Rahul have each raised a ticket.</div></li>
+      <li class="msg user"><div class="who">You</div><div class="text">Connect the warehouse, payments, billing and the HR system as well.</div></li>
+      <li class="msg barnaby"><div class="who">Barnaby</div><div class="text">I’ll read them one at a time. To start, I’ll only use what looks something up, and payroll stays shut.</div></li>
+    </ol>
+    <div id="cards" class="cards"></div>
+  </section>
+</main>
+
+<aside class="inspector" id="inspector" aria-label="Barnaby at a glance"></aside>
+
+<aside class="map" id="map" aria-label="What he can do">
+  <div class="panel-head"><h2>What he can do</h2><button class="ghost" id="close-map" type="button">Close</button></div>
+  <div id="map-body">
+    <section class="sys">
+      <h3 id="fx-title">Ghar &amp; Co.’s orders service</h3>
+      <p class="sub" id="fx-sub">He can use 12 of the 16 things it can do.</p>
+      <div class="fp">
+        <div class="fx-draw" id="fx-draw"></div>
+        <div class="fp-foot">
+          <p class="fp-walk hint"><span id="fx-hint">Click a room to see what’s in it.</span></p>
+          <ul class="fp-legend" id="fx-legend"></ul>
+        </div>
+      </div>
+      <h4 class="area"><span class="an">Systems</span><span class="aa">Each one he can reach, and how much of it he can use</span></h4>
+      <ul class="abilities fx-list" id="fx-list"></ul>
+    </section>
+  </div>
+</aside>
+
+<footer class="input">
+  <button class="plus" type="button" aria-label="Connect a system"></button>
+  <button id="talk" class="talk" type="button"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="label">Hold to talk</span></button>
+  <span class="talk-hint" aria-hidden="true">Space</span>
+  <form id="ask-form" class="ask"><input id="ask-input" autocomplete="off" placeholder="Ask Barnaby anything, or hold Space to talk" aria-label="Ask Barnaby"><button type="submit" aria-label="Ask">Ask</button></form>
+</footer>
+
+<script src="mock.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const M = window.Mock, $ = M.$;
+  const W = 1064, H = 470;
+  const pct = (v, of) => `${(100 * v / of).toFixed(3)}%`;
+
+  /* Ghar & Co., as he can reach it. Units are the drawing's (1064 x 470). A building is [x, y, w, h], its sign in the
+     band along the hall, its doors on the hall [x1, x2] (with an opening into the rooms behind), its rooms
+     [name, x, y, w, h, open, of]. The orders service and the helpdesk came first (their counts include the keys
+     given on Monday); the other four open only what looks something up. */
+  const B = [
+    { id: 'orders', sign: 'Orders service', full: 'Ghar & Co.’s orders service', when: 'Mon 11:05', rect: [166, 0, 380, 207], band: 'bottom', signAt: 254,
+      doors: [[208, 244], [463, 499]], inner: [[416, 126, 152]], open: 12, of: 16,
+      rooms: [['Customers', 166, 0, 95, 74, 2, 4], ['Catalogue', 261, 0, 95, 74, 1, 1], ['Reports', 356, 0, 95, 74, 1, 1], ['Carriers', 451, 0, 95, 74, 1, 1],
+        ['Orders', 166, 74, 120, 97, 2, 3], ['Shipments', 286, 74, 130, 97, 3, 4], ['Refunds', 416, 74, 130, 97, 2, 2]] },
+    { id: 'helpdesk', sign: 'Helpdesk', full: 'Ghar & Co.’s helpdesk', when: 'Mon 11:05', rect: [562, 0, 240, 207], band: 'bottom', signAt: 672,
+      doors: [[592, 662]], open: 9, of: 12,
+      rooms: [['Tickets', 562, 0, 150, 171, 7, 10], ['Reports', 712, 0, 90, 85, 1, 1], ['Agents', 712, 85, 90, 86, 1, 1]] },
+    { id: 'warehouse', sign: 'Warehouse', full: 'Ghar & Co.’s warehouse', when: '16:31', rect: [166, 263, 300, 207], band: 'top', signAt: 268,
+      doors: [[223, 259]], open: 7, of: 18, said: 'it can do 18 things. To start, Barnaby may use the 7 that only look something up.',
+      rooms: [['Stock', 166, 299, 150, 171, 3, 8], ['Inbound', 316, 299, 150, 85, 2, 5], ['Dispatch', 316, 384, 150, 86, 2, 5]] },
+    { id: 'payments', sign: 'Payments', full: 'Ghar & Co.’s payments', when: '16:31', rect: [818, 0, 246, 207], band: 'bottom', signAt: 900,
+      doors: [[856, 892]], open: 17, of: 41, said: 'it can do 41 things. To start, Barnaby may use the 17 that only look something up.',
+      rooms: [['Payments', 818, 0, 112, 85, 4, 9], ['Refunds', 930, 0, 134, 85, 2, 6], ['Settlements', 818, 85, 112, 86, 3, 5], ['Everything else', 930, 85, 134, 86, 8, 21]] },
+    { id: 'billing', sign: 'Billing', full: 'Ghar & Co.’s billing', when: '16:32', rect: [482, 263, 260, 207], band: 'top', signAt: 574,
+      doors: [[529, 565]], open: 4, of: 16, said: 'it can do 16 things. To start, Barnaby may use the 4 that only look something up.',
+      rooms: [['Invoices', 482, 299, 130, 171, 3, 8], ['GST returns', 612, 299, 130, 85, 1, 4], ['Credit notes', 612, 384, 130, 86, 0, 4]] },
+    { id: 'hr', sign: 'HR system', full: 'Ghar & Co.’s HR system', when: '16:32', rect: [758, 263, 306, 207], band: 'top', signAt: 860,
+      doors: [[815, 851]], open: 4, of: 27, said: 'it can do 27 things. To start, Barnaby may use the 4 that only look something up; payroll stays shut, whoever asks.',
+      rooms: [['People', 758, 299, 150, 171, 2, 10], ['Leave', 908, 299, 156, 85, 2, 7], ['Payroll', 908, 384, 156, 86, 0, 10]] },
+  ];
+  const BAND = 36;
+  const KEYS = [[451, 199, 'orders'], [580, 199, 'helpdesk']];               // keys given on Monday, beside their doors
+  const PASSAGES = [                                                          // steps he joined across the two systems
+    { d: 'M351 142H481V222H637V112', name: 'Refund a late order in one step' },
+    { d: 'M606 112V248H226V142', name: 'Say where an order is in one step' },
+  ];
+
+  // walls, as the real plan draws them: every room's edges, the doors and openings cut out; the outside wall heavier
+  function cut(segs, cuts) {
+    return segs.flatMap(s => {
+      let parts = [s];
+      for (const c of cuts) {
+        parts = parts.flatMap(p => {
+          const vert = p[0] === p[2];
+          if (c.vert !== vert || (vert ? p[0] !== c.at : p[1] !== c.at)) return [p];
+          const [a0, a1] = vert ? [p[1], p[3]] : [p[0], p[2]];
+          if (c.to <= a0 || c.from >= a1) return [p];
+          const out = [];
+          if (c.from > a0) out.push(vert ? [p[0], a0, p[0], c.from] : [a0, p[1], c.from, p[1]]);
+          if (c.to < a1) out.push(vert ? [p[0], c.to, p[0], a1] : [c.to, p[1], a1, p[1]]);
+          return out;
+        });
+      }
+      return parts;
+    });
+  }
+  const pathOf = segs => segs.map(s => `M${s[0]} ${s[1]}L${s[2]} ${s[3]}`).join('');
+  const edges = (x, y, w, h) => [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]];
+  function wallsOf(b, withBand) {
+    const [bx, by, bw, bh] = b.rect;
+    const top = withBand ? 0 : (b.band === 'top' ? BAND : 0), height = withBand ? bh : bh - BAND;
+    const hallY = b.band === 'bottom' ? (withBand ? bh : height) : 0;      // the wall along the hall (or the front)
+    const sepY = b.band === 'bottom' ? bh - BAND : BAND;                    // between the sign and the rooms
+    const local = r => [r[1] - bx, r[2] - by - top, r[3], r[4]];
+    const onEdge = s => (s[0] === s[2] && (s[0] === 0 || s[0] === bw)) || (s[1] === s[3] && (s[1] === 0 || s[1] === height));
+    let inner = b.rooms.flatMap(r => edges(...local(r))).filter(s => !onEdge(s));
+    const cuts = [];
+    for (const [x1, x2] of b.doors) {
+      cuts.push({ vert: false, at: hallY, from: x1 - bx, to: x2 - bx });
+      if (withBand) cuts.push({ vert: false, at: sepY, from: x1 - bx, to: x2 - bx });
+    }
+    for (const [x, y1, y2] of b.inner || []) cuts.push({ vert: true, at: x - bx, from: y1 - by - top, to: y2 - by - top });
+    if (withBand) inner.push([0, sepY, bw, sepY]);
+    inner = cut(inner, cuts);
+    const outer = cut(edges(0, 0, bw, height), cuts);
+    return { inner: pathOf(inner), outer: pathOf(outer), w: bw, h: height };
+  }
+  const roomBtn = (r, ox, oy, ow, oh) => {
+    const [name, x, y, w, h, open, of] = r, locked = !open;
+    return `<button class="fp-room${locked ? ' locked' : ''}" type="button" title="${name}" style="left:${pct(x - ox, ow)};top:${pct(y - oy, oh)};width:${pct(w, ow)};height:${pct(h, oh)}">` +
+      `<span class="fp-floor"></span><span class="fp-name">${name}</span><span class="fp-count">${locked ? M.icon('lock') : ''}<b>${open}</b> of ${of}</span></button>`;
+  };
+  const keyAt = (x, y, ow, oh, cls) => `<span class="fp-key${cls ? ' ' + cls : ''}" title="Key given" style="left:${pct(x, ow)};top:${pct(y, oh)}">${M.icon('key')}</span>`;
+
+  function building(b) {
+    const [bx, by, bw, bh] = b.rect, wl = wallsOf(b, true);
+    const bandY = b.band === 'bottom' ? bh - BAND : 0;
+    return `<div class="fx-b wait" data-b="${b.id}" style="left:${pct(bx, W)};top:${pct(by, H)};width:${pct(bw, W)};height:${pct(bh, H)}">` +
+      b.rooms.map(r => roomBtn(r, bx, by, bw, bh)).join('') +
+      `<div class="fx-band" style="left:${pct(b.signAt - bx, bw)};top:${pct(bandY, bh)};height:${pct(BAND, bh)}"><span class="fn">${b.sign}</span><span class="fp-count"><b>${b.open}</b> of ${b.of}</span></div>` +
+      `<svg class="fp-lines fx-walls" viewBox="0 0 ${bw} ${bh}" aria-hidden="true"><path class="fp-wall" d="${wl.inner}"></path><path class="fp-wall out" d="${wl.outer}"></path></svg></div>`;
+  }
+  // the orders service on its own, as "What he can do" shows one system: the same rooms, big
+  function single(b) {
+    const [bx, by, bw] = b.rect, wl = wallsOf(b, false), s = H / wl.h, w = bw * s, left = (W - w) / 2;
+    return `<div class="fx-one" id="fx-one" style="left:${pct(left, W)};width:${pct(w, W)};height:100%">` +
+      b.rooms.map(r => roomBtn(r, bx, by, bw, wl.h)).join('') +
+      `<svg class="fp-lines" viewBox="0 0 ${bw} ${wl.h}" aria-hidden="true"><path class="fp-wall" d="${wl.inner}"></path><path class="fp-wall out" d="${wl.outer}"></path></svg>` +
+      keyAt(451 - bx, 171, bw, wl.h) + `</div>`;
+  }
+
+  function draw() {
+    const d = $('#fx-draw');
+    const hall = `<div class="fx-hall fx-co" style="left:${pct(150, W)};top:${pct(207, H)};width:${pct(914, W)};height:${pct(56, H)}"></div>`;
+    const entry = `<div class="fx-entry fx-co" style="left:0;top:${pct(171, H)};width:${pct(150, W)};height:${pct(128, H)}">` +
+      `<div class="who">${M.mark(false)}<span>Barnaby</span></div><p>Every request comes in here</p></div>`;
+    const entryWalls = cut([[0, 171, 150, 171], [0, 299, 150, 299], [0, 171, 0, 299], [150, 171, 150, 207], [150, 263, 150, 299]], [{ vert: true, at: 0, from: 215, to: 255 }]);
+    const walls = `<svg class="fp-lines fx-walls fx-co" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="fp-wall out" d="${pathOf(entryWalls)}"></path></svg>`;
+    const pass = `<svg class="fx-pass fx-later wait" viewBox="0 0 ${W} ${H}" aria-hidden="true">${PASSAGES.map(p => `<path class="fp-passage" d="${p.d}"></path>`).join('')}</svg>`;
+    const keys = KEYS.map(([x, y, b]) => keyAt(x, y, W, H, b === 'orders' ? 'fx-co' : 'fx-later wait')).join('');
+    d.innerHTML = hall + entry + B.map(building).join('') + walls + pass + keys + single(B[0]);
+    // the passages draw from one end to the other as they arrive
+    d.querySelectorAll('.fx-pass path').forEach(p => { const L = Math.ceil(p.getTotalLength()); p.dataset.len = L; p.style.strokeDasharray = `0 ${L}`; });
+  }
+  function legend(items) {
+    $('#fx-legend').innerHTML = items.map(([kind, text]) => kind === 'key'
+      ? `<li class="given"><span class="fp-key">${M.icon('key')}</span><span>${text}</span></li>`
+      : `<li class="short"><span class="dash"></span><span>${text}</span></li>`).join('');
+  }
+  function listRow(b) {
+    return `<li class="ab m-rise">${M.icon('plug')}<span class="what">${b.full}<span class="when">Connected ${b.when}</span></span><span class="state"><b>${b.open}</b> of ${b.of}</span></li>`;
+  }
+  const total = n => B.slice(0, n).reduce((t, b) => [t[0] + b.open, t[1] + b.of], [0, 0]);
+  function sub(n) {
+    const [o, f] = total(n);
+    $('#fx-sub').textContent = n === 1 ? `He can use ${o} of the ${f} things it can do.` : `He can use ${o} of the ${f} things across ${n} systems.`;
+    $('#chip').textContent = n === 1 ? 'Ghar & Co.’s orders service' : `Ghar & Co., ${n} systems`;
+  }
+  // the passages draw in, a dash at a time, from where they start
+  function drawPassages() {
+    M.$$('.fx-pass path').forEach(p => {
+      const L = +p.dataset.len;
+      M.tween(.85, k => { p.style.strokeDasharray = k >= 1 ? '' : `${'7 5 '.repeat(Math.ceil(L * k / 12))}0 ${L}`; });
+    });
+  }
+  // his live line while he reads a system, as the app shows it: his mark at work, what he is doing, a timer
+  let tick = null;
+  function reading(b) {
+    const li = M.add('#messages', `<li class="act live"><button class="act-line live" type="button">${M.mark(true)}<span class="act-text">Reading ${b.full}</span><span class="act-time">0:00</span></button></li>`);
+    $('#status-text').textContent = `Reading ${b.full}`;
+    let s = 0; clearInterval(tick);
+    if (!M.instant) { tick = setInterval(() => { s++; const t = li.querySelector('.act-time'); if (t) t.textContent = `0:0${s}`; }, 1000); M.timers.push(tick); }
+    M.glide('main.grid');
+  }
+  function arrive(n) {
+    const b = B[n - 1];
+    const box = $(`.fx-b[data-b="${b.id}"]`); box.classList.remove('wait'); box.classList.add('m-pop');
+    sub(n);
+    M.add('#fx-list', listRow(b));
+    if (b.said) {
+      clearInterval(tick);
+      const live = $('#messages .act.live'); if (live) live.remove();
+      M.add('#messages', `<li class="msg note" data-who="Connected"><div class="who">Connected</div><div class="text">${b.full}: ${b.said}</div></li>`);
+      M.glide('main.grid');
+    }
+  }
+
+  M.play(function setup() {
+    window.Shell.fill({ chipOpen: true });
+    draw();
+    legend([['key', 'Key given']]);
+    $('#fx-list').innerHTML = listRow(B[0]).replace(' m-rise', '');
+    $('main.grid').scrollTop = 1e5;
+  }, [
+    // the one system's plan shrinks into its place on the company's map; his front door and the hall appear
+    [0.9, () => {
+      $('#fx-one').classList.add('away'); $('#fx-draw').classList.add('fx-on');
+      const t = $('#fx-title'); t.textContent = 'Ghar & Co.'; t.classList.add('m-fade');
+      $('#fx-hint').textContent = 'Click a building to see its rooms.';
+      sub(1);
+      $('.fx-b[data-b="orders"]').classList.remove('wait');
+    }],
+    // the helpdesk, given on Monday, with its key and the two passages he joined across the systems
+    [1.55, () => {
+      arrive(2);
+      M.$$('.fx-later').forEach(n => { n.classList.remove('wait'); n.classList.add('m-pop'); });
+      drawPassages();
+      legend([['key', 'Key given'], ['short', 'Shortcut: Refund a late order in one step'], ['short', 'Shortcut: Say where an order is in one step']]);
+    }],
+    [2.15, () => reading(B[2])],
+    [3.05, () => arrive(3)],
+    [3.25, () => reading(B[3])],
+    [4.15, () => arrive(4)],
+    [4.35, () => reading(B[4])],
+    [5.25, () => arrive(5)],
+    [5.45, () => reading(B[5])],
+    [6.35, () => arrive(6)],
+    [7.05, () => {
+      $('#status-text').textContent = 'At your service';
+      M.add('#messages', '<li class="msg barnaby"><div class="who">Barnaby</div><div class="text">That’s all six, with one way in: me. Anything that changes something still asks the right person first.</div></li>');
+      M.glide('main.grid');
+    }],
+  ]);
+})();
+</script>
+</body>
+</html>

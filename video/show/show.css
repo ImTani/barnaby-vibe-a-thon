@@ -1,0 +1,37 @@
+/* Stage show: the engine's 1920x1080 page scaled to fit any screen (player.js fit() sets --s, --ox, --oy), plus the
+ * show-only layers above the film: the live views, the fade, the blank screen and the focus strip. Nothing here
+ * names a step or its kind: this page is what the audience sees. */
+html { width: 100vw; height: 100vh; background: #000; overflow: hidden; }
+body { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden;
+  transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--s, 1)); }
+body.idle { cursor: none; }
+
+/* the film engine's captions stay off: the presenter speaks */
+#cap { visibility: hidden; }
+
+/* the live views (player.js makes one per view a step uses), each embedded at 1920x1080 so it scales with everything
+ * else. Hidden, a view still runs and stays connected; it is inert then, so no stray click or Tab can reach it.
+ * A view replacing another fades in on top; the old one (.under) stays whole beneath it until the new one is in.
+ * Once faded out, a view is visibility: hidden as well, so the browser stops drawing it: six full-screen pages kept
+ * drawn at opacity 0 left the show page itself blank in a capture (headless Chrome; a screen share is a capture too). */
+#lives { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.liveview { position: absolute; inset: 0; z-index: 40; opacity: 0; pointer-events: none; background: #F6F4EE;
+  visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+.liveview.on { opacity: 1; pointer-events: auto; z-index: 42; visibility: visible; transition: opacity .35s ease, visibility 0s; }
+.liveview.under { z-index: 41; transition: opacity .2s ease .4s, visibility 0s linear .6s; }
+.liveview iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: #F6F4EE; }
+/* a mock not written yet: its view is the blank paper (player.js leaves its iframe empty) */
+.liveview.missing iframe { visibility: hidden; }
+
+/* fade through the paper between film segments that don't meet */
+#jumpfade { position: absolute; inset: 0; z-index: 50; background: #F6F4EE; opacity: 0; pointer-events: none;
+  transition: opacity .28s ease; }
+#jumpfade.on { opacity: 1; }
+
+/* B: black screen (the projector's pause) */
+#blank { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+#blank.on { opacity: 1; pointer-events: auto; }
+
+/* an invisible strip, 12 screen pixels tall at any scale, along the bottom edge: a click there gives the keys back to
+ * the show page without clicking into a live view */
+#keystrip { position: absolute; left: 0; right: 0; bottom: 0; height: calc(12px / var(--s, 1)); z-index: 80; background: transparent; }

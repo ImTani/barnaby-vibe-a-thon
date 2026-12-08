@@ -1,0 +1,62 @@
+/* THE PITCH FILM'S LOOK: the ad's (video/ad/look/lib/ad-look.css), on the plan's paper (video/v2/look/synapse).
+   One type scale: --hero 88 (one statement alone), --read 60 (headlines, what is read as it is said), --body 40 (lists,
+   commands, the facts), --small 28 (labels). Weights 400 and 600. Sitka for his voice and the headlines, Segoe UI for
+   plain facts, Cascadia Mono for code and Synapse, Segoe Print for the line in the hand. Ink on warm paper; warm
+   ivory on charcoal for the close. Brass for the mark, and for the one rule the plan asks for (F3). Flat grounds:
+   no gradients, glass, glows or shadows. Loaded after the engine's own page styles (show.html), so it wins. */
+:root {
+  --hero: 88px; --read: 60px; --body: 40px; --small: 28px;
+  --charcoal: #1F1E1C; --ivory: #EEEAE1; --ivory-2: #C2BBAE; --ivory-3: #9A9488; --hair-dark: #3B3934; --brass: #D3A14A;
+  --ground: #F6F4EE; --ink: #24211C; --ink-2: #534F47; --ink-3: #6A655B; --brass-light: #A8772A;
+  --hair: #D9D4C9; --tint: #ECE8DE;
+  --serif-head: "Sitka Subheading", "Sitka Text", Constantia, Georgia, serif;
+  --serif: "Sitka Text", Constantia, Georgia, serif;
+  --sans: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --hand: "TheoHand", "Segoe Print", cursive;
+}
+@font-face { font-family: "TheoHand"; src: local("Segoe Print"); font-weight: 400; }
+
+/* the engine's dark backdrop (its grid, glow and vignette) stays off: every scene lays its own flat ground */
+#bg, #glow, #vig { display: none; }
+body { background: var(--ground); color: var(--ink); }
+
+.pg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--ground); }
+.pg.dark { background: var(--charcoal); }
+.pg > * { position: absolute; }
+
+/* type */
+.hero { font: 600 var(--hero)/1.1 var(--serif-head); color: var(--ink); letter-spacing: -.01em; white-space: nowrap; }
+.read { font: 400 var(--read)/1.18 var(--serif-head); color: var(--ink); letter-spacing: -.005em; }
+.read.b { font-weight: 600; }
+.body { font: 400 var(--body)/1.3 var(--serif); color: var(--ink); }
+.fact { font: 400 var(--body)/1.3 var(--sans-text); color: var(--ink); letter-spacing: -.003em; }
+.code { font: 400 var(--body)/1.5 var(--mono); color: var(--ink); white-space: pre; }
+.caps { font: 600 var(--small)/1 var(--sans); color: var(--ink-3); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.small { font: 400 var(--small)/1.35 var(--sans-text); color: var(--ink-3); }
+.mono { font-family: var(--mono); }
+.i2 { color: var(--ink-2); } .i3 { color: var(--ink-3); }
+
+/* lining figures throughout (Sitka's default figures are old-style: 0.1.9 would read as o.1.9); important, as a
+   font shorthand (in a class or a scene's inline style) would reset it */
+#stage * { font-variant-numeric: lining-nums !important; }
+
+/* rules: drawn left to right (scaleX), in ink, hair or brass */
+.rl { height: 2px; background: var(--ink); transform-origin: 0 50%; }
+.rl.hair { height: 1.5px; background: var(--hair); }
+.rl.brass { height: 4px; background: var(--brass-light); }
+.rl.v { width: 1.5px; height: auto; background: var(--hair); transform-origin: 50% 0; }
+
+/* Barnaby's mark */
+.mk { display: block; }
+.mk svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* a tick box (F4's checklist, F5's worked-around column) */
+.tk { width: 44px; height: 44px; }
+.tk svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* the line in the hand, written on word by word (look.js write) */
+.hand { font: 400 var(--hero)/1.18 var(--hand); white-space: nowrap; }
+.hand .wd { display: inline-block; padding: .12em .3em .32em; margin: -.12em -.3em -.32em; }
+.hand .sp { display: inline-block; width: .3em; }

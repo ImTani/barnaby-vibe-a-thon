@@ -4,7 +4,8 @@
 
    Keys:  K or P play/pause (Space is hold-to-talk, so it never pauses); 1-9 jump to the start of turn N;
           Y approve / N decline the open card; R restart
-   ?fixture=<url> replays another fixture (e.g. a hand-augmented copy); default /ui/fixtures/demo-run.json
+   ?fixture=<url> replays another fixture (e.g. a hand-augmented copy); default /ui/fixtures/demo-run.json.
+   A bare name (?fixture=compose-ghar) is ui/fixtures/<name>.json.
    ?speed=2 replays faster; ?auto=1 approves each card after 1.2 s (divided by ?speed);
    ?turn=N&paused=1 holds the replay at the start of turn N (K resumes).
 
@@ -17,7 +18,8 @@
   const FILM = params.has('film');
   const speed = Math.max(0.05, parseFloat(params.get('speed') || '1') || 1);
   const autoApprove = params.has('auto');
-  const FIXTURE = params.get('fixture') || '/ui/fixtures/demo-run.json';
+  const FX = params.get('fixture');
+  const FIXTURE = !FX ? '/ui/fixtures/demo-run.json' : /^[\w-]+$/.test(FX) ? `/ui/fixtures/${FX}.json` : FX;
   const MAX_GAP = 1600, MIN_GAP = 140;
 
   let run = null, i = 0, playing = !FILM, timer = null, waitingFor = null, stopAt = null, stopped = null;
@@ -270,6 +272,15 @@
     /* resolves once the frame is settled (fonts loaded, two frames drawn): call before each capture */
     async done() { if (document.fonts) await document.fonts.ready; await raf(); await raf(); return true; },
   };
+
+  // Framed by the pitch show (video/show, on 127.0.0.1:9000): it sends {type: 'mock-play'} as the replay's step comes
+  // up, and the replay starts (or resumes) then, with no click. Only when framed; nothing changes on a page of its own.
+  if (window.top !== window) {
+    window.addEventListener('message', e => {
+      if (e.origin !== 'http://127.0.0.1:9000' || !e.data || e.data.type !== 'mock-play') return;
+      ready.then(ok => { if (ok && !playing) resume(); });
+    });
+  }
 
   ready = realFetch(FIXTURE).then(r => r.json()).then(data => {
     run = data;
